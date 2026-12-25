@@ -27,6 +27,7 @@ use spwk_project::api::Project;
 use spwk_project::api::ProjectError;
 use spwk_project::api::ProjectSettings;
 use spwk_project::api::ProjectSettingsError;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Connection;
 use spwk_track::api::DrawingObject;
@@ -155,6 +156,8 @@ impl LayoutImport {
                         placement,
                         layer: layer.id,
                         is_locked: false,
+                        heights: heights(piece, &ends),
+                        bed: piece.bed,
                         imported_as: match recognition {
                             Recognition::Article(_) => None,
                             Recognition::OtherShape
@@ -336,6 +339,13 @@ fn place(
     let geometry = geometry.placed(placement.inverse());
     let ends = (0..geometry.endpoints().len()).map(EndpointIndex).collect();
     Some((Source::Free, Arc::new(geometry), placement, ends))
+}
+
+/// The heights of a piece by the endpoint in the plan that each end in the file became.
+fn heights(piece: &ImportedPiece, ends: &[EndpointIndex]) -> BTreeMap<EndpointIndex, Length> {
+    let heights = piece.heights.iter();
+    let heights = heights.filter_map(|(end, height)| Some((*ends.get(*end)?, *height)));
+    heights.collect()
 }
 
 /// The joints of the pieces that are in the plan.

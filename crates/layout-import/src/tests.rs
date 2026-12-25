@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use glam::DVec2;
@@ -20,11 +21,14 @@ use spwk_ports_interchange::api::ImportedShape;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::sample_track_articles;
 use spwk_track::api::Connection;
+use spwk_track::api::Cover;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::EndpointRef;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::LineType;
@@ -32,6 +36,7 @@ use spwk_track::api::NewDrawing;
 use spwk_track::api::Note;
 use spwk_track::api::Refusal;
 use spwk_track::api::Source;
+use spwk_track::api::TrackBed;
 
 use crate::api::LayoutImport;
 use crate::api::LayoutImportError;
@@ -77,6 +82,35 @@ fn piece(number: &str, shape: &str, placement: Placement) -> ImportedPiece {
         scale: Scale::new(87.1),
         shape: ImportedShape::Ways(article(shape).track.geometry.placed(placement)),
         layer: 0,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
+    }
+}
+
+#[test]
+fn a_recognised_piece_keeps_its_heights_and_its_bed() {
+    let mut layout = layout(["WL", "R1", ""]);
+    let height = Length::from_millimetres(40.0);
+    layout.pieces[0].heights = BTreeMap::from([(2, height)]);
+    layout.pieces[0].bed.cover = Cover::Hidden;
+    let import = imported(&layout).unwrap();
+    let track = import.project().track();
+    let turnout = track.pieces().next().unwrap();
+    assert!(matches!(turnout.source, Source::Article(_)));
+    assert_eq!(turnout.bed.cover, Cover::Hidden);
+    let (end, known) = turnout.heights.first_key_value().unwrap();
+    assert_eq!(*known, height);
+    let place = turnout.endpoint(*end).unwrap().position;
+    assert!(place.distance(layout.pieces[0].shape.ends()[2].position) < 1e-6);
+    // The curve behind the diverging end is level.
+    let far = track.heights();
+    let curve = track.pieces().nth(1).unwrap();
+    let ends = curve.endpoints().map(|(index, _)| EndpointRef {
+        piece: curve.id,
+        index,
+    });
+    for end in ends {
+        assert!((far.at(end).unwrap() - height).abs() < Length::from_millimetres(1e-6));
     }
 }
 

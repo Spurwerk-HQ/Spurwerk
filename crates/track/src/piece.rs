@@ -3,6 +3,7 @@
 
 //! Track pieces and their connections.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use spwk_catalogue::api::ArticleId;
@@ -14,6 +15,8 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+
+use crate::track_bed::TrackBed;
 
 /// What a track piece is made of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +70,10 @@ pub struct Piece {
     pub layer: ObjectId,
     /// Whether the piece is locked against changes.
     pub is_locked: bool,
+    /// The heights of its endpoints that the user set. A joint has them at both of its ends.
+    pub heights: BTreeMap<EndpointIndex, Length>,
+    /// What it lies on and what covers it.
+    pub bed: TrackBed,
     /// What a file it was imported from says about it, while it has no article.
     pub imported_as: Option<Arc<ImportedAs>>,
 }
@@ -121,6 +128,13 @@ impl Piece {
     #[must_use]
     pub fn has_free_shape(&self) -> bool {
         matches!(self.source, Source::Free | Source::Flex(_)) && self.is_plain()
+    }
+
+    /// Gives the piece another shape. The heights of ends that it no longer has go.
+    pub(crate) fn take_shape(&mut self, geometry: Arc<TrackGeometry>) {
+        self.heights
+            .retain(|end, _| geometry.endpoint(*end).is_some());
+        self.geometry = Some(geometry);
     }
 
     /// Whether one way joins two ends of the piece.

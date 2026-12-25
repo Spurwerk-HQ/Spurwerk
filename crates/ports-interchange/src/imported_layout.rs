@@ -15,6 +15,7 @@ use spwk_track::api::Colour;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::NewDrawing;
+use spwk_track::api::TrackBed;
 
 /// A layout as a file describes it. Points are in millimetres on the layout.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -82,6 +83,10 @@ pub struct ImportedPiece {
     pub shape: ImportedShape,
     /// The number of its layer, from 0.
     pub layer: usize,
+    /// The heights of its ends that the file sets, by the number of the end from 0.
+    pub heights: BTreeMap<usize, Length>,
+    /// What it lies on and what covers it.
+    pub bed: TrackBed,
 }
 
 /// The shape of a piece of track.
@@ -191,7 +196,7 @@ pub enum LayoutProblemKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
 pub enum LeftOut {
-    /// Heights and grades.
+    /// Heights that the Project has no place for, such as those of drawings.
     Heights,
     /// Buildings and other objects beside the track.
     Buildings,
@@ -209,7 +214,7 @@ pub enum LeftOut {
     TextFrames,
     /// The font and the size of texts.
     TextLook,
-    /// The look of track, such as sleepers, bridges and tunnels.
+    /// The look of track, such as its colour and the width of its rails.
     TrackLook,
     /// Links between layers and settings of a layer.
     LayerSettings,

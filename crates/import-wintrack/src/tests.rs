@@ -22,6 +22,7 @@ use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::Angle;
 use spwk_testkit::api::LayoutSample;
 use spwk_testkit::api::check_layout_importer;
+use spwk_track::api::Cover;
 use spwk_track::api::DrawingShape;
 
 use crate::api::WintrackImporter;
@@ -197,14 +198,47 @@ fn what_is_left_out_is_counted() {
         .iter()
         .map(|(what, count)| (*what, *count))
         .collect();
-    assert_eq!(
-        left_out,
-        [
-            (LeftOut::Heights, 1),
-            (LeftOut::TextLook, 2),
-            (LeftOut::TrackLook, 1),
-        ]
-    );
+    assert_eq!(left_out, [(LeftOut::TextLook, 2)]);
+}
+
+/// The heights of the ends of a piece in millimetres.
+fn heights(layout: &ImportedLayout, piece: usize) -> Vec<(usize, f64)> {
+    let heights = layout.pieces[piece].heights.iter();
+    heights
+        .map(|(end, height)| (*end, height.millimetres()))
+        .collect()
+}
+
+#[test]
+fn track_keeps_its_heights_and_its_cover() {
+    let layout = read(&station());
+    assert_eq!(heights(&layout, 0), [(0, 0.0), (1, 0.0)]);
+    assert_eq!(heights(&layout, 1), [(0, 0.0), (1, 6.0)]);
+    // The turnout begins 6 mm below the end that it joins, which is a step.
+    assert_eq!(heights(&layout, 2)[0], (0, 0.0));
+    let covers: Vec<_> = layout.pieces.iter().map(|piece| piece.bed.cover).collect();
+    let open = Cover::Open;
+    assert_eq!(covers, [open, open, open, Cover::Hidden, open]);
+
+    let mut level = station();
+    level.objects[1].heights = [0, 0];
+    assert!((0..5).all(|piece| heights(&read(&level), piece).is_empty()));
+}
+
+#[test]
+fn a_grade_lifts_the_far_ends_of_a_turnout_within_the_rounding_of_the_file() {
+    let mut plan = station();
+    plan.objects[2].heights = [6, 10];
+    // The straight end of the turnout lies 178 mm behind its first and 1.78 mm higher.
+    plan.objects[3].heights = [8, 20];
+    let layout = read(&plan);
+    let [(0, first), (1, straight), (2, diverging)] = heights(&layout, 2)[..] else {
+        panic!("{:?}", layout.pieces[2]);
+    };
+    assert_eq!(first, 6.0);
+    assert!((straight - 7.89).abs() < 1e-3, "{straight}");
+    assert!(diverging > 6.0);
+    assert_eq!(heights(&layout, 3)[0].1, straight);
 }
 
 #[test]

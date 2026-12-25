@@ -19,9 +19,12 @@ use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::Length;
+use spwk_track::api::Cover;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Marker;
+use spwk_track::api::TrackBed;
 
+use crate::heights;
 use crate::joints::Joints;
 use crate::learnt_ends::LearntEnds;
 use crate::learnt_ends::placed_at;
@@ -53,6 +56,8 @@ pub(crate) fn layout(plan: &Plan) -> ImportedLayout {
     joints.join_nearest(&plan.objects, &ends);
     add_ends_of_neighbours(&mut ends, &joints);
     let used: BTreeSet<_> = plan.objects.iter().map(|object| object.layer).collect();
+    let is_track = |object: &&PlacedObject| !object.neighbours.is_empty();
+    let mut track = plan.objects.iter().filter(is_track);
     let mut made = PlanLayout {
         plan,
         own,
@@ -70,6 +75,7 @@ pub(crate) fn layout(plan: &Plan) -> ImportedLayout {
             ..ImportedLayout::default()
         },
         numbers: Vec::with_capacity(ends.len()),
+        has_heights: track.any(PlacedObject::has_height),
     };
     for (number, (object, ends)) in plan.objects.iter().zip(&ends).enumerate() {
         made.add(number, object, ends);
@@ -142,6 +148,8 @@ struct PlanLayout<'a> {
     layout: ImportedLayout,
     /// For each object and each of its ends the end of the imported piece.
     numbers: Vec<Vec<Option<ImportedEnd>>>,
+    /// Whether any track is lifted, so that the heights of all of it count.
+    has_heights: bool,
 }
 
 impl PlanLayout<'_> {
@@ -149,17 +157,15 @@ impl PlanLayout<'_> {
         let line = number + 1;
         let layer = self.layer_numbers.get(&object.layer).copied();
         let layer = layer.unwrap_or_default();
-        if object.has_height {
-            self.leave_out(LeftOut::Heights);
-        }
         if ends.is_empty() {
+            if object.has_height() {
+                self.leave_out(LeftOut::Heights);
+            }
             self.numbers.push(Vec::new());
             self.add_drawing(line, layer, object);
             return;
         }
-        if object.is_hidden {
-            self.leave_out(LeftOut::TrackLook);
-        }
+
         let own = self.plan.own_articles.get(&object.article);
         let known: Vec<_> = ends.iter().copied().flatten().collect();
         let missing = ends.len() - known.len();
@@ -173,6 +179,11 @@ impl PlanLayout<'_> {
             })
         });
         self.numbers.push(numbers.collect());
+        let heights = if self.has_heights {
+            heights::of_ends(object, ends)
+        } else {
+            BTreeMap::new()
+        };
         self.layout.pieces.push(ImportedPiece {
             line,
             label: Some(suggestion::label(object.article, own)),
@@ -184,6 +195,15 @@ impl PlanLayout<'_> {
                 ImportedShape::SomeEnds { known, missing }
             },
             layer,
+            heights,
+            bed: TrackBed {
+                cover: if object.is_hidden {
+                    Cover::Hidden
+                } else {
+                    Cover::Open
+                },
+                ..TrackBed::default()
+            },
         });
     }
 
@@ -244,8 +264,10 @@ impl PlanLayout<'_> {
                 let gap = place(end).zip(place(partner));
                 let gap = gap.map(|(one, other)| one.position.distance(other.position));
                 let joint = number(end).zip(number(partner));
-                let joint = joint.map(|ends| ImportedJoint::new(ends.into()));
-                self.layout.joints.extend(joint);
+                if let Some(ends) = joint {
+                    heights::level(&mut self.layout.pieces, ends.into());
+                    self.layout.joints.push(ImportedJoint::new(ends.into()));
+                }
                 if let Some(gap) = gap.filter(|gap| *gap > TOLD_GAP) {
                     let gap = Length::from_millimetres(gap);
                     self.tell(line, LayoutProblemKind::Gap(gap));

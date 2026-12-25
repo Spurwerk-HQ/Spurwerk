@@ -572,6 +572,11 @@
       }
     },
     {
+      "bed": {
+        "hidden": true,
+        "sleepersCovered": true,
+        "support": "bridge"
+      },
       "geometry": {
         "endpoints": [
           {
@@ -643,6 +648,16 @@
           }
         ]
       },
+      "heights": [
+        {
+          "endpoint": 0,
+          "heightMm": 0.0
+        },
+        {
+          "endpoint": 2,
+          "heightMm": 4.5
+        }
+      ],
       "id": 41,
       "importedAs": {
         "brand": "Beispiel",

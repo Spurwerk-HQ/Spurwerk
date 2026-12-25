@@ -239,6 +239,8 @@ impl Reader {
             scale: track.scale,
             shape: track.shape,
             layer: place(track.layer),
+            heights: track.heights,
+            bed: track.bed,
         });
         let drawings = drawings.into_iter().map(|drawn| ImportedDrawing {
             line: drawn.line,

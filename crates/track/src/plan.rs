@@ -18,6 +18,7 @@ use crate::drawing_object::DrawingShape;
 use crate::edit::Change;
 use crate::edit::Edit;
 use crate::edit::give_shape;
+use crate::grading::is_height;
 use crate::layer::Layer;
 use crate::object::Object;
 use crate::piece::EndpointRef;
@@ -81,8 +82,12 @@ impl TrackPlan {
             if plan.layer(piece.layer).is_none() {
                 return Err(Refusal::UnknownLayer);
             }
-            if !piece.placement.is_finite() {
+            if !piece.placement.is_finite() || !piece.heights.values().copied().all(is_height) {
                 return Err(Refusal::OutOfRange);
+            }
+            let has_end = |end: &EndpointIndex| piece.endpoint(*end).is_some();
+            if piece.geometry.is_some() && !piece.heights.keys().all(has_end) {
+                return Err(Refusal::UnknownEndpoint);
             }
             plan.pieces.insert(piece.id, Arc::new(piece));
         }

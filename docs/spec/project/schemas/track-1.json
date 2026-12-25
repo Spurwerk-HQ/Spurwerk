@@ -99,6 +99,32 @@
         }
       ]
     },
+    "BedValue": {
+      "additionalProperties": false,
+      "description": "What a piece lies on and what covers it. What is not given is as usual.",
+      "properties": {
+        "hidden": {
+          "description": "Whether the piece is hidden, as in a tunnel.",
+          "type": "boolean"
+        },
+        "sleepersCovered": {
+          "description": "Whether its sleepers are covered, as in a street.",
+          "type": "boolean"
+        },
+        "support": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SupportValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it lies on; without it, the ground."
+        }
+      },
+      "type": "object"
+    },
     "ConnectionValue": {
       "additionalProperties": false,
       "description": "Two joined endpoints.",
@@ -310,6 +336,27 @@
       ],
       "type": "object"
     },
+    "HeightValue": {
+      "additionalProperties": false,
+      "description": "The height of an endpoint.",
+      "properties": {
+        "endpoint": {
+          "description": "The place of the endpoint in the list of the geometry, from 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "heightMm": {
+          "$ref": "#/$defs/Number",
+          "description": "The height of the track above the zero level of the plan, at most 10 m above or below it."
+        }
+      },
+      "required": [
+        "endpoint",
+        "heightMm"
+      ],
+      "type": "object"
+    },
     "Id": {
       "description": "The ID of an object of the Project, from 1 to 2^53 - 1.",
       "format": "uint64",
@@ -490,6 +537,17 @@
           ],
           "description": "The article, listed in the part `articles`."
         },
+        "bed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the piece lies on and what covers it; without it, it lies in the open on the ground."
+        },
         "cut": {
           "description": "Whether the piece was cut from an article that is no flex track; `false` if it is left out.",
           "type": "boolean"
@@ -504,6 +562,13 @@
             }
           ],
           "description": "The shape of free track, of flex track as it was bent and cut, or of a part of an article."
+        },
+        "heights": {
+          "description": "The heights that are set, each endpoint at most once. The others follow from them.",
+          "items": {
+            "$ref": "#/$defs/HeightValue"
+          },
+          "type": "array"
         },
         "id": {
           "$ref": "#/$defs/Id",
@@ -892,6 +957,14 @@
           "type": "object"
         }
       ]
+    },
+    "SupportValue": {
+      "description": "What a piece lies on other than the ground.",
+      "enum": [
+        "roadbed",
+        "bridge"
+      ],
+      "type": "string"
     },
     "Text": {
       "description": "A text of at most 10,000 characters.",

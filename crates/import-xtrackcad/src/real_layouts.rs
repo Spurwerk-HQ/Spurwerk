@@ -18,6 +18,7 @@ use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
+use spwk_track::api::EndpointRef;
 
 use crate::api::XtrackcadImporter;
 use crate::api::XtrackcadLayoutImporter;
@@ -93,6 +94,23 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         );
         if import.unshaped().is_empty() {
             assert_eq!(track.connections().count(), joints, "{name}");
+        }
+        let heights = track.heights();
+        let ends = track.pieces().flat_map(|piece| {
+            let ends = piece.endpoints().map(|(index, _)| index);
+            ends.map(|index| EndpointRef {
+                piece: piece.id,
+                index,
+            })
+        });
+        let known = ends.filter_map(|end| heights.at(end)).count();
+        let steepest = track.pieces().flat_map(|piece| heights.rises(piece));
+        let steepest = steepest.map(|rise| rise.grade.percent().abs());
+        let steepest = steepest.fold(0.0, f64::max);
+        if known > 0 {
+            tell(&format!(
+                "{name}: {known} heights, steepest grade {steepest:.1} %"
+            ));
         }
         for (what, count) in [
             ("layouts", 1),

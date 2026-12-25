@@ -9,6 +9,7 @@
 pub mod api;
 
 mod byte_reader;
+mod heights;
 mod joints;
 mod learnt_ends;
 mod own_drawing;

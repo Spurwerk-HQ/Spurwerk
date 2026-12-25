@@ -107,7 +107,8 @@ mod tests {
             anchor_end: 0,
             layer: 0,
             is_hidden: false,
-            has_height: false,
+            height: 0,
+            far_height_or_grade: 0,
             neighbours: neighbours.iter().copied().map(Some).collect(),
         }
     }

@@ -34,6 +34,7 @@ use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Marker;
 use spwk_track::api::Note;
+use spwk_track::api::TrackBed;
 
 use super::*;
 use crate::browser::GuideTopic;
@@ -86,6 +87,8 @@ fn straight(line: u8, number: Option<&str>, catalogue: &Catalogue) -> ImportedPi
         scale: None,
         shape: ImportedShape::Ways(TrackGeometry::of_curve(curve)),
         layer: 0,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
     }
 }
 

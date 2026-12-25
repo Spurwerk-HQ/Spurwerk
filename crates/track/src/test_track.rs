@@ -25,7 +25,6 @@ use spwk_shared_kernel::api::Scale;
 
 use crate::connecting::Tolerance;
 use crate::edit::Edit;
-use crate::piece::Source;
 use crate::placing::NewPiece;
 use crate::plan::TrackPlan;
 use crate::stock::Stock;
@@ -162,13 +161,7 @@ pub(crate) fn fork() -> TrackPlan {
     let entry = Pose::new(DVec2::new(-100.0, 0.0), Angle::ZERO);
     let pieces = vec![
         straight(entry),
-        NewPiece {
-            source: Source::Free,
-            geometry: Arc::new(shape),
-            placement: Placement::IDENTITY,
-            layer,
-            imported_as: None,
-        },
+        NewPiece::shaped(shape, layer),
         straight(ends[1]),
         straight(ends[2]),
     ];

@@ -27,6 +27,9 @@ mod edit;
 mod exchanging;
 mod fitting;
 mod following;
+mod grade;
+mod grading;
+mod heights;
 mod layer;
 mod lengthening;
 mod marker;
@@ -51,6 +54,7 @@ mod stand_in;
 mod stock;
 mod stretch;
 mod topology;
+mod track_bed;
 
 #[cfg(test)]
 mod test_track;

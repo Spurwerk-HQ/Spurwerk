@@ -102,6 +102,13 @@ Beyond the schemas these rules hold:
   of the curve is its length times the mean of the two, in radians.
 - **Placement.** A shape is mirrored at its x axis if `mirrored`, then turned about its origin, then
   moved.
+- **Heights.** `heights` holds the heights that the user or an imported file set, for endpoints that
+  the shape of the piece has. A program works the others out: between two set heights the track rises
+  evenly, a joint where it branches gets the mean of its neighbours weighted by the inverse of their
+  distances, and a branch without a set height is level. Two joined endpoints whose heights are both
+  set and differ are a step in the track.
+- **Bed.** `bed` says whether a piece is `hidden`, whether it lies on `roadbed` or on a `bridge`, and
+  whether its sleepers are covered.
 - **Connections.** An endpoint is part of at most one connection. `insulated` names the rails that the
   joint interrupts, `left`, `right` or `both`, as seen from the first of its `ends` looking away from
   that piece.

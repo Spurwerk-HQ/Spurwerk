@@ -246,6 +246,7 @@ impl TrackPlan {
             Ok::<_, Refusal>(Piece {
                 source,
                 imported_as: None,
+                heights: before.map_or_default(|before| before.heights.clone()),
                 ..with_shape(flat, id, shape)
             })
         });

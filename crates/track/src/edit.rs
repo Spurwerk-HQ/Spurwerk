@@ -148,6 +148,6 @@ pub(crate) fn give_shape(
     if piece.geometry.is_none()
         && let Some(geometry) = shape(piece.source)
     {
-        Arc::make_mut(piece).geometry = Some(geometry);
+        Arc::make_mut(piece).take_shape(geometry);
     }
 }

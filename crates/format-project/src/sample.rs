@@ -42,6 +42,7 @@ use spwk_track::api::Anchor;
 use spwk_track::api::AnchorPlace;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
+use spwk_track::api::Cover;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingObject;
@@ -59,8 +60,11 @@ use spwk_track::api::Marker;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 use spwk_track::api::Piece;
+use spwk_track::api::Sleepers;
 use spwk_track::api::Source;
+use spwk_track::api::Support;
 use spwk_track::api::Tolerance;
+use spwk_track::api::TrackBed;
 use spwk_track::api::TrackPlan;
 
 const LENGTH: f64 = 119.5;
@@ -308,6 +312,8 @@ fn part_of_article(layer: ObjectId) -> Piece {
         placement: Placement::new(DVec2::new(0.0, -100.0), Angle::ZERO),
         layer,
         is_locked: false,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
         imported_as: None,
     }
 }
@@ -332,6 +338,12 @@ fn imported_turnout(layer: ObjectId) -> Piece {
         placement: Placement::new(DVec2::new(0.0, -200.0), Angle::ZERO),
         layer,
         is_locked: false,
+        heights: BTreeMap::from([(EndpointIndex(0), mm(0.0)), (EndpointIndex(2), mm(4.5))]),
+        bed: TrackBed {
+            cover: Cover::Hidden,
+            support: Support::Bridge,
+            sleepers: Sleepers::Covered,
+        },
         imported_as: Some(Arc::new(ImportedAs {
             tool: "Example planner".to_owned(),
             brand: "Beispiel".to_owned(),
@@ -382,6 +394,8 @@ fn small_layout() -> Project {
         placement,
         layer: ground,
         is_locked: false,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
         imported_as: None,
     };
     let of = |id, article, placement| {

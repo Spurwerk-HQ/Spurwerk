@@ -32,9 +32,13 @@ use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
+use spwk_track::api::TrackBed;
 use spwk_track::api::TrackPlan;
 
 use crate::parts::drawing::DrawingValue;
+use crate::parts::height::BedValue;
+use crate::parts::height::HeightValue;
+use crate::parts::height::heights;
 use crate::parts::id::Id;
 use crate::parts::imported::ImportedValue;
 
@@ -118,6 +122,12 @@ struct PieceValue {
     placement: PlacementValue,
     /// Whether the piece is locked.
     locked: bool,
+    /// The heights that are set, each endpoint at most once. The others follow from them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    heights: Vec<HeightValue>,
+    /// What the piece lies on and what covers it; without it, it lies in the open on the ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bed: Option<BedValue>,
     /// What a file that the piece was imported from says about it; only for free track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     imported_as: Option<ImportedValue>,
@@ -191,6 +201,8 @@ impl From<&Piece> for PieceValue {
                 mirrored: placement.is_mirrored(),
             },
             locked: piece.is_locked,
+            heights: piece.heights.iter().map(HeightValue::from).collect(),
+            bed: BedValue::unusual(piece.bed),
             imported_as: piece.imported_as.as_deref().map(ImportedValue::from),
         }
     }
@@ -334,6 +346,8 @@ impl PieceValue {
             },
             layer: self.layer.try_into()?,
             is_locked: self.locked,
+            heights: heights(self.heights)?,
+            bed: self.bed.map_or_default(TrackBed::from),
             imported_as,
         })
     }

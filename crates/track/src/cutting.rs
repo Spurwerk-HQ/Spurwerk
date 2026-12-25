@@ -3,6 +3,7 @@
 
 //! Cutting and joining track that has no fixed shape.
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -65,12 +66,18 @@ impl TrackPlan {
         edit.push(Change::Piece {
             id,
             before: Some(Arc::clone(whole)),
-            after: Some(Arc::new(with_shape(piece, id, front))),
+            after: Some(Arc::new(Piece {
+                heights: height_at(piece, START),
+                ..with_shape(piece, id, front)
+            })),
         });
         edit.push(Change::Piece {
             id: new_id,
             before: None,
-            after: Some(Arc::new(with_shape(piece, new_id, back))),
+            after: Some(Arc::new(Piece {
+                heights: height_at(piece, END),
+                ..with_shape(piece, new_id, back)
+            })),
         });
         let end = |piece, index| EndpointRef { piece, index };
         edit.push(Change::Joined(Connection::new(
@@ -114,7 +121,13 @@ impl TrackPlan {
         }
         curves.extend(rest);
         let imported_as = first.imported_as.clone();
+        let outer = [(first, end, START), (second, other, END)];
+        let heights = outer.into_iter().filter_map(|(piece, near, at)| {
+            let far = if near.index == START { END } else { START };
+            Some((at, *piece.heights.get(&far)?))
+        });
         let merged = Piece {
+            heights: heights.collect(),
             imported_as: imported_as.filter(|own| second.imported_as.as_ref() == Some(own)),
             ..with_shape(first, first.id, of_way(curves)?)
         };
@@ -150,6 +163,12 @@ impl TrackPlan {
         }
         Ok(edit)
     }
+}
+
+/// The set height of `piece` at `end` alone.
+fn height_at(piece: &Piece, end: EndpointIndex) -> BTreeMap<EndpointIndex, Length> {
+    let height = piece.heights.get(&end);
+    height.map(|height| (end, *height)).into_iter().collect()
 }
 
 /// `piece` as it goes under the saw.

@@ -32,11 +32,21 @@ pub(crate) struct PlacedObject {
     pub(crate) layer: usize,
     /// Whether it is hidden track, such as in a tunnel.
     pub(crate) is_hidden: bool,
-    /// Whether an end of it lies above or below the ground.
-    pub(crate) has_height: bool,
+    /// The height of its first end in millimetres.
+    pub(crate) height: i16,
+    /// With two ends the height of the second in millimetres, with more the grade from the first
+    /// end on in per mille.
+    pub(crate) far_height_or_grade: i16,
     /// For each end the number of the object that is joined there, from 0. What is no track has
     /// no ends.
     pub(crate) neighbours: Vec<Option<usize>>,
+}
+
+impl PlacedObject {
+    /// Whether an end of it lies above or below the ground.
+    pub(crate) const fn has_height(&self) -> bool {
+        self.height != 0 || self.far_height_or_grade != 0
+    }
 }
 
 /// A layer of the plan.

@@ -3,6 +3,7 @@
 
 //! Track of an imported layout that has no article.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use glam::DVec2;
@@ -23,6 +24,7 @@ use spwk_track::api::ImportedAs;
 use spwk_track::api::Marker;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
+use spwk_track::api::TrackBed;
 use spwk_track::api::TrackPlan;
 
 use super::*;
@@ -49,6 +51,8 @@ fn turnout() -> Window {
         placement: Placement::IDENTITY,
         layer: layers[0].id,
         is_locked: false,
+        heights: BTreeMap::new(),
+        bed: TrackBed::default(),
         imported_as: Some(Arc::new(ImportedAs {
             tool: "Example planner".to_owned(),
             brand: "Example".to_owned(),

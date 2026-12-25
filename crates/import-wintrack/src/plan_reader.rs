@@ -142,8 +142,8 @@ fn object(reader: &mut ByteReader<'_>, count: u16, end: u16) -> Option<PlacedObj
     let position = DVec2::new(reader.f32()?, reader.f32()?);
     let anchor = Pose::new(position, Angle::from_radians(reader.f32()?).normalised());
     let [anchor_end, layer, flags, _] = reader.array()?;
-    // The second number is a height or a grade, and either lifts an end.
-    let has_height = [reader.i16()?, reader.i16()?] != [0, 0];
+    let [height, far_height_or_grade] = [reader.i16()?, reader.i16()?];
+
     reader.bytes(OBJECT_BYTES)?;
     let mut neighbours = Vec::new();
     loop {
@@ -164,7 +164,8 @@ fn object(reader: &mut ByteReader<'_>, count: u16, end: u16) -> Option<PlacedObj
         anchor_end,
         layer: layer.into(),
         is_hidden: flags & HIDDEN != 0,
-        has_height,
+        height,
+        far_height_or_grade,
         neighbours,
     })
 }

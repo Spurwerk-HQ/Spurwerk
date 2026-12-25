@@ -11,7 +11,11 @@ use spwk_ports_interchange::api::LeftOut;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::LayoutSample;
 use spwk_testkit::api::check_layout_importer;
+use spwk_track::api::Cover;
 use spwk_track::api::Insulation;
+use spwk_track::api::Sleepers;
+use spwk_track::api::Support;
+use spwk_track::api::TrackBed;
 
 use crate::api::XtrackcadLayoutImporter;
 
@@ -138,19 +142,53 @@ fn what_is_left_out_is_counted() {
     assert_eq!(
         left_out,
         [
-            (LeftOut::Heights, 2),
             (LeftOut::Buildings, 1),
             (LeftOut::Vehicles, 2),
             (LeftOut::DrawingGroups, 1),
             (LeftOut::LineMeaning, 2),
             (LeftOut::TextFrames, 1),
-            (LeftOut::TrackLook, 1),
             (LeftOut::LayerSettings, 1),
             (LeftOut::Room, 1),
-            (LeftOut::View, 2),
+            (LeftOut::View, 3),
         ]
     );
     assert_eq!(read(VERSION_12).left_out[&LeftOut::Controls], 2);
+}
+
+#[test]
+fn track_keeps_the_heights_that_are_set() {
+    let layout = read(VERSION_10);
+    for (piece, end) in [(0, 0), (1, 1)] {
+        let heights = &layout.pieces[piece].heights;
+        assert_eq!(heights.len(), 1, "{piece}");
+        assert!((heights[&end].millimetres() - 50.8).abs() < 1e-9, "{piece}");
+    }
+    let newest = read(VERSION_12);
+    assert!((newest.pieces[0].heights[&0].millimetres() - 38.1).abs() < 1e-9);
+}
+
+#[test]
+fn track_keeps_what_it_lies_on() {
+    let usual = TrackBed::default();
+    let beds = |file: &str| -> Vec<_> { read(file).pieces.iter().map(|piece| piece.bed).collect() };
+    let hidden = TrackBed {
+        cover: Cover::Hidden,
+        ..usual
+    };
+    let street = TrackBed {
+        sleepers: Sleepers::Covered,
+        support: Support::Roadbed,
+        ..usual
+    };
+    let bridge = TrackBed {
+        support: Support::Bridge,
+        ..usual
+    };
+    let newest = |look: &str| beds(&VERSION_12.replace("0 HO 18 ", &format!("0 HO {look} ")))[1];
+    for (look, bed) in [("0", hidden), ("2", usual), ("22", street), ("10", bridge)] {
+        assert_eq!(newest(look), bed, "{look}");
+    }
+    assert!(beds(VERSION_7).iter().all(|bed| *bed == usual));
 }
 
 #[test]

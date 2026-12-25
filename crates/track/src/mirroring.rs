@@ -8,9 +8,11 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::MirrorImage;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
 use crate::annotating::redrawn;
@@ -132,19 +134,31 @@ fn mirrored(
         source: Source::Article(counterpart.article),
         geometry: Some(Arc::clone(&counterpart.geometry)),
         placement: image.placement.then(upright),
+        heights: image_of(&after.heights, &image),
         ..after
     };
     Ok((after, Some(image)))
 }
 
+/// The heights at the ends that take the place of the old ones.
+fn image_of(
+    heights: &BTreeMap<EndpointIndex, Length>,
+    image: &MirrorImage,
+) -> BTreeMap<EndpointIndex, Length> {
+    let heights = heights.iter();
+    let heights = heights.filter_map(|(end, height)| Some((image.end(*end)?, *height)));
+    heights.collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use spwk_catalogue::api::EndpointIndex;
+    use glam::DVec2;
     use spwk_geometry::api::Side;
 
     use super::*;
     use crate::connection::Insulation;
     use crate::placing::NewPiece;
+    use crate::test_track::after;
     use crate::test_track::id;
     use crate::test_track::line_of;
     use crate::test_track::turnout_to;
@@ -170,15 +184,33 @@ mod tests {
         let geometry = turnout_to(Side::Left);
         let placement = plan.placement_at(&geometry, EndpointIndex(0), end, false);
         let turnout = NewPiece {
-            imported_as: None,
             source: Source::Article(LEFT),
-            geometry: Arc::new(geometry),
             placement: placement.unwrap(),
-            layer: plan.layers()[0].id,
+            ..NewPiece::shaped(geometry, plan.layers()[0].id)
         };
         plan.apply(&plan.place([turnout], id(4), Tolerance::default()).unwrap());
         plan.apply(&plan.insulate(end, Insulation::Left).unwrap());
         plan
+    }
+
+    #[test]
+    fn a_mirrored_turnout_keeps_the_heights_of_its_ends() {
+        let before = line_with_turnout();
+        let branch = EndpointRef {
+            piece: id(4),
+            index: EndpointIndex(2),
+        };
+        let height = Some(Length::from_millimetres(12.0));
+        let before = after(&before, &before.set_height(branch, height).unwrap());
+        let all = before.pieces().map(|piece| piece.id).collect();
+        let mirror = Placement::IDENTITY.mirrored();
+        let edit = before.mirror_pieces(&all, mirror, &counterparts(), Tolerance::default());
+        let mirrored = after(&before, &edit.unwrap());
+        let turnout = mirrored.piece(id(4)).unwrap();
+        let (end, _) = turnout.heights.first_key_value().unwrap();
+        let (old, new) = (before.endpoint(branch), turnout.endpoint(*end));
+        let expected = old.unwrap().position * DVec2::new(1.0, -1.0);
+        assert!(new.unwrap().position.distance(expected) < 1e-6);
     }
 
     #[test]

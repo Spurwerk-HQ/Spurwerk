@@ -73,6 +73,20 @@ fn real_plans_are_read_whole_and_stay_connected() {
         }
         let track = import.project().track();
         assert_eq!(track.connections().count(), layout.joints.len(), "{name}");
+        let heights = track.heights();
+        let steepest = track.pieces().flat_map(|piece| heights.rises(piece));
+        let steepest = steepest.map(|rise| rise.grade.percent().abs());
+        let steepest = steepest.fold(0.0, f64::max);
+        let steps = track.connections().filter(|joint| {
+            let [one, other] = joint.ends().map(|end| heights.at(end));
+            one != other
+        });
+        let steps = steps.count();
+        if !heights.is_empty() {
+            tell(&format!(
+                "{name}: steepest grade {steepest:.1} %, {steps} steps"
+            ));
+        }
         for (what, number) in [
             ("plans", 1),
             ("layers", layout.layers.len()),
