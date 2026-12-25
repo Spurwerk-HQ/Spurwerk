@@ -3,6 +3,8 @@
 
 //! The modal dialog (design system 12 §3, 13 §3 and §6).
 
+mod place;
+
 use std::time::Duration;
 
 use eframe::egui::AsIdSalt;
@@ -15,6 +17,7 @@ use eframe::egui::Margin;
 use eframe::egui::Modal;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
+use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
@@ -30,8 +33,12 @@ use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
 use crate::platform::Platform;
+use crate::safety_row;
 use crate::state;
 use crate::text;
+
+use self::place::Place;
+use self::place::Room;
 
 /// What a dialog asks for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -93,6 +100,8 @@ struct Opened {
     focus: InitialFocus,
     /// The height of the margins, the title, the description and the buttons.
     frame_height: f32,
+    size: Vec2,
+    place: Place,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -154,11 +163,16 @@ impl<'a, A> Dialog<'a, A> {
                 at: ui.input(|input| input.time),
                 focus: InitialFocus::Pending,
                 frame_height: 0.0,
+                size: Vec2::ZERO,
+                place: Place::Middle,
             }
         });
+        let room = room(ui, kit);
+        opened.place = room.place(opened.size);
         let area = Modal::default_area(self.id)
             .fade_in(false)
             .role(Role::GenericContainer);
+        let area = room.arrange(area, opened.place);
         let modal = Modal::new(self.id)
             .area(area)
             .backdrop_color(Color32::TRANSPARENT)
@@ -167,6 +181,10 @@ impl<'a, A> Dialog<'a, A> {
                 ui.set_opacity(opacity(ui, kit, opened.at));
                 self.surface(ui, kit, &mut opened, content)
             });
+        opened.size = modal.response.rect.size();
+        if room.place(opened.size) != opened.place {
+            ui.request_discard("the dialog moves");
+        }
 
         let mut answer = modal.inner;
         if modal.is_top_modal && answer.is_none() {
@@ -262,19 +280,23 @@ impl<'a, A> Dialog<'a, A> {
             ui.memory_mut(|memory| memory.move_focus(FocusDirection::Next));
         }
 
-        let title = (TextToken::Subtitle, ColourToken::TextPrimary);
-        text::paragraph(ui, kit, self.id.with("title"), self.title, title);
-        if let Some(description) = self.description {
-            let style = (TextToken::Body, ColourToken::TextPrimary);
-            let id = self.id.with("description");
-            text::paragraph(ui, kit, id, description, style);
+        let room = room(ui, kit);
+        let inset = room.inset(opened.place) - kit.length(LengthToken::Space6);
+        let scrolls_whole = matches!(opened.place, Place::Under(_));
+        if !scrolls_whole {
+            self.head(ui, kit);
         }
-        let distance = 2.0 * kit.length(LengthToken::Space2);
-        let free = ui.content_rect().height() - distance - opened.frame_height;
+        let free = room.most_height(opened.place) - opened.frame_height;
         let scrolled = ScrollArea::vertical()
             .auto_shrink([false, true])
             .max_height(free.max(kit.length(LengthToken::SizeControl)))
-            .show(ui, content);
+            .show(ui, |ui| {
+                if scrolls_whole {
+                    ui.add_space(inset.max(0.0));
+                    self.head(ui, kit);
+                }
+                content(ui);
+            });
         let cancel_focus = if self.kind == DialogKind::Confirmation && gives_focus {
             InitialFocus::Pending
         } else {
@@ -283,6 +305,17 @@ impl<'a, A> Dialog<'a, A> {
         let answer = self.buttons(ui, kit, cancel_focus);
         opened.frame_height = ui.min_rect().height() - scrolled.inner_rect.height();
         answer
+    }
+
+    /// Draws the title and the description.
+    fn head(&self, ui: &mut Ui, kit: &Kit) {
+        let title = (TextToken::Subtitle, ColourToken::TextPrimary);
+        text::paragraph(ui, kit, self.id.with("title"), self.title, title);
+        if let Some(description) = self.description {
+            let style = (TextToken::Body, ColourToken::TextPrimary);
+            let id = self.id.with("description");
+            text::paragraph(ui, kit, id, description, style);
+        }
     }
 
     /// Draws the buttons in the platform's order; Cancel takes the focus where it is pending.
@@ -343,6 +376,15 @@ impl<'a, A> Dialog<'a, A> {
     }
 }
 
+fn room(ui: &Ui, kit: &Kit) -> Room {
+    Room {
+        window: ui.content_rect(),
+        occupied: safety_row::occupied(ui),
+        distance: kit.length(LengthToken::Space2),
+        control: kit.length(LengthToken::SizeSafetyMin),
+    }
+}
+
 /// How far the dialog has faded in since `opened_at`, from 0 to 1.
 fn opacity(ui: &Ui, kit: &Kit, opened_at: f64) -> f32 {
     let duration = kit.theme().duration(DurationToken::MotionNormal);
@@ -354,5 +396,6 @@ fn opacity(ui: &Ui, kit: &Kit, opened_at: f64) -> f32 {
     ui.request_repaint();
     elapsed.div_duration_f32(duration)
 }
+
 #[cfg(test)]
 mod tests;

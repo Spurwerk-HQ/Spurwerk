@@ -40,6 +40,9 @@ use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
+/// The frames in which a window has to come to rest, with a scroll bar that fades in.
+const MAX_STEPS: u64 = 8;
+
 mod desktop;
 mod docking;
 mod full_screen;
@@ -214,6 +217,7 @@ impl Start {
         let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
+            .with_max_steps(MAX_STEPS)
             .with_os(os)
             .with_context_setup(move |context| {
                 kit.install(context);

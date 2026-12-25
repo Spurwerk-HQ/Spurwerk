@@ -4,6 +4,7 @@
 use eframe::egui::Event;
 use eframe::egui::Modifiers;
 use eframe::egui::Shape;
+use eframe::egui::Vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
@@ -11,6 +12,9 @@ use egui_kittest::kittest::Queryable;
 
 use super::*;
 use crate::drop_down::DropDown;
+use crate::emergency_stop_control::EmergencyStopControl;
+use crate::safety_row::SafetyPlaces;
+use crate::safety_row::show_safety_row;
 use crate::tabs::Tabs;
 use crate::test_kit::PLATFORMS;
 use crate::test_kit::focused;
@@ -153,6 +157,59 @@ fn a_long_content_scrolls_and_the_buttons_stay() {
     let dialog = harness.get_by_role(Role::Dialog).rect();
     assert!(window.contains_rect(dialog), "{dialog} in {window}");
     assert!(window.contains_rect(harness.get_by_label("Save").rect()));
+}
+
+/// A dialog with `fields` in a window that shows the emergency stop.
+fn beside_the_stop(size: Vec2, fields: usize) -> Harness<'static, ()> {
+    let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
+        show_safety_row(ui, kit, SafetyPlaces::Beside, |ui| {
+            EmergencyStopControl::new("Stop", "Stop active", "Shift+Esc").show(ui, kit);
+        });
+        let dialog = Dialog::<()>::new("beside", "A title of some length", "Close");
+        dialog.show(ui, kit, |ui| {
+            for number in 0..fields {
+                TextField::new(number, &format!("Field {number}")).show(ui, kit, "");
+            }
+        });
+    });
+    harness.set_size(size);
+    harness.run();
+    harness
+}
+
+#[test]
+fn makes_way_for_the_emergency_stop() {
+    for fields in [1, 4, FIELDS] {
+        let harness = beside_the_stop(vec2(480.0, 400.0), fields);
+        let stop = harness.get_by_label("Stop").rect();
+        let dialog = harness.get_by_role(Role::Dialog).rect();
+        assert!(!dialog.intersects(stop), "{fields}: {dialog} at {stop}");
+        let window = harness.ctx.content_rect();
+        assert!(window.contains_rect(dialog), "{fields}: {dialog}");
+        assert!(dialog.contains_rect(harness.get_by_label("Close").rect()));
+    }
+}
+
+#[test]
+fn stays_in_the_middle_where_nothing_is_in_its_way() {
+    let harness = beside_the_stop(vec2(1200.0, 800.0), 1);
+    let dialog = harness.get_by_role(Role::Dialog).rect();
+    let middle = harness.ctx.content_rect().center();
+    assert!(dialog.center().distance(middle) < 1.0, "{dialog}");
+}
+
+#[test]
+fn begins_below_the_emergency_stop_in_a_very_low_window() {
+    let harness = beside_the_stop(vec2(400.0, 300.0), FIELDS);
+    let stop = harness.get_by_label("Stop").rect();
+    let title = harness
+        .get_by_role_and_label(Role::Label, "A title of some length")
+        .rect();
+    assert!(title.top() >= stop.bottom(), "{title} at {stop}");
+    let window = harness.ctx.content_rect();
+    let dialog = harness.get_by_role(Role::Dialog).rect();
+    assert!(window.contains_rect(dialog), "{dialog}");
+    assert!(dialog.contains_rect(harness.get_by_label("Close").rect()));
 }
 
 #[test]

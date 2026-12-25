@@ -9,11 +9,13 @@ use eframe::egui::Area;
 use eframe::egui::Id;
 use eframe::egui::Layout;
 use eframe::egui::Order;
+use eframe::egui::Rect;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
 use spwk_theme::api::LengthToken;
 
 use crate::kit::Kit;
+use crate::state;
 
 /// How the two safety controls lie.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -60,7 +62,37 @@ pub fn show_safety_row<T>(
         .show(ui, |ui| {
             ui.set_max_width(width);
             ui.spacing_mut().item_spacing = vec2(safety_gap(kit), gap_below);
-            ui.with_layout(layout, controls).inner
+            let controls = ui.with_layout(layout, controls);
+            occupy(ui, Occupant::Controls, controls.response.rect);
+            controls.inner
         })
         .inner
+}
+
+/// What stands above every dialog of a window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Occupant {
+    /// The two safety controls.
+    Controls,
+    /// The band that reports the emergency stop.
+    Band,
+}
+
+impl Occupant {
+    fn id(self, ui: &Ui) -> Id {
+        Id::unique(("above-dialogs", self, ui.viewport_id()))
+    }
+}
+
+/// Tells the dialogs of the window that `occupant` stands at `rect`.
+pub(crate) fn occupy(ui: &Ui, occupant: Occupant, rect: Rect) {
+    state::keep(ui, occupant.id(ui), rect);
+}
+
+/// The place in the window of `ui` that dialogs keep free.
+pub(crate) fn occupied(ui: &Ui) -> Option<Rect> {
+    [Occupant::Controls, Occupant::Band]
+        .into_iter()
+        .filter_map(|occupant| state::look_up(ui, occupant.id(ui)))
+        .reduce(|one: Rect, other| one.union(other))
 }

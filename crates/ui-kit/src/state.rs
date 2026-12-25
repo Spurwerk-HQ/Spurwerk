@@ -26,6 +26,14 @@ pub(crate) fn take<T: Clone + Send + Sync + 'static>(context: &Context, id: Id) 
         .map(|kept| kept.value)
 }
 
+/// What the component `id` kept in this pass or in the one before it.
+pub(crate) fn look_up<T: Clone + Send + Sync + 'static>(context: &Context, id: Id) -> Option<T> {
+    let kept: Option<Kept<T>> = context.data(|data| data.get_temp(id));
+    let pass = context.cumulative_pass_nr();
+    kept.filter(|kept| kept.pass + 1 >= pass)
+        .map(|kept| kept.value)
+}
+
 /// Keeps `value` for the next pass.
 pub(crate) fn keep<T: Clone + Send + Sync + 'static>(context: &Context, id: Id, value: T) {
     let pass = context.cumulative_pass_nr();

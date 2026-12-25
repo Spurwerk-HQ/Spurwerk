@@ -27,6 +27,8 @@ use crate::focus;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
+use crate::safety_row;
+use crate::safety_row::Occupant;
 use crate::safety_symbol::SafetySymbol;
 use crate::text;
 
@@ -127,10 +129,9 @@ impl<'a> StopBand<'a> {
                 self.content(ui, kit, id, focus)
             });
         let height = area.response.rect.height();
-        ui.allocate_rect(
-            Rect::from_min_size(start, vec2(width, height)),
-            Sense::hover(),
-        );
+        let place = Rect::from_min_size(start, vec2(width, height));
+        ui.allocate_rect(place, Sense::hover());
+        safety_row::occupy(ui, Occupant::Band, place);
         if area.inner {
             focus::go_to(ui, emergency_stop_control::id(ui));
         }

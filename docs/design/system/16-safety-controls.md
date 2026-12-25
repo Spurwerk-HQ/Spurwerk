@@ -32,7 +32,11 @@ of the research.
 - The emergency stop is at least three times `size.safety-min` wide and grows with its label;
   track power is as wide as its longest state label.
 - Both are drawn in a layer above every dialog, menu, popover and tooltip (ADR-0011 rule 6). A
-  modal dialog blocks the rest of the window, never these two controls; a menu or popover that
+  modal dialog blocks the rest of the window, never these two controls, and makes way for them and
+  for the band of §6: where it would reach them in the middle of the window, it moves below them and
+  scrolls what it holds. Where fewer than five times `size.safety-min` are left below them, as at a
+  high scale in the smallest window, it takes the whole height, its title and description scroll
+  with the rest, and what it holds begins below them. A menu or popover that
   would overlap them opens beside them. The one exception is an open menu of the macOS menu bar,
   which AppKit draws above every window (ADR-0056 rule 5).
 - A dialog of the platform, such as the one for files, takes the keys and may lock the window below it.
