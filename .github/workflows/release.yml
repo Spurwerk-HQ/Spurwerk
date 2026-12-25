@@ -1078,10 +1078,11 @@ jobs:
         run: |
           rm -r /Applications/Spurwerk.app
           bash list-files.sh > files-after.txt
-          # What other programs write at the same time: Apple's own, with its search for files, and
-          # the runner. A name of the app always counts.
+          # What other programs write at the same time: Apple's own, with its suggestions and
+          # its search for files, and the runner. A name of the app always counts.
           cat > accepted.txt <<END
           $HOME/Library/(.*/)?com\.apple\..*
+          $HOME/Library/Biome/.*
           $HOME/Library/Metadata/CoreSpotlight/.*
           $HOME/(actions-runner|work)/.*
           END
