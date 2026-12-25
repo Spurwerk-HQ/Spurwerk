@@ -1213,8 +1213,8 @@ jobs:
           printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
           cat > list-files.sh <<'END'
           # Lists every file and folder of the user but those of the runner.
-          find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path ~/actions-runner \) -prune \
-            -o -print | LC_ALL=C sort --unique
+          find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path ~/actions-runner \
+            -o -path ~/extracted \) -prune -o -print | LC_ALL=C sort --unique
           END
           bash list-files.sh > files-before.txt
       - name: Fetch the package
@@ -1384,14 +1384,16 @@ jobs:
           dbus-run-session flatpak uninstall --user --noninteractive --delete-data "$APP"
           bash list-files.sh > files-after.txt
           # What may stay: the store of Flatpak with the folder around the data of all its apps, what
-          # the desktop, its dialogs and a graphics driver keep, and the browser of this job.
+          # the desktop, its dialogs and a graphics driver keep, and the browser of this job. The
+          # sandbox shows the program none of these folders.
           cat > accepted.txt <<END
           $HOME/\.var(/app)?
           $HOME/\.local/share/flatpak/.*
           $HOME/\.local/share/recently-used\.xbel
           $HOME/\.local/share/applications/(browser\.desktop|mimeinfo\.cache)
-          $HOME/\.config/(mimeapps\.list|dconf(/.*)?)
-          $HOME/\.cache/(dconf|fontconfig|mesa_shader_cache(_db)?)(/.*)?
+          $HOME/\.local/share/mutter(/session\.gvdb)?
+          $HOME/\.config/(mimeapps\.list|gtk-3\.0|(dconf|ibus)(/.*)?)
+          $HOME/\.cache(/(dconf|flatpak|fontconfig|glycin|mesa_shader_cache(_db)?)(/.*)?)?
           END
           # Flatpak keeps the empty folders of a removed app in its own store; only files count there.
           store=~/.local/share/flatpak/repo
