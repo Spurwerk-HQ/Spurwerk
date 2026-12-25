@@ -34,7 +34,9 @@ impl Notice {
                 ProjectNotice::NotExported(..) => GuideTopic::Export,
                 ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
                 ProjectNotice::NotKept(_) => GuideTopic::Versions,
-                ProjectNotice::Collection(_) => GuideTopic::Collection,
+                ProjectNotice::VehiclesNotImported(..) | ProjectNotice::Collection(_) => {
+                    GuideTopic::Collection
+                }
                 ProjectNotice::CatalogueUnread(_) | ProjectNotice::PricesUnread => GuideTopic::Data,
                 ProjectNotice::OpenedReadOnly
                 | ProjectNotice::NotOpened(..)
@@ -52,7 +54,10 @@ impl Step {
             Self::Idle => return None,
             Self::Choosing(goal) => goal.topic(),
             Self::Listing(_) => GuideTopic::Versions,
-            Self::AskingCollection | Self::SavingCollection => GuideTopic::Collection,
+            Self::AskingCollection
+            | Self::SavingCollection
+            | Self::ChoosingVehicles(_)
+            | Self::AddingVehicles(_) => GuideTopic::Collection,
             Self::Exporting(_) => GuideTopic::Export,
             Self::PreviewingLayout(_) => GuideTopic::ImportedLayouts,
             Self::ListingPrices(_) | Self::Pricing(..) | Self::ImportingPrices(_) => {
@@ -79,6 +84,7 @@ impl Goal {
             Self::Export(_) => GuideTopic::Export,
             Self::Import(_) => GuideTopic::Imports,
             Self::ImportLayout => GuideTopic::ImportedLayouts,
+            Self::ImportVehicles => GuideTopic::Collection,
             Self::ImportPrices(_) => GuideTopic::Prices,
             Self::ImportParts(_) => GuideTopic::PartsFile,
             Self::Attach(_) | Self::ExportAttachment(_) => GuideTopic::ProjectFiles,

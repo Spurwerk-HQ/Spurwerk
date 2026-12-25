@@ -49,6 +49,32 @@ fn several_vehicles_are_added_and_undone_as_one_edit() {
 }
 
 #[test]
+fn a_vehicle_is_known_by_its_texts_as_often_as_the_collection_holds_it() {
+    let mut editor = CollectionEditor::default();
+    add(&mut editor, &["Tank wagon", "Shunter", "Tank wagon"]);
+    let named = |name| new_vehicle(name).data().clone();
+    let other_number = VehicleData {
+        article_number: "7".to_owned(),
+        ..named("Shunter")
+    };
+    let with_note = VehicleData {
+        note: "With sound".to_owned(),
+        ..named("Shunter")
+    };
+    let tank_wagon = || named("Tank wagon");
+    let vehicles = [
+        tank_wagon(),
+        other_number,
+        tank_wagon(),
+        with_note,
+        tank_wagon(),
+    ];
+    let vehicles = vehicles.map(|data| NewVehicle::new(data).unwrap());
+    let known = editor.collection().known_among(&vehicles);
+    assert_eq!(known, BTreeSet::from([0, 2, 3]));
+}
+
+#[test]
 fn a_vehicle_changes_and_changes_back() {
     let mut editor = CollectionEditor::default();
     add(&mut editor, &["Tank wagon"]);

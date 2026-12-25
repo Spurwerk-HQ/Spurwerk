@@ -36,7 +36,7 @@ use crate::track_command::TrackCommand;
 use crate::workbench::TITLE;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 19] = [
+const FILE_MENU: [Option<Command>; 20] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -51,6 +51,7 @@ const FILE_MENU: [Option<Command>; 19] = [
     Some(Command::File(FileCommand::CollectionVersions)),
     None,
     Some(Command::File(FileCommand::ImportLayout)),
+    Some(Command::File(FileCommand::ImportVehicles)),
     Some(Command::File(FileCommand::ImportParts)),
     Some(Command::File(FileCommand::DataSets)),
     Some(Command::File(FileCommand::Prices)),
@@ -290,6 +291,7 @@ mod tests {
                     export: Ability::Given,
                     layout_import: Ability::Given,
                     list_import: Ability::Given,
+                    vehicle_import: Ability::Given,
                 },
             };
             let menus = describe(

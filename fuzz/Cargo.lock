@@ -551,6 +551,7 @@ dependencies = [
  "spwk-format-project",
  "spwk-image-decoder",
  "spwk-import-csv",
+ "spwk-import-rocrail",
  "spwk-import-wintrack",
  "spwk-import-xtrackcad",
  "spwk-interchange-omrif",
@@ -598,6 +599,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-import-rocrail"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+]
+
+[[package]]
 name = "spwk-import-wintrack"
 version = "0.0.0"
 dependencies = [
@@ -618,6 +629,7 @@ dependencies = [
  "spwk-geometry",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-track",
  "zip",
@@ -692,6 +704,7 @@ dependencies = [
  "spwk-ports-component",
  "spwk-prices",
  "spwk-project",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-track",
  "thiserror",

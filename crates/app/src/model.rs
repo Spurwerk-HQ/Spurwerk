@@ -255,6 +255,7 @@ impl Model {
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
             ProjectRequest::PreviewImport(importer, file) => Some(FileJob::Preview(importer, file)),
             ProjectRequest::ReadLayout(file) => Some(FileJob::ReadLayout(file)),
+            ProjectRequest::ReadVehicles(file) => Some(FileJob::ReadVehicles(file)),
             ProjectRequest::OpenLayout(layout, suggestions) => {
                 self.open_layout(&layout, suggestions);
                 None

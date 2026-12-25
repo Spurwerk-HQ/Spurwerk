@@ -14,6 +14,7 @@ use spwk_layout_import::api::LayoutImport;
 use spwk_layout_import::api::Suggestions;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
+use spwk_ports_interchange::api::ImportedVehicle;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
@@ -50,6 +51,8 @@ pub(crate) struct ReadLayout {
     pub(crate) import: LayoutImport,
     /// The same with the articles that the importer suggests, if there are any.
     pub(crate) confirmed: Option<LayoutImport>,
+    /// The vehicles that its file holds besides.
+    pub(crate) vehicles: Vec<ImportedVehicle>,
 }
 
 /// The Catalogue after a change.
@@ -141,6 +144,7 @@ impl<'a> CatalogueKeeper<'a> {
         Ok(ReadLayout {
             import,
             confirmed: confirmed.transpose()?,
+            vehicles: layout.vehicles,
         })
     }
 

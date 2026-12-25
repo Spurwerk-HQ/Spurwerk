@@ -33,6 +33,7 @@ use crate::project_desk::ProjectPart;
 use crate::project_desk::ProjectState;
 use crate::project_desk::SaveProblem;
 use crate::project_flow::ArticleObstacle;
+use crate::vehicle_import_text;
 
 /// The content of a dialog that only tells something.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -241,6 +242,10 @@ pub(crate) fn notice(
         ProjectNotice::LayoutNotImported(file, failure) => (
             MessageId::new("import-failed-title"),
             vec![layout_text::not_imported(file, failure, translator)],
+        ),
+        ProjectNotice::VehiclesNotImported(file, failure) => (
+            MessageId::new("import-failed-title"),
+            vec![vehicle_import_text::not_imported(file, failure, translator)],
         ),
         ProjectNotice::NotAttached(file, failure) => (
             MessageId::new("attach-failed-title"),

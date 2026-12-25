@@ -40,10 +40,11 @@ XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a
 
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
-   the pieces of track, the drawings and notes, and at last everything that is left out, such as
-   vehicles.
+   the pieces of track, the drawings and notes, the vehicles, and at last everything that is left out.
 3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The
    original file stays as it is.
+4. If the file holds vehicles, the next dialog asks which of them belong in your Collection; see
+   [Import vehicles](collection.md#import).
 
 A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
 piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*

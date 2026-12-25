@@ -42,6 +42,7 @@ use crate::layout_preview::LayoutPreview;
 use crate::list_desk::ListPreview;
 use crate::list_desk::ListPurpose;
 use crate::list_desk::ListRequest;
+use crate::vehicle_preview::VehiclePreview;
 
 /// Holds the open Projects outside the window's thread. No call waits.
 pub trait ProjectDesk: Debug {
@@ -95,6 +96,8 @@ pub enum ProjectRequest {
     PreviewImport(ComponentId, FileLocation),
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
+    /// Reads the vehicles in a file of another program.
+    ReadVehicles(FileLocation),
     /// Opens the layout that was read as a Project without a file and shows it.
     OpenLayout(Arc<LayoutPreview>, Suggestions),
     /// Changes the Catalogue.
@@ -320,6 +323,8 @@ pub enum ProjectMessage {
     Preview(Arc<ImportPreview>),
     /// This is what a layout of another program holds.
     Layout(Arc<LayoutPreview>),
+    /// These are the vehicles in a file of another program.
+    Vehicles(Arc<VehiclePreview>),
     /// This is what a list of articles holds.
     List(Arc<ListPreview>),
     /// A file belongs to this note now, as its last one.
@@ -360,6 +365,8 @@ pub enum ProjectNotice {
     NotImported(String, ImportFailure),
     /// The layout in the file with this name cannot be opened.
     LayoutNotImported(String, ImportFailure),
+    /// The vehicles in the file with this name cannot be imported.
+    VehiclesNotImported(String, ImportFailure),
     /// The file with this name was not attached.
     NotAttached(String, AttachFailure),
     /// The Catalogue could not be changed.

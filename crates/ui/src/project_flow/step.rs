@@ -26,6 +26,7 @@ use crate::price_import_dialog::PriceImportDialog;
 use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectNotice;
 use crate::project_list_dialog::ProjectListDialog;
+use crate::vehicle_import_dialog::VehicleImportDialog;
 use crate::version_dialog::VersionDialog;
 use crate::version_dialog::VersionSubject;
 
@@ -47,6 +48,8 @@ pub(super) enum Goal {
     Export(Export),
     Import(CatalogueImporterDescriptor),
     ImportLayout,
+    /// Reading vehicles for the Collection.
+    ImportVehicles,
     /// Reading a price list.
     ImportPrices(ListImporterDescriptor),
     /// Reading a list of parts.
@@ -81,6 +84,10 @@ pub(super) enum Step {
     Importing(ImportDialog),
     /// Shows what a layout of another program holds.
     PreviewingLayout(LayoutDialog),
+    /// Lets the user choose the vehicles of a file for the Collection.
+    ChoosingVehicles(Box<VehicleImportDialog>),
+    /// Waits for these vehicles to be in the Collection.
+    AddingVehicles(AddedVehicles),
     /// Shows the prices of the user.
     ListingPrices(PriceDialog),
     /// Asks for the price of an article, from the list of the prices or without it.
@@ -99,6 +106,14 @@ pub(super) enum Step {
     Saving(Next),
     /// Waits for the Collection to be written before the program ends.
     SavingCollection,
+}
+
+/// Vehicles on their way into the Collection.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct AddedVehicles {
+    pub(super) count: usize,
+    /// How many the Collection held before.
+    pub(super) before: usize,
 }
 
 /// Something that the user has to read.

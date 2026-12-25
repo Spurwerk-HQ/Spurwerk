@@ -57,6 +57,7 @@ use crate::parts_file::PartsFileRequest;
 use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
+use crate::situation::Abilities;
 use crate::situation::HandState;
 use crate::vehicle_list::VehicleList;
 use crate::vehicle_list::VehicleRequest;
@@ -135,6 +136,7 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) lengths: LengthUnit,
     /// The list that the user has opened from a file.
     pub(crate) listed: Option<&'a Arc<ListedParts>>,
+    pub(crate) abilities: Abilities,
 }
 
 impl LayoutViews {

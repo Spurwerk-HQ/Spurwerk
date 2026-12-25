@@ -73,6 +73,8 @@ layout-problems = { $count ->
     [one] { $count } place in the file needs your attention. It comes first in the list.
    *[other] { $count } places in the file need your attention. They come first in the list.
 }
+# In place of the first text if the file holds vehicles, but nothing of a layout. $name is its name.
+layout-only-vehicles = { $name } holds no layout, but vehicles. You can add them to your Collection.
 # Name of the list, for screen readers.
 layout-list = Contents of the file
 # Title of the column that names something in the file.
@@ -83,6 +85,8 @@ layout-count = Count
 layout-result = Result
 # Button that opens the layout as a new Project. Nothing is written to the disk.
 layout-open = Open as Project
+# Button in its place if the file only holds vehicles. Opens the dialog vehicle-import-title.
+layout-choose-vehicles = Choose vehicles…
 
 ## The first column of that list
 
@@ -98,6 +102,8 @@ layout-piece = { $number } – { $name }
 layout-suggested = { $piece }, probably { $brand } { $number }
 # Pieces of track that the file does not name.
 layout-nameless = Track without a name
+# Locomotives, carriages and wagons in the file.
+layout-vehicles = Vehicles
 # Heights that belong to no end of track, such as those of buildings.
 layout-heights = Heights beside the track
 # What the file says about vehicles beside their name and size: what they cost, how worn they are, when they were bought and serviced.
@@ -147,6 +153,10 @@ layout-derived = Free track, drawn between its ends
 layout-taken-over = Is taken over
 # This has no place in a Project yet.
 layout-left-out = Is left out
+# The vehicles of the file: after this dialog another one asks which of them go into the Collection.
+layout-vehicles-offered = You choose them for the Collection next
+# The same if the Collection can only be read.
+layout-vehicles-left-out = Are left out; the Collection cannot be changed
 # No track can join the ends of the piece.
 layout-unshaped = No track fits the ends; the piece is left out
 # A note names a document on the computer of its author. $name is the name of the file.

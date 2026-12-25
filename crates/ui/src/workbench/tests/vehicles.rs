@@ -18,7 +18,7 @@ use crate::browser::GuideTopic;
 use crate::collection_desk::CollectionAccess;
 use crate::collection_desk::CollectionFault;
 
-fn vehicle(name: &str, manufacturer: &str, number: &str) -> NewVehicle {
+pub(super) fn vehicle(name: &str, manufacturer: &str, number: &str) -> NewVehicle {
     NewVehicle::new(VehicleData {
         name: name.to_owned(),
         manufacturer: manufacturer.to_owned(),
@@ -34,7 +34,7 @@ fn vehicle(name: &str, manufacturer: &str, number: &str) -> NewVehicle {
     .unwrap()
 }
 
-fn having(vehicles: Vec<NewVehicle>) -> ProjectState {
+pub(super) fn having(vehicles: Vec<NewVehicle>) -> ProjectState {
     let mut editor = CollectionEditor::default();
     let command = CollectionCommand::AddVehicles(vehicles);
     editor.execute(command).unwrap();
@@ -43,12 +43,12 @@ fn having(vehicles: Vec<NewVehicle>) -> ProjectState {
     project
 }
 
-fn double() -> UiScale {
+pub(super) fn double() -> UiScale {
     UiScale::from_percent(200).unwrap()
 }
 
 /// The vehicles 1 to 3, whose names are not in this order.
-fn three() -> ProjectState {
+pub(super) fn three() -> ProjectState {
     having(vec![
         vehicle("Shunter", "Example", "S1"),
         vehicle("baggage car", "Other", "B7"),
@@ -56,7 +56,7 @@ fn three() -> ProjectState {
     ])
 }
 
-fn open(language: &str, project: ProjectState, scale: UiScale) -> Window {
+pub(super) fn open(language: &str, project: ProjectState, scale: UiScale) -> Window {
     let preferences = Preferences {
         scale,
         ..in_language(language)

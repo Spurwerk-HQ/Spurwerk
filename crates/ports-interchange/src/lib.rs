@@ -13,3 +13,4 @@ mod imported_layout;
 mod imported_vehicles;
 mod layout_importer;
 mod list_importer;
+mod vehicle_importer;

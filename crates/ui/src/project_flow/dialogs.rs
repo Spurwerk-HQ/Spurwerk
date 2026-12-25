@@ -242,6 +242,7 @@ impl ProjectFlow {
             | ProjectNotice::CatalogueNotSaved(_)
             | ProjectNotice::CatalogueUnread(_)
             | ProjectNotice::LayoutNotImported(..)
+            | ProjectNotice::VehiclesNotImported(..)
             | ProjectNotice::ListNotImported(..)
             | ProjectNotice::PricesNotSaved(_)
             | ProjectNotice::PricesUnread

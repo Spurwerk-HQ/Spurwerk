@@ -37,6 +37,7 @@ use crate::start_error::StartError;
 use crate::system_browser::SystemBrowser;
 use crate::user_packs;
 use crate::utc_time;
+use crate::vehicle_importers::VehicleImporters;
 use crate::workspaces;
 #[cfg(target_os = "linux")]
 use crate::x11_check::has_x11;
@@ -82,11 +83,13 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             exporters: Exporters::built_in(&languages),
             importers: Importers::built_in(),
             lists: ListImporters::built_in(),
+            vehicles: VehicleImporters::built_in(),
         };
         let exporters = formats.exporters.descriptors();
         let importers = formats.importers.of_articles();
         let layout_importers = formats.importers.of_layouts();
         let list_importers = formats.lists.descriptors();
+        let vehicle_importers = formats.vehicles.descriptors();
         let files = &NativeFileService;
         let mut desk = ModelThread::start(scope, files, formats, folders, &session.log)?;
         desk.ask(ProjectRequest::Autosave(preferences.autosave));
@@ -109,6 +112,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             importers,
             layout_importers,
             list_importers,
+            vehicle_importers,
             today,
             browser: Box::new(browser),
             menu_bar: spwk_platform_native::api::native_menu_bar(),

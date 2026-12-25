@@ -47,6 +47,8 @@ mod system_browser;
 mod user_packs;
 mod utc_time;
 #[cfg(feature = "desktop")]
+mod vehicle_importers;
+#[cfg(feature = "desktop")]
 mod version_keeper;
 #[cfg(feature = "desktop")]
 mod workspaces;

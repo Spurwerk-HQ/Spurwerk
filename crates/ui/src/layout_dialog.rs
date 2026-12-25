@@ -31,11 +31,13 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::TableRows;
 
+use crate::collection_desk::CollectionAccess;
 use crate::dialog_table::DialogColumn;
 use crate::dialog_table::DialogTable;
 use crate::dialog_table::RowRequest;
 use crate::layout_preview::LayoutPreview;
 use crate::layout_text;
+use crate::vehicle_preview::VehiclePreview;
 
 const COLUMNS: [DialogColumn; 3] = [
     DialogColumn::text(MessageId::new("layout-entry"), 1.4),
@@ -47,10 +49,21 @@ const COLUMNS: [DialogColumn; 3] = [
     DialogColumn::text(MessageId::new("layout-result"), 2.0),
 ];
 
+/// What the user does with the layout.
+#[derive(Clone, Debug)]
+pub(crate) enum LayoutChoice {
+    /// Opens it as a Project and then chooses among the vehicles, if there are any to add.
+    Open(Arc<LayoutPreview>, Suggestions, Option<Arc<VehiclePreview>>),
+    /// Chooses among the vehicles, because the file holds nothing else.
+    Vehicles(Arc<VehiclePreview>),
+}
+
 /// The dialog about one file.
 #[derive(Debug)]
 pub(crate) struct LayoutDialog {
     preview: Arc<LayoutPreview>,
+    /// Whether the Collection can take the vehicles.
+    collection: CollectionAccess,
     suggestions: Suggestions,
     /// The current row.
     current: usize,
@@ -64,6 +77,8 @@ enum Entry<'a> {
     Pieces(&'a PieceGroup),
     /// Drawings or notes with this name.
     Drawn(MessageId, usize),
+    /// So many vehicles, with what becomes of them.
+    Vehicles(usize, MessageId),
     LeftOut(LeftOut, usize),
 }
 
@@ -107,7 +122,12 @@ impl TableRows for Rows<'_> {
             (Entry::Drawn(name, _), 0) => translator.text(*name),
             (Entry::Drawn(..), 2) => translator.text(MessageId::new("layout-taken-over")),
             (Entry::LeftOut(kind, _), 0) => translator.text(layout_text::left_out(*kind)),
-            (Entry::Drawn(_, number) | Entry::LeftOut(_, number), 1) => count(*number),
+            (Entry::Vehicles(..), 0) => translator.text(MessageId::new("layout-vehicles")),
+            (Entry::Vehicles(_, result), 2) => translator.text(*result),
+            (
+                Entry::Drawn(_, number) | Entry::Vehicles(number, _) | Entry::LeftOut(_, number),
+                1,
+            ) => count(*number),
             (Entry::LeftOut(..), 2) => translator.text(MessageId::new("layout-left-out")),
             _ => Cow::default(),
         }
@@ -119,9 +139,10 @@ impl TableRows for Rows<'_> {
 }
 
 impl LayoutDialog {
-    pub(crate) const fn new(preview: Arc<LayoutPreview>) -> Self {
+    pub(crate) const fn new(preview: Arc<LayoutPreview>, collection: CollectionAccess) -> Self {
         Self {
             preview,
+            collection,
             suggestions: Suggestions::Unconfirmed,
             current: 0,
         }
@@ -133,17 +154,26 @@ impl LayoutDialog {
         ui: &Ui,
         kit: &Kit,
         (translator, unit): (&Translator, LengthUnit),
-    ) -> DialogOutcome<(Arc<LayoutPreview>, Suggestions)> {
+    ) -> DialogOutcome<LayoutChoice> {
         let title = translator.text(MessageId::new("layout-title"));
         let cancel = translator.text(MessageId::new("dialog-cancel"));
         let open = translator.text(MessageId::new("layout-open"));
+        let choose = translator.text(MessageId::new("layout-choose-vehicles"));
         let preview = Arc::clone(&self.preview);
         let import = preview.chosen(self.suggestions);
-        let summary = summary(&preview.name, import, translator);
+        let summary = summary(&preview, import, translator);
+        let addable = match self.collection {
+            CollectionAccess::Editable => preview.vehicles.as_ref(),
+            CollectionAccess::ReadOnly(_) => None,
+        };
         let mut dialog = Dialog::new("layout", &title, &cancel).kind(DialogKind::Preview);
         if !import.is_empty() {
-            let chosen = (Arc::clone(&preview), self.suggestions);
+            let vehicles = addable.map(Arc::clone);
+            let chosen = LayoutChoice::Open(Arc::clone(&preview), self.suggestions, vehicles);
             dialog = dialog.action(ActionKind::Default, &open, chosen);
+        } else if let Some(vehicles) = addable {
+            let chosen = LayoutChoice::Vehicles(Arc::clone(vehicles));
+            dialog = dialog.action(ActionKind::Default, &choose, chosen);
         }
         dialog.show(ui, kit, |ui| {
             for (place, paragraph) in summary.iter().enumerate() {
@@ -153,7 +183,7 @@ impl LayoutDialog {
                 self.confirmation(ui, kit, translator);
             }
             let rows = Rows {
-                entries: entries(import),
+                entries: entries(import, self.vehicles()),
                 places: import.places(),
                 current: self.current,
                 translator,
@@ -173,6 +203,16 @@ impl LayoutDialog {
                 self.current = row;
             }
         })
+    }
+
+    /// The row about the vehicles, if there are any.
+    fn vehicles(&self) -> Option<Entry<'static>> {
+        let vehicles = self.preview.vehicles.as_ref()?;
+        let result = match self.collection {
+            CollectionAccess::Editable => MessageId::new("layout-vehicles-offered"),
+            CollectionAccess::ReadOnly(_) => MessageId::new("layout-vehicles-left-out"),
+        };
+        Some(Entry::Vehicles(vehicles.read.vehicles.len(), result))
     }
 
     /// Asks whether the suggested articles are right; the list shows what follows from it.
@@ -195,8 +235,9 @@ impl LayoutDialog {
     }
 }
 
-/// What needs attention comes first, then the pieces and drawings, then what is left out.
-fn entries(import: &LayoutImport) -> Vec<Entry<'_>> {
+/// What needs attention comes first, then the pieces and drawings, then the `vehicles`, then what is
+/// left out.
+fn entries<'a>(import: &'a LayoutImport, vehicles: Option<Entry<'a>>) -> Vec<Entry<'a>> {
     let problems = import.problems().iter().map(Entry::Problem);
     let unshaped = import.unshaped().iter().copied().map(Entry::Unshaped);
     let pieces = import.groups().iter().map(Entry::Pieces);
@@ -210,12 +251,13 @@ fn entries(import: &LayoutImport) -> Vec<Entry<'_>> {
     let left_out = import.left_out().iter();
     let left_out = left_out.map(|(kind, count)| Entry::LeftOut(*kind, *count));
     let track = problems.chain(unshaped).chain(pieces);
-    track.chain(drawn).chain(left_out).collect()
+    let taken_over = track.chain(drawn).chain(vehicles);
+    taken_over.chain(left_out).collect()
 }
 
 /// The paragraphs above the table.
-fn summary(name: &str, import: &LayoutImport, translator: &Translator) -> Vec<String> {
-    let name = Arguments::new().text("name", name);
+fn summary(preview: &LayoutPreview, import: &LayoutImport, translator: &Translator) -> Vec<String> {
+    let name = Arguments::new().text("name", &preview.name);
     let counted = |id, count: usize| {
         let arguments = name.clone().number("count", Number::whole(count));
         translator.text_with(id, &arguments)
@@ -227,7 +269,9 @@ fn summary(name: &str, import: &LayoutImport, translator: &Translator) -> Vec<St
     let recognised = recognised.map(|group| group.count).sum();
     let mut summary = Vec::new();
     if all == 0 {
-        let id = if import.is_empty() {
+        let id = if import.is_empty() && preview.vehicles.is_some() {
+            MessageId::new("layout-only-vehicles")
+        } else if import.is_empty() {
             MessageId::new("layout-empty")
         } else {
             MessageId::new("layout-only-drawings")

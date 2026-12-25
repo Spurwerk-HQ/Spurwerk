@@ -45,3 +45,5 @@ pub use crate::list_importer::ImportedRecord;
 pub use crate::list_importer::ListImporter;
 pub use crate::list_importer::ListImporterDescriptor;
 pub use crate::list_importer::Separator;
+pub use crate::vehicle_importer::VehicleImporter;
+pub use crate::vehicle_importer::VehicleImporterDescriptor;

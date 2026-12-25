@@ -113,12 +113,12 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Rows of objects with their properties: the object list, parts lists, address plans, rolling stock, findings |
 | Anatomy | Column headers, rows, cells, selection, sort marks |
-| Variants | Table with columns; single-column list |
+| Variants | Table with columns; single-column list; choice table, in which every row is chosen or not and a column says in words what follows from it |
 | Sizes | Rows `size.control` when cells hold fields, `size.row-dense` when read-mostly; headers in `type.caption-strong` |
 | States | Row rest, hover (`surface.hover`), selected (`selection.fill`, `selection.on-fill` and the indicator bar), focused; column sorted ascending or descending, with the `chevron-down` symbol turned to match |
 | Component tokens | `component.table.row-hover` → `surface.hover`; `component.table.row-selected` → `selection.fill`; `component.table.text-selected` → `selection.on-fill`; `component.table.indicator` → `selection.indicator`; `component.table.header` → `text.secondary` |
 | Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row; Delete removes the selected rows where the table allows it; Up from the first row leads to the titles, where Enter or Space sorts |
-| Pointer and touch | A click selects; a click on a header sorts |
+| Pointer and touch | A click selects; a click on a header sorts. In a choice table a click, Space and Enter choose the row or leave it out and change no other row, and Shift chooses the rows on the way as well |
 | Accessibility | With selection: `Grid`, `Row`, `GridCell` and `ColumnHeader`, selected on the row and on each of its cells; a list `ListBox` and `ListBoxOption`. Without selection: `Table`, `Row`, `Cell` and `ColumnHeader`; a list `List` and `ListItem`. Rows and cells have a label of their own. The sort direction as property and in words in the header's label. The full row count even when rows are drawn on demand: as row count and row index, and as size of the set and position in it, which is all that Windows and Linux pass on today; on macOS neither reaches VoiceOver. Corrected 2026-12-23: `Table`, `Row` and `Cell` lose the selected state on Windows, and `List` is no selection container (accesskit_windows 0.35.3, accesskit_consumer 0.39.3) |
 | Announcements | None |
 | Platform profile | The modifier for adding to the selection |

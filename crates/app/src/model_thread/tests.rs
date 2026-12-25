@@ -26,6 +26,7 @@ mod exports;
 mod layouts;
 mod prices;
 mod several;
+mod vehicles;
 mod versions;
 
 const VERSION: &str = "1.0.0";
@@ -53,6 +54,7 @@ fn with_folders(folders: Folders, test: impl FnOnce(&mut ModelThread)) {
             exporters: Exporters::built_in(&Languages::bundled().unwrap()),
             importers: Importers::built_in(),
             lists: ListImporters::built_in(),
+            vehicles: VehicleImporters::built_in(),
         };
         let files = &NativeFileService;
         let mut desk = ModelThread::start(scope, files, formats, folders, &log).unwrap();

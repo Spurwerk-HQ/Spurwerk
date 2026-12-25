@@ -56,10 +56,12 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         return tell("real layouts: skipped, because SPWK_REAL_LAYOUTS is not set");
     };
     let folder = Path::new(&folder);
-    let sets = files(folder, &["xtp", "xtq"]).into_iter().filter_map(|path| {
-        let read = XtrackcadImporter.read(&fs::read(path).unwrap()).ok()?;
-        Some(Arc::new(read.set))
-    });
+    let sets = files(folder, &["xtp", "xtq"])
+        .into_iter()
+        .filter_map(|path| {
+            let read = XtrackcadImporter.read(&fs::read(path).unwrap()).ok()?;
+            Some(Arc::new(read.set))
+        });
     let catalogue = Catalogue::of(sets.collect());
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for path in files(folder, &["xtc", "xtce"]) {

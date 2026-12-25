@@ -71,6 +71,7 @@ mod track;
 mod track_dialogs;
 mod tutorial;
 mod updates;
+mod vehicle_import;
 mod vehicles;
 mod versions;
 
@@ -191,6 +192,7 @@ impl Start {
             importers: vec![imports::IMPORTER],
             layout_importers: vec![layouts::IMPORTER],
             list_importers: vec![prices::IMPORTER],
+            vehicle_importers: vec![vehicle_import::IMPORTER],
             today: exports::today,
             menu_bar: self.menu_bar,
             browser: Box::new(FakeBrowser {

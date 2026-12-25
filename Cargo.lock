@@ -3682,6 +3682,7 @@ dependencies = [
  "spwk-geometry",
  "spwk-image-decoder",
  "spwk-import-csv",
+ "spwk-import-rocrail",
  "spwk-import-wintrack",
  "spwk-import-xtrackcad",
  "spwk-interchange-omrif",
@@ -3958,6 +3959,18 @@ dependencies = [
  "proptest",
  "spwk-ports-component",
  "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
+name = "spwk-import-rocrail"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-testkit",
 ]

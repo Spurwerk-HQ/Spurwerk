@@ -41,6 +41,7 @@ impl Goal {
             | Self::Export(_)
             | Self::Import(_)
             | Self::ImportLayout
+            | Self::ImportVehicles
             | Self::ImportParts(_) => Step::Idle,
             Self::ImportPrices(_) => Step::ListingPrices(PriceDialog::default()),
             Self::Attach(note) => Step::ShowingAttachments(AttachmentDialog::new(note)),
@@ -73,6 +74,13 @@ impl ProjectFlow {
                 let kind = (MessageId::new("layout-file-kind"), extensions);
                 (MessageId::new("layout-title"), kind)
             }
+            Goal::ImportVehicles => {
+                let files = self.components.vehicle_importers.iter();
+                let files = files.flat_map(|importer| importer.files);
+                let extensions = files.map(|file| file.extension).collect();
+                let kind = (MessageId::new("vehicle-import-file-kind"), extensions);
+                (MessageId::new("vehicle-import-title"), kind)
+            }
             Goal::ImportPrices(importer) => {
                 let file = importer.file;
                 let kind = (file.name, vec![file.extension]);
@@ -95,6 +103,7 @@ impl ProjectFlow {
             Goal::Open
             | Goal::Import(_)
             | Goal::ImportLayout
+            | Goal::ImportVehicles
             | Goal::ImportPrices(_)
             | Goal::ImportParts(_)
             | Goal::Attach(_) => FilePurpose::Open,
@@ -145,6 +154,10 @@ impl ProjectFlow {
             }
             Goal::ImportLayout => {
                 self.desk.ask(ProjectRequest::ReadLayout(file));
+                Step::Opening
+            }
+            Goal::ImportVehicles => {
+                self.desk.ask(ProjectRequest::ReadVehicles(file));
                 Step::Opening
             }
             Goal::ImportPrices(importer) => self.read_list(ListPurpose::Prices, importer, file),

@@ -22,6 +22,23 @@ length, such as `7.5 in`.
 In the workspace *Manage*, *Edit > Undo* takes back the last change of the Collection. In the other
 workspaces it belongs to the Project.
 
+## Import vehicles from other programs {#import}
+
+Spurwerk reads locomotives and cars from plans of Rocrail with the ending `.xml`.
+
+1. Choose *File > Import vehicles…*, or *Import…* in the panel *Rolling stock*, and choose the file.
+2. The list names every vehicle with what becomes of it. All are chosen, except those that seem to be in
+   your Collection already, because their first five fields are the same. A click or the space bar
+   chooses a vehicle or leaves it out.
+3. Read the second list. It names what in the file needs your attention, and what Spurwerk cannot use
+   yet, such as turnouts, routes and the functions of vehicles.
+4. Choose *Add … vehicles*. *Edit > Undo* in the workspace *Manage* takes them all back at once.
+
+Your file and the open Project stay as they are.
+
+The layouts of XTrackCAD can hold vehicles too. After you [open such a layout](projects.md#import), the
+same dialog asks about them.
+
 ## Save the Collection {#save}
 
 *File > Save Collection* writes your changes to the data folder. When you save a Project, Spurwerk

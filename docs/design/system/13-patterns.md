@@ -205,7 +205,9 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   box "Use the suggested articles" above the table, off at first, lets them count. The table shows at
   once what follows from it.
   The default button "Open as Project" opens the result beside the other Projects, unsaved and named
-  after the file; without anything to open it is missing.
+  after the file; without anything to open it is missing. Vehicles in the file are a row of their own.
+  If the Collection can be changed, the dialog about them follows (§19); a layout with nothing but
+  vehicles leads there with the default button "Choose vehicles…" and opens no Project.
 - Price lists are a pattern of their own (§17).
 
 ## 14. Asking for a file
@@ -320,7 +322,16 @@ are not saved and an undo history of its own.
 - Above the table stand "Add vehicle…", "Change…" while one vehicle is selected, and the
   destructive "Delete" while at least one is. Enter or a double click opens the form, and Delete deletes. Nothing
   asks first, because undo brings the vehicles back. Without a vehicle, a sentence says what belongs there
-  and only "Add vehicle…" remains.
+  and "Change…" and "Delete" are missing.
+- "Import vehicles…" in the menu "File" and "Import…" above the table ask for the file of another
+  program. A dialog as wide as one with a preview says how many vehicles the file holds. Its choice table
+  (12 §5) lists them with the columns of the panel and a last one that says whether the vehicle is added;
+  a narrow dialog leaves out the columns before that one. All vehicles are chosen at first except those whose five texts
+  equal those of a vehicle in the Collection; the last column says that too. "Choose all" and "Choose none" stand above the
+  table. Below it, a second table names the places that need attention, each with its line, and then
+  counts by kind what Spurwerk has no use for yet. The default button names the number of chosen vehicles and is
+  missing without any. They are added as one edit that undo takes back, no Project changes, and a toast
+  says that it is done.
 - The form is a dialog with the default button "Add" or "Apply", because a new vehicle needs its texts
   before it exists and one edit takes them all. One of the first five texts is enough. A size takes a
   length in any unit; an empty field means that the size is unknown. A wrong entry is explained at its

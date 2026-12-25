@@ -29,6 +29,7 @@ use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_interchange::api::ListImporterDescriptor;
+use spwk_ports_interchange::api::VehicleImporterDescriptor;
 use spwk_project::api::ListedParts;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::Kit;
@@ -76,6 +77,8 @@ pub(crate) enum FileCommand {
     Export,
     /// Opens a layout of another program.
     ImportLayout,
+    /// Adds vehicles of another program to the Collection.
+    ImportVehicles,
     /// Lists what was imported into the Catalogue.
     DataSets,
     /// Opens the parts of a list beside those of the plan.
@@ -106,6 +109,7 @@ pub(crate) struct Components {
     pub(crate) importers: Vec<CatalogueImporterDescriptor>,
     pub(crate) layout_importers: Vec<LayoutImporterDescriptor>,
     pub(crate) list_importers: Vec<ListImporterDescriptor>,
+    pub(crate) vehicle_importers: Vec<VehicleImporterDescriptor>,
 }
 
 /// The open Project, with what the user is about to do with it.
@@ -156,18 +160,20 @@ impl ProjectFlow {
         self.desk.state()
     }
 
-    /// Whether the user can export something and import layouts.
+    /// What the user can do with files of other programs.
     pub(crate) fn abilities(&self) -> Abilities {
         let Components {
             exporters,
             layout_importers,
             list_importers,
+            vehicle_importers,
             ..
         } = &self.components;
         Abilities {
             export: Ability::given(!exporters.contents(None).is_empty()),
             layout_import: Ability::given(!layout_importers.is_empty()),
             list_import: Ability::given(!list_importers.is_empty()),
+            vehicle_import: Ability::given(!vehicle_importers.is_empty()),
         }
     }
 
@@ -222,6 +228,9 @@ impl ProjectFlow {
             }
             FileCommand::ImportLayout => {
                 self.step = self.choose(Goal::ImportLayout, translator);
+            }
+            FileCommand::ImportVehicles => {
+                self.step = self.choose(Goal::ImportVehicles, translator);
             }
             FileCommand::ImportParts => self.step = self.choose_parts(translator),
             FileCommand::DataSets => {
@@ -283,6 +292,9 @@ impl ProjectFlow {
             Step::PreviewingLayout(dialog) => {
                 self.layout_dialog(ui, kit, (translator, lengths), dialog)
             }
+            Step::ChoosingVehicles(dialog) => {
+                self.vehicle_import_dialog(ui, kit, (translator, lengths), dialog)
+            }
             Step::ListingPrices(dialog) => self.price_dialog(ui, kit, translator, dialog),
             Step::Pricing(form, list) => self.price_form(ui, kit, translator, (form, list)),
             Step::ImportingPrices(dialog) => self.price_import_dialog(ui, kit, translator, dialog),
@@ -294,6 +306,7 @@ impl ProjectFlow {
             | Step::Attaching(_)
             | Step::Opening
             | Step::Saving(_)
+            | Step::AddingVehicles(_)
             | Step::SavingCollection) => step,
         };
         if let Some(notice) = self.notice.take() {
@@ -306,6 +319,7 @@ impl ProjectFlow {
                 | Step::Attaching(_)
                 | Step::Opening
                 | Step::Saving(_)
+                | Step::AddingVehicles(_)
                 | Step::SavingCollection
         );
         let state = self.desk.state();
@@ -331,6 +345,7 @@ impl ProjectFlow {
             Step::Saving(next) if !is_busy => self.go_on(context, next),
             Step::SavingCollection if !is_busy => self.go_on(context, Next::Quit),
             Step::Opening if !is_busy => Step::Idle,
+            Step::AddingVehicles(added) if !is_busy => self.vehicles_added(context, added),
             Step::Attaching(note) if !is_busy && self.notice.is_none() => {
                 Step::ShowingAttachments(AttachmentDialog::new(note))
             }
@@ -345,6 +360,8 @@ impl ProjectFlow {
             | Step::ShowingDataSets(_)
             | Step::Importing(_)
             | Step::PreviewingLayout(_)
+            | Step::ChoosingVehicles(_)
+            | Step::AddingVehicles(_)
             | Step::ListingPrices(_)
             | Step::Pricing(..)
             | Step::ImportingPrices(_)

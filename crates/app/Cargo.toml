@@ -50,6 +50,7 @@ desktop = [
     "dep:spwk-format-project",
     "dep:spwk-image-decoder",
     "dep:spwk-import-csv",
+    "dep:spwk-import-rocrail",
     "dep:spwk-import-wintrack",
     "dep:spwk-import-xtrackcad",
     "dep:spwk-interchange-omrif",
@@ -85,6 +86,7 @@ spwk-export-print = { workspace = true, optional = true }
 spwk-format-project = { workspace = true, optional = true }
 spwk-image-decoder = { workspace = true, optional = true }
 spwk-import-csv = { workspace = true, optional = true }
+spwk-import-rocrail = { workspace = true, optional = true }
 spwk-import-wintrack = { workspace = true, optional = true }
 spwk-import-xtrackcad = { workspace = true, optional = true }
 spwk-interchange-omrif = { workspace = true, optional = true }

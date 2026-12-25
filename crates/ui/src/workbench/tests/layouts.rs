@@ -156,6 +156,7 @@ fn preview() -> Arc<LayoutPreview> {
         name: "Harbour".to_owned(),
         import: LayoutImport::new(&layout, &catalogue, Suggestions::Unconfirmed).unwrap(),
         confirmed: None,
+        vehicles: None,
     })
 }
 
@@ -205,6 +206,7 @@ fn preview_with_suggestions() -> Arc<LayoutPreview> {
         name: "Harbour".to_owned(),
         import: import(Suggestions::Unconfirmed),
         confirmed: Some(import(Suggestions::Confirmed)),
+        vehicles: None,
     })
 }
 
@@ -314,6 +316,7 @@ fn an_empty_layout_cannot_be_opened() {
         name: "Empty".to_owned(),
         import: import.unwrap(),
         confirmed: None,
+        vehicles: None,
     })));
     assert!(window.shows("Empty holds nothing"));
     assert!(!window.shows("Open as Project"));
@@ -321,19 +324,24 @@ fn an_empty_layout_cannot_be_opened() {
     assert!(!window.has_dialog());
 }
 
-#[test]
-fn a_layout_of_drawings_alone_can_be_opened() {
-    let mut window = open("en-GB", smallest(1.0));
+/// A layout of drawings alone.
+pub(super) fn sketch() -> LayoutImport {
     let layout = ImportedLayout {
         layers: preview_layers(),
         drawings: drawings(),
         ..ImportedLayout::default()
     };
-    let import = LayoutImport::new(&layout, &Catalogue::default(), Suggestions::Unconfirmed);
+    LayoutImport::new(&layout, &Catalogue::default(), Suggestions::Unconfirmed).unwrap()
+}
+
+#[test]
+fn a_layout_of_drawings_alone_can_be_opened() {
+    let mut window = open("en-GB", smallest(1.0));
     window.tell(ProjectMessage::Layout(Arc::new(LayoutPreview {
         name: "Sketch".to_owned(),
-        import: import.unwrap(),
+        import: sketch(),
         confirmed: None,
+        vehicles: None,
     })));
     assert!(window.shows("Sketch holds no track, but drawings or notes"));
     window.enter_on("layout-open");

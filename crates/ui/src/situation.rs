@@ -60,6 +60,8 @@ pub(crate) struct Abilities {
     pub(crate) layout_import: Ability,
     /// Reading lists of articles.
     pub(crate) list_import: Ability,
+    /// Reading the vehicles in them.
+    pub(crate) vehicle_import: Ability,
 }
 
 /// Whether this build holds a component for something.

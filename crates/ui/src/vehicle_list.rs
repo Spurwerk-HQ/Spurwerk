@@ -29,6 +29,7 @@ use spwk_ui_kit::api::TableRows;
 use crate::collection_desk::CollectionAccess;
 use crate::collection_text;
 use crate::layout_views::ViewContext;
+use crate::situation::Ability;
 use crate::vehicle_form::VehicleForm;
 use crate::vehicle_text::VehicleText;
 
@@ -37,6 +38,8 @@ use crate::vehicle_text::VehicleText;
 pub(crate) enum VehicleRequest {
     /// Shows the data of a vehicle to change them, or to add it.
     Describe(Box<VehicleForm>),
+    /// Asks for a file with vehicles.
+    Import,
     /// Takes these vehicles out of the Collection.
     Remove(BTreeSet<ObjectId>),
 }
@@ -118,12 +121,17 @@ impl VehicleList {
         let kit = context.kit;
         let text = |id| context.translator.text(id);
         let add = text(MessageId::new("vehicles-add"));
+        let import = text(MessageId::new("vehicles-import"));
         let change = text(MessageId::new("vehicles-change"));
         let remove = text(MessageId::new("vehicles-remove"));
         let row = ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space2);
             let is_added = Button::new("add", &add).show(ui, kit).clicked();
             let mut asked = is_added.then(new_vehicle);
+            let can_import = context.abilities.vehicle_import == Ability::Given;
+            if can_import && Button::new("import", &import).show(ui, kit).clicked() {
+                asked = Some(VehicleRequest::Import);
+            }
             let changed = self.selected.first().filter(|_| self.selected.len() == 1);
             if let Some(vehicle) = changed
                 && Button::new("change", &change).show(ui, kit).clicked()

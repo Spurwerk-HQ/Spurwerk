@@ -93,6 +93,7 @@ impl Command {
             Self::File(FileCommand::SaveAs),
             Self::File(FileCommand::Export),
             Self::File(FileCommand::ImportLayout),
+            Self::File(FileCommand::ImportVehicles),
             Self::File(FileCommand::DataSets),
             Self::File(FileCommand::ImportParts),
             Self::File(FileCommand::Prices),
@@ -135,6 +136,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => "save-as",
             Self::File(FileCommand::Export) => "export",
             Self::File(FileCommand::ImportLayout) => "import-layout",
+            Self::File(FileCommand::ImportVehicles) => "import-vehicles",
             Self::File(FileCommand::DataSets) => "data-sets",
             Self::File(FileCommand::ImportParts) => "import-parts",
             Self::File(FileCommand::Prices) => "prices",
@@ -173,6 +175,7 @@ impl Command {
             Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
             Self::File(FileCommand::Export) => MessageId::new("command-export"),
             Self::File(FileCommand::ImportLayout) => MessageId::new("command-import-layout"),
+            Self::File(FileCommand::ImportVehicles) => MessageId::new("command-import-vehicles"),
             Self::File(FileCommand::DataSets) => MessageId::new("command-data-sets"),
             Self::File(FileCommand::ImportParts) => MessageId::new("command-import-parts"),
             Self::File(FileCommand::Prices) => MessageId::new("command-prices"),
@@ -231,6 +234,10 @@ impl Command {
             Self::File(FileCommand::ImportLayout) => {
                 situation.abilities.layout_import == Ability::Given
             }
+            Self::File(FileCommand::ImportVehicles) => {
+                situation.abilities.vehicle_import == Ability::Given
+                    && state.collection.access == CollectionAccess::Editable
+            }
             Self::File(FileCommand::ImportParts) => {
                 situation.abilities.list_import == Ability::Given
             }
@@ -280,6 +287,7 @@ impl Command {
                     FileCommand::Versions
                     | FileCommand::Export
                     | FileCommand::ImportLayout
+                    | FileCommand::ImportVehicles
                     | FileCommand::DataSets
                     | FileCommand::ImportParts
                     | FileCommand::Prices

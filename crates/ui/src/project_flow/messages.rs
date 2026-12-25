@@ -20,6 +20,7 @@ use crate::project_flow::step::Notice;
 use crate::project_flow::step::Step;
 use crate::project_text;
 use crate::refusal_text;
+use crate::vehicle_import_text;
 use crate::version_dialog::VersionSubject;
 
 /// Work that went well in the background.
@@ -28,6 +29,8 @@ pub(super) enum Done {
     /// The export into the file with this name.
     Export(String),
     Import(Arc<ImportedSet>),
+    /// So many vehicles are in the Collection now.
+    Vehicles(usize),
     /// An edit that the Project did not take.
     Refused(CommandError),
 }
@@ -39,6 +42,7 @@ impl ProjectFlow {
         done.map(|done| match done {
             Done::Export(file) => project_text::exported(&file, translator),
             Done::Import(set) => catalogue_text::imported(&set, translator),
+            Done::Vehicles(count) => vehicle_import_text::added(count, translator),
             Done::Refused(reason) => refusal_text::refused(reason, translator),
         })
         .collect()
@@ -61,8 +65,10 @@ impl ProjectFlow {
                     self.step = Step::Importing(ImportDialog::new(preview));
                 }
                 ProjectMessage::Layout(preview) => {
-                    self.step = Step::PreviewingLayout(LayoutDialog::new(preview));
+                    let access = self.desk.state().collection.access;
+                    self.step = Step::PreviewingLayout(LayoutDialog::new(preview, access));
                 }
+                ProjectMessage::Vehicles(preview) => self.step = self.choose_vehicles(preview),
                 ProjectMessage::List(preview) => match preview.request.purpose {
                     ListPurpose::Prices => self.receive_prices(preview),
                     ListPurpose::Parts => self.receive_parts(preview),

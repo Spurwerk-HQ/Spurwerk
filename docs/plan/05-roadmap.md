@@ -387,6 +387,8 @@ it, gets a parts list and exports it as OMRIF.
 - AnyRail plan import (`.any`; R-IO-8b,
   [ADR-0068](../adr/0068-import-of-anyrail-plans-in-m1a-from-plan-files-alone.md)) and the articles of the
   track in such plans; OMRIF import and export (R-IO-3).
+- Rocrail plan import, first stage (R-IO-11): the user chooses which locomotives and cars of a plan go
+  into the Collection, and the preview counts everything else by kind.
 - Heights of track ends, set directly, with the grade of every stretch on the plan (R-TRK-7 without the
   target grade and the profile), and roadbed, bridges and hidden track (R-TRK-15).
 - The Collection store (ADR-0023) with the basic data of vehicles: manufacturer, article number, name,

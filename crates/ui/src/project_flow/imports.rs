@@ -17,6 +17,7 @@ use crate::data_set_dialog::DataSetDialog;
 use crate::data_set_dialog::DataSets;
 use crate::data_set_dialog::ImportOffer;
 use crate::import_dialog::ImportDialog;
+use crate::layout_dialog::LayoutChoice;
 use crate::layout_dialog::LayoutDialog;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
@@ -75,11 +76,15 @@ impl ProjectFlow {
         match dialog.show(ui, kit, language) {
             DialogOutcome::Open => Step::PreviewingLayout(dialog),
             DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen((preview, suggestions)) => {
+            DialogOutcome::Chosen(LayoutChoice::Vehicles(vehicles)) => {
+                ui.request_repaint();
+                self.choose_vehicles(vehicles)
+            }
+            DialogOutcome::Chosen(LayoutChoice::Open(preview, suggestions, vehicles)) => {
                 self.desk
                     .ask(ProjectRequest::OpenLayout(preview, suggestions));
                 ui.request_repaint();
-                Step::Opening
+                vehicles.map_or(Step::Opening, |vehicles| self.choose_vehicles(vehicles))
             }
         }
     }

@@ -72,6 +72,7 @@ impl Workbench {
             monitors,
         };
         let listed = self.project.listed().map(Arc::clone);
+        let abilities = self.project.abilities();
         let view = ViewContext {
             kit: &self.kit,
             translator,
@@ -79,6 +80,7 @@ impl Workbench {
             wheel: self.preferences.wheel,
             lengths: self.preferences.lengths,
             listed: listed.as_ref(),
+            abilities,
         };
         let (docks, views) = (&mut self.docks, &mut self.views);
         let mut events = DockEvents::default();
@@ -173,6 +175,10 @@ impl Workbench {
                 ViewRequest::PartsFile(PartsFileRequest::Close) => self.project.close_list(),
                 ViewRequest::Vehicles(VehicleRequest::Describe(form)) => {
                     self.dialog = Some(OpenDialog::Vehicle(form));
+                }
+                ViewRequest::Vehicles(VehicleRequest::Import) => {
+                    let command = FileCommand::ImportVehicles;
+                    self.project.run(ui, command, &self.translator);
                 }
                 ViewRequest::Vehicles(VehicleRequest::Remove(vehicles)) => {
                     let edit = CollectionCommand::RemoveVehicles(vehicles);

@@ -115,7 +115,7 @@ flowchart TB
     subgraph L3["3 Adapters and backends"]
         store["format-article, format-container, format-project,<br/>store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
-        ix["import-xtrackcad, import-wintrack, import-anyrail, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
+        ix["import-xtrackcad, import-wintrack, import-anyrail,<br/>import-rocrail, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
         ext["packages, extension-host"]
         hw["backend-z21, backend-jmri, backend-link,<br/>link-device-sim, transport;<br/>after 1.0: further backend-*"]
@@ -242,6 +242,7 @@ types only, no I/O.
 | `import-xtrackcad` | XTrackCAD parameter files to Catalogue entries; XTrackCAD layouts to Projects (R-IO-1, R-IO-2). |
 | `import-wintrack` | WinTrack plans to Projects (R-IO-8a, ADR-0060, ADR-0062, ADR-0064). |
 | `import-anyrail` | AnyRail plans to Projects, and the articles of their track to Catalogue entries (R-IO-8b, ADR-0068). |
+| `import-rocrail` | The locomotives and cars of Rocrail plans to vehicles for the Collection, with the count of everything else (R-IO-11). |
 | `import-jmri` | JMRI decoder definitions, roster entries and signal systems from the user's JMRI installation (R-IO-4). |
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
@@ -250,7 +251,7 @@ types only, no I/O.
 | `export-cad` | DXF for roadbed, benchwork and panel fronts (CNC and laser), STL and 3MF for 3D printing (R-BLD-11), glTF of the layout (R-SCN-8). |
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON, and as CSV a parts list from a file and its comparison with the plan, each published in `docs/spec/`; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5), which the crate draws itself from the page of `document-layout` at 300, 150 or 96 pixels per inch as the user chooses, on large paper with at most 40 million pixels, without a graphics card and with the same bytes for the same document; and image sequences of the 3D view (R-SCN-6), from the raster images the 3D view renders; with the title and the alternative text as `iTXt` chunks (ADR-0013 rule 12). Corrected 2026-12-24: the plan does not come from the raster image of the 2D view, because every writer draws the document that the preview shows (ADR-0013 rule 5). |
-| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
+| Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); projects of other control programs and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
 | `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M5, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). Real hardware before 1.0 is reached through it and the Z21 and JMRI backends (ADR-0031). |
 | `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |

@@ -13,6 +13,7 @@ use spwk_image_decoder::api::Thumbnail;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::ImportedList;
+use spwk_ports_interchange::api::ImportedVehicles;
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
@@ -47,6 +48,7 @@ use crate::model::Message;
 use crate::price_keeper::ChangedPrices;
 use crate::price_keeper::PriceChange;
 use crate::price_keeper::PriceKeeper;
+use crate::vehicle_importers::VehicleImporters;
 use crate::version_keeper::KeptVersions;
 use crate::version_keeper::VersionKeeper;
 
@@ -125,6 +127,8 @@ pub(crate) enum FileJob {
     Preview(ComponentId, FileLocation),
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
+    /// Reads the vehicles in a file of another program.
+    ReadVehicles(FileLocation),
     /// Changes the Catalogue.
     Change(CatalogueChange),
     /// Reads a list of articles.
@@ -188,6 +192,8 @@ pub(crate) enum FileResult {
     Previewed(FileLocation, Result<ImportedArticles, FileProblem>),
     /// This is the layout in the file.
     LayoutRead(FileLocation, Result<Box<ReadLayout>, FileProblem>),
+    /// These are the vehicles in the file.
+    VehiclesRead(FileLocation, Result<ImportedVehicles, FileProblem>),
     /// The Catalogue after a change, if it was made.
     Changed(CatalogueChange, Result<ChangedCatalogue, FileProblem>),
     /// This is the list in the file.
@@ -207,6 +213,7 @@ pub(crate) struct FileWorker<'a> {
     pub(crate) versions: VersionKeeper<'a>,
     pub(crate) catalogue: CatalogueKeeper<'a>,
     pub(crate) lists: ListImporters,
+    pub(crate) vehicles: VehicleImporters,
     pub(crate) prices: PriceKeeper<'a>,
     pub(crate) collection: CollectionKeeper<'a>,
 }
@@ -310,6 +317,11 @@ impl FileWorker<'_> {
                 let read = self.catalogue.read_layout(&file);
                 self.note("layout not imported", read.as_ref().err());
                 FileResult::LayoutRead(file, read.map(Box::new))
+            }
+            FileJob::ReadVehicles(file) => {
+                let read = self.vehicles.read(self.files, &file);
+                self.note("vehicles not imported", read.as_ref().err());
+                FileResult::VehiclesRead(file, read)
             }
             FileJob::Change(change) => {
                 let changed = self.catalogue.change(change.clone());

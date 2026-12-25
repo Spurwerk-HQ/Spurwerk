@@ -201,6 +201,7 @@ impl Workbench {
                     exporters: setup.exporters,
                     importers: setup.importers,
                     layout_importers: setup.layout_importers,
+                    vehicle_importers: setup.vehicle_importers,
                     list_importers: setup.list_importers,
                 },
                 setup.today,

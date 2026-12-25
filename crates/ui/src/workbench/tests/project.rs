@@ -208,6 +208,7 @@ impl ProjectDesk for FakeDesk {
                 format!("{} reads {}", importer.as_str(), file.name())
             }
             ProjectRequest::ReadLayout(file) => format!("read layout {}", file.name()),
+            ProjectRequest::ReadVehicles(file) => format!("read vehicles in {}", file.name()),
             ProjectRequest::OpenLayout(layout, Suggestions::Unconfirmed) => {
                 format!("open layout {}", layout.name)
             }

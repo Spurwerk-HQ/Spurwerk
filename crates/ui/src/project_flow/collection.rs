@@ -3,8 +3,13 @@
 
 //! Saving the Collection and the question about its changes before the program ends (ADR-0023).
 
+use std::sync::Arc;
+
+use eframe::egui::Context;
 use eframe::egui::Ui;
+use spwk_collection::api::CollectionCommand;
 use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::Dialog;
@@ -13,11 +18,15 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 
 use super::ProjectFlow;
+use super::messages::Done;
+use super::step::AddedVehicles;
 use super::step::Answer;
 use super::step::Step;
 use crate::collection_desk::CollectionRequest;
 use crate::project_desk::Changes;
 use crate::project_desk::ProjectRequest;
+use crate::vehicle_import_dialog::VehicleImportDialog;
+use crate::vehicle_preview::VehiclePreview;
 
 impl ProjectFlow {
     /// Whether the Collection has changes that no file holds.
@@ -56,5 +65,46 @@ impl ProjectFlow {
                 Step::SavingCollection
             }
         }
+    }
+
+    /// Lets the user choose which vehicles of a file go into the Collection.
+    pub(super) fn choose_vehicles(&mut self, preview: Arc<VehiclePreview>) -> Step {
+        let collection = &self.desk.state().collection.collection;
+        let dialog = VehicleImportDialog::new(preview, collection);
+        Step::ChoosingVehicles(Box::new(dialog))
+    }
+
+    pub(super) fn vehicle_import_dialog(
+        &mut self,
+        ui: &Ui,
+        kit: &Kit,
+        language: (&Translator, LengthUnit),
+        mut dialog: Box<VehicleImportDialog>,
+    ) -> Step {
+        match dialog.show(ui, kit, language) {
+            DialogOutcome::Open => Step::ChoosingVehicles(dialog),
+            DialogOutcome::Cancelled => Step::Idle,
+            DialogOutcome::Chosen(vehicles) => {
+                let collection = &self.desk.state().collection.collection;
+                let added = AddedVehicles {
+                    count: vehicles.len(),
+                    before: collection.vehicles().len(),
+                };
+                let command = CollectionCommand::AddVehicles(vehicles);
+                self.ask_collection(CollectionRequest::Execute(command));
+                ui.request_repaint();
+                Step::AddingVehicles(added)
+            }
+        }
+    }
+
+    /// Tells the user that the vehicles are in the Collection, unless it did not take them.
+    pub(super) fn vehicles_added(&mut self, context: &Context, added: AddedVehicles) -> Step {
+        let collection = &self.desk.state().collection.collection;
+        if collection.vehicles().len() > added.before {
+            self.done.push(Done::Vehicles(added.count));
+        }
+        context.request_repaint();
+        Step::Idle
     }
 }

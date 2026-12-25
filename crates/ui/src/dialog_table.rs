@@ -3,6 +3,8 @@
 
 //! A table in a dialog, only as high as its rows need.
 
+use std::borrow::Cow;
+
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use spwk_l10n::api::Translator;
@@ -52,7 +54,34 @@ pub(crate) struct DialogTable<'a> {
     pub(crate) columns: &'a [DialogColumn],
 }
 
+/// How many of `columns`, from the first on, show their whole titles in the width of `ui`; at least
+/// one.
+pub(crate) fn columns_that_fit(
+    ui: &Ui,
+    (kit, translator): (&Kit, &Translator),
+    columns: &[DialogColumn],
+) -> usize {
+    let titles = titles(columns, translator);
+    Table::columns_that_fit(ui, kit, &titled(columns, &titles))
+}
+
+fn titles<'a>(columns: &[DialogColumn], translator: &'a Translator) -> Vec<Cow<'a, str>> {
+    let titles = columns.iter().map(|one| translator.text(one.title));
+    titles.collect()
+}
+
+fn titled<'a>(columns: &[DialogColumn], titles: &'a [Cow<'_, str>]) -> Vec<Column<'a>> {
+    let columns = columns.iter().zip(titles);
+    let columns = columns.map(|(column, title)| Column {
+        title,
+        kind: column.kind,
+        share: column.share,
+    });
+    columns.collect()
+}
+
 impl DialogTable<'_> {
+    /// Shows the table; returns which row the user picks.
     pub(crate) fn show(
         self,
         ui: &mut Ui,
@@ -60,20 +89,28 @@ impl DialogTable<'_> {
         rows: &impl TableRows,
         current: usize,
     ) -> Option<RowRequest> {
+        match self.ask(ui, (kit, translator), rows, current)? {
+            TableRequest::Open(row) => Some(RowRequest::Open(row)),
+            TableRequest::Focus(row)
+            | TableRequest::Choose(row)
+            | TableRequest::Toggle(row)
+            | TableRequest::Extend { focused: row, .. } => Some(RowRequest::Select(row)),
+            TableRequest::Remove | TableRequest::Sort(_) | _ => None,
+        }
+    }
+
+    /// Shows the table; returns what the user does with its rows.
+    pub(crate) fn ask(
+        self,
+        ui: &mut Ui,
+        (kit, translator): (&Kit, &Translator),
+        rows: &impl TableRows,
+        current: usize,
+    ) -> Option<TableRequest> {
         let label = translator.text(self.label);
         let selected = translator.text(MessageId::new("piece-selected"));
-        let titles = self.columns.iter().map(|one| translator.text(one.title));
-        let titles: Vec<_> = titles.collect();
-        let columns: Vec<_> = self
-            .columns
-            .iter()
-            .zip(&titles)
-            .map(|(column, title)| Column {
-                title,
-                kind: column.kind,
-                share: column.share,
-            })
-            .collect();
+        let titles = titles(self.columns, translator);
+        let columns = titled(self.columns, &titles);
         let lines = u8::try_from(rows.count()).unwrap_or(u8::MAX);
         let lines = lines.saturating_add(1).min(ROWS_IN_VIEW);
         let height = kit.length(LengthToken::SizeRowDense) * f32::from(lines);
@@ -82,13 +119,6 @@ impl DialogTable<'_> {
             ui.set_max_height(height);
             Table::new(self.id, &label, &columns, &selected).show(ui, kit, rows, Some(current))
         });
-        match request.inner? {
-            TableRequest::Open(row) => Some(RowRequest::Open(row)),
-            TableRequest::Focus(row)
-            | TableRequest::Choose(row)
-            | TableRequest::Toggle(row)
-            | TableRequest::Extend { focused: row, .. } => Some(RowRequest::Select(row)),
-            TableRequest::Remove | TableRequest::Sort(_) | _ => None,
-        }
+        request.inner
     }
 }

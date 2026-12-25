@@ -996,12 +996,16 @@ msgid "Choose _File > Import layout…_ and choose the file."
 msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
 
 #: src/projects.md
-msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as vehicles."
-msgstr "Sieh dir die Liste an. Zuerst stehen die Stellen der Datei, die du beachten solltest, mit ihrer Zeile. Dann kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was wegbleibt, etwa Fahrzeuge."
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, the vehicles, and at last everything that is left out."
+msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen mit ihrer Zeile am Anfang. Dann kommen die Gleisstücke, die Zeichnungen und Notizen, die Fahrzeuge und zuletzt alles, was ausgelassen wird."
 
 #: src/projects.md
 msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The original file stays as it is."
 msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die ursprüngliche Datei bleibt, wie sie ist."
+
+#: src/projects.md
+msgid "If the file holds vehicles, the next dialog asks which of them belong in your Collection; see [Import vehicles](collection.md#import)."
+msgstr "Enthält die Datei Fahrzeuge, fragt der nächste Dialog, welche davon in deine Sammlung gehören; siehe [Fahrzeuge importieren](collection.md#import)."
 
 #: src/projects.md
 msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD interrupts a rail, the joint is insulated."
@@ -2430,6 +2434,38 @@ msgstr "**Länge über Puffer** ist die Länge des Modells ohne seine Kupplungen
 #: src/collection.md
 msgid "In the workspace _Manage_, _Edit > Undo_ takes back the last change of the Collection. In the other workspaces it belongs to the Project."
 msgstr "Im Arbeitsbereich _Verwalten_ nimmt _Bearbeiten > Rückgängig_ die letzte Änderung der Sammlung zurück. In den anderen Arbeitsbereichen gehört es zum Projekt."
+
+#: src/collection.md
+msgid "Import vehicles from other programs"
+msgstr "Fahrzeuge aus anderen Programmen importieren"
+
+#: src/collection.md
+msgid "Spurwerk reads locomotives and cars from plans of Rocrail with the ending `.xml`."
+msgstr "Spurwerk liest Lokomotiven und Wagen aus Plänen von Rocrail mit der Endung `.xml`."
+
+#: src/collection.md
+msgid "Choose _File > Import vehicles…_, or _Import…_ in the panel _Rolling stock_, and choose the file."
+msgstr "Wähle _Datei > Fahrzeuge importieren …_ oder _Importieren …_ im Panel _Fahrzeuge_ und dann die Datei."
+
+#: src/collection.md
+msgid "The list names every vehicle with what becomes of it. All are chosen, except those that seem to be in your Collection already, because their first five fields are the same. A click or the space bar chooses a vehicle or leaves it out."
+msgstr "Die Liste nennt jedes Fahrzeug und was aus ihm wird. Alle sind ausgewählt, außer denen, die wohl schon in deiner Sammlung sind, weil ihre ersten fünf Felder gleich sind. Ein Klick oder die Leertaste wählt ein Fahrzeug aus oder lässt es aus."
+
+#: src/collection.md
+msgid "Read the second list. It names what in the file needs your attention, and what Spurwerk cannot use yet, such as turnouts, routes and the functions of vehicles."
+msgstr "Lies die zweite Liste. Sie nennt, was in der Datei deine Aufmerksamkeit braucht und was Spurwerk noch nicht verwenden kann, zum Beispiel Weichen, Fahrstraßen und die Funktionen von Fahrzeugen."
+
+#: src/collection.md
+msgid "Choose _Add … vehicles_. _Edit > Undo_ in the workspace _Manage_ takes them all back at once."
+msgstr "Wähle _… Fahrzeuge hinzufügen_. _Bearbeiten > Rückgängig_ im Arbeitsbereich _Verwalten_ nimmt sie alle auf einmal zurück."
+
+#: src/collection.md
+msgid "Your file and the open Project stay as they are."
+msgstr "Deine Datei und das offene Projekt bleiben, wie sie sind."
+
+#: src/collection.md
+msgid "The layouts of XTrackCAD can hold vehicles too. After you [open such a layout](projects.md#import), the same dialog asks about them."
+msgstr "Auch die Anlagen aus XTrackCAD können Fahrzeuge enthalten. Nachdem du [eine solche Anlage geöffnet](projects.md#import) hast, fragt derselbe Dialog danach."
 
 #: src/collection.md
 msgid "Save the Collection"

@@ -10,6 +10,7 @@ use spwk_catalogue::api::CatalogueCommand;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::ImportedArticles;
+use spwk_ports_interchange::api::ImportedVehicles;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::Opened;
@@ -27,6 +28,7 @@ use spwk_ui::api::ProjectMessage;
 use spwk_ui::api::ProjectNotice as Notice;
 use spwk_ui::api::UnreadPrices;
 use spwk_ui::api::UnreadSets;
+use spwk_ui::api::VehiclePreview;
 
 use super::Model;
 use super::Reaction;
@@ -66,15 +68,18 @@ impl Model {
                 Some(Notice::NotImported(file.name(), import_failure(&problem)).into())
             }
             FileResult::LayoutRead(file, Ok(layout)) => {
-                let ReadLayout { import, confirmed } = *layout;
-                Some(ProjectMessage::Layout(Arc::new(LayoutPreview {
-                    name: file_stem(&file),
-                    import,
-                    confirmed,
-                })))
+                Some(layout_preview(file_stem(&file), *layout))
             }
             FileResult::LayoutRead(file, Err(problem)) => {
                 Some(Notice::LayoutNotImported(file.name(), import_failure(&problem)).into())
+            }
+            FileResult::VehiclesRead(file, Ok(read)) => {
+                let name = file_stem(&file);
+                let preview = Arc::new(VehiclePreview { name, read });
+                Some(ProjectMessage::Vehicles(preview))
+            }
+            FileResult::VehiclesRead(file, Err(problem)) => {
+                Some(Notice::VehiclesNotImported(file.name(), import_failure(&problem)).into())
             }
             FileResult::Changed(change, Ok(changed)) => self.catalogue_changed(change, changed),
             FileResult::Changed(_, Err(problem)) => {
@@ -317,6 +322,29 @@ impl Model {
             KnownImport::None
         }
     }
+}
+
+/// What the window learns about the layout in the file `name`.
+fn layout_preview(name: String, layout: ReadLayout) -> ProjectMessage {
+    let ReadLayout {
+        import,
+        confirmed,
+        vehicles,
+    } = layout;
+    let vehicles = (!vehicles.is_empty()).then(|| {
+        let read = ImportedVehicles {
+            vehicles,
+            ..ImportedVehicles::default()
+        };
+        let name = name.clone();
+        Arc::new(VehiclePreview { name, read })
+    });
+    ProjectMessage::Layout(Arc::new(LayoutPreview {
+        name,
+        import,
+        confirmed,
+        vehicles,
+    }))
 }
 
 #[cfg(test)]
