@@ -553,6 +553,7 @@ jobs:
       - name: Remove it and look for leftovers
         run: |
           apt-get remove --yes spurwerk
+          sha256sum --check before.txt
           bash list-files.sh > files-after.txt
           # What may stay: the user's data, and what a graphics driver keeps (ADR-0015 rule 9).
           cat > accepted.txt <<END
@@ -957,6 +958,7 @@ jobs:
       - name: Remove it and look for leftovers
         run: |
           dnf --assumeyes remove spurwerk
+          sha256sum --check before.txt
           bash list-files.sh > files-after.txt
           # What may stay: the user's data, what a graphics driver keeps, the folders that this job
           # made for the desktop, and the notes of the package manager (ADR-0015 rule 9).
@@ -1087,10 +1089,18 @@ jobs:
         run: |
           rm -r /Applications/Spurwerk.app
           bash list-files.sh > files-after.txt
-          # Other programs of macOS write at the same time, so only names of the app count.
+          # What other programs write at the same time: Apple's own, with its search for files, and
+          # the runner. A name of the app always counts.
+          cat > accepted.txt <<END
+          $HOME/Library/(.*/)?com\.apple\..*
+          $HOME/Library/Metadata/CoreSpotlight/.*
+          $HOME/(actions-runner|work)/.*
+          END
           LC_ALL=C comm -13 files-before.txt files-after.txt > new.txt
-          head -n 100 new.txt
-          (grep -i spurwerk new.txt || true) | tee leftovers.txt
+          {
+            grep -i spurwerk new.txt || true
+            grep -i -v spurwerk new.txt | grep -v -x -E -f accepted.txt || true
+          } | tee leftovers.txt
           test ! -s leftovers.txt
 
   flatpak:
@@ -1214,6 +1224,12 @@ jobs:
           echo "XDG_RUNTIME_DIR=$runtime" >> "$GITHUB_ENV"
           mkdir --parents ~/.config/xdg-desktop-portal ~/.local/share/applications
           printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
+          cat > list-files.sh <<'END'
+          # Lists every file and folder of the user but those of the runner.
+          find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path ~/actions-runner \) -prune \
+            -o -print | LC_ALL=C sort --unique
+          END
+          bash list-files.sh > files-before.txt
       - name: Fetch the package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1379,11 +1395,23 @@ jobs:
       - name: Remove it with its data and look for leftovers
         run: |
           dbus-run-session flatpak uninstall --user --noninteractive --delete-data "$APP"
+          bash list-files.sh > files-after.txt
+          # What may stay: the store of Flatpak with the folder around the data of all its apps, what
+          # the desktop, its dialogs and a graphics driver keep, and the browser of this job.
+          cat > accepted.txt <<END
+          $HOME/\.var(/app)?
+          $HOME/\.local/share/flatpak/.*
+          $HOME/\.local/share/recently-used\.xbel
+          $HOME/\.local/share/applications/(browser\.desktop|mimeinfo\.cache)
+          $HOME/\.config/(mimeapps\.list|dconf(/.*)?)
+          $HOME/\.cache/(dconf|fontconfig|mesa_shader_cache(_db)?)(/.*)?
+          END
           # Flatpak keeps the empty folders of a removed app in its own store; only files count there.
           store=~/.local/share/flatpak/repo
           {
-            find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path "$store" \) -prune \
-              -o -iname '*spurwerk*' -print
+            LC_ALL=C comm -13 files-before.txt files-after.txt \
+              | grep --invert-match --line-regexp --extended-regexp --file accepted.txt || true
+            find ~/.local/share/flatpak -path "$store" -prune -o -iname '*spurwerk*' -print
             find "$store" ! -type d -ipath '*spurwerk*'
           } | tee leftovers.txt
           test ! -s leftovers.txt
