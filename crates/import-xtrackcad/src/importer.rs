@@ -10,6 +10,7 @@ use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::GeometryOrigin;
 use spwk_catalogue::api::ImportedSet;
+use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin as ArticleOrigin;
 use spwk_catalogue::api::ThirdPartySource;
@@ -78,7 +79,7 @@ impl CatalogueImporter for XtrackcadImporter {
         MOST_BYTES
     }
 
-    fn read(&self, file: &[u8]) -> Result<ImportedArticles, ImportError> {
+    fn read(&self, file: &[u8], _name: &str) -> Result<ImportedArticles, ImportError> {
         let version = ContentHash::of(file).to_string();
         let ParameterFile {
             title,
@@ -102,7 +103,7 @@ impl CatalogueImporter for XtrackcadImporter {
         let mut articles = Vec::new();
         let unread = included.into_iter().map(|(line, name)| SkippedEntry {
             name,
-            line,
+            line: Some(line),
             reason: SkipReason::OtherFile,
         });
         let mut skipped: Vec<_> = unread.collect();
@@ -118,7 +119,7 @@ impl CatalogueImporter for XtrackcadImporter {
                     .join(" ")
                     .trim()
                     .to_owned(),
-                    line: entry.line,
+                    line: Some(entry.line),
                     reason,
                 }),
             }
@@ -144,7 +145,7 @@ fn track(entry: &Entry, own: &[OwnScale]) -> Result<TrackArticle, SkipReason> {
         scale,
         gauge,
         systems: Vec::new(),
-        measures: shape::measures(&geometry),
+        measures: Measures::of_shape(&geometry),
         geometry,
         geometry_origin: GeometryOrigin::Stated(None),
     })

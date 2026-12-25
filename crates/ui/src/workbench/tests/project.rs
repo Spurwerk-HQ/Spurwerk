@@ -204,9 +204,7 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::Autosave(autosave) => format!("{autosave:?}"),
             ProjectRequest::OpenVersion(key) => format!("open version {}", key.number),
             ProjectRequest::GiveUp(key) => format!("give up version {}", key.number),
-            ProjectRequest::PreviewImport(importer, file) => {
-                format!("{} reads {}", importer.as_str(), file.name())
-            }
+            ProjectRequest::PreviewImport(file) => format!("read articles in {}", file.name()),
             ProjectRequest::ReadLayout(file) => format!("read layout {}", file.name()),
             ProjectRequest::ReadVehicles(file) => format!("read vehicles in {}", file.name()),
             ProjectRequest::OpenLayout(layout, Suggestions::Unconfirmed) => {

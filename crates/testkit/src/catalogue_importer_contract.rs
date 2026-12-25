@@ -12,6 +12,9 @@ use crate::contract::Violation;
 use crate::contract::expect;
 use crate::exporter_contract::check_extension;
 
+/// What the files of the samples are called.
+const FILE_NAME: &str = "sample file";
+
 /// A file and what an importer has to make of it.
 #[derive(Clone, Copy, Debug)]
 pub struct ImportSample<'a> {
@@ -19,8 +22,9 @@ pub struct ImportSample<'a> {
     pub file: &'a [u8],
     /// The number of articles in it.
     pub articles: usize,
-    /// The lines on which entries begin that cannot be imported.
-    pub skipped: &'a [usize],
+    /// The lines on which entries begin that cannot be imported; `None` for each one in a file
+    /// without lines.
+    pub skipped: &'a [Option<usize>],
 }
 
 /// Checks the rules of the import port with files of the format.
@@ -48,14 +52,14 @@ pub fn check_catalogue_importer(
     }
     expect(
         "an empty file is refused",
-        &importer.read(&[]).err(),
+        &importer.read(&[], FILE_NAME).err(),
         &Some(ImportError::OtherKind),
     )?;
     for sample in samples {
-        let read = importer.read(sample.file);
+        let read = importer.read(sample.file, FILE_NAME);
         expect(
             "the same file gives the same articles",
-            &importer.read(sample.file),
+            &importer.read(sample.file, FILE_NAME),
             &read,
         )?;
         let Ok(read) = read else {

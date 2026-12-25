@@ -127,6 +127,7 @@ pub(crate) const fn left_out(kind: LeftOut) -> MessageId {
         LeftOut::Timber => MessageId::new("layout-timber"),
         LeftOut::TextFrames => MessageId::new("layout-text-frames"),
         LeftOut::TextLook => MessageId::new("layout-text-look"),
+        LeftOut::Transparency => MessageId::new("layout-transparency"),
         LeftOut::TrackLook => MessageId::new("layout-track-look"),
         LeftOut::LayerSettings => MessageId::new("layout-layer-settings"),
         LeftOut::Attachments => MessageId::new("layout-attachments"),

@@ -6,7 +6,6 @@
 use std::collections::BTreeSet;
 
 use spwk_catalogue::api::ArticleId;
-use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_interchange::api::ListImporterDescriptor;
 use spwk_shared_kernel::api::ObjectId;
 
@@ -46,7 +45,7 @@ pub(super) enum Goal {
     /// Saving, and then what waits for it.
     Save(Option<Next>),
     Export(Export),
-    Import(CatalogueImporterDescriptor),
+    Import,
     ImportLayout,
     /// Reading vehicles for the Collection.
     ImportVehicles,

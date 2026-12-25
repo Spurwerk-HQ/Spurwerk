@@ -189,7 +189,7 @@ impl Start {
             chooser: files.chooser(),
             places: files.places(),
             exporters: self.exporters,
-            importers: vec![imports::IMPORTER],
+            importers: imports::IMPORTERS.to_vec(),
             layout_importers: vec![layouts::IMPORTER],
             list_importers: vec![prices::IMPORTER],
             vehicle_importers: vec![vehicle_import::IMPORTER],

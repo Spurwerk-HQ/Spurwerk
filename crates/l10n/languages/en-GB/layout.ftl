@@ -23,6 +23,13 @@ import-wintrack-description = Opens plans of WinTrack as Projects.
 # Type of file: files with the extension "tra".
 file-type-tra = WinTrack plan
 
+# Name of the component that reads the plans of AnyRail, a program for planning track. "AnyRail" is its name.
+import-anyrail-layout-name = AnyRail plans
+# Hint below the name of that component.
+import-anyrail-layout-description = Opens plans of AnyRail as Projects.
+# Type of file: files with the extension "any".
+file-type-any = AnyRail plan
+
 # Name of the component that reads plans in the Open Model Railroad Interchange Format, which several programs write. "OMRIF" is its short name.
 import-omrif-name = OMRIF plans
 # Hint below the name of that component.
@@ -124,6 +131,8 @@ layout-timber = Sizes of benchwork timber
 layout-text-frames = Frames of texts
 # The font and the size of texts.
 layout-text-look = Font and size of texts
+# Lines and areas that let what lies below them shine through.
+layout-transparency = Transparency of lines and areas
 # How track is drawn: its own colour, the width of its rails, marks for its centre.
 layout-track-look = Look of track
 # Settings of a layer beyond name, colour, visibility and lock.
@@ -186,4 +195,4 @@ layout-broken-ways = The track misses its ends; it is drawn between them again
 ## A layout that cannot be opened
 
 # The file is no layout of a program whose layouts can be opened. $file is its name.
-layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD, plans of WinTrack and OMRIF plans.
+layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD, plans of WinTrack and AnyRail, and OMRIF plans.

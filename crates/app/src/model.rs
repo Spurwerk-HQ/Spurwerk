@@ -253,7 +253,7 @@ impl Model {
                 version.map(|version| FileJob::ReadVersion(self.next_opening(), version))
             }
             ProjectRequest::GiveUp(version) => Some(FileJob::Note(VersionNote::GivenUp(version))),
-            ProjectRequest::PreviewImport(importer, file) => Some(FileJob::Preview(importer, file)),
+            ProjectRequest::PreviewImport(file) => Some(FileJob::Preview(file)),
             ProjectRequest::ReadLayout(file) => Some(FileJob::ReadLayout(file)),
             ProjectRequest::ReadVehicles(file) => Some(FileJob::ReadVehicles(file)),
             ProjectRequest::OpenLayout(layout, suggestions) => {

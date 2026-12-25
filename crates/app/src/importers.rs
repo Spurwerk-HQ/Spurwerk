@@ -3,11 +3,12 @@
 
 //! The importers that this build holds.
 
+use spwk_import_anyrail::api::AnyrailImporter;
+use spwk_import_anyrail::api::AnyrailLayoutImporter;
 use spwk_import_wintrack::api::WintrackImporter;
 use spwk_import_xtrackcad::api::XtrackcadImporter;
 use spwk_import_xtrackcad::api::XtrackcadLayoutImporter;
 use spwk_interchange_omrif::api::OmrifImporter;
-use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_interchange::api::FileType;
@@ -15,8 +16,6 @@ use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_platform::api::FileLocation;
-
-use crate::file_problem::FileProblem;
 
 /// The importers in the order in which the user sees them.
 #[derive(Debug)]
@@ -29,10 +28,11 @@ impl Importers {
     /// Every importer of this build.
     pub(crate) fn built_in() -> Self {
         Self {
-            articles: vec![Box::new(XtrackcadImporter)],
+            articles: vec![Box::new(XtrackcadImporter), Box::new(AnyrailImporter)],
             layouts: vec![
                 Box::new(XtrackcadLayoutImporter),
                 Box::new(WintrackImporter),
+                Box::new(AnyrailLayoutImporter),
                 Box::new(OmrifImporter),
             ],
         }
@@ -48,12 +48,14 @@ impl Importers {
         self.layouts.iter().map(|one| one.descriptor()).collect()
     }
 
-    /// The importer of articles with this ID.
-    pub(crate) fn find(&self, id: ComponentId) -> Result<&dyn CatalogueImporter, FileProblem> {
+    /// The importer of articles for the extension of `file`.
+    pub(crate) fn for_articles(
+        &self,
+        file: &FileLocation,
+    ) -> Result<&dyn CatalogueImporter, ImportError> {
         let mut all = self.articles.iter();
-        let found = all.find(|one| one.descriptor().component.id == id);
-        let missing = FileProblem::NoComponent(id.as_str());
-        found.map(|one| &**one).ok_or(missing)
+        let found = all.find(|one| has_type_of(file, one.descriptor().files));
+        found.map(|one| &**one).ok_or(ImportError::OtherKind)
     }
 
     /// The importer of layouts for the extension of `file`.

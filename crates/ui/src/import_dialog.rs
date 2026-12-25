@@ -14,6 +14,7 @@ use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_interchange::api::SkipReason;
 use spwk_ports_interchange::api::SkippedEntry;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::Dialog;
@@ -28,11 +29,12 @@ use crate::catalogue_desk::KnownImport;
 use crate::dialog_table::DialogColumn;
 use crate::dialog_table::DialogTable;
 use crate::dialog_table::RowRequest;
+use crate::track_text;
 
 const COLUMNS: [DialogColumn; 3] = [
-    DialogColumn::text(MessageId::new("import-entry"), 1.4),
+    DialogColumn::text(MessageId::new("import-entry"), 1.3),
     DialogColumn::text(MessageId::new("import-number"), 0.7),
-    DialogColumn::text(MessageId::new("import-result"), 1.9),
+    DialogColumn::text(MessageId::new("import-track-or-reason"), 2.0),
 ];
 
 /// The dialog about one file.
@@ -48,6 +50,7 @@ pub(crate) struct ImportDialog {
 struct Rows<'a> {
     dialog: &'a ImportDialog,
     translator: &'a Translator,
+    unit: LengthUnit,
 }
 
 /// A row of the table; the entries that are left out come first.
@@ -66,14 +69,22 @@ impl Rows<'_> {
         Some(Entry::Taken(article))
     }
 
-    fn result(&self, entry: &SkippedEntry) -> String {
+    fn reason(&self, entry: &SkippedEntry) -> String {
         let id = match entry.reason {
             SkipReason::Scale => MessageId::new("import-no-scale"),
             SkipReason::Unreadable => MessageId::new("import-unreadable-entry"),
             SkipReason::Shape => MessageId::new("import-no-shape"),
+            SkipReason::OtherShapes => MessageId::new("import-other-shapes"),
+            SkipReason::Flexible => MessageId::new("import-flexible"),
             SkipReason::OtherFile => MessageId::new("import-other-file"),
         };
-        let arguments = Arguments::new().number("line", Number::whole(entry.line));
+        let arguments = Arguments::new();
+        let arguments = match entry.line {
+            Some(line) => arguments
+                .text("place", "line")
+                .number("line", Number::whole(line)),
+            None => arguments.text("place", "none"),
+        };
         self.translator.text_with(id, &arguments)
     }
 }
@@ -90,14 +101,18 @@ impl TableRows for Rows<'_> {
     fn text(&self, row: usize, column: usize) -> Cow<'_, str> {
         match (self.entry(row), column) {
             (Some(Entry::LeftOut(entry)), 0) => Cow::Borrowed(&entry.name),
-            (Some(Entry::LeftOut(entry)), 2) => Cow::Owned(self.result(entry)),
+            (Some(Entry::LeftOut(entry)), 2) => Cow::Owned(self.reason(entry)),
             (Some(Entry::Taken(article)), 0) => {
                 Cow::Borrowed(article.name(self.translator.tag()).unwrap_or_default())
             }
             (Some(Entry::Taken(article)), 1) => {
                 Cow::Borrowed(article.number().map_or("", |number| &number.number))
             }
-            (Some(Entry::Taken(_)), 2) => self.translator.text(MessageId::new("import-taken")),
+            (Some(Entry::Taken(article)), 2) => Cow::Owned(track_text::summary(
+                &article.track,
+                self.translator,
+                self.unit,
+            )),
             _ => Cow::default(),
         }
     }
@@ -126,7 +141,7 @@ impl ImportDialog {
         &mut self,
         ui: &Ui,
         kit: &Kit,
-        translator: &Translator,
+        (translator, unit): (&Translator, LengthUnit),
     ) -> DialogOutcome<Arc<ImportedSet>> {
         let count = Arguments::new().number("count", Number::whole(self.articles.len()));
         let title = translator.text(MessageId::new("import-title"));
@@ -145,6 +160,7 @@ impl ImportDialog {
             let rows = Rows {
                 dialog: self,
                 translator,
+                unit,
             };
             if rows.count() == 0 {
                 return;

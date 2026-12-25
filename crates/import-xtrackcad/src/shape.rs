@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The shape and the measures of an entry.
+//! The shape of an entry.
 
-use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_catalogue::api::TrackGeometryError;
-use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
-use spwk_geometry::api::Shape;
 use spwk_shared_kernel::api::Length;
 
 use crate::track_body::Part;
@@ -115,21 +112,4 @@ fn joined(way: &[isize], parts: &[Part]) -> Option<Vec<Curve>> {
         end = curve.end().position;
     }
     Some(joined)
-}
-/// The measures that the shape itself shows.
-pub(crate) fn measures(geometry: &TrackGeometry) -> Measures {
-    let curves = geometry.curves();
-    let ([curve], [_, _]) = (curves.as_slice(), geometry.endpoints()) else {
-        return Measures::Other;
-    };
-    match curve.shape() {
-        Shape::Straight => Measures::Straight {
-            length: Value::plain(curve.length()),
-        },
-        Shape::Arc { radius, angle, .. } => Measures::Curve {
-            radius: Value::plain(radius),
-            angle: Value::plain(angle),
-        },
-        Shape::Clothoid { .. } | Shape::Bezier(_) => Measures::Other,
-    }
 }

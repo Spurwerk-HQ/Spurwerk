@@ -13,6 +13,8 @@ const LAYOUT: &[u8] = include_bytes!("../../../../../fuzz/corpus/xtrackcad-layou
 
 const PLAN: &[u8] = include_bytes!("../../../../../fuzz/corpus/wintrack/station.tra");
 
+const ANYRAIL_PLAN: &[u8] = include_bytes!("../../../../../fuzz/corpus/anyrail/station.any");
+
 /// Asks for the preview of a file with this name and content.
 fn read(desk: &mut ModelThread, name: &str, content: &[u8]) -> Option<ProjectMessage> {
     let folder = TestFolder::new();
@@ -79,6 +81,25 @@ fn a_plan_of_wintrack_opens_with_the_origin_that_the_user_chose() {
             }
         });
     }
+}
+
+#[test]
+fn a_plan_of_anyrail_opens_with_its_joints_and_scale() {
+    with_desk(|desk| {
+        settled(desk);
+        let Some(ProjectMessage::Layout(preview)) = read(desk, "Station.any", ANYRAIL_PLAN) else {
+            panic!("no preview");
+        };
+        let opened = ask(
+            desk,
+            ProjectRequest::OpenLayout(preview, Suggestions::Unconfirmed),
+        );
+        let track = opened.project.track();
+        assert_eq!((track.pieces().len(), track.connections().count()), (4, 3));
+        for piece in track.pieces() {
+            assert_eq!(piece.imported_as.as_ref().unwrap().tool, "AnyRail");
+        }
+    });
 }
 
 #[test]

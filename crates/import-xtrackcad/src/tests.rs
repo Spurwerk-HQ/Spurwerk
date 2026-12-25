@@ -19,7 +19,7 @@ use crate::api::XtrackcadImporter;
 const SAMPLE: &str = include_str!("../../../fuzz/corpus/xtrackcad/every-object.xtp");
 
 fn read(file: &str) -> ImportedArticles {
-    XtrackcadImporter.read(file.as_bytes()).unwrap()
+    XtrackcadImporter.read(file.as_bytes(), "").unwrap()
 }
 
 fn article<'a>(read: &'a ImportedArticles, number: &str) -> &'a Article {
@@ -34,7 +34,7 @@ fn keeps_the_contract_of_importers() {
     let samples = [ImportSample {
         file: SAMPLE.as_bytes(),
         articles: 3,
-        skipped: &[29, 33, 36],
+        skipped: &[Some(29), Some(33), Some(36)],
     }];
     check_catalogue_importer(&XtrackcadImporter, &samples).unwrap();
 }
@@ -70,7 +70,7 @@ fn a_file_may_bring_its_own_scale_and_name_others() {
     let [skipped] = read.skipped.as_slice() else {
         panic!("{:?}", read.skipped);
     };
-    assert_eq!((skipped.line, &*skipped.name), (2, "more.xtp"));
+    assert_eq!((skipped.line, &*skipped.name), (Some(2), "more.xtp"));
     assert_eq!(skipped.reason, SkipReason::OtherFile);
 }
 
@@ -137,6 +137,6 @@ proptest! {
         lines in prop::collection::vec("[EPSCX3]? ?(\"[a-z\t\"]{0,6}\")?( -?[0-9.]{1,3}){0,9}|END|TURNOUT N \".*", 0..40)
     ) {
         let file = format!("CONTENTS x\nTURNOUT N \"x\"\n{}", lines.join("\n"));
-        prop_assert!(XtrackcadImporter.read(file.as_bytes()).is_ok());
+        prop_assert!(XtrackcadImporter.read(file.as_bytes(), "").is_ok());
     }
 }

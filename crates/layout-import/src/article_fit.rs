@@ -29,6 +29,13 @@ pub(crate) struct ArticleFit {
     error: f64,
 }
 
+/// Whether `article` has the shape of `piece`, wherever they lie and in whatever order their ends
+/// come.
+#[must_use]
+pub fn is_shape_of(piece: &ImportedShape, article: &TrackGeometry) -> bool {
+    fit(piece, article).is_some()
+}
+
 /// Lays `article` where `piece` lies; `None` if it has another shape, or if ends of the piece are
 /// missing and the others allow more than one place for the article.
 pub(crate) fn fit(piece: &ImportedShape, article: &TrackGeometry) -> Option<ArticleFit> {

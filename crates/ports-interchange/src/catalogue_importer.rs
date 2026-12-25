@@ -28,6 +28,10 @@ pub enum SkipReason {
     Unreadable,
     /// No way leads through the track, or its parts do not join.
     Shape,
+    /// The file holds pieces of different shapes with its number.
+    OtherShapes,
+    /// It is flexible track, which has no shape of its own.
+    Flexible,
     /// It names another file, whose articles have to be imported from there.
     OtherFile,
 }
@@ -37,8 +41,8 @@ pub enum SkipReason {
 pub struct SkippedEntry {
     /// What the file calls it.
     pub name: String,
-    /// The number of its first line, from 1.
-    pub line: usize,
+    /// The number of its first line, from 1, in a file that consists of lines.
+    pub line: Option<usize>,
     /// Why it is left out.
     pub reason: SkipReason,
 }
@@ -80,10 +84,11 @@ pub trait CatalogueImporter: Debug + Send {
     /// The size in bytes above which [`read`](Self::read) refuses a file.
     fn size_limit(&self) -> u64;
 
-    /// Reads a file; the same bytes always give the same articles with the same IDs.
+    /// Reads a file; the same bytes always give the same articles with the same IDs. `name` is that
+    /// of the file, which its data set takes where the content has none.
     ///
     /// # Errors
     ///
     /// The error says why nothing of the file can be imported.
-    fn read(&self, file: &[u8]) -> Result<ImportedArticles, ImportError>;
+    fn read(&self, file: &[u8], name: &str) -> Result<ImportedArticles, ImportError>;
 }

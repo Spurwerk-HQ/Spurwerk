@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::article_fit::is_shape_of;
 pub use crate::layout_import::LayoutImport;
 pub use crate::layout_import::LayoutImportError;
 pub use crate::layout_import::PieceGroup;

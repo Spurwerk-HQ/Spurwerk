@@ -3,21 +3,39 @@
 An article is a product, such as a straight, a curve or a turnout of one maker. The Catalogue holds
 the articles you can plan with. It belongs to this computer and serves all your Projects.
 
-## Import articles from XTrackCAD {#import}
+## Import articles from other programs {#import}
 
-XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer,
-Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD.
-Articles that you made in XTrackCAD yourself are in a file with the ending `.cus`; Spurwerk reads that one, too.
+Spurwerk reads articles from the parameter files of XTrackCAD and from plans of AnyRail.
 
 1. Choose *File > Imported articles…*, then *Import…*, and choose a file.
-2. Look at the list. It shows every article that comes in. Entries that are left out stand first, with
-   the reason and their line in the file. Buildings and vehicles are not imported. If the file names another
-   one, import that file as well.
+2. Look at the list. It shows every article that comes in, with its kind and its measures. Entries that are
+   left out stand first, with the reason. Buildings and vehicles are not imported.
 3. Choose *Import*. Until then nothing has changed.
 
 This version asks for the path of the file; see [Projects](projects.md#files).
 
 The panel *Catalogue* then lists the articles. [Place articles](plan.md#place) says how to lay them.
+
+### Parameter files of XTrackCAD
+
+XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer,
+Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD.
+Articles that you made in XTrackCAD yourself are in a file with the ending `.cus`; Spurwerk reads that one, too.
+The list tells the line of each entry that is left out. If a file names another one, import that file as well.
+
+### Plans of AnyRail
+
+A plan of AnyRail with the ending `.any` holds the shape of all its track. Each article in it comes in once, with
+its number and the short name of its library in place of the maker. Three things are left out:
+
+- flexible track, because it has no shape of its own;
+- an article whose pieces have different shapes in the plan, for example because one of them was cut;
+- every article of an older plan that does not name its scale.
+
+If a plan holds only a cut piece of an article, Spurwerk cannot tell. Compare the measures in the list with those
+of the maker.
+
+### Terms of these files
 
 **What you may do with these files:** their authors decide that, not Spurwerk. Reading a file from your own
 installation for your own layout is what it is made for. Spurwerk keeps what it read on your computer and puts no

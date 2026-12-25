@@ -288,7 +288,7 @@ impl ProjectFlow {
                 self.export_dialog(ui, kit, (translator, lengths, languages), dialog)
             }
             Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
-            Step::Importing(dialog) => self.import_dialog(ui, kit, translator, dialog),
+            Step::Importing(dialog) => self.import_dialog(ui, kit, (translator, lengths), dialog),
             Step::PreviewingLayout(dialog) => {
                 self.layout_dialog(ui, kit, (translator, lengths), dialog)
             }
