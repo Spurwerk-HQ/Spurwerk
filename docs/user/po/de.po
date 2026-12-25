@@ -1400,6 +1400,10 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
+msgid "A right click on the plan or in the panel _Objects_ opens a menu with the commands for what lies under the pointer. On a touchscreen, press and hold. With the keyboard, press the Menu key or Shift+F10. While you draw, measure or place a piece, the menu holds other tools and the way back to _Select and move_."
+msgstr "Ein Rechtsklick auf den Plan oder im Panel _Objekte_ öffnet ein Menü mit den Befehlen für das, was unter dem Zeiger liegt. Auf einem Touchscreen tippst und hältst du. Mit der Tastatur drückst du die Menütaste oder Umschalt+F10. Während du zeichnest, misst oder ein Stück setzt, enthält das Menü andere Werkzeuge und den Weg zurück zu _Auswählen und verschieben_."
+
+#: src/plan.md
 msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails are insulated, the column _Insulation_ says which. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name. If the plan has several layers, choose one at _Layer_ to list only its objects, even while the layer is hidden."
 msgstr "Das Panel _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt sich die Auswahl mit dem Plan. Wo Schienen isoliert sind, sagt die Spalte _Isolierung_, welche. Klicke auf den Titel einer Spalte, um nach ihr zu sortieren, und noch einmal, um die Reihenfolge umzudrehen. Um zu einem Objekt zu springen, tippe den Anfang seines Namens. Hat der Plan mehrere Ebenen, wählst du bei _Ebene_ eine aus, um nur ihre Objekte aufzulisten, auch wenn die Ebene ausgeblendet ist."
 
@@ -1606,6 +1610,14 @@ msgstr "Die Auswahl löschen"
 #: src/plan.md
 msgid "Go to the panel _Inspector_"
 msgstr "Zum Panel _Eigenschaften_ gehen"
+
+#: src/plan.md
+msgid "Menu key or Shift+F10"
+msgstr "Menütaste oder Umschalt+F10"
+
+#: src/plan.md
+msgid "Open the menu for the selection"
+msgstr "Das Menü für die Auswahl öffnen"
 
 #: src/plan.md
 msgid "Select nothing"

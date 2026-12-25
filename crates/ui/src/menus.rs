@@ -103,9 +103,9 @@ pub(crate) fn contents(commands: &[Command]) -> [MenuContent; 6] {
 }
 
 /// The commands of all `groups`, with nothing between two of them.
-fn apart<const N: usize>(groups: [Vec<Command>; N]) -> Vec<Option<Command>> {
+pub(crate) fn apart<const N: usize>(groups: [Vec<Command>; N]) -> Vec<Option<Command>> {
     let mut entries = Vec::new();
-    for group in groups {
+    for group in groups.into_iter().filter(|group| !group.is_empty()) {
         if !entries.is_empty() {
             entries.push(None);
         }
@@ -113,15 +113,44 @@ fn apart<const N: usize>(groups: [Vec<Command>; N]) -> Vec<Option<Command>> {
     }
     entries
 }
-/// Describes the menus in the language of `translator`.
+
+/// The shortcuts beside the items of a menu.
+#[derive(Clone, Copy)]
+pub(crate) enum ItemShortcuts<'a> {
+    Hidden,
+    Shown(&'a KeyMap),
+}
+
+/// Describes the menus of the menu bar in the language of `translator`.
 pub(crate) fn describe(
     translator: &Translator,
     platform: Platform,
     key_map: &KeyMap,
     state: Situation<'_>,
 ) -> Vec<Menu> {
+    let look = (platform, ItemShortcuts::Shown(key_map));
+    let menus = contents(key_map.commands()).into_iter();
+    menus
+        .map(|(title, commands)| {
+            let title = translator.text(title).into_owned();
+            menu(title, &commands, translator, look, state)
+        })
+        .collect()
+}
+
+/// Describes one menu with `commands`; between two groups stands nothing.
+pub(crate) fn menu(
+    title: String,
+    commands: &[Option<Command>],
+    translator: &Translator,
+    (platform, shortcuts): (Platform, ItemShortcuts<'_>),
+    state: Situation<'_>,
+) -> Menu {
     let item = |command: Command| {
-        let keys = key_map.shortcut(command);
+        let keys = match shortcuts {
+            ItemShortcuts::Hidden => None,
+            ItemShortcuts::Shown(key_map) => key_map.shortcut(command),
+        };
         MenuEntry::Item(MenuItem {
             command: command.id(),
             label: label(command, translator, platform, state),
@@ -137,14 +166,12 @@ pub(crate) fn describe(
             },
         })
     };
-    let entry = |command: Option<Command>| command.map_or(MenuEntry::Separator, item);
-    let menus = contents(key_map.commands()).into_iter();
-    menus
-        .map(|(title, commands)| Menu {
-            title: translator.text(title).into_owned(),
-            entries: commands.into_iter().map(entry).collect(),
-        })
-        .collect()
+    let entries = commands.iter().copied();
+    let entries = entries.map(|command| command.map_or(MenuEntry::Separator, item));
+    Menu {
+        title,
+        entries: entries.collect(),
+    }
 }
 /// Whether the state that a command stands for holds.
 fn mark(command: Command, state: Situation<'_>) -> ItemMark {

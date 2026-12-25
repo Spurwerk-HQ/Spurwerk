@@ -16,6 +16,7 @@ use spwk_theme::api::LengthToken;
 use spwk_track::api::Cutting;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Source;
+use spwk_ui_kit::api::MenuPlace;
 
 use super::PlanAccess;
 use super::PlanCanvas;
@@ -122,6 +123,41 @@ impl PlanCanvas {
                 (held.movement != Placement::IDENTITY).then(|| moving(selection, held.movement))
             }
         }
+    }
+
+    /// The context menu that the user asks for.
+    ///
+    /// What lies under the pointer becomes the selection unless it belongs to it, and without a
+    /// selection the keyboard takes the object in focus. While the user holds or measures
+    /// something, the selection stays.
+    pub(super) fn ask_menu(
+        &self,
+        ui: &Ui,
+        view: PlanView<'_>,
+        response: &Response,
+        camera: Camera,
+        selection: &mut Selection,
+    ) -> Option<PlanRequest> {
+        let focused = selection.focused();
+        let bounds = focused.and_then(|object| self.plan.extent(object));
+        let bounds = bounds.map(|bounds| camera.place_of(bounds, response.rect, 0.0));
+        let place = MenuPlace::asked(ui, response, bounds)?;
+        response.request_focus();
+        if self.hand.is_some() || self.measurement.is_some() {
+            return Some(PlanRequest::Menu(place));
+        }
+        if let Some(at) = place.pointed() {
+            let reach = camera.reach(view.kit.length(LengthToken::SizeTargetMin) / 2.0);
+            let at = camera.to_plan(at, response.rect);
+            match self.plan.object_at(at, reach) {
+                Some(object) if selection.contains(object) => selection.focus(object),
+                Some(object) => selection.choose(object),
+                None => selection.clear(),
+            }
+        } else if let Some(focused) = focused.filter(|_| selection.objects().is_empty()) {
+            selection.choose(focused);
+        }
+        Some(PlanRequest::Menu(place))
     }
 
     /// Cuts the piece at `place`.

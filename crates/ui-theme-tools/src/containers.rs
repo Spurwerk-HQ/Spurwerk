@@ -72,7 +72,7 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
 }
 
 /// A menu with every kind of item.
-fn menu(stage: Stage<'_>) -> Menu {
+pub(crate) fn menu(stage: Stage<'_>) -> Menu {
     let item = |label, mark, availability| {
         MenuEntry::Item(MenuItem {
             command: CommandId::new("gallery"),

@@ -9,6 +9,7 @@ use eframe::egui::Margin;
 use eframe::egui::Popup;
 use eframe::egui::PopupCloseBehavior;
 use eframe::egui::PopupKind;
+use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
@@ -40,7 +41,41 @@ pub(crate) fn show<T>(
     list: Container<'_>,
     rows: impl FnOnce(&mut Ui) -> T,
 ) -> Option<(T, PressedOutside)> {
-    let shown = Popup::from_response(anchor)
+    show_popup(
+        ui,
+        kit,
+        (Popup::from_response(anchor), anchor.rect),
+        list,
+        rows,
+    )
+}
+
+/// Shows a list like [`show`] beside `place`, which belongs to no element of its own.
+pub(crate) fn show_at<T>(
+    ui: &Ui,
+    kit: &Kit,
+    place: Rect,
+    list: Container<'_>,
+    rows: impl FnOnce(&mut Ui) -> T,
+) -> Option<(T, PressedOutside)> {
+    let popup = Popup::new(
+        list.id.with("popup"),
+        ui.ctx().clone(),
+        place,
+        ui.layer_id(),
+    );
+    show_popup(ui, kit, (popup, Rect::NOTHING), list, rows)
+}
+
+/// Shows `popup`, for which a press on `anchor` is none outside of it.
+fn show_popup<T>(
+    ui: &Ui,
+    kit: &Kit,
+    (popup, anchor): (Popup<'_>, Rect),
+    list: Container<'_>,
+    rows: impl FnOnce(&mut Ui) -> T,
+) -> Option<(T, PressedOutside)> {
+    let shown = popup
         .kind(PopupKind::Popup)
         .open(true)
         .close_behavior(PopupCloseBehavior::IgnoreClicks)
@@ -53,7 +88,7 @@ pub(crate) fn show<T>(
         let position = input.pointer.interact_pos();
         input.pointer.any_pressed()
             && position.is_some_and(|position| {
-                !shown.response.rect.contains(position) && !anchor.rect.contains(position)
+                !shown.response.rect.contains(position) && !anchor.contains(position)
             })
     });
     Some((shown.inner, PressedOutside(outside)))
@@ -62,8 +97,11 @@ pub(crate) fn show<T>(
 /// Draws `rows`, which scroll where the window is too low for all of them.
 pub(crate) fn scrolled<T>(ui: &mut Ui, kit: &Kit, rows: impl FnOnce(&mut Ui) -> T) -> T {
     let around = frame(kit).total_margin().sum().y;
+    let height = ui.content_rect().height() - around;
+    // egui gives a new area less height than the window has.
+    ui.set_max_height(height);
     ScrollArea::vertical()
-        .max_height(ui.content_rect().height() - around)
+        .max_height(height)
         .show(ui, rows)
         .inner
 }

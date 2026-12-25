@@ -5,8 +5,11 @@
 
 use spwk_ports_platform::api::TextScale;
 
+use super::plan::open;
+use super::plan::two_straights;
 use super::*;
 use crate::menus;
+use crate::project_desk::ProjectAccess;
 
 #[test]
 fn every_menu_item_can_be_reached_in_the_smallest_window() {
@@ -37,4 +40,130 @@ fn every_menu_item_can_be_reached_in_the_smallest_window() {
             window.press(Modifiers::NONE, Key::ArrowRight);
         }
     }
+}
+
+/// Opens the context menu of a straight, in the plan or in the list of objects.
+fn open_menu(window: &mut Window, role: Role) {
+    let straight = window.harness.get_by_role_and_label(role, "Straight 2");
+    straight.click_secondary();
+    window.harness.run();
+}
+
+/// The items of the open context menu.
+fn items(window: &Window) -> Vec<String> {
+    let menu = window.text("context-menu");
+    let menu = window.harness.get_by_role_and_label(Role::Menu, &menu);
+    let items = menu.children_recursive();
+    let items = items.filter_map(|item| item.accesskit_node().label());
+    items.collect()
+}
+
+#[test]
+fn the_plan_and_the_list_of_objects_have_the_same_context_menu() {
+    let mut offered = Vec::new();
+    for role in [Role::GraphicsObject, Role::GridCell] {
+        let mut window = open(two_straights());
+        open_menu(&mut window, role);
+        assert_eq!(window.selected_pieces(), 1, "{role:?}");
+        offered.push(items(&window));
+        assert!(items(&window).len() <= 15, "{role:?}");
+        window
+            .harness
+            .get_by_role_and_label(Role::MenuItem, "Delete")
+            .click();
+        window.harness.run();
+        let requests = window.files.requests();
+        let last = requests.last().unwrap();
+        assert!(last.starts_with("Edit Remove"), "{role:?}: {last}");
+        let menu = window.text("context-menu");
+        assert!(window.harness.query_by_label(&menu).is_none());
+    }
+    let [plan, list] = offered.as_slice() else {
+        panic!("{offered:?}");
+    };
+    assert_eq!(plan, list);
+    for expected in [
+        "Cut",
+        "Delete",
+        "Cut in the middle",
+        "Add straight",
+        "Select connected track",
+    ] {
+        assert!(
+            plan.iter().any(|item| item.starts_with(expected)),
+            "{plan:?}"
+        );
+    }
+    assert!(
+        !plan.iter().any(|item| item.starts_with("Join")),
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn the_context_menu_of_a_plan_that_can_only_be_looked_at_changes_nothing() {
+    for role in [Role::GraphicsObject, Role::GridCell] {
+        let mut window = open(ProjectState {
+            access: ProjectAccess::ReadOnly(Vec::new()),
+            ..two_straights()
+        });
+        open_menu(&mut window, role);
+        let delete = window
+            .harness
+            .get_by_role_and_label(Role::MenuItem, "Delete");
+        assert!(delete.accesskit_node().is_disabled(), "{role:?}");
+        window.harness.get_by_role_and_label(Role::MenuItem, "Copy");
+    }
+}
+
+#[test]
+fn a_shortcut_closes_the_context_menu() {
+    let mut window = open(two_straights());
+    open_menu(&mut window, Role::GraphicsObject);
+    window.press(Modifiers::COMMAND, Key::Num3);
+    window.press(Modifiers::COMMAND, Key::Num1);
+    let menu = window.text("context-menu");
+    assert!(window.harness.query_by_label(&menu).is_none());
+}
+
+#[test]
+fn a_menu_scrolls_only_when_the_window_is_too_low() {
+    for (height, is_whole) in [(1000.0, true), (400.0, false)] {
+        let window = Start {
+            project: two_straights(),
+            size: Vec2::new(1000.0, height),
+            ..Start::default()
+        };
+        let mut window = window.open();
+        window.press(Modifiers::COMMAND, Key::A);
+        open_menu(&mut window, Role::GridCell);
+        let menu = window.text("context-menu");
+        let menu = window.harness.get_by_role_and_label(Role::Menu, &menu);
+        let place = menu.rect();
+        let mut items = menu.children_recursive();
+        let is_seen = items.all(|item| {
+            let role = item.accesskit_node().role();
+            role != Role::MenuItem || place.contains_rect(item.rect())
+        });
+        assert_eq!(is_seen, is_whole, "{height}: {place:?}");
+    }
+}
+
+/// Compares pictures; only Windows machines of the CI have a graphics adapter.
+#[cfg(windows)]
+#[test]
+fn the_context_menu_looks_like_its_reference() {
+    let window = Start {
+        project: two_straights(),
+        preferences: in_language("de-DE"),
+        size: Vec2::new(1280.0, 800.0),
+        ..Start::default()
+    };
+    let mut window = window.open();
+    window.press(Modifiers::COMMAND, Key::A);
+    window.press(Modifiers::NONE, Key::Escape);
+    let straight = window.harness.get_all_by_role(Role::GraphicsObject);
+    straight.last().unwrap().click_secondary();
+    window.harness.run();
+    window.harness.snapshot("context-menu");
 }

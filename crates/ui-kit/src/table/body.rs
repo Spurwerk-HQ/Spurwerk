@@ -67,7 +67,13 @@ impl Shown<'_> {
         }
         self.reveal(ui, kept, place);
         let clicked = self.click_on_row(ui, body, &in_view, kept);
-        clicked.or(self.show_row_nodes(ui, &in_view, place, kept))
+        let current = match self.line {
+            Line::Header => None,
+            Line::Row(row) => Some((row, place(row).intersect(body))),
+        };
+        let menu = || self.menu_of_row(ui, current, &in_view);
+        let asked = clicked.or_else(menu);
+        asked.or(self.show_row_nodes(ui, &in_view, place, kept))
     }
 
     fn show_row(&self, ui: &Ui, row: usize, rect: Rect) {

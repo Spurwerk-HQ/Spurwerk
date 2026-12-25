@@ -8,8 +8,10 @@ use eframe::egui::Ui;
 
 use super::Kept;
 use super::Line;
+use super::RowMenu;
 use super::Shown;
 use super::TableRequest;
+use crate::context_menu::MenuPlace;
 
 impl Shown<'_> {
     /// The column of the header in `rect` that was clicked.
@@ -22,6 +24,26 @@ impl Shown<'_> {
         kept.column = self.columns.at(at.x);
         kept.is_in_header = true;
         Some(kept.column)
+    }
+
+    /// The context menu that the user asks for on one of the drawn `rows`, or on the `current` row
+    /// at its place.
+    pub(super) fn menu_of_row(
+        &self,
+        ui: &Ui,
+        current: Option<(usize, Rect)>,
+        rows: &[(usize, Rect)],
+    ) -> Option<TableRequest> {
+        if self.table.menu == RowMenu::None {
+            return None;
+        }
+        let place = MenuPlace::asked(ui, &self.response, current.map(|(_, rect)| rect))?;
+        let row = match place.pointed() {
+            Some(at) => rows.iter().find(|(_, rect)| rect.contains(at))?.0,
+            None => current?.0,
+        };
+        self.response.request_focus();
+        Some(TableRequest::Menu { row, place })
     }
 
     /// What a click on one of the drawn `rows` in `body` asks for.

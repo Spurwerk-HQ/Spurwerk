@@ -7,21 +7,28 @@ use eframe::egui::Ui;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::Button;
+use spwk_ui_kit::api::ContextMenu;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
+use spwk_ui_kit::api::MenuOutcome;
+use spwk_ui_kit::api::MenuPlace;
+use spwk_ui_kit::api::Paragraph;
+use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::Toast;
 use spwk_ui_kit::api::ToastState;
 
+use crate::containers;
 use crate::stage::Stage;
 
 /// The example that is open.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) enum Overlays {
     #[default]
     None,
     Dialog(DialogKind),
     Toast,
+    Menu(MenuPlace),
 }
 
 impl Overlays {
@@ -45,6 +52,14 @@ impl Overlays {
                     *self = example;
                 }
             });
+            let label = stage.text(MessageId::new("gallery-context-menu"));
+            let button = Button::new("menu", &label).show(ui, stage.kit);
+            if let Some(place) = MenuPlace::asked(ui, &button, Some(button.rect)) {
+                *self = Self::Menu(place);
+            }
+            let hint = stage.text(MessageId::new("gallery-context-menu-hint"));
+            let hint = Paragraph::new("menu-hint", &hint).kind(ParagraphKind::Hint);
+            hint.show(ui, stage.kit);
         });
     }
 
@@ -53,6 +68,10 @@ impl Overlays {
         let close = stage.text(MessageId::new("dialog-close"));
         let is_open = match *self {
             Self::None => false,
+            Self::Menu(place) => {
+                let menu = containers::menu(stage);
+                ContextMenu::new(place, &menu).show(ui, stage.kit) == MenuOutcome::Open
+            }
             Self::Dialog(kind) => dialog(ui, stage, kind),
             Self::Toast => {
                 let text = stage.text(MessageId::new("gallery-toast"));

@@ -16,7 +16,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
-use spwk_project::api::Command;
+use spwk_project::api::Command as Edit;
 use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
@@ -42,6 +42,8 @@ use spwk_ui_kit::api::Paragraph;
 
 use crate::catalogue_panel::CataloguePanel;
 use crate::catalogue_panel::CatalogueRequest;
+use crate::command::Command;
+use crate::context_menu::PanelMenu;
 use crate::cut_dialog::CutDialog;
 use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
@@ -56,6 +58,8 @@ use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 use crate::situation::HandState;
+use crate::situation::Situation;
+use crate::situation::Surroundings;
 use crate::way_between::WayBetween;
 
 /// The views of the open Project, which share one selection.
@@ -81,6 +85,8 @@ pub(crate) struct LayoutViews {
     awaited: Option<ObjectId>,
     /// Track that a dialog would lay.
     preview: Vec<Curve>,
+    /// The context menu that is open.
+    menu: Option<PanelMenu>,
 }
 
 /// What the user comes back to in a Project.
@@ -95,7 +101,7 @@ struct LeftView {
 #[derive(Clone, Debug)]
 pub(crate) enum ViewRequest {
     /// Changes the Project.
-    Edit(Command),
+    Edit(Edit),
     /// Goes on in another panel.
     Enter(Panel),
     /// Goes on in the plan with a piece of this article in hand.
@@ -114,6 +120,8 @@ pub(crate) enum ViewRequest {
     Cut(CutDialog),
     /// Fits a turnout, which is held at this place, into the line of this piece.
     FitIn(Arc<Article>, Placement, ObjectId),
+    /// Starts a command.
+    Run(Command),
 }
 
 /// What the views are shown with.
@@ -126,11 +134,44 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) lengths: LengthUnit,
     /// The list that the user has opened from a file.
     pub(crate) listed: Option<&'a Arc<ListedParts>>,
+    pub(crate) surroundings: Surroundings<'a>,
 }
 
 impl LayoutViews {
     pub(crate) const fn selection(&self) -> &Selection {
         &self.selection
+    }
+
+    /// What the commands depend on with these views of the Project.
+    pub(crate) fn situation<'a>(
+        &'a self,
+        project: &'a ProjectState,
+        surroundings: Surroundings<'a>,
+    ) -> Situation<'a> {
+        let Surroundings {
+            shown,
+            screen,
+            clipboard,
+            abilities,
+        } = surroundings;
+        Situation {
+            shown,
+            screen,
+            project,
+            selection: &self.selection,
+            way: self.way(),
+            tool: self.tool(),
+            hand: self.hand(),
+            clipboard,
+            grid: self.grid,
+            layer: self.layer_of_new_track(&project.project),
+            abilities,
+        }
+    }
+
+    /// Closes the context menu, because the user went on in another way.
+    pub(crate) const fn close_menu(&mut self) {
+        self.menu = None;
     }
 
     /// Follows the Project before any view is shown.
@@ -198,10 +239,6 @@ impl LayoutViews {
         self.way.get()
     }
 
-    pub(crate) const fn grid(&self) -> GridView {
-        self.grid
-    }
-
     pub(crate) const fn grid_mut(&mut self) -> &mut GridView {
         &mut self.grid
     }
@@ -230,11 +267,24 @@ impl LayoutViews {
         self.layers.of_new_track(project.track())
     }
 
-    /// Fills `ui` with the content of `panel`.
+    /// Fills `ui` with the content of `panel` and shows its context menu above it.
     pub(crate) fn show(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
+        self.show_content(ui, panel, context);
+        let Some(menu) = self.menu.filter(|menu| menu.panel == panel) else {
+            return;
+        };
+        let situation = self.situation(context.state, context.surroundings);
+        let after = menu.show(ui, context.kit, context.translator, situation);
+        self.requests.extend(after.chosen.map(ViewRequest::Run));
+        if !after.is_open {
+            self.menu = None;
+        }
+    }
+
+    fn show_content(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
         if panel == Panel::Objects {
             let request = self.objects.show(ui, context, &mut self.selection);
-            self.follow_request(request, context.state);
+            self.follow_request(request, panel, context.state);
             return;
         }
         if panel == Panel::Findings {
@@ -294,12 +344,13 @@ impl LayoutViews {
             preview: &self.preview,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);
-        self.follow_request(request, context.state);
+        self.follow_request(request, panel, context.state);
     }
 
     /// Does what the user wants in the plan or in the list of objects.
-    fn follow_request(&mut self, request: Option<PlanRequest>, state: &ProjectState) {
+    fn follow_request(&mut self, request: Option<PlanRequest>, panel: Panel, state: &ProjectState) {
         match request {
+            Some(PlanRequest::Menu(place)) => self.menu = Some(PanelMenu { panel, place }),
             Some(PlanRequest::Edit(edit)) => self.requests.push(ViewRequest::Edit(edit)),
             Some(PlanRequest::Inspect) => {
                 self.requests.push(ViewRequest::Enter(Panel::Inspector));

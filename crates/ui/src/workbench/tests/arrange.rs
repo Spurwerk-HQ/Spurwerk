@@ -124,12 +124,12 @@ fn pieces_line_up_and_the_grid_is_switched_in_the_menu() {
     for expected in [GridSnap::On, GridSnap::Off] {
         window.go_to_item("View", "Snap to grid");
         window.press(Modifiers::NONE, Key::Enter);
-        assert_eq!(window.harness.state().views.grid().snap, expected);
+        assert_eq!(window.harness.state_mut().views.grid_mut().snap, expected);
     }
     for expected in [GridDots::Hidden, GridDots::Shown] {
         window.go_to_item("View", "Show grid");
         window.press(Modifiers::NONE, Key::Enter);
-        assert_eq!(window.harness.state().views.grid().dots, expected);
+        assert_eq!(window.harness.state_mut().views.grid_mut().dots, expected);
     }
 }
 

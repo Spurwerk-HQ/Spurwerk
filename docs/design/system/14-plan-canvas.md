@@ -113,8 +113,17 @@ not the last one can be deleted, so no object disappears with its layer.
   and select it, so a layout grows by keyboard alone; the inspector then takes exact values.
 - Single-key tool shortcuts act only while the canvas has focus, which WCAG 2.2 SC 2.1.4 allows,
   and can be remapped like every shortcut.
-- The context menu depends on the tool and the selection; each of its items is also in the menu
-  bar or the inspector (part 02 §8 item 14).
+- The **context menu** of the plan and of the list of objects depends on the tool and the selection; each
+  of its items is also in the menu bar or the inspector (part 02 §8 item 14). A secondary click on an
+  object outside the selection selects it first, one beside all track selects nothing; the Menu key
+  takes the focused object where nothing is selected.
+
+  | State | What the menu holds |
+  |---|---|
+  | A selection | Cut, Copy, Paste, Delete and Lock or Unlock, always in this order; then, as far as they do something now, the commands for drawing objects, joints and shapes, new track, more selection, arranging and turning. A group that would make more than 15 items is left to the menu bar |
+  | No selection | Paste, Select all, new track and new drawing objects by measures, zoom, grid |
+  | A piece in hand | Turning it, and "Select and move", which puts it away |
+  | Another tool | The tools of its family, and "Select and move" |
 - The panel "Catalogue" lists the articles as a table of number, name and brand under the search field
   ([11](11-components-input.md) §7) and the lists "Size" and "Brand". "Size" starts at the scale and
   gauge of the Project where the Catalogue has articles in it. Enter or a click on a row takes the article

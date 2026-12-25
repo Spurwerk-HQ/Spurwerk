@@ -23,6 +23,7 @@ use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
 use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::MenuPlace;
 use spwk_ui_kit::api::hold_keys;
 
 use crate::camera::Camera;
@@ -108,6 +109,8 @@ pub enum PlanRequest {
     Inspect,
     /// Opens the finding at this place in the list.
     OpenFinding(usize),
+    /// Opens the context menu for the selection or for what the user holds.
+    Menu(MenuPlace),
     /// Asks for the text of a new drawing object of this kind at this place.
     Annotate(Figure, DVec2),
     /// Asks whether to cut this article at this place.
@@ -237,6 +240,7 @@ impl PlanCanvas {
             camera = after;
             request = request.or(asked);
         }
+        request = request.or(self.ask_menu(ui, view, &response, camera, selection));
         self.paint(ui, view, rect, camera);
         let markers = markers::in_view(view.findings, view.kit, camera, rect);
         self.paint_marks(ui, view, &response, camera, selection);

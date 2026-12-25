@@ -101,6 +101,10 @@ gallery-keys = Ctrl+K
 gallery-menu-bar = Menu bar
 # Name of a menu without a meaning.
 gallery-menu = Menu
+# Name of the element that has a context menu as an example.
+gallery-context-menu = Context menu
+# Below that element; an ordinary click on it does nothing. The Menu key is the key with a menu on it beside the right Ctrl key.
+gallery-context-menu-hint = Opens with a secondary click or the Menu key.
 # Item of that menu.
 gallery-item = Item
 # Item of that menu with a check mark.

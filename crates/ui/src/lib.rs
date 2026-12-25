@@ -22,6 +22,7 @@ mod catalogue_text;
 mod choice;
 mod clipboard;
 mod command;
+mod context_menu;
 mod cut_dialog;
 mod data_set_dialog;
 mod dialog_columns;

@@ -11,6 +11,7 @@ use spwk_ui_kit::api::Tabs;
 
 use super::OpenDialog;
 use super::Workbench;
+use super::commands::surroundings;
 use crate::article_dialog::ArticleDialog;
 use crate::command::Command;
 use crate::docking::docks::DockContext;
@@ -67,6 +68,7 @@ impl Workbench {
             monitors,
         };
         let listed = self.project.listed().map(Arc::clone);
+        let surroundings = surroundings(ui, self.shown, &self.clipboard, &self.project);
         let view = ViewContext {
             kit: &self.kit,
             translator,
@@ -74,6 +76,7 @@ impl Workbench {
             wheel: self.preferences.wheel,
             lengths: self.preferences.lengths,
             listed: listed.as_ref(),
+            surroundings,
         };
         let (docks, views) = (&mut self.docks, &mut self.views);
         let mut events = DockEvents::default();
@@ -89,7 +92,7 @@ impl Workbench {
             self.shown = *workspace;
         }
         self.follow_docks(ui, events);
-        self.follow_views(ui);
+        self.follow_views(ui, monitors);
         events.command
     }
 
@@ -133,10 +136,11 @@ impl Workbench {
     }
 
     /// Does what the user wants in the views of the Project.
-    fn follow_views(&mut self, ui: &Ui) {
+    fn follow_views(&mut self, ui: &Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         for request in self.views.take_requests() {
             match request {
                 ViewRequest::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
+                ViewRequest::Run(command) => self.run(ui, command, monitors),
                 ViewRequest::Enter(panel) => self.docks.enter(ui, panel),
                 ViewRequest::Place(article) => {
                     self.docks.enter(ui, Panel::TrackPlan);

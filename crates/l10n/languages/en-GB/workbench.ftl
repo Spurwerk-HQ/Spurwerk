@@ -63,6 +63,8 @@ command-full-screen = { $state ->
 
 # Title of the last menu, with the command that opens the user guide.
 menu-help = Help
+# Name of the menu that a secondary click on the plan or on the list of objects opens, for screen readers. What it holds depends on the selection and the tool.
+context-menu = Commands for this place
 
 # Command that opens the user guide in the web browser, and title of the dialog that says why it does not open.
 command-guide = User guide

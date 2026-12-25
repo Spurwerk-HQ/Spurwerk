@@ -34,6 +34,7 @@ mod drawing;
 mod flex;
 mod hand;
 mod measuring;
+mod menu;
 mod names;
 mod navigating;
 mod placeholders;

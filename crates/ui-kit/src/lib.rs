@@ -7,6 +7,7 @@ pub mod api;
 mod button;
 mod check_box;
 mod container;
+mod context_menu;
 mod control_panel;
 mod dialog;
 mod drop_down;
