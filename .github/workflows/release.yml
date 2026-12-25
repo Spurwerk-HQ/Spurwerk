@@ -86,6 +86,8 @@ jobs:
     env:
       PATH_GUARD_SHA256: b13520d7c9b99dfb4cd9a97e11f7cd551bcda9a38801d62f1dd91b0de6beb9bd
       PATH_GUARD_VERSION: 0.1.0
+      WIX_SHA512: nHKhfUNeDGQvK6bXhCSklSb810PMLQS9HgU9Hsri3RLWP6piAceVd0kON3Vmd/Wo199/VJjmS/mWAY6+F7N9cA==
+      WIX_DIALOGS_SHA512: trPpDmpbLB/IUmpt76tpsgB8+YTpmvAJx0ihxy9HU5192fhTxXrFOE1rnC3qqd/+L+N9DjUdf1deW+Ao3pEdBw==
       WIX_VERSION: 7.0.1
       ARCHITECTURE: ${{ matrix.architecture }}
       BUILD: ${{ matrix.build }}
@@ -109,10 +111,35 @@ jobs:
         run: |
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Install WiX with its standard dialogs
+      - name: Install WiX with its standard dialogs, checked against their checksums
         shell: pwsh
         run: |
-          dotnet tool install wix --version $env:WIX_VERSION --tool-path "$env:RUNNER_TEMP\wix"
+          $packages = "$env:RUNNER_TEMP\wix-packages"
+          New-Item -ItemType Directory $packages | Out-Null
+          function Save-Package([string] $name, [string] $checksum) {
+            $file = "$packages\$name.$env:WIX_VERSION.nupkg"
+            $source = "https://api.nuget.org/v3-flatcontainer/$name/$env:WIX_VERSION"
+            Invoke-WebRequest "$source/$name.$env:WIX_VERSION.nupkg" -OutFile $file
+            $expected = [Convert]::ToHexString([Convert]::FromBase64String($checksum))
+            if ((Get-FileHash $file -Algorithm SHA512).Hash -ne $expected) {
+              throw "Wrong checksum of $name."
+            }
+          }
+          Save-Package wix $env:WIX_SHA512
+          Save-Package wixtoolset.ui.wixext $env:WIX_DIALOGS_SHA512
+          # Both tools read this file and take packages from nowhere else.
+          Set-Location $packages
+          Set-Content nuget.config @"
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="checked" value="$packages" />
+            </packageSources>
+          </configuration>
+          "@
+          dotnet tool install wix --version $env:WIX_VERSION --tool-path "$env:RUNNER_TEMP\wix" `
+            --configfile nuget.config
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$env:RUNNER_TEMP\wix" >> $env:GITHUB_PATH
           $extension = "WixToolset.UI.wixext/$env:WIX_VERSION"
           & "$env:RUNNER_TEMP\wix\wix.exe" extension add --global -acceptEula wix7 $extension
@@ -125,7 +152,8 @@ jobs:
           Invoke-WebRequest "$release/v$env:PATH_GUARD_VERSION/$archive" -OutFile $file
           if ((Get-FileHash $file).Hash -ne $env:PATH_GUARD_SHA256) { throw 'Wrong checksum.' }
           Expand-Archive $file "$env:RUNNER_TEMP\path-guard"
-      - name: Build the packages with the pinned linker and check what their programs import        shell: pwsh
+      - name: Build the packages with the pinned linker and check what their programs import
+        shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $visualStudio = & $vswhere -latest -property installationPath
