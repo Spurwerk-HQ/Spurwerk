@@ -11,6 +11,7 @@ use std::process::Command;
 
 use crate::package::PackageError;
 use crate::package::at;
+use crate::package::run;
 
 const PROGRAM_MODE: u32 = 0o755;
 const DATA_MODE: u32 = 0o644;
@@ -94,16 +95,8 @@ impl Tree {
 /// Replaces the file `path` with a packed one, whose name ends with `.gz` as well.
 fn pack(path: &Path) -> Result<(), PackageError> {
     let program = "gzip";
-    let status = Command::new(program)
-        .args(["--best", "--no-name"])
-        .arg(path)
-        .status()
-        .map_err(|source| PackageError::Start { program, source })?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(PackageError::Failed(program))
-    }
+    let mut command = Command::new(program);
+    run(command.args(["--best", "--no-name"]).arg(path), program)
 }
 
 #[cfg(unix)]

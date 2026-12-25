@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-25.
+> accepted on 2026-12-20). Last reviewed: 2026-12-26.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -1257,9 +1257,9 @@ spikes.
   builds are reproducible, which
   CI checks with a second build (R-SEC-12, O-51); the tool versions are verified at the source in
   M0. No operating-system code signing (O-11), so Windows SmartScreen and macOS Gatekeeper warn on
-  first start and the user guide says how to proceed; on Apple Silicon the linker still adds an ad
-  hoc signature to every binary, which is no Developer ID signature, and whether it is deterministic
-  is checked in M0b. Package formats and build tools of the desktop variant: ADR-0035. Every
+  first start and the user guide says how to proceed. The app for macOS carries an ad hoc signature
+  over the whole bundle, which is no Developer ID signature (ADR-0070). Package formats and build
+  tools of the desktop variant: ADR-0035. Every
   package of either variant is a signed release artefact with an SBOM of its own (R-SEC-6), with
   the components that Cargo does not know (ADR-0014 rule 8).
 
@@ -1763,10 +1763,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   removes the installer on hosted runners for x64 and arm64, through its dialogs as well
   (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
   exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
-  macos-app` draws the app icon from its master, lets `iconutil` pack it and writes the app bundle
-  into a ZIP archive. Both builds use Xcode 26.3, the newest version that the images `macos-26` and
-  `macos-15` share (read on 2026-12-25). The release workflow starts the app where it
-  was unpacked and from the Applications folder. What the packages hold besides the programs lies in
+  macos-app` draws the app icon from its master, lets `iconutil` pack it, lets `codesign` sign the
+  app bundle and writes it into a ZIP archive. Both builds use Xcode 26.3, the newest version that
+  the images `macos-26` and `macos-15` share (read on 2026-12-25). The release workflow checks the
+  signature and starts the app where it was unpacked and from the Applications folder. What the
+  packages hold besides the programs lies in
   `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,

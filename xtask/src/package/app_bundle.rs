@@ -67,14 +67,14 @@ pub(super) fn files(
     let mut files = Vec::new();
     for program in Program::ALL {
         let content = program.build(repository, dependencies)?;
-        files.push(file(
-            &format!("MacOS/{program}"),
+        files.push(InstalledFile::new(
+            path(program),
             FileKind::Program,
             content,
         ));
     }
-    for (name, path) in folder::files(&repository.root().join(guide::GUIDE_FOLDER))? {
-        files.push(resource(&format!("guide/{name}"), read(&path)?));
+    for (name, source) in folder::files(&repository.root().join(guide::GUIDE_FOLDER))? {
+        files.push(resource(&format!("guide/{name}"), read(&source)?));
     }
     for (source, name) in [
         (LICENCE, "LICENSE.md"),
@@ -96,6 +96,11 @@ pub(super) fn files(
     Ok(files)
 }
 
+/// The path of `program` in the bundle.
+pub(super) fn path(program: Program) -> String {
+    format!("Contents/MacOS/{program}")
+}
+
 fn file(path: &str, kind: FileKind, content: Vec<u8>) -> InstalledFile {
     InstalledFile::new(format!("Contents/{path}"), kind, content)
 }
@@ -105,7 +110,7 @@ fn resource(path: &str, content: Vec<u8>) -> InstalledFile {
 }
 
 /// What macOS has to know about the app.
-fn properties(version: &str) -> String {
+pub(super) fn properties(version: &str) -> String {
     PROPERTIES
         .replace("{program}", Program::Window.name())
         .replace("{icon}", ICON)

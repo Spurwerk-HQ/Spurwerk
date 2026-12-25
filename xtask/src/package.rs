@@ -6,6 +6,7 @@
 mod app_bundle;
 mod app_icon;
 mod app_metadata;
+mod app_signature;
 mod appimage;
 mod archive;
 mod deb;
@@ -31,6 +32,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 use std::path::PathBuf;
+use std::process::Command;
 
 use crate::folder::FolderError;
 use crate::guide::GuideError;
@@ -199,6 +201,18 @@ impl fmt::Display for Program {
 
 fn read(path: &Path) -> Result<Vec<u8>, PackageError> {
     fs::read(path).map_err(at(path))
+}
+
+/// Runs `command`, which starts `program`, and fails unless it succeeds.
+fn run(command: &mut Command, program: &'static str) -> Result<(), PackageError> {
+    let status = command
+        .status()
+        .map_err(|source| PackageError::Start { program, source })?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(PackageError::Failed(program))
+    }
 }
 
 /// The time that the packages name: `SOURCE_DATE_EPOCH`, or that of the commit.
