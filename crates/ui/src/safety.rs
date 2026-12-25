@@ -19,6 +19,7 @@ use spwk_hal::api::TrackPower;
 use spwk_l10n::api::Translator;
 use spwk_runtime::api::LayoutPower;
 use spwk_runtime::api::Request;
+use spwk_runtime::api::Snapshot;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::PowerLabel;
@@ -172,6 +173,16 @@ impl Safety {
         } else {
             PlatformDialogs::Barred
         }
+    }
+
+    /// The newest state of the layout.
+    pub(crate) fn snapshot(&mut self) -> &Snapshot {
+        self.desk.snapshot()
+    }
+
+    /// Asks the operation for something.
+    pub(crate) fn ask(&mut self, request: Request) -> Result<(), OperationBusy> {
+        self.desk.ask(request)
     }
 
     /// Lets the band of the emergency stop take the focus in `window`.

@@ -22,6 +22,17 @@ impl Workbench {
         }
     }
 
+    /// Passes on what the user asked of the locomotives, or tells them that it was not done.
+    pub(super) fn drive(&mut self) {
+        for request in self.throttles.take_requests() {
+            if self.safety.ask(request).is_err() {
+                let text = self.translator.text(MessageId::new("operation-busy"));
+                self.notices.push(text.into_owned());
+                return;
+            }
+        }
+    }
+
     /// Tells the user once that the emergency stop is released, and what that leaves.
     pub(super) fn tell_release(&mut self, ui: &mut Ui, safety: &SafetyView) {
         match safety.stop_change() {

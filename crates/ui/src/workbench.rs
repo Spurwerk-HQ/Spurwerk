@@ -9,6 +9,7 @@ use eframe::App;
 use eframe::Frame;
 use eframe::egui::CentralPanel;
 use eframe::egui::Context;
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
 use spwk_l10n::api::LanguageError;
@@ -42,6 +43,7 @@ use crate::docking::full_screen::ScreenChange;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
+use crate::docking::panel::Panel;
 use crate::floating_notice::NoticeState;
 use crate::help::GuideTopic;
 use crate::help::Help;
@@ -66,6 +68,8 @@ use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::supervision::Supervision;
 use crate::supervision::WindowWaker;
+use crate::throttles::Operation;
+use crate::throttles::Throttles;
 use crate::workspace::Workspace;
 
 /// The name of the program, and the title of the main window until its first frame.
@@ -93,6 +97,7 @@ pub(crate) struct Workbench {
     project: ProjectFlow,
     quit: QuitFlow,
     safety: Safety,
+    throttles: Throttles,
     supervision: Box<dyn Supervision>,
     /// The title that the main window has.
     title: String,
@@ -145,6 +150,7 @@ impl Workbench {
             project: ProjectFlow::new(setup.desk, setup.chooser),
             quit: QuitFlow::default(),
             safety: Safety::new(setup.operation, setup.stop, setup.stop_trigger),
+            throttles: Throttles::default(),
             supervision: setup.supervision,
             title: TITLE.to_owned(),
             docks,
@@ -236,6 +242,7 @@ impl Workbench {
         if let Some(action) = action.or(events.safety) {
             self.act(action);
         }
+        self.drive();
         self.tell_release(ui, &safety);
         if let Some(command) = command.or(events.command) {
             self.run(ui, command, monitors);
@@ -401,13 +408,35 @@ impl Workbench {
             safety,
             monitors,
         };
+        let throttles = &mut self.throttles;
+        let operation = Operation {
+            snapshot: self.safety.snapshot(),
+            is_stopped: safety.has_band(),
+        };
+        let kit = &self.kit;
+        let mut fill = |ui: &mut Ui, panel: Panel| {
+            ScrollArea::vertical().show(ui, |ui| match panel {
+                Panel::Throttles => throttles.show(ui, kit, translator, operation),
+                Panel::TrackPlan
+                | Panel::Objects
+                | Panel::Inspector
+                | Panel::ControlPanel
+                | Panel::Parts
+                | Panel::Documents
+                | Panel::RollingStock
+                | Panel::Decoders => {
+                    let text = translator.text(panel.description());
+                    Paragraph::new("empty", &text).show(ui, kit);
+                }
+            });
+        };
         let docks = &mut self.docks;
         let mut events = DockEvents::default();
         let chosen = Tabs::new("workspaces", &label, &names).show(
             ui,
             &self.kit,
             shown.unwrap_or_default(),
-            |ui, _| events = docks.show(ui, context),
+            |ui, _| events = docks.show(ui, context, &mut fill),
         );
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
             self.shown = *workspace;

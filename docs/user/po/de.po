@@ -27,6 +27,10 @@ msgstr "Spurwerk installieren"
 msgid "The workbench"
 msgstr "Die Arbeitsumgebung"
 
+#: src/SUMMARY.md src/driving.md
+msgid "Drive trains"
+msgstr "Züge fahren"
+
 #: src/SUMMARY.md src/projects.md
 msgid "Projects"
 msgstr "Projekte"
@@ -674,6 +678,126 @@ msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Ta
 #: src/workbench.md
 msgid "Spurwerk refuses keys that another command or the system needs. The keys of the emergency stop stop the layout here too. _Restore all shortcuts_ brings the original ones back."
 msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl oder das System braucht. Die Tasten des Nothalts halten die Anlage auch hier an. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
+
+#: src/driving.md
+msgid "The panel _Throttles_ in the workspace _Operate_ drives locomotives through a command station."
+msgstr "Das Panel _Fahrregler_ im Arbeitsbereich _Betreiben_ fährt Lokomotiven über eine Zentrale."
+
+#: src/driving.md
+msgid "Add a throttle"
+msgstr "Einen Fahrregler hinzufügen"
+
+#: src/driving.md
+msgid "Enter the address of a locomotive in the field _Locomotive address_ and press Enter or choose _Drive_. Add a throttle for every locomotive that you want to drive. All of them work at the same time."
+msgstr "Gib die Adresse einer Lokomotive in das Feld _Lokadresse_ ein und drücke die Eingabetaste oder wähle _Fahren_. Füge für jede Lokomotive, die du fahren willst, einen Fahrregler hinzu. Alle arbeiten gleichzeitig."
+
+#: src/driving.md
+msgid "Drive a locomotive"
+msgstr "Eine Lokomotive fahren"
+
+#: src/driving.md
+msgid "Click the speed control or go into the throttle with Tab. Then the keys below work."
+msgstr "Klicke auf den Geschwindigkeitsregler oder gehe mit der Tabulatortaste in den Fahrregler. Dann wirken diese Tasten."
+
+#: src/driving.md
+msgid "Keys"
+msgstr "Tasten"
+
+#: src/driving.md
+msgid "What they do"
+msgstr "Was sie tun"
+
+#: src/driving.md
+msgid "↑ and ↓"
+msgstr "↑ und ↓"
+
+#: src/driving.md
+msgid "Go one speed step faster or slower"
+msgstr "Eine Fahrstufe schneller oder langsamer"
+
+#: src/driving.md
+msgid "Page Up and Page Down"
+msgstr "Bild auf und Bild ab"
+
+#: src/driving.md
+msgid "Go a tenth of the full speed faster or slower"
+msgstr "Ein Zehntel der Höchstgeschwindigkeit schneller oder langsamer"
+
+#: src/driving.md
+msgid "Home"
+msgstr "Pos1"
+
+#: src/driving.md
+msgid "Let the locomotive slow down and stop"
+msgstr "Die Lokomotive bremst ab und hält"
+
+#: src/driving.md
+msgid "← and →"
+msgstr "← und →"
+
+#: src/driving.md
+msgid "Choose _Reverse_ or _Forward_"
+msgstr "_Rückwärts_ oder _Vorwärts_ wählen"
+
+#: src/driving.md
+msgid "Space"
+msgstr "Leertaste"
+
+#: src/driving.md
+msgid "Stop this locomotive at once"
+msgstr "Diese Lokomotive sofort anhalten"
+
+#: src/driving.md
+msgid "0 to 9"
+msgstr "0 bis 9"
+
+#: src/driving.md
+msgid "Switch the functions F0 to F9 on or off"
+msgstr "Die Funktionen F0 bis F9 ein- oder ausschalten"
+
+#: src/driving.md
+msgid "You can also drag the speed control, or turn the mouse wheel over it. If you change the direction while the locomotive moves, it first slows down and stops. Set the speed again to drive on."
+msgstr "Du kannst den Geschwindigkeitsregler auch ziehen oder das Mausrad über ihm drehen. Wenn du die Fahrtrichtung änderst, während die Lokomotive fährt, bremst sie zuerst ab und hält. Stelle die Geschwindigkeit neu ein, um weiterzufahren."
+
+#: src/driving.md
+msgid "The large number is the speed that the command station has reported. If someone changes the speed, the direction or a function with another controller, the throttle shows that too."
+msgstr "Die große Zahl ist die Geschwindigkeit, die die Zentrale gemeldet hat. Wenn jemand Geschwindigkeit, Fahrtrichtung oder eine Funktion mit einem anderen Regler ändert, zeigt der Fahrregler auch das."
+
+#: src/driving.md
+msgid "_Stop_ stops only this locomotive. To stop the whole layout, use [the emergency stop](workbench.md#emergency-stop)."
+msgstr "_Halt_ hält nur diese Lokomotive an. Um die ganze Anlage anzuhalten, benutze [den Nothalt](workbench.md#emergency-stop)."
+
+#: src/driving.md
+msgid "If the locomotive does not drive"
+msgstr "Wenn die Lokomotive nicht fährt"
+
+#: src/driving.md
+msgid "The throttle says why:"
+msgstr "Der Fahrregler sagt, warum:"
+
+#: src/driving.md
+msgid "**The emergency stop is active:** choose _Release emergency stop_ in the red band, then switch the track power on."
+msgstr "**Der Nothalt ist aktiv:** Wähle _Nothalt aufheben_ im roten Balken und schalte dann die Gleisspannung ein."
+
+#: src/driving.md
+msgid "**The command station has not reported the locomotive yet:** wait a moment. Until then only _Stop_ works."
+msgstr "**Die Zentrale hat die Lokomotive noch nicht gemeldet:** Warte einen Moment. Bis dahin wirkt nur _Halt_."
+
+#: src/driving.md
+msgid "**The track power is off:** switch it on at the top of the window."
+msgstr "**Die Gleisspannung ist aus:** Schalte sie oben im Fenster ein."
+
+#: src/driving.md
+msgid "**The connection is lost:** the locomotive may still be moving. Use the stop on the command station itself."
+msgstr "**Die Verbindung ist verloren:** Die Lokomotive fährt vielleicht noch. Benutze den Halt an der Zentrale selbst."
+
+#: src/driving.md
+msgid "Let a locomotive go"
+msgstr "Eine Lokomotive abgeben"
+
+#: src/driving.md
+msgid "Bring the locomotive to a stop and choose _Let go_ at the bottom of its throttle."
+msgstr "Halte die Lokomotive an und wähle _Abgeben_ unten in ihrem Fahrregler."
 
 #: src/projects.md
 msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."

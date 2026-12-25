@@ -32,6 +32,7 @@ use crate::docking::arrangement::WindowKey;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::dock_view::DockInput;
 use crate::docking::dock_view::DockView;
+use crate::docking::dock_view::PanelContent;
 use crate::docking::focus_cycle::Cycle;
 use crate::docking::focus_cycle::Stop;
 use crate::docking::full_screen::ScreenChange;
@@ -142,9 +143,14 @@ impl Docks {
     }
 
     /// Fills `ui` with the panels of the main window and shows every floating window.
-    pub(crate) fn show(&mut self, ui: &mut Ui, context: DockContext<'_>) -> DockEvents {
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut Ui,
+        context: DockContext<'_>,
+        fill: &mut PanelContent<'_>,
+    ) -> DockEvents {
         self.events = DockEvents::default();
-        self.show_window(ui, context, DockWindow::Main);
+        self.show_window(ui, context, DockWindow::Main, fill);
 
         let keys: Vec<_> = self
             .arrangement
@@ -154,7 +160,7 @@ impl Docks {
             .collect();
         self.windows.retain(|key, _| keys.contains(key));
         for key in keys {
-            self.show_floating(ui, context, key);
+            self.show_floating(ui, context, key, fill);
         }
         if let Some(lost) = self.released.take_if(|released| released.is_lost(ui)) {
             self.float(ui, lost.panel(), None);
@@ -162,7 +168,13 @@ impl Docks {
         self.events
     }
 
-    fn show_floating(&mut self, ui: &Ui, context: DockContext<'_>, key: WindowKey) {
+    fn show_floating(
+        &mut self,
+        ui: &Ui,
+        context: DockContext<'_>,
+        key: WindowKey,
+        fill: &mut PanelContent<'_>,
+    ) {
         let window = DockWindow::Floating(key);
         let Some(floating) = self.arrangement.floating_mut(key) else {
             return;
@@ -199,7 +211,7 @@ impl Docks {
                 }
                 let safety = context.safety.show(ui, context.kit, context.translator);
                 self.events.safety = self.events.safety.or(safety);
-                self.show_window(ui, context, window);
+                self.show_window(ui, context, window, fill);
                 self.show_full_screen(ui, context, key);
             });
             self.follow_floating(ui, key);
@@ -245,7 +257,13 @@ impl Docks {
     }
 
     /// Fills `ui` with the panels of `window` and does what the user asks of them.
-    fn show_window(&mut self, ui: &mut Ui, context: DockContext<'_>, window: DockWindow) {
+    fn show_window(
+        &mut self,
+        ui: &mut Ui,
+        context: DockContext<'_>,
+        window: DockWindow,
+        fill: &mut PanelContent<'_>,
+    ) {
         self.frames.follow(ui, window);
         if self.dialog.is_none()
             && !matches!(context.keys, DockKeys::Held)
@@ -281,7 +299,7 @@ impl Docks {
                 DockWindow::Floating(_) => Some(ScreenState::of(ui)),
             },
         };
-        let input = view.show(ui);
+        let input = view.show(ui, fill);
         if let (Some((_, PanelCommand::FullScreen)), DockWindow::Floating(key)) =
             (input.command, window)
         {

@@ -48,6 +48,7 @@ mod operation;
 mod platform_menus;
 mod project;
 mod stop;
+mod throttles;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 

@@ -144,7 +144,7 @@ fn powered() -> (FakeStation, Window) {
 
 impl Window {
     /// Runs until what the user did has come back from the operation.
-    fn settle(&mut self) {
+    pub(super) fn settle(&mut self) {
         for _ in 0..3 {
             self.harness.run();
         }

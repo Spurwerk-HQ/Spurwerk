@@ -1,6 +1,6 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 How the control panel draws and operates the layout, how a throttle drives one locomotive or
 train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
@@ -115,12 +115,12 @@ has a shape, which a theme cannot change:
 | Field | Content |
 |---|---|
 | Purpose | Driving one locomotive, consist or train by hand (R-CTL-2, R-AUT-2). Not the emergency stop |
-| Anatomy | Header (name, address, control mode, backend label), speed control, speed readout, direction buttons, stop button, function grid, and the train-camera section when the vehicle, or one in its train, has a train camera |
+| Anatomy | Header (name, address, control mode, backend label), a notice while the locomotive does not drive, speed control, speed readout, choice of the direction, stop button, function grid, the train-camera section when the vehicle, or one in its train, has a train camera, and "Let go" at the foot |
 | Variants | Speed control as a vertical slider (default) or a rotary knob, picked in the settings; both have one value and the same keys |
 | Sizes | Speed readout `type.speed`; function buttons `size.control` with a pointer, `size.touch-target` with touch; the slider's thumb and the knob at least `size.touch-target` |
 | States | Manual: operable. Automatic: read-only, labelled "Driven by automation" (R-AUT-3). No vehicle: empty state with "Choose a locomotive". Lost connection: read-only with the error symbol and text |
-| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions and direction use the toggle button ([10](10-components-actions.md) §2) |
-| Keyboard | Up and Down one speed step; Page Up and Page Down a tenth of the range; Home sets the speed to 0 with the locomotive's momentum; End is not bound, so that full speed is never one key away. Left and Right pick reverse and forward. Space stops this locomotive at once. The digit keys of the main row switch F0 to F9 by physical key, so the keyboard layout does not matter; a momentary function acts while its key is held. Tab order: speed, direction, stop, functions |
+| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions use the toggle button ([10](10-components-actions.md) §2), the direction the radio group ([11](11-components-input.md) §4) |
+| Keyboard | Up and Down one speed step; Page Up and Page Down a tenth of the range; Home sets the speed to 0 with the locomotive's momentum; End is not bound, so that full speed is never one key away. Left and Right pick reverse and forward. Space stops this locomotive at once. The digit keys of the main row switch F0 to F9 by physical key, so the keyboard layout does not matter; a momentary function acts while its key is held. The keys work wherever in the throttle the focus is; only on a function button and on "Let go" Space activates that button. Tab order: speed, direction, stop, functions, "Let go" |
 | Pointer and touch | Drag the thumb or the knob; a click on the slider's track moves one tenth towards it, never jumps. The mouse wheel changes speed only while the throttle has focus and the pointer is over the speed control; elsewhere it scrolls. Functions toggle on release; momentary functions act while pressed |
 | Accessibility | The throttle is a `Group` named after its vehicle. Speed: role `Slider` in both forms, value text "62 km/h, step 56 of 126", actions `Increment`, `Decrement`, `SetValue`. Direction: a `RadioGroup` of two `RadioButton`s. Stop: `Button`. Functions: `Button`s with the toggled state, named by the decoder definition ("F0 Light") |
 | Announcements | Polite: direction change, stop, a function switched by key. Assertive: the throttle loses control (automation took over, connection lost) |
@@ -131,6 +131,20 @@ has a shape, which a theme cannot change:
 | Tests | Accessibility-tree test of both forms and of the open train-camera section; key-map test; gallery entries for every state; smallest-window test at 320 dip with the section open |
 | Sources | R-CTL-2, R-CTL-20, R-CTL-23, R-AUT-2, R-AUT-3, R-UI-6; part 03 §3.1; part 04 §2.5 and §6 item 8 |
 
+- **Throttles in the panel:** above them stand a field for the DCC address of a locomotive and the
+  button "Drive", which adds its throttle; Enter in the field does the same, leaving the field does
+  not. The throttles stand beside and below each other, each ten control heights wide and never
+  wider than the panel. A throttle without a vehicle of the Collection is named after its address.
+- **Wanted and reported:** the thumb shows the speed that was asked for; the readout and the value
+  text show the speed that the command station reported.
+- **Notice:** the most important reason why the locomotive does not drive, in this order: connection
+  lost (error, read at once), emergency stop not released, state not reported yet, track power off.
+  The warnings are not read by themselves, because the control that causes them is; they are the
+  description of the group. While the state is not known only "Stop" and "Let go" work.
+- **"Let go"** ends driving the locomotive and works only at a standstill, so that no train drives
+  unwatched; a hint below the button says so.
+- **Mouse wheel:** a line of the wheel is one speed step while the pointer is over the speed control
+  and the focus is in the throttle; otherwise the panel scrolls.
 - **Direction while moving:** a direction input at a speed above 0 brakes the locomotive with its
   momentum to 0, sets the new direction and leaves the speed control at 0; starting again is a new
   input (decided by @greluc on 2026-12-09).

@@ -30,5 +30,6 @@ mod stop_desk;
 mod stop_keys;
 mod stop_view;
 mod supervision;
+mod throttles;
 mod workbench;
 mod workspace;
