@@ -11,6 +11,7 @@ use spwk_ui_canvas::api::Tool;
 
 use crate::clipboard::Clipboard;
 use crate::docking::full_screen::ScreenState;
+use crate::overlay::Overlay;
 use crate::project_desk::ProjectState;
 use crate::workspace::Workspace;
 
@@ -30,6 +31,7 @@ pub(crate) struct Situation<'a> {
     pub(crate) hand: HandState,
     pub(crate) clipboard: &'a Clipboard,
     pub(crate) grid: GridView,
+    pub(crate) overlay: Option<Overlay>,
     /// The layer that takes new track, if one does.
     pub(crate) layer: Option<ObjectId>,
     pub(crate) abilities: Abilities,

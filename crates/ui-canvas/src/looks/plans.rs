@@ -11,11 +11,16 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_project::api::Command;
+use spwk_project::api::Editor;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
+use spwk_track::api::BedChange;
+use spwk_track::api::Cover;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Insulation;
+use spwk_track::api::Sleepers;
+use spwk_track::api::Support;
 
 use crate::test_plan::editor_with;
 use crate::test_plan::piece_id;
@@ -41,6 +46,41 @@ pub(super) fn insulated_line() -> Arc<Project> {
             index: EndpointIndex(1),
         };
         editor.execute(Command::Insulate(end, insulation)).unwrap();
+    }
+    Arc::new(editor.project().clone())
+}
+
+/// Straights above each other: on roadbed, on a bridge, hidden, without sleepers and usual.
+pub(super) fn on_every_bed() -> Arc<Project> {
+    let rows = [0.0, 45.0, 90.0, 135.0, 180.0];
+    let mut editor = editor_with(rows.map(|y| straight(0.0, y)).into());
+    for (place, change) in [
+        BedChange::Support(Support::Roadbed),
+        BedChange::Support(Support::Bridge),
+        BedChange::Cover(Cover::Hidden),
+        BedChange::Sleepers(Sleepers::Covered),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pieces = [piece_id(editor.project(), place)].into();
+        editor
+            .execute(Command::ChangeBed { pieces, change })
+            .unwrap();
+    }
+    Arc::new(editor.project().clone())
+}
+
+/// An oval that rises from its first joint to the middle of the other side and falls again.
+pub(super) fn climbing() -> Arc<Project> {
+    let mut editor = Editor::new(Project::clone(&oval()));
+    for (place, height) in [(0, 0.0), (3, 30.0)] {
+        let end = EndpointRef {
+            piece: piece_id(editor.project(), place),
+            index: EndpointIndex(0),
+        };
+        let height = Some(Length::from_millimetres(height));
+        editor.execute(Command::SetHeight(end, height)).unwrap();
     }
     Arc::new(editor.project().clone())
 }

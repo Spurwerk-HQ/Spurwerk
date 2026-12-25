@@ -16,10 +16,10 @@ use crate::piece::EndpointRef;
 use crate::piece::Piece;
 use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
-use crate::track_bed::TrackBed;
+use crate::track_bed::BedChange;
 
 /// The greatest height, above or below zero.
-pub(crate) const FARTHEST_HEIGHT: Length = Length::from_millimetres(10_000.0);
+pub const FARTHEST_HEIGHT: Length = Length::from_millimetres(10_000.0);
 
 /// Whether a height makes sense.
 #[must_use]
@@ -59,17 +59,21 @@ impl TrackPlan {
         self.pieces_changed(heights.into_iter().map(|(_, after)| after))
     }
 
-    /// Lets track lie on `bed`. Drawing objects among `objects` stay as they are.
+    /// Changes one property of the beds of track. Drawing objects among `objects` stay as they are.
     ///
     /// # Errors
     ///
     /// The refusal says that an object is unknown or locked.
-    pub fn set_bed(&self, objects: &BTreeSet<ObjectId>, bed: TrackBed) -> Result<Edit, Refusal> {
+    pub fn set_bed(
+        &self,
+        objects: &BTreeSet<ObjectId>,
+        change: BedChange,
+    ) -> Result<Edit, Refusal> {
         let mut changed = Vec::new();
         for id in objects {
             if let Object::Piece(before) = self.editable_object(*id)? {
                 changed.push(Piece {
-                    bed,
+                    bed: before.bed.with(change),
                     ..Piece::clone(before)
                 });
             }
@@ -110,6 +114,7 @@ mod tests {
     use crate::test_track::mm;
     use crate::track_bed::Cover;
     use crate::track_bed::Support;
+    use crate::track_bed::TrackBed;
 
     fn end(piece: u64, index: usize) -> EndpointRef {
         EndpointRef {
@@ -201,10 +206,13 @@ mod tests {
             support: Support::Bridge,
             ..TrackBed::default()
         };
+        let bridge = BedChange::Support(Support::Bridge);
+        let hidden = BedChange::Cover(Cover::Hidden);
         let both = BTreeSet::from([id(1), id(2)]);
-        let laid = after(&plan, &plan.set_bed(&both, bed).unwrap());
+        let laid = after(&plan, &plan.set_bed(&both, bridge).unwrap());
+        let laid = after(&laid, &laid.set_bed(&both, hidden).unwrap());
         let beds = laid.pieces().map(|piece| piece.bed);
         assert_eq!(beds.collect::<Vec<_>>(), [bed, bed, TrackBed::default()]);
-        assert!(laid.set_bed(&both, bed).unwrap().is_empty());
+        assert!(laid.set_bed(&both, bridge).unwrap().is_empty());
     }
 }

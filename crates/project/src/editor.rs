@@ -3,13 +3,17 @@
 
 //! Editing a Project with undo and redo.
 
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use glam::DVec2;
 use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Article;
+use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
 use spwk_geometry::api::GeometryError;
+use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Change;
 use spwk_track::api::Counterpart;
@@ -261,20 +265,12 @@ impl Editor {
                 pieces,
                 movement,
                 counterparts,
-            } => {
-                let known = counterparts.iter().map(|(id, article)| {
-                    let geometry = Arc::new(article.track.geometry.clone());
-                    let article = article.id;
-                    (*id, Counterpart { article, geometry })
-                });
-                let edit = plan.mirror_pieces(&pieces, movement, &known.collect(), tolerance)?;
-                let articles: Vec<_> = counterparts.into_values().collect();
-                self.use_articles(&articles)?;
-                edit
-            }
+            } => self.mirror(&pieces, movement, counterparts)?,
             Command::Connect(one, other) => plan.connect(one, other, tolerance)?,
             Command::Disconnect(end) => plan.disconnect(end)?,
             Command::Insulate(end, insulation) => plan.insulate(end, insulation)?,
+            Command::SetHeight(end, height) => plan.set_height(end, height)?,
+            Command::ChangeBed { pieces, change } => plan.set_bed(&pieces, change)?,
             Command::Separate(pieces) => plan.separate(&pieces)?,
             Command::Bridge { ends, kind } => {
                 let minimum = self.project.settings().minimum_radius();
@@ -307,6 +303,25 @@ impl Editor {
             Command::RemoveLayer(layer) => plan.remove_layer(layer)?,
         };
         Ok(edit.into())
+    }
+
+    fn mirror(
+        &mut self,
+        pieces: &BTreeSet<ObjectId>,
+        movement: Placement,
+        counterparts: BTreeMap<ArticleId, Arc<Article>>,
+    ) -> Result<Edit, CommandError> {
+        let known = counterparts.iter().map(|(id, article)| {
+            let geometry = Arc::new(article.track.geometry.clone());
+            let article = article.id;
+            (*id, Counterpart { article, geometry })
+        });
+        let tolerance = self.project.settings.tolerance();
+        let plan = &self.project.track;
+        let edit = plan.mirror_pieces(pieces, movement, &known.collect(), tolerance)?;
+        let articles: Vec<_> = counterparts.into_values().collect();
+        self.use_articles(&articles)?;
+        Ok(edit)
     }
 
     fn settings_changed(&self, after: ProjectSettings) -> Changes {

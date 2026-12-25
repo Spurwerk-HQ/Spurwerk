@@ -79,6 +79,7 @@ command-zoom-full-size = Auf 100 % zoomen
 command-zoom-fit = Ganzen Plan zeigen
 command-show-grid = Raster anzeigen
 command-snap-to-grid = Am Raster fangen
+command-show-heights = Höhen und Steigungen
 
 ## The panel "Objects", a table of everything in the plan
 
@@ -146,6 +147,28 @@ joint-conducting = Leitend
 joint-insulated-left = Links isoliert
 joint-insulated-right = Rechts isoliert
 joint-insulated-both = Beidseitig isoliert
+inspector-heights = Höhen und Steigungen
+inspector-height = Höhe { $number }
+inspector-height-worked-out = { $height } (berechnet)
+inspector-height-unknown = Nicht gesetzt
+inspector-grade = Steigung { $from } bis { $to }
+grade-in-words = { $way ->
+    [up] { $percent } % steigend
+    [down] { $percent } % fallend
+   *[level] Eben
+}
+grade-signed = { $way ->
+    [up] +{ $percent } %
+    [down] −{ $percent } %
+   *[level] 0 %
+}
+inspector-bed = Gleisunterbau
+inspector-support = Liegt auf
+support-ground = Platte oder Gelände
+support-roadbed = Trassenbrett
+support-bridge = Brücke
+inspector-hidden = Nicht sichtbar
+inspector-sleepers-covered = Schwellen verdeckt
 inspector-arrangement = Einordnung
 inspector-turn-by = Drehen
 inspector-layer = Ebene

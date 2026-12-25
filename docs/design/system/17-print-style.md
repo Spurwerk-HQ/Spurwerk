@@ -90,6 +90,8 @@ that no later export asks again.
   the collection behind each letter in a row of its own.
 - An article that is missing on the computer prints as a crossed square of 3 mm with its number and
   dashed lines to its joints, and the legend explains it.
+- Hidden track prints dashed, and a bridge as a thin line 1 mm to either side of the track; the legend
+  explains both.
 - A legend on every page that uses a pattern, symbol or colour addition.
 - The free edge is 15 mm on every side.
 - On a track plan a joint is a thin mark across the track, and an insulated one adds a thick mark

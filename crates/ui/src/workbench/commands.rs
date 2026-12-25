@@ -141,6 +141,7 @@ impl Workbench {
             PlanCommand::Zoom(zoom) => self.views.zoom(zoom),
             PlanCommand::SnapToGrid => self.views.grid_mut().toggle_snap(),
             PlanCommand::ShowGrid => self.views.grid_mut().toggle_dots(),
+            PlanCommand::Show(overlay) => self.views.toggle_overlay(overlay),
             PlanCommand::Copy => {
                 self.copy(context);
             }
@@ -344,6 +345,7 @@ pub(super) fn situation<'a>(
         tool: views.tool(),
         hand: views.hand(),
         grid: views.grid(),
+        overlay: views.overlay(),
         clipboard,
         layer: views.layer_of_new_track(&project.project),
     }

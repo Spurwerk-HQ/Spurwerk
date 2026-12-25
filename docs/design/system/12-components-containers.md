@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -92,7 +92,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Shows and edits the exact values of the selection; with the object list, the canvases' accessible alternative (R-UI-25) |
 | Anatomy | Header with the selection's name and kind; sections with a heading; rows of label and field |
-| Variants | One object; several objects, showing shared values and "Mixed" where they differ |
+| Variants | One object; several objects, showing shared values and "Mixed" where they differ. Heights are clearable fields, one for each end, and the grade between two ends is a read-only field in words, "2.5 % up"; what the track lies on and what covers it can be set for several pieces |
 | Sizes | Rows `size.control`; labels in a column of their own, fields aligned |
 | States | Empty (nothing selected); read-only values for facets the workspace cannot edit |
 | Component tokens | The panel and field tokens |

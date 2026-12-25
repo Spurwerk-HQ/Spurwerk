@@ -40,7 +40,7 @@ XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a
 
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
-   the pieces of track, the drawings and notes, and at last everything that is left out, such as heights,
+   the pieces of track, the drawings and notes, and at last everything that is left out, such as
    buildings and vehicles.
 3. Choose *Open as Project*. The layout opens as a new Project without a file. Save it to keep it. The
    original file stays as it is.
@@ -49,6 +49,9 @@ A piece becomes an article if the Catalogue has one of the same maker, number, s
 piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
 what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD
 interrupts a rail, the joint is insulated.
+
+Heights come along, and with them the grades; so does track that is hidden or lies on a bridge or on roadbed. See
+[Heights and grades](plan.md#heights).
 
 ### Plans from WinTrack
 
@@ -61,7 +64,6 @@ a plan has another one, a message names it.
   articles*. Without it, these pieces stay free track.
 - A plan says where one end of each piece is; Spurwerk finds the others from the pieces beside it. Where
   no piece shows an end, such as the empty stalls of a turntable, the end is missing.
-- Heights are left out.
 - Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps
   that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
   like other drawings.

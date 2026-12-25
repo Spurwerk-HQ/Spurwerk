@@ -17,10 +17,14 @@ use spwk_document::api::Shape;
 use spwk_document::api::Text;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
+use spwk_track::api::BedChange;
+use spwk_track::api::Cover;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
+use spwk_track::api::Support;
+use spwk_track::api::TrackBed;
 
 use crate::annotation_drawing::diamond;
 use crate::annotation_drawing::note_mark;
@@ -30,6 +34,7 @@ use crate::part_text::third_party;
 use crate::plan_document::PlanOptions;
 use crate::plan_drawing::crossed_square;
 use crate::plan_drawing::joint;
+use crate::plan_drawing::track_sample;
 use crate::plan_parts::alignment_cross;
 use crate::sheet::grid_step;
 use crate::sheet::straight;
@@ -37,6 +42,18 @@ use crate::shown_plan::ShownPlan;
 
 /// From the lower edge of a sample to the baseline of a letter in it, in millimetres.
 const BASELINE: f64 = 0.5;
+
+/// The beds that the lines of track tell, and what they are called.
+const MARKED_BEDS: [(BedChange, MessageId); 2] = [
+    (
+        BedChange::Cover(Cover::Hidden),
+        MessageId::new("print-legend-hidden-track"),
+    ),
+    (
+        BedChange::Support(Support::Bridge),
+        MessageId::new("print-legend-bridge"),
+    ),
+];
 
 impl ShownPlan<'_> {
     /// The entries for everything that the plan shows.
@@ -72,6 +89,13 @@ impl ShownPlan<'_> {
         if project.track().connections().any(is_insulated) {
             let insulated = MessageId::new("print-legend-insulated-joint").into();
             entries.push(entry(joined(Insulation::Both), insulated));
+        }
+        for (mark, meaning) in MARKED_BEDS {
+            let mut beds = self.pieces.iter().map(|shown| shown.piece.bed);
+            if beds.any(|bed| bed.with(mark) == bed) {
+                let sample = track_sample(left, right, TrackBed::default().with(mark));
+                entries.push(entry(sample, meaning.into()));
+            }
         }
         if !self.placeholders.is_empty() {
             let placeholders = MessageId::new("print-legend-placeholder").into();

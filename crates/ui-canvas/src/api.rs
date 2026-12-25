@@ -16,6 +16,7 @@ pub use crate::figure::Figure;
 pub use crate::finding_text::finding_pieces;
 pub use crate::finding_text::finding_text;
 pub use crate::finding_text::severity_name;
+pub use crate::grade_text::grade_in_words;
 pub use crate::grid_view::GridDots;
 pub use crate::grid_view::GridSnap;
 pub use crate::grid_view::GridView;

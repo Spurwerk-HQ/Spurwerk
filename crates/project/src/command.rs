@@ -14,6 +14,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::BedChange;
 use spwk_track::api::BridgeKind;
 use spwk_track::api::Cutting;
 use spwk_track::api::DrawingShape;
@@ -121,6 +122,15 @@ pub enum Command {
     Disconnect(EndpointRef),
     /// Insulates the joint at an endpoint, or makes it conduct, as seen from there.
     Insulate(EndpointRef, Insulation),
+    /// Sets the height of an endpoint and of the one joined to it, or leaves it to the track around.
+    SetHeight(EndpointRef, Option<Length>),
+    /// Changes one property of what track lies on.
+    ChangeBed {
+        /// The pieces.
+        pieces: BTreeSet<ObjectId>,
+        /// The property with its new value.
+        change: BedChange,
+    },
     /// Parts pieces from each other and from all others.
     Separate(BTreeSet<ObjectId>),
     /// Closes the gap between two endpoints with free track, no tighter than the settings allow.

@@ -122,6 +122,8 @@ command-zoom-fit = Zoom to fit
 command-show-grid = Show grid
 # Command with a check mark: while it is on, objects that are moved, placed or drawn go to the nearest dot of the grid on the plan.
 command-snap-to-grid = Snap to grid
+# Command with a check mark: while it is on, the plan shows the heights of the ends of track and the grades between them.
+command-show-heights = Heights and grades
 
 ## The panel "Objects", a table of everything in the plan
 
@@ -244,6 +246,44 @@ joint-insulated-left = Left rail insulated
 joint-insulated-right = Right rail insulated
 # The joint is insulated in both rails.
 joint-insulated-both = Both rails insulated
+
+# Heading of the part of the form with the heights of the ends of a piece of track and its grades.
+inspector-heights = Heights and grades
+# Label of the height of one end of the track. $number is the number of the end, from 1. Beside the field, so it has to be short.
+inspector-height = Height { $number }
+# Stands in the empty field of a height that the user has not set: the one that follows from the heights set elsewhere. $height is a number such as 12.5; its unit stands behind the field.
+inspector-height-worked-out = { $height } (worked out)
+# Stands in the empty field of a height that neither the user has set nor other heights tell.
+inspector-height-unknown = Not set
+# Label of the grade of the track from one end to another. $from and $to are the numbers of the ends, from 1. Beside the field, so it has to be short.
+inspector-grade = Grade { $from } to { $to }
+# A grade in words. $percent is a number without a sign, such as 2.5; $way is "up", "down" or "level" where the track neither rises nor falls.
+grade-in-words = { $way ->
+    [up] { $percent } % up
+    [down] { $percent } % down
+   *[level] Level
+}
+# A grade beside the track in the plan, with its sign and as short as possible. $percent and $way as above.
+grade-signed = { $way ->
+    [up] +{ $percent } %
+    [down] −{ $percent } %
+   *[level] 0 %
+}
+
+# Heading of the part of the form that says what the track lies on and what covers it.
+inspector-bed = Track bed
+# Label of the choice of what the track lies on. Beside the field, so it has to be short.
+inspector-support = Lies on
+# The track lies on the table or on the ground of the layout.
+support-ground = Table or ground
+# The track lies on roadbed: a strip that carries it above the table.
+support-roadbed = Roadbed
+# The track lies on a bridge.
+support-bridge = Bridge
+# Check box: the track cannot be seen from above, as in a tunnel.
+inspector-hidden = Hidden from view
+# Check box: no sleepers can be seen, as on track in a street.
+inspector-sleepers-covered = Sleepers covered
 # Heading of the part of the form with the layer and the lock.
 inspector-arrangement = Arrangement
 # Label of the field that turns all selected objects about their middle by the angle typed into it, against the clock. Beside the field, so it has to be short.

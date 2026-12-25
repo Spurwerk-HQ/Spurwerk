@@ -89,8 +89,8 @@ layout-piece = { $number } – { $name }
 layout-suggested = { $piece }, probably { $brand } { $number }
 # Pieces of track that the file does not name.
 layout-nameless = Track without a name
-# Heights of the ends of track, which make grades.
-layout-heights = Heights
+# Heights that belong to no end of track, such as those of buildings.
+layout-heights = Heights beside the track
 # Buildings and other objects beside the track.
 layout-buildings = Buildings
 # Locomotives and cars that stand on the track.
@@ -113,7 +113,7 @@ layout-line-meaning = Table edges and benchwork
 layout-text-frames = Frames of texts
 # The font and the size of texts.
 layout-text-look = Font and size of texts
-# How track is drawn: hidden track, bridges, roadbed, its own colour or width.
+# How track is drawn: its own colour, the width of its rails, marks for its centre.
 layout-track-look = Look of track
 # Settings of a layer beyond name, colour, visibility and lock.
 layout-layer-settings = Settings of layers

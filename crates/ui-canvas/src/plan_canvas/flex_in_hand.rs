@@ -9,6 +9,7 @@ use eframe::egui::Response;
 use eframe::egui::Ui;
 use spwk_geometry::api::Bounds;
 use spwk_project::api::Command;
+use spwk_track::api::Support;
 
 use super::PlanRequest;
 use super::PlanView;
@@ -65,7 +66,7 @@ pub(super) fn paint(
     let drawn = laying.drawn(track, snapping, minimum);
     let end = drawn.map_or(laying.end(), |drawn| drawn.curve.end().position);
     if let Ok(drawn) = &drawn {
-        let half_width = half_width(Some(hand.article().track.gauge));
+        let half_width = half_width(Some(hand.article().track.gauge), Support::Ground);
         drawing::paint_track(drawn, half_width, view, marks);
     }
     super::in_hand::tell(ui, response, marks, end, &drawing::track_text(&drawn, view));

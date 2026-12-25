@@ -992,8 +992,8 @@ msgid "Choose _File > Import layout…_ and choose the file."
 msgstr "Wähle _Datei > Anlage importieren …_ und dann die Datei."
 
 #: src/projects.md
-msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as heights, buildings and vehicles."
-msgstr "Sieh dir die Liste an. Stellen der Datei, die deine Aufmerksamkeit brauchen, stehen am Anfang, mit ihrer Zeile. Danach kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was ausgelassen wird, etwa Höhen, Gebäude und Fahrzeuge."
+msgid "Look at the list. Places in the file that need your attention stand first, with their line. Then come the pieces of track, the drawings and notes, and at last everything that is left out, such as buildings and vehicles."
+msgstr "Sieh dir die Liste an. Zuerst stehen die Stellen der Datei, die du beachten solltest, mit ihrer Zeile. Dann kommen die Gleisstücke, die Zeichnungen und Notizen und zuletzt alles, was wegbleibt, etwa Gebäude und Fahrzeuge."
 
 #: src/projects.md
 msgid "Choose _Open as Project_. The layout opens as a new Project without a file. Save it to keep it. The original file stays as it is."
@@ -1002,6 +1002,10 @@ msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt 
 #: src/projects.md
 msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD interrupts a rail, the joint is insulated."
 msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg. Wo eine Anlage aus XTrackCAD eine Schiene unterbricht, ist die Verbindung isoliert."
+
+#: src/projects.md
+msgid "Heights come along, and with them the grades; so does track that is hidden or lies on a bridge or on roadbed. See [Heights and grades](plan.md#heights)."
+msgstr "Höhen und damit auch die Steigungen kommen mit, ebenso verdecktes Gleis und Gleis auf einer Brücke oder einem Trassenbrett. Siehe [Höhen und Steigungen](plan.md#heights)."
 
 #: src/projects.md
 msgid "Plans from WinTrack"
@@ -1022,10 +1026,6 @@ msgstr "Es nummeriert Artikel auf seine eigene Weise. Bei einigen leitet Spurwer
 #: src/projects.md
 msgid "A plan says where one end of each piece is; Spurwerk finds the others from the pieces beside it. Where no piece shows an end, such as the empty stalls of a turntable, the end is missing."
 msgstr "Ein Plan sagt von jedem Stück, wo eines seiner Enden liegt; die anderen findet Spurwerk aus den Stücken daneben. Wo kein Stück ein Ende zeigt, etwa an den leeren Ständen einer Drehscheibe, fehlt es."
-
-#: src/projects.md
-msgid "Heights are left out."
-msgstr "Höhen werden weggelassen."
 
 #: src/projects.md
 msgid "Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps that place on the plan. The _Inspector_ shows the number under _Imported from_. You can move or delete a marker like other drawings."
@@ -1706,6 +1706,22 @@ msgstr "_Ebene_ und _Gesperrt_ gelten für alles, was ausgewählt ist."
 #: src/plan.md
 msgid "You may type any unit, such as `25.4 mm`, `3 cm`, `3/4 in` or `1' 2 1/2\"`. Choose the unit in which Spurwerk shows lengths under _Lengths_ in the settings."
 msgstr "Du kannst jede Einheit tippen, etwa `25,4 mm`, `3 cm`, `3/4 in` oder `1' 2 1/2\"`. In welcher Einheit Spurwerk Längen zeigt, wählst du in den Einstellungen unter _Längen_."
+
+#: src/plan.md
+msgid "Heights and grades"
+msgstr "Höhen und Steigungen"
+
+#: src/plan.md
+msgid "Select one piece of track. Under _Heights and grades_ in the panel _Inspector_, enter the height of an end, measured from the height 0 of your layout. It is enough to set a few heights: between two of them, Spurwerk lets the track rise evenly and works out the others. An empty field shows such a height as _worked out_. To remove a height, empty its field."
+msgstr "Wähle ein einzelnes Gleisstück. Gib im Panel _Eigenschaften_ unter _Höhen und Steigungen_ die Höhe eines Endes ein, gemessen von der Höhe 0 deiner Anlage. Es genügt, wenige Höhen zu setzen: Dazwischen lässt Spurwerk das Gleis gleichmäßig steigen und berechnet die übrigen. Ein leeres Feld zeigt eine solche Höhe als _berechnet_. Um eine Höhe zu entfernen, leere ihr Feld."
+
+#: src/plan.md
+msgid "Below stands the grade from one end to the other, up or down. _View > Heights and grades_ shows heights and grades on the plan. The arrow at a grade points in the direction in which it is read: with a plus sign the track rises that way, with a minus sign it falls. Where there is no room for all, zoom in."
+msgstr "Darunter steht die Steigung von einem Ende zum anderen, steigend oder fallend. _Ansicht > Höhen und Steigungen_ zeigt Höhen und Steigungen im Plan. Der Pfeil an einer Steigung zeigt, in welcher Richtung sie gelesen wird: Bei einem Plus steigt das Gleis dorthin, bei einem Minus fällt es. Ist nicht genug Platz für alle, vergrößere den Plan."
+
+#: src/plan.md
+msgid "Under _Track bed_ you say for one or several pieces whether they lie on the table, on roadbed or on a bridge, whether they are hidden from view, as in a tunnel, and whether their sleepers are covered, as in a street. Hidden track is dashed."
+msgstr "Unter _Gleisunterbau_ legst du für ein oder mehrere Stücke fest, ob sie auf der Platte, einem Trassenbrett oder einer Brücke liegen, ob sie nicht sichtbar sind, wie in einem Tunnel, und ob ihre Schwellen verdeckt sind, wie in einer Straße. Verdecktes Gleis ist gestrichelt."
 
 #: src/plan.md
 msgid "Work with layers"

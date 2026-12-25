@@ -50,6 +50,7 @@ mod export_pictures;
 mod exports;
 mod findings;
 mod full_screen;
+mod heights;
 mod help;
 mod imported_track;
 mod imports;

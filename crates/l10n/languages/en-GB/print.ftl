@@ -53,6 +53,10 @@ print-legend-track = Track
 print-legend-joint = Joint
 # In the legend of a plan, next to the mark of a joint that interrupts rails electrically.
 print-legend-insulated-joint = Insulated joint
+# In the legend of a plan, next to a dashed line of track that cannot be seen from above, as in a tunnel.
+print-legend-hidden-track = Hidden track
+# In the legend of a plan, next to a line of track between two thin lines, the edges of the bridge that it lies on.
+print-legend-bridge = Track on a bridge
 # In the legend of a part of a plan, next to the cross that lies on the same place of the next part. The number beside a cross is that of the other part.
 print-legend-alignment = Glue mark, next part
 # In the legend of a plan, next to the crossed square that stands for a piece of track whose article is not installed.

@@ -23,6 +23,8 @@ use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::BedChange;
+use spwk_track::api::Cover;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Note;
 use spwk_track::api::Stock;
@@ -426,6 +428,33 @@ fn a_locked_piece_is_not_removed() {
     editor.execute(lock).unwrap();
     let refused = editor.execute(Command::Remove(pieces));
     assert_eq!(refused, Err(CommandError::Track(Refusal::Locked)));
+}
+
+#[test]
+fn heights_and_hidden_track_are_set_and_undone() {
+    let mut editor = Editor::new(Project::default());
+    let pieces: BTreeSet<_> = editor.execute(place(0.0)).unwrap().new_objects().collect();
+    let piece = *pieces.first().unwrap();
+    let index = EndpointIndex(0);
+    let height = Command::SetHeight(EndpointRef { piece, index }, Some(mm(40.0)));
+    editor.execute(height).unwrap();
+    let hide = Command::ChangeBed {
+        pieces,
+        change: BedChange::Cover(Cover::Hidden),
+    };
+    editor.execute(hide).unwrap();
+    let laid = editor.project().track().piece(piece).unwrap();
+    assert_eq!(laid.heights.get(&index), Some(&mm(40.0)));
+    assert_eq!(laid.bed.cover, Cover::Hidden);
+
+    let summary = |kind, pieces| Some(EditSummary { kind, pieces });
+    assert_eq!(editor.next_undo(), summary(EditKind::ChangeBed, 1));
+    editor.undo().unwrap();
+    assert_eq!(editor.next_undo(), summary(EditKind::SetHeight, 0));
+    editor.undo().unwrap();
+    let laid = editor.project().track().piece(piece).unwrap();
+    assert!(laid.heights.is_empty());
+    assert_eq!(laid.bed.cover, Cover::Open);
 }
 
 #[test]

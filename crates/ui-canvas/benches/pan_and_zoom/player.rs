@@ -138,6 +138,7 @@ impl App for Player {
             lengths: LengthUnit::Millimetres,
             layer: None,
             grid: GridView::default(),
+            heights: None,
             findings: &[],
             preview: &[],
         };

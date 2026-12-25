@@ -14,6 +14,29 @@ pub struct TrackBed {
     pub sleepers: Sleepers,
 }
 
+/// Another value for one property of a bed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BedChange {
+    /// Whether the track can be seen.
+    Cover(Cover),
+    /// What it lies on.
+    Support(Support),
+    /// How its rails are held.
+    Sleepers(Sleepers),
+}
+
+impl TrackBed {
+    /// The bed after `change`.
+    #[must_use]
+    pub const fn with(self, change: BedChange) -> Self {
+        match change {
+            BedChange::Cover(cover) => Self { cover, ..self },
+            BedChange::Support(support) => Self { support, ..self },
+            BedChange::Sleepers(sleepers) => Self { sleepers, ..self },
+        }
+    }
+}
+
 /// Whether track can be seen from above.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Cover {

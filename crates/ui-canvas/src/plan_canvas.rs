@@ -22,6 +22,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
+use spwk_track::api::Heights;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::hold_keys;
 
@@ -82,6 +83,8 @@ pub struct PlanView<'a> {
     pub layer: Option<ObjectId>,
     /// How the dots of the grid are used.
     pub grid: GridView,
+    /// The heights along the track, if the view shows them.
+    pub heights: Option<&'a Heights>,
     /// What the checks found, the worst first.
     pub findings: &'a [Finding],
     /// Track that the user is about to lay in a dialog.

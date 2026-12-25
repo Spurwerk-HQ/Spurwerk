@@ -148,7 +148,7 @@ pub(crate) fn describe(
                 .chain([MenuEntry::Separator])
                 .chain(PlanCommand::VIEWS.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator])
-                .chain(PlanCommand::GRID.map(Command::Plan).map(item))
+                .chain(PlanCommand::MARKS.map(Command::Plan).map(item))
                 .chain([MenuEntry::Separator, item(Command::FullScreen)])
                 .collect(),
         ),
@@ -192,6 +192,9 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         }
         Command::Plan(PlanCommand::ShowGrid) => {
             ItemMark::Check(Marked::when(state.grid.dots == GridDots::Shown))
+        }
+        Command::Plan(PlanCommand::Show(overlay)) => {
+            ItemMark::Check(Marked::when(state.overlay == Some(overlay)))
         }
         Command::Show(_) => ItemMark::Radio(Marked::No),
         Command::File(_)
@@ -271,6 +274,7 @@ mod tests {
                 hand: HandState::Empty,
                 layer: None,
                 grid: GridView::default(),
+                overlay: None,
                 clipboard: &Clipboard::default(),
                 abilities: Abilities {
                     export: Ability::Given,

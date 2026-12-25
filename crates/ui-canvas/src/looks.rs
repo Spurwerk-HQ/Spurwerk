@@ -42,8 +42,10 @@ use crate::test_plan::every_kind;
 use crate::test_plan::found_in;
 use crate::test_plan::with_placeholder;
 use crate::tool::Tool;
+use plans::climbing;
 use plans::faulty;
 use plans::insulated_line;
+use plans::on_every_bed;
 use plans::oval;
 use plans::short_bend;
 
@@ -69,6 +71,7 @@ fn draw_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
     let objects = project.track().objects().nth(1);
     selection.choose(objects.unwrap().id());
     let findings = found_in(&project);
+    let heights = project.track().heights();
     let mut canvas = PlanCanvas::default();
     canvas.set_tool(tool);
     let mut harness = Harness::builder()
@@ -86,6 +89,7 @@ fn draw_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
                 lengths: LengthUnit::Millimetres,
                 layer: None,
                 grid: GridView::default(),
+                heights: Some(&heights),
                 findings: &findings,
             };
             assert!(canvas.show(ui, view, &mut selection).is_none());
@@ -129,6 +133,16 @@ fn sleepers() {
 #[test]
 fn insulated_joints() {
     compare(insulated_line(), "insulated-joints");
+}
+
+#[test]
+fn track_beds() {
+    compare(on_every_bed(), "track-beds");
+}
+
+#[test]
+fn heights() {
+    compare(climbing(), "heights");
 }
 
 #[test]

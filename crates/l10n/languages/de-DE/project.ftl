@@ -56,6 +56,11 @@ command-undo = { $edit ->
     [split] Teilen rückgängig machen
     [merge] Zusammenfügen rückgängig machen
     [insulate] Isolieren rückgängig machen
+    [set-height] Änderung der Höhe rückgängig machen
+    [change-bed] { $count ->
+        [one] Änderung des Gleisunterbaus von { $count } Gleis rückgängig machen
+       *[other] Änderung des Gleisunterbaus von { $count } Gleisen rückgängig machen
+    }
     [reshape] Umformen rückgängig machen
     [annotate] Ergänzung der Zeichnung rückgängig machen
     [redraw] Änderung der Zeichnung rückgängig machen
@@ -112,6 +117,11 @@ command-redo = { $edit ->
     [split] Teilen wiederholen
     [merge] Zusammenfügen wiederholen
     [insulate] Isolieren wiederholen
+    [set-height] Änderung der Höhe wiederholen
+    [change-bed] { $count ->
+        [one] Änderung des Gleisunterbaus von { $count } Gleis wiederholen
+       *[other] Änderung des Gleisunterbaus von { $count } Gleisen wiederholen
+    }
     [reshape] Umformen wiederholen
     [annotate] Ergänzung der Zeichnung wiederholen
     [redraw] Änderung der Zeichnung wiederholen

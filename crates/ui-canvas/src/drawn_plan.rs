@@ -17,6 +17,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Piece;
+use spwk_track::api::Support;
 use spwk_track::api::TrackPlan;
 use spwk_track::api::TrackPoint;
 
@@ -26,6 +27,7 @@ use crate::keyboard::Direction;
 use crate::look::DrawnPiece;
 use crate::look::Input;
 use crate::look::Look;
+use crate::piece_mesh;
 use crate::piece_mesh::PieceMesh;
 use crate::placeholders::Placeholder;
 use crate::placeholders::Placeholders;
@@ -34,8 +36,6 @@ use crate::tile::TileMesh;
 
 /// Half the width of track of an unknown gauge, in millimetres.
 const HALF_WIDTH: f64 = 5.0;
-/// Half the width of the sleepers as a share of the gauge.
-const SLEEPERS: f64 = 0.9;
 
 type Entry = GeomWithData<Rectangle<[f64; 2]>, ObjectId>;
 
@@ -71,7 +71,7 @@ struct Tile {
 impl Placed {
     /// Half the width with the sleepers, in millimetres.
     pub(crate) fn half_width(&self) -> f64 {
-        half_width(self.drawn.gauge)
+        half_width(self.drawn.gauge, self.drawn.piece.bed.support)
     }
 
     /// Half the distance between the rails in millimetres, 0 if it is not known.
@@ -86,14 +86,16 @@ impl Placed {
 }
 
 /// Half the width of track with its sleepers, in millimetres.
-pub(crate) fn half_width(gauge: Option<Length>) -> f64 {
-    gauge.map_or(HALF_WIDTH, |gauge| gauge.millimetres() * SLEEPERS)
+pub(crate) fn half_width(gauge: Option<Length>, support: Support) -> f64 {
+    gauge.map_or(HALF_WIDTH, |gauge| {
+        piece_mesh::half_width(gauge.millimetres(), support)
+    })
 }
 
 impl DrawnPlan {
     /// Half the width of new track with its sleepers, in millimetres.
     pub(crate) fn new_half_width(&self) -> f64 {
-        half_width(self.look.new_gauge())
+        half_width(self.look.new_gauge(), Support::Ground)
     }
 
     /// Follows `project` with the least work: only changed pieces become triangles again, and only
@@ -148,7 +150,7 @@ impl DrawnPlan {
     fn put_in(&mut self, project: &Project, piece: &Arc<Piece>) -> Option<TileKey> {
         let (colour, input) = self.look.of_layer(piece.layer)?;
         let gauge = self.look.gauge(project, piece);
-        let half_width = half_width(gauge);
+        let half_width = half_width(gauge, piece.bed.support);
         let curves = piece.curves();
         let bounds = curves.iter().map(spwk_geometry::api::Curve::bounds);
         let bounds = bounds.reduce(Bounds::union)?.grown(half_width);

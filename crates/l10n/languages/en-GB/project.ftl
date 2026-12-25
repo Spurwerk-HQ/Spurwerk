@@ -73,6 +73,11 @@ command-undo = { $edit ->
     [split] Undo split
     [merge] Undo merge
     [insulate] Undo change of insulation
+    [set-height] Undo change of height
+    [change-bed] { $count ->
+        [one] Undo change of the track bed of { $count } piece
+       *[other] Undo change of the track bed of { $count } pieces
+    }
     [reshape] Undo change of shape
     [annotate] Undo adding to the drawing
     [redraw] Undo change of the drawing
@@ -130,6 +135,11 @@ command-redo = { $edit ->
     [split] Redo split
     [merge] Redo merge
     [insulate] Redo change of insulation
+    [set-height] Redo change of height
+    [change-bed] { $count ->
+        [one] Redo change of the track bed of { $count } piece
+       *[other] Redo change of the track bed of { $count } pieces
+    }
     [reshape] Redo change of shape
     [annotate] Redo adding to the drawing
     [redraw] Redo change of the drawing

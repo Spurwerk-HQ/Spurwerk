@@ -47,8 +47,10 @@ use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
 use crate::inspector::Inspector;
+use crate::known_heights::KnownHeights;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
+use crate::overlay::Overlay;
 use crate::part_list::PartList;
 use crate::parts_file::PartsFile;
 use crate::parts_file::PartsFileRequest;
@@ -71,7 +73,9 @@ pub(crate) struct LayoutViews {
     inspector: Inspector,
     selection: Selection,
     way: WayBetween,
+    heights: KnownHeights,
     grid: GridView,
+    overlay: Option<Overlay>,
     /// The Project that the views were last shown for.
     opening: u64,
     /// Where the user left the other open Projects.
@@ -144,6 +148,7 @@ impl LayoutViews {
         }
         self.selection.keep_known(state.project.track());
         self.way.follow(&state.project, &self.selection);
+        self.heights.follow(&state.project);
         self.findings.follow(&state.findings);
         self.layers.follow(track);
     }
@@ -206,6 +211,15 @@ impl LayoutViews {
         &mut self.grid
     }
 
+    pub(crate) const fn overlay(&self) -> Option<Overlay> {
+        self.overlay
+    }
+
+    /// Shows `overlay` in place of any other, or puts it away.
+    pub(crate) fn toggle_overlay(&mut self, overlay: Overlay) {
+        self.overlay = (self.overlay != Some(overlay)).then_some(overlay);
+    }
+
     pub(crate) const fn zoom(&mut self, zoom: Zoom) {
         self.canvas.zoom(zoom);
     }
@@ -248,9 +262,13 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Inspector {
-            let edit = self
-                .inspector
-                .show(ui, context, &self.selection, self.way.get());
+            let edit = self.inspector.show(
+                ui,
+                context,
+                &self.selection,
+                self.way.get(),
+                self.heights.get(),
+            );
             self.requests.extend(edit.map(ViewRequest::Edit));
             return;
         }
@@ -290,6 +308,10 @@ impl LayoutViews {
             lengths: context.lengths,
             layer: self.layer_of_new_track(&context.state.project),
             grid: self.grid,
+            heights: match self.overlay {
+                Some(Overlay::Heights) => Some(self.heights.get()),
+                None => None,
+            },
             findings: &context.state.findings,
             preview: &self.preview,
         };

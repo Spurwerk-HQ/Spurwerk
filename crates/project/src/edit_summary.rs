@@ -33,6 +33,10 @@ pub enum EditKind {
     Disconnect,
     /// The insulation of a joint changed.
     Insulate,
+    /// The height of an endpoint changed.
+    SetHeight,
+    /// Track lies on something else or is covered in another way.
+    ChangeBed,
     /// A gap was closed.
     Bridge,
     /// A piece was cut.
@@ -91,6 +95,8 @@ impl EditSummary {
             Command::Connect(..) => (EditKind::Connect, 0),
             Command::Disconnect(_) | Command::Separate(_) => (EditKind::Disconnect, 0),
             Command::Insulate(..) => (EditKind::Insulate, 0),
+            Command::SetHeight(..) => (EditKind::SetHeight, 0),
+            Command::ChangeBed { pieces, .. } => (EditKind::ChangeBed, pieces.len()),
             Command::Bridge { .. } => (EditKind::Bridge, 0),
             Command::Split { .. } => (EditKind::Split, 0),
             Command::Merge(_) => (EditKind::Merge, 0),
