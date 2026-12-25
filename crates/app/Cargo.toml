@@ -42,6 +42,7 @@ minimal = ["desktop"]
 desktop = [
     "dep:spwk-attachment",
     "dep:spwk-catalogue",
+    "dep:spwk-collection",
     "dep:spwk-document",
     "dep:spwk-export-image",
     "dep:spwk-export-lists",
@@ -60,6 +61,7 @@ desktop = [
     "dep:spwk-project",
     "dep:spwk-store-autosave",
     "dep:spwk-store-catalogue",
+    "dep:spwk-store-collection",
     "dep:spwk-store-prices",
     "dep:spwk-theme",
     "dep:spwk-ui",
@@ -73,6 +75,7 @@ workspace-operate = ["desktop"]
 anyhow.workspace = true
 spwk-attachment = { workspace = true, optional = true }
 spwk-catalogue = { workspace = true, optional = true }
+spwk-collection = { workspace = true, optional = true }
 spwk-data-root.workspace = true
 spwk-document = { workspace = true, optional = true }
 spwk-export-image = { workspace = true, optional = true }
@@ -96,6 +99,7 @@ spwk-project = { workspace = true, optional = true }
 spwk-shared-kernel.workspace = true
 spwk-store-autosave = { workspace = true, optional = true }
 spwk-store-catalogue = { workspace = true, optional = true }
+spwk-store-collection = { workspace = true, optional = true }
 spwk-store-prices = { workspace = true, optional = true }
 spwk-store-settings.workspace = true
 spwk-theme = { workspace = true, optional = true }
@@ -106,5 +110,6 @@ spwk-ui = { workspace = true, optional = true }
 spwk-list-import.workspace = true
 glam.workspace = true
 spwk-geometry.workspace = true
+spwk-rolling-stock.workspace = true
 spwk-testkit.workspace = true
 spwk-track.workspace = true

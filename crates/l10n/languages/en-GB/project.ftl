@@ -160,7 +160,7 @@ command-redo = { $edit ->
 
 ## Unsaved changes: the question before a Project is put away
 
-# Title of the dialog that asks before unsaved changes are lost: when the user closes a Project or quits.
+# Title of the dialog that asks before unsaved changes of a Project or of the Collection are lost: when the user closes a Project or quits.
 project-unsaved-title = Save changes?
 # Text of that dialog. $name is the name of the Project.
 project-unsaved = { $name } has changes that are not saved.
@@ -326,7 +326,7 @@ version-age = { $unit ->
 recovery-title = Restore unsaved changes?
 # Text of that dialog. $name is the name of the Project, $age is the text of "version-age", such as "5 minutes ago".
 recovery-text = Spurwerk ended before the changes of { $name } were saved. It kept a version { $age }. The file of the Project has not been changed.
-# Button of that dialog: opens the version that was kept.
+# Button of that dialog: opens the version that was kept. Also the button that puts an earlier version of the Collection in its place.
 recovery-open = Restore
 # Button of that dialog: closes it, and the program asks again after the next start.
 recovery-later = Not now

@@ -21,9 +21,9 @@ use crate::list_desk::ListRequest;
 use crate::price_dialog::PriceDialog;
 use crate::project_desk::ExportJob;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Step;
 use crate::project_text;
 
 /// The extension of a Project's file.

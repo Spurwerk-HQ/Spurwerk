@@ -8,6 +8,8 @@ pub mod api;
 mod arrangement_map;
 #[cfg(feature = "desktop")]
 mod catalogue_keeper;
+#[cfg(feature = "desktop")]
+mod collection_keeper;
 mod command_line;
 #[cfg(feature = "desktop")]
 mod desktop;

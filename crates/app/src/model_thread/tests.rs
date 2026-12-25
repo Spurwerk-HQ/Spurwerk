@@ -21,6 +21,7 @@ use super::*;
 mod attachments;
 mod catalogue;
 mod checks;
+mod collection;
 mod exports;
 mod layouts;
 mod prices;

@@ -43,6 +43,7 @@ mod article;
 mod attachments;
 mod catalogue;
 mod clipboard;
+mod collection;
 mod desktop;
 mod docking;
 mod drawing;

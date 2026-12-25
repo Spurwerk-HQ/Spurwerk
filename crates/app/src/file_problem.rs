@@ -13,6 +13,8 @@ use spwk_ports_storage::api::WriteError;
 use spwk_prices::api::TooManyPrices;
 use spwk_store_autosave::api::AutosaveError;
 use spwk_store_catalogue::api::CatalogueError;
+use spwk_store_collection::api::CollectionProblem;
+use spwk_store_collection::api::CollectionStoreError;
 use spwk_store_prices::api::PriceStoreError;
 
 use crate::log::event::Loggable;
@@ -53,6 +55,12 @@ pub(crate) enum FileProblem {
     /// The prices cannot be kept.
     #[error(transparent)]
     Prices(PriceStoreError),
+    /// An earlier version of the Collection is not opened.
+    #[error(transparent)]
+    Collection(#[from] CollectionProblem),
+    /// The Collection cannot be written.
+    #[error(transparent)]
+    CollectionStore(CollectionStoreError),
     /// The earlier versions cannot be reached.
     #[error(transparent)]
     Versions(AutosaveError),
@@ -80,6 +88,16 @@ impl From<CatalogueError> for FileProblem {
         match error {
             CatalogueError::File(error) => Self::File(error),
             CatalogueError::TooLarge | _ => Self::Catalogue(error),
+        }
+    }
+}
+
+impl From<CollectionStoreError> for FileProblem {
+    fn from(error: CollectionStoreError) -> Self {
+        match error {
+            CollectionStoreError::File(error) => Self::File(error),
+            CollectionStoreError::Content(error) => Self::Write(error),
+            CollectionStoreError::Protected | _ => Self::CollectionStore(error),
         }
     }
 }

@@ -20,6 +20,7 @@ use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
+use crate::collection_text;
 use crate::command::Command;
 use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
@@ -35,7 +36,7 @@ use crate::track_command::TrackCommand;
 use crate::workbench::TITLE;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 16] = [
+const FILE_MENU: [Option<Command>; 19] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -45,6 +46,9 @@ const FILE_MENU: [Option<Command>; 16] = [
     Some(Command::File(FileCommand::Save)),
     Some(Command::File(FileCommand::SaveAs)),
     Some(Command::File(FileCommand::Export)),
+    None,
+    Some(Command::File(FileCommand::SaveCollection)),
+    Some(Command::File(FileCommand::CollectionVersions)),
     None,
     Some(Command::File(FileCommand::ImportLayout)),
     Some(Command::File(FileCommand::ImportParts)),
@@ -219,6 +223,12 @@ fn label(
 ) -> String {
     match command {
         Command::FullScreen => state.screen.command_label(translator),
+        Command::Undo if state.edits_collection() => {
+            collection_text::undo_label(state.project.collection.undo, translator)
+        }
+        Command::Redo if state.edits_collection() => {
+            collection_text::redo_label(state.project.collection.redo, translator)
+        }
         Command::Undo => project_text::undo_label(state.project.undo, translator),
         Command::Redo => project_text::redo_label(state.project.redo, translator),
         Command::File(_)

@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+## The Collection: everything that the user owns, in one file for all Projects
+
+command-save-collection = Sammlung speichern
+command-collection-versions = Frühere Versionen der Sammlung …
+
+collection-undo = { $edit ->
+    [add] Hinzufügen von Fahrzeugen rückgängig machen
+    [change] Änderung an einem Fahrzeug rückgängig machen
+    [remove] Löschen von Fahrzeugen rückgängig machen
+    [restore] Wiederherstellen einer Version rückgängig machen
+   *[none] Rückgängig
+}
+collection-redo = { $edit ->
+    [add] Hinzufügen von Fahrzeugen wiederholen
+    [change] Änderung an einem Fahrzeug wiederholen
+    [remove] Löschen von Fahrzeugen wiederholen
+    [restore] Wiederherstellen einer Version wiederholen
+   *[none] Wiederholen
+}
+
+collection-unsaved = Die Sammlung hat Änderungen, die nicht gespeichert sind.
+
+collection-recovery = Spurwerk wurde beendet, bevor die Änderungen an der Sammlung gespeichert waren. Eine Version wurde { $age } gesichert. Die Datei der Sammlung ist unverändert.
+collection-versions-title = Frühere Versionen der Sammlung
+collection-versions-hint = Eine Version tritt an die Stelle der ganzen Sammlung. Du kannst das rückgängig machen, und die Datei ändert sich erst, wenn du speicherst.
+
+collection-read-only-title = Sammlung kann nicht geändert werden
+collection-unreachable = Spurwerk kann die Datei der Sammlung nicht lesen und ersetzt sie nicht. Prüfe deinen Zugriff auf den Ordner deiner Daten und starte Spurwerk neu.
+collection-damaged = Die Datei der Sammlung ist beschädigt. Spurwerk ersetzt sie nicht. Verschiebe collection.zip aus dem Ordner deiner Daten und starte Spurwerk neu. Dann kannst du eine frühere Version wiederherstellen.
+collection-other-version = Eine andere Version von Spurwerk hat die Sammlung gespeichert, und diese ersetzt sie nicht. Nutze die neueste Version von Spurwerk, um sie zu ändern.
+
+collection-not-saved-title = Sammlung nicht gespeichert
+collection-save-no-space = Für die Sammlung ist kein Platz mehr. Schaffe Platz und speichere noch einmal. Deine Änderungen sind noch da.
+collection-save-denied = Die Datei der Sammlung oder ihr Ordner ist geschützt. Erlaube Spurwerk, dort zu schreiben, und speichere noch einmal. Deine Änderungen sind noch da.
+collection-save-too-large = Die Sammlung ist zu groß für ihre Datei. Die Datei wurde nicht verändert.
+collection-save-not-written = Die Datei der Sammlung kann nicht geschrieben werden. Prüfe, ob der Ordner deiner Daten erreichbar ist, und speichere noch einmal. Deine Änderungen sind noch da.
+collection-not-kept = Spurwerk kann keine Versionen der Sammlung sichern. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere die Sammlung.
+
+collection-not-changed-title = Sammlung nicht geändert
+collection-full = In der Sammlung ist kein Platz für weitere Fahrzeuge. Lösche welche, die du nicht mehr besitzt.
+collection-vehicle-gone = Das Fahrzeug ist nicht mehr in der Sammlung.
+collection-version-unreadable = Diese Version kann nicht gelesen werden. Wähle eine andere.

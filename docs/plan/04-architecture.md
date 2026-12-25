@@ -227,7 +227,7 @@ types only, no I/O.
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). The signing key of a Depot pairing is protected the same way; `store-secrets` signs with it and never hands it out (ADR-0050 rule 4). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
-| `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
+| `store-autosave` | The autosave ring per Project and that of the Collection, and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), the dialogs for files (`rfd` on Windows and macOS, the desktop portal on Linux), workers and timers. A browser build adds a second implementation (§8). |
@@ -612,7 +612,7 @@ connections of ADR-0058 rule 5.
 |---|---|---|---|
 | UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, console endpoint, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
-| Project file thread | Reading and writing Project files through `format-project` and the file service, their earlier versions through `store-autosave`, exports through the exporters, imports through the importers, files that are to belong to notes, the Catalogue's data sets through `store-catalogue` and the prices of the user through `store-prices`, one job after another; the model thread says when a version is due | Jobs of the model thread, with an immutable snapshot to write | What was read or written, which versions there are and an immutable snapshot of the Catalogue, to the model thread |
+| Project file thread | Reading and writing Project files through `format-project` and the file service, their earlier versions through `store-autosave`, exports through the exporters, imports through the importers, files that are to belong to notes, the Catalogue's data sets through `store-catalogue`, the prices of the user through `store-prices` and the Collection with its earlier versions through `store-collection` and `store-autosave`, one job after another; the model thread says when a version is due | Jobs of the model thread, with an immutable snapshot to write | What was read or written, which versions there are and an immutable snapshot of the Catalogue, to the model thread |
 | Thread of the plan checks, part of the worker pool below | `plan-check` with its built-in rules on the newest snapshot; it skips snapshots that a newer one has overtaken | Snapshots of the model thread | The findings, to the model thread, which drops them if the Project has changed since |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Dialog thread | The dialogs for files, one after another; it may outlive the window, as a dialog may | Questions from the UI, once the window exists | The chosen file, by channel |
@@ -633,7 +633,7 @@ connections of ADR-0058 rule 5.
 | Extension operation worker, one per extension | Operation calls of that extension, handed to its process (08 §9.1) | Runtime events (the latest state when it falls behind); the answers of the process | Calls to the process; commands to the runtime (rate-limited) |
 | Extension stop reader, one per process of an extension in operation | Reading the stop requests of that process on their own channel, and nothing else (ADR-0057 rule 4) | Stop requests | Stop triggers to the latch |
 | Log thread | Writes the log of `app` (R-NF-22) | Events over a bounded channel; one that finds no room is dropped and counted, and the count is logged | Lines in the log files |
-| Background tasks | Autosave of the Collection, automatic backups, recording writes | Snapshots, events | Files through the file service |
+| Background tasks | Automatic backups, recording writes | Snapshots, events | Files through the file service |
 
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
   rule; a producer on the UI thread, the runtime thread or the safety path never waits on a full
@@ -1304,7 +1304,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   rule 7).
   In M0 the version file is `data-root.toml` with `schema = 1`, the lock file `data-root.lock`, the
   list `overrides.toml`, and the subfolders `settings` and `logs`; every further subfolder comes
-  with the part that writes it. A folder that holds nothing but the lock file, the remains of an
+  with the part that writes it. The versions of the Collection lie in `autosave/collection`, beside
+  the rings of the Projects, which have numbers as names. A folder that holds nothing but the lock file, the remains of an
   interrupted save of the version file or empty folders of pre-releases counts as empty.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is

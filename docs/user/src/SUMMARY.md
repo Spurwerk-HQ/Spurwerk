@@ -10,6 +10,7 @@
 - [Articles of track](articles.md)
 - [Parts for the layout](parts.md)
 - [Print and export](export.md)
+- [Your vehicles](collection.md)
 - [Languages](languages.md)
 - [Accessibility](accessibility.md)
 - [Your data](data.md)

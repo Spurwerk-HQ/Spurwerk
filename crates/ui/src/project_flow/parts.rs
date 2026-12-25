@@ -14,9 +14,9 @@ use spwk_ui_kit::api::Kit;
 use crate::list_desk::ListPreview;
 use crate::parts_import_dialog::PartsImportDialog;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Step;
 
 impl ProjectFlow {
     /// The opened list.
