@@ -246,7 +246,7 @@ fn drawing_dialog_look() {
     window.open_drawing("command-new-drawing");
     window.pick_text("Art", "Notiz");
     window.write("Text", "Signal am Gleis 2\nfehlt noch");
-    window.harness.snapshot("drawing-object");
+    draw_alone(|| window.harness.snapshot("drawing-object"));
 }
 
 #[test]

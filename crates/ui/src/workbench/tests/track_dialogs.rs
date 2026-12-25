@@ -246,12 +246,12 @@ fn the_dialogs_fit_the_smallest_window_in_every_language() {
 fn track_dialogs_look() {
     let size = Vec2::new(800.0, 600.0);
     let mut window = open("command-parallel-track", "de-DE", size);
-    window.harness.snapshot("parallel-track");
+    draw_alone(|| window.harness.snapshot("parallel-track"));
     window.press(Modifiers::NONE, Key::Escape);
     window.open_track_dialog("command-ease-track");
-    window.harness.snapshot("easement");
+    draw_alone(|| window.harness.snapshot("easement"));
     window.press(Modifiers::NONE, Key::Escape);
     window.open_track_dialog("command-new-shape");
     window.pick_text("Form", "Klothoide");
-    window.harness.snapshot("shape");
+    draw_alone(|| window.harness.snapshot("shape"));
 }

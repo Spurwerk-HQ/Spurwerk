@@ -20,7 +20,8 @@ const RUN: &str = "<script>axe.run({runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'w
     result.id = 'axe-result';\
     result.textContent = JSON.stringify({passes: passes.length, \
     forced_colours: matchMedia('(forced-colors: active)').matches, violations: \
-    violations.map(({id, help, nodes}) => ({id, help, \
+    violations.map(({id, help, nodes}) => ({id, help, reason: nodes.slice(0, 1).flatMap(\
+    ({any, all, none}) => [...any, ...all, ...none].map(({message}) => message)).join('; '), \
     places: nodes.map(({target}) => target.join(' '))}))});\
     document.body.append(result);});</script>";
 /// How much time of its own clock the browser gives a page, in milliseconds.
@@ -62,6 +63,8 @@ struct Report {
 struct Violation {
     id: String,
     help: String,
+    /// What is wrong at the first place.
+    reason: String,
     places: Vec<String>,
 }
 
@@ -116,10 +119,17 @@ fn sentences(report: &Report, name: &str, look: Look) -> Vec<String> {
     let look = look.name;
     let violations = report.violations.iter();
     violations
-        .map(|Violation { id, help, places }| {
-            let places = places.join(", ");
-            format!("{name}, {look}: {help} ({id}) at {places}")
-        })
+        .map(
+            |Violation {
+                 id,
+                 help,
+                 reason,
+                 places,
+             }| {
+                let places = places.join(", ");
+                format!("{name}, {look}: {help} ({id}; {reason}) at {places}")
+            },
+        )
         .collect()
 }
 
@@ -138,9 +148,10 @@ mod tests {
     fn a_result_names_every_place() {
         let page = "<p>x</p><pre id=\"axe-result\">{\"passes\":3,\
             \"forced_colours\":false,\"violations\":[{\"id\":\"list\",\
-            \"help\":\"A &amp;lt;li&amp;gt; needs a list\",\"places\":[\"ul &gt; p\",\"ol\"]}]}</pre>";
+            \"help\":\"A &amp;lt;li&amp;gt; needs a list\",\"reason\":\"it has none\",\"places\":[\"ul &gt; p\",\"ol\"]}]}</pre>";
         let found = sentences(&report(page, LOOKS[0]).unwrap(), "de/a.html", LOOKS[0]);
-        let expected = "de/a.html, own colours: A &lt;li&gt; needs a list (list) at ul > p, ol";
+        let expected =
+            "de/a.html, own colours: A &lt;li&gt; needs a list (list; it has none) at ul > p, ol";
         assert_eq!(found, [expected]);
     }
 

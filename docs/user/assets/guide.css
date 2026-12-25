@@ -224,6 +224,25 @@ th {
 }
 
 @media (forced-colors: active) {
+  :root {
+    --accent-fill: Highlight;
+    --accent-on-fill: HighlightText;
+    --border-control: ButtonBorder;
+    --border-hairline: CanvasText;
+    --component-button-fill-hover: Canvas;
+    --component-button-fill-rest: Canvas;
+    --component-field-fill-rest: Canvas;
+    --focus-ring: Highlight;
+    --selection-indicator: Highlight;
+    --surface-hover: Canvas;
+    --surface-panel: Canvas;
+    --surface-sunken: Canvas;
+    --surface-window: Canvas;
+    --text-link: LinkText;
+    --text-primary: CanvasText;
+    --text-secondary: CanvasText;
+  }
+
   #guide-contents a {
     border-color: Canvas;
   }

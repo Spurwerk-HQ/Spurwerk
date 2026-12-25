@@ -194,7 +194,7 @@ fn layers_look() {
     editor.execute(Edit::ChangeLayer(upper)).unwrap();
     let mut window = open(&editor, "en-GB");
     window.click_on(Role::GridCell, "Upper");
-    window.harness.snapshot("layers");
+    draw_alone(|| window.harness.snapshot("layers"));
 }
 
 #[test]

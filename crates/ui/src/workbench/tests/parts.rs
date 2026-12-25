@@ -314,5 +314,5 @@ fn a_plan_without_track_says_so() {
 #[test]
 fn the_list_looks_as_agreed() {
     let mut window = open("de-DE", mixed_track());
-    window.harness.snapshot("parts");
+    draw_alone(|| window.harness.snapshot("parts"));
 }

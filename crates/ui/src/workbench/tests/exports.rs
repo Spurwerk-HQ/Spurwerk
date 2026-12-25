@@ -557,7 +557,7 @@ fn a_failed_export_says_why() {
 fn the_dialog_looks_as_designed() {
     let size = Vec2::new(1100.0, 720.0);
     let mut window = open_with(titled(&annotated(&parts::mixed_track(), 2)), "en-GB", size);
-    window.harness.snapshot("export-dialog");
+    draw_alone(|| window.harness.snapshot("export-dialog"));
     window.pick("export-what", "export-parts-list");
-    window.harness.snapshot("export-dialog-parts");
+    draw_alone(|| window.harness.snapshot("export-dialog-parts"));
 }

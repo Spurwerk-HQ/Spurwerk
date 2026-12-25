@@ -230,5 +230,5 @@ fn the_dialogs_fit_the_smallest_window() {
 fn slide_turnout_looks() {
     let mut window = with_turnout(&[60, 70, 100], "de-DE", Vec2::new(800.0, 600.0));
     window.open_refit("command-slide-turnout");
-    window.harness.snapshot("slide-turnout");
+    draw_alone(|| window.harness.snapshot("slide-turnout"));
 }

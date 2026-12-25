@@ -209,5 +209,5 @@ fn the_dialog_fits_the_smallest_window_in_every_language() {
 #[test]
 fn the_dialog_looks_as_designed() {
     let mut window = open(catalogue(change), "de-DE", Vec2::new(900.0, 600.0));
-    window.harness.snapshot("update-articles");
+    draw_alone(|| window.harness.snapshot("update-articles"));
 }

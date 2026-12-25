@@ -4048,6 +4048,7 @@ dependencies = [
  "eframe",
  "egui_kittest",
  "spwk-ports-platform",
+ "spwk-testkit",
  "spwk-theme",
 ]
 

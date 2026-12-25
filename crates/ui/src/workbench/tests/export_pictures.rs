@@ -169,5 +169,5 @@ fn the_dialog_shows_the_images_as_designed() {
         .change(|content| content.messages.extend(images));
     window.harness.run_steps(3);
     window.pick("export-orientation", "export-landscape");
-    window.harness.snapshot("export-dialog-pictures");
+    draw_alone(|| window.harness.snapshot("export-dialog-pictures"));
 }

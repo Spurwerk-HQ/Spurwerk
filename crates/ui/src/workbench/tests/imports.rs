@@ -301,16 +301,16 @@ fn the_dialogs_look_as_designed() {
     project.catalogue_history.undo = Some(CatalogueEdit::Removal);
     let mut window = open(project, "en-GB", Vec2::new(900.0, 600.0));
     window.show_data_sets();
-    window.harness.snapshot("data-sets");
+    draw_alone(|| window.harness.snapshot("data-sets"));
     window.press(Modifiers::NONE, Key::Escape);
     window.tell(ProjectMessage::Preview(preview(3)));
-    window.harness.snapshot("import-preview");
+    draw_alone(|| window.harness.snapshot("import-preview"));
     window.press(Modifiers::NONE, Key::Escape);
     window.tell(ProjectNotice::MissingArticles(vec![MissingCollection {
         source: source("Example track", "a"),
         known: KnownImport::OtherVersion,
     }]));
-    window.harness.snapshot("missing-articles");
+    draw_alone(|| window.harness.snapshot("missing-articles"));
 }
 
 #[test]

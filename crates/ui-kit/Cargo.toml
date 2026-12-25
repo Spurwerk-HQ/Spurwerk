@@ -22,3 +22,4 @@ spwk-theme.workspace = true
 
 [dev-dependencies]
 egui_kittest.workspace = true
+spwk-testkit.workspace = true

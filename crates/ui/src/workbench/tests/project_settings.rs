@@ -170,5 +170,5 @@ fn a_project_that_can_only_be_looked_at_keeps_its_settings() {
 #[test]
 fn project_settings_look() {
     let mut window = open(metre_gauge(), "de-DE");
-    window.harness.snapshot("project-settings");
+    draw_alone(|| window.harness.snapshot("project-settings"));
 }

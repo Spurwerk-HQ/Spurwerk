@@ -20,6 +20,8 @@ use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+#[cfg(windows)]
+use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
@@ -816,13 +818,13 @@ fn settings_look() {
     }
     .open();
     window.press(Modifiers::COMMAND, Key::Comma);
-    window.harness.snapshot("settings-general");
+    draw_alone(|| window.harness.snapshot("settings-general"));
     window.tab_to("Allgemein");
     window.press(Modifiers::NONE, Key::ArrowRight);
-    window.harness.snapshot("settings-saving");
+    draw_alone(|| window.harness.snapshot("settings-saving"));
     window.press(Modifiers::NONE, Key::ArrowRight);
     window.tab_to("Bauen");
     window.press(Modifiers::NONE, Key::Enter);
     window.press(Modifiers::COMMAND, Key::Num1);
-    window.harness.snapshot("settings-shortcuts");
+    draw_alone(|| window.harness.snapshot("settings-shortcuts"));
 }

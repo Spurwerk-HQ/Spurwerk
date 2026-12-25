@@ -245,9 +245,9 @@ fn the_list_looks_as_designed() {
     let mut window = with_note();
     window.receive(photo());
     window.name_file("The old station");
-    window.harness.snapshot("attachment-photo");
+    draw_alone(|| window.harness.snapshot("attachment-photo"));
     window.confirm("Apply");
     window.receive(manual());
     window.press(Modifiers::NONE, Key::Escape);
-    window.harness.snapshot("attachments");
+    draw_alone(|| window.harness.snapshot("attachments"));
 }

@@ -94,5 +94,5 @@ fn findings_look() {
     let mut window = open_with_gap("en-GB");
     window.click_on(Role::Tab, "Findings");
     window.click_on(Role::GridCell, GAP);
-    window.harness.snapshot("findings");
+    draw_alone(|| window.harness.snapshot("findings"));
 }

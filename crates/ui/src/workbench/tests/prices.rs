@@ -328,15 +328,15 @@ fn problems_with_prices_are_told_with_help() {
 fn the_dialogs_about_prices_look_as_agreed() {
     let mut window = open("de-DE", state(), Vec2::new(1100.0, 700.0));
     window.show_prices();
-    window.harness.snapshot("prices");
+    draw_alone(|| window.harness.snapshot("prices"));
     window.enter_on("prices-change");
-    window.harness.snapshot("price-form");
+    draw_alone(|| window.harness.snapshot("price-form"));
     window.enter_on("dialog-cancel");
     window.press(Modifiers::NONE, Key::Escape);
     window.choose_list();
     window.tell(whole_list());
     window.enter("Währung", "EUR");
-    window.harness.snapshot("price-import");
+    draw_alone(|| window.harness.snapshot("price-import"));
 }
 
 #[cfg(windows)]
@@ -345,5 +345,5 @@ fn the_import_of_prices_looks_as_agreed_in_the_smallest_window() {
     let mut window = open("de-DE", state(), smallest(1.0));
     window.choose_list();
     window.tell(whole_list());
-    window.harness.snapshot("price-import-small");
+    draw_alone(|| window.harness.snapshot("price-import-small"));
 }

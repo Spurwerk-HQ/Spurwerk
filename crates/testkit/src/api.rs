@@ -12,6 +12,7 @@ pub use crate::exporter_contract::check_exporter;
 pub use crate::fake_file_service::FakeFileService;
 pub use crate::file_service_contract::FileServiceFixture;
 pub use crate::file_service_contract::check_file_service;
+pub use crate::graphics::draw_alone;
 pub use crate::layout_importer_contract::LayoutSample;
 pub use crate::layout_importer_contract::check_layout_importer;
 pub use crate::list_importer_contract::ListSample;

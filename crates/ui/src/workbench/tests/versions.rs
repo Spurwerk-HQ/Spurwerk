@@ -138,11 +138,11 @@ fn versions_look() {
         ..Start::default()
     }
     .open();
-    window.harness.snapshot("versions-recovery");
+    draw_alone(|| window.harness.snapshot("versions-recovery"));
     window.press(Modifiers::NONE, Key::Escape);
     let command = window.text("command-versions");
     window.go_to_item("Datei", &command);
     window.press(Modifiers::NONE, Key::Enter);
     window.harness.run();
-    window.harness.snapshot("versions-list");
+    draw_alone(|| window.harness.snapshot("versions-list"));
 }
