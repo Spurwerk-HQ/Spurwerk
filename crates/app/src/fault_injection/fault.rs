@@ -48,20 +48,6 @@ pub(super) enum Fault {
     StalledFrame,
 }
 
-impl Fault {
-    /// How many frames can be under way that reach the peer after the stop.
-    pub(super) const fn begun_frames(self) -> usize {
-        match self {
-            Self::StalledFrame => 1,
-            Self::BlockedWindows
-            | Self::HungRuntime
-            | Self::FullQueues
-            | Self::HighLoad
-            | Self::SlowPeer => 0,
-        }
-    }
-}
-
 /// A fault that lasts until it ends or is dropped.
 #[derive(Debug)]
 pub(super) struct Injection {

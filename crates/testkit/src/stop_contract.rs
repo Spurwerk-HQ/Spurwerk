@@ -11,6 +11,7 @@ use std::time::Instant;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::Confirmation;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::StopLane;
@@ -22,6 +23,7 @@ use crate::backend_contract::FLOOD;
 use crate::backend_contract::connect;
 use crate::backend_contract::expect_report;
 use crate::backend_contract::send;
+use crate::backend_contract::wait_for;
 use crate::backend_contract::wait_until;
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -35,7 +37,8 @@ const WRITE_LIMIT: Duration = Duration::from_millis(50);
 pub(crate) fn check_stops<F: BackendFixture>(create: &impl Fn() -> F) -> Result<(), Violation> {
     check_stop(&create())?;
     check_stop_of_hanging_peer(&create())?;
-    check_stop_beside_a_frame(&create())
+    check_stop_beside_a_frame(&create())?;
+    check_frame_of_a_lost_connection(&create())
 }
 /// The stop overtakes what waits, voids it, and lets nothing through until the release.
 fn check_stop<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
@@ -145,7 +148,7 @@ pub(crate) fn take_connection(lane: &mut impl StopLane) -> Result<(), Violation>
 }
 
 /// A writer that stands still in the middle of a frame holds up neither the stop nor its way to the
-/// peer, and a stop written after its frame ends whatever the frame has started.
+/// peer, and its frame has no effect after the stop.
 fn check_stop_beside_a_frame<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
     let (events, _heard) = mpsc::channel();
     let (mut backend, mut lane) = connect(fixture, events);
@@ -163,13 +166,60 @@ fn check_stop_beside_a_frame<F: BackendFixture>(fixture: &F) -> Result<(), Viola
     });
     is_right?;
     let is_clear = wait_until(|| lane.is_clear());
-    expect("the frame goes on after the stop", &is_clear, &true)?;
+    expect("the frame ends after the stop", &is_clear, &true)?;
+    let frames = fixture.frames();
+    let is_command = |frame: &PeerFrame| matches!(frame, PeerFrame::Command(_));
+    let last = frames.iter().rposition(is_command);
+    let stop = frames
+        .iter()
+        .position(|one| *one == PeerFrame::StopLocomotives);
+    expect(
+        "a frame that the stop overtook is void",
+        &(last > stop),
+        &false,
+    )?;
     take_connection(&mut lane)?;
     expect("the lane writes the stop", &lane.write_stop(), &Ok(()))?;
     let is_confirmed = wait_until(|| lane.confirmation() == Confirmation::Received);
     expect("the peer confirms the stop", &is_confirmed, &true)?;
     expect(
-        "a stop after the frame ends what the frame started",
+        "a stop after the frame ends the track power too",
+        &fixture.track_power(),
+        &TrackPower::Off,
+    )
+}
+
+/// A frame that was being written when the connection broke has no effect once it returns.
+fn check_frame_of_a_lost_connection<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
+    let (events, heard) = mpsc::channel();
+    let (mut backend, lane) = connect(fixture, events);
+    if backend.capabilities().track_power != TrackPowerSupport::Switched {
+        return Ok(());
+    }
+    fixture.switch_by_hand(TrackPower::Off);
+    fixture.set_queue(QueueFlow::Stalled);
+    let on = Command::SwitchTrackPower(TrackPower::On);
+    let (is_begun, has_returned) = thread::scope(|scope| {
+        let backend = &mut backend;
+        scope.spawn(move || send(backend, on));
+        let is_begun = wait_until(|| !lane.is_clear());
+        fixture.cut();
+        fixture.restore();
+        let has_returned = wait_for(&heard, |report| report == Report::Link(LinkState::Up));
+        fixture.set_queue(QueueFlow::Free);
+        (is_begun, has_returned)
+    });
+    expect("a frame that is being written is marked", &is_begun, &true)?;
+    expect("the return is reported", &has_returned, &true)?;
+    let is_clear = wait_until(|| lane.is_clear());
+    expect("the frame ends after the return", &is_clear, &true)?;
+    expect(
+        "a frame of a lost connection is void",
+        &fixture.frames().contains(&PeerFrame::Command(on)),
+        &false,
+    )?;
+    expect(
+        "nothing starts on the return",
         &fixture.track_power(),
         &TrackPower::Off,
     )

@@ -18,6 +18,7 @@ use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::FrameGate;
+use spwk_hal::api::FrameMark;
 use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::MessageDirection;
@@ -55,6 +56,8 @@ pub(super) struct Station {
     pub(super) queue: QueueFlow,
     /// Whether the writer of the queue stands still in the middle of a frame.
     pub(super) is_frame_stalled: bool,
+    /// Whether a frame that has begun reaches it whatever happens meanwhile.
+    pub(super) takes_void_frames: bool,
     pub(super) frames: Vec<PeerFrame>,
     /// When the last command went out.
     taken_at: Option<Timestamp>,
@@ -104,6 +107,7 @@ impl Station {
             answers: Answers::default(),
             queue: QueueFlow::default(),
             is_frame_stalled: false,
+            takes_void_frames: false,
             frames: Vec::new(),
             taken_at: None,
             stops: Vec::new(),
@@ -215,7 +219,14 @@ impl Station {
         self.is_frame_stalled
     }
 
-    pub(super) fn take(&mut self, command: Command) {
+    /// Takes the frame of `command` in, unless its writer has to give it up.
+    pub(super) fn end_frame(&mut self, frame: &FrameMark<'_>, command: Command) {
+        if frame.is_wanted() || self.takes_void_frames {
+            self.take(command);
+        }
+    }
+
+    fn take(&mut self, command: Command) {
         self.expire();
         if self.link != Link::Up || self.cable == Cable::Cut {
             return;

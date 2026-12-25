@@ -22,7 +22,6 @@ use crate::fault_injection::Failure;
 use crate::fault_injection::Peer;
 use crate::fault_injection::REST_LIMIT;
 use crate::fault_injection::fault;
-use crate::fault_injection::fault::Fault;
 use crate::fault_injection::rig::Running;
 use crate::fault_injection::wait_until;
 use crate::fault_injection::wait_within;
@@ -92,28 +91,17 @@ pub(super) fn release(operation: &mut Running) -> Result<(), Failure> {
     wait_until(is_released, Failure::NoRelease)
 }
 
-/// What reached the peers after their first stop. The first peer stands behind `fault`: a frame
-/// that had begun before the stop is not counted there.
-fn frames_after_stop<F: Peer>(peers: &[&F], fault: Fault) -> impl Iterator<Item = PeerFrame> {
-    let mut begun = fault.begun_frames();
-    let mut is_counted = move |index: usize, frame: &PeerFrame| {
-        let is_begun = index == 0 && begun > 0 && matches!(frame, PeerFrame::Command(_));
-        begun -= usize::from(is_begun);
-        !is_begun
-    };
-    let mut frames = Vec::new();
-    for (index, peer) in peers.iter().enumerate() {
-        let is_before = |frame: &PeerFrame| *frame != PeerFrame::StopLocomotives;
-        let after = peer.frames().into_iter().skip_while(is_before);
-        frames.extend(after.filter(|frame| is_counted(index, frame)));
-    }
-    frames.into_iter()
+/// What reached the peers after their first stop.
+fn frames_after_stop<F: Peer>(peers: &[&F]) -> impl Iterator<Item = PeerFrame> {
+    let is_before = |frame: &PeerFrame| *frame != PeerFrame::StopLocomotives;
+    let frames = peers.iter().map(|peer| peer.frames());
+    frames.flat_map(move |frames| frames.into_iter().skip_while(is_before))
 }
 
 /// No command at all follows a stop that is not released yet.
-pub(super) fn expect_no_command<F: Peer>(peers: &[&F], fault: Fault) -> Result<(), Failure> {
+pub(super) fn expect_no_command<F: Peer>(peers: &[&F]) -> Result<(), Failure> {
     let is_command = |frame| matches!(frame, PeerFrame::Command(_));
-    if frames_after_stop(peers, fault).any(is_command) {
+    if frames_after_stop(peers).any(is_command) {
         return Err(Failure::CommandAfterStop);
     }
     Ok(())
@@ -121,7 +109,7 @@ pub(super) fn expect_no_command<F: Peer>(peers: &[&F], fault: Fault) -> Result<(
 
 /// Nothing that was asked for before the stop happens after its release: every track loses its power
 /// for good and every locomotive stands.
-pub(super) fn expect_rest<F: Peer>(peers: [&F; 2], fault: Fault) -> Result<(), Failure> {
+pub(super) fn expect_rest<F: Peer>(peers: [&F; 2]) -> Result<(), Failure> {
     let can_start = |frame| {
         matches!(
             frame,
@@ -135,7 +123,7 @@ pub(super) fn expect_rest<F: Peer>(peers: [&F; 2], fault: Fault) -> Result<(), F
             )
         )
     };
-    if frames_after_stop(&peers, fault).any(can_start) {
+    if frames_after_stop(&peers).any(can_start) {
         return Err(Failure::CommandAfterRelease);
     }
     wait_within(

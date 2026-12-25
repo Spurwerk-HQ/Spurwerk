@@ -142,9 +142,9 @@ impl FakeBackend {
         while self.station.is_ready()
             && let Some((ticket, command)) = self.queue.pop_front()
         {
-            if let Some(_frame) = self.gate.enter(ticket) {
+            if let Some(frame) = self.gate.enter(ticket) {
                 self.station.await_flow();
-                self.station.lock().take(command);
+                self.station.lock().end_frame(&frame, command);
             }
         }
     }

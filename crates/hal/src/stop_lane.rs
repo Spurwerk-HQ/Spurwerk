@@ -16,15 +16,17 @@ pub trait StopLane: Debug + Send {
     /// and new ones are refused, until [`release`](Self::release).
     fn hold(&mut self);
 
-    /// Whether the frame that the queue was writing at [`hold`](Self::hold) is out.
+    /// Whether the frame that the queue was writing at [`hold`](Self::hold) has ended.
     fn is_clear(&self) -> bool;
 
     /// Writes the stop of every locomotive and then switches the track power off.
     ///
     /// The lane is asked for it also while [`is_clear`](Self::is_clear) says no, because a frame
-    /// that never ends must not hold the stop up. The bytes of the two then stay apart, or the
-    /// backend gives the frame up with its connection and writes the stop on a new one. Once the
-    /// frame is out, the lane is asked for the stop again.
+    /// that never ends must not hold the stop up. That frame is void: the writer gives it up before
+    /// the peer can act on it ([`FrameMark`](crate::api::FrameMark)). The bytes of the two stay
+    /// apart, or the backend gives the frame up with its connection and writes the stop on a new
+    /// one. Once the frame has ended, the lane is asked for the stop again, for a frame that was too
+    /// far on to be given up.
     ///
     /// # Errors
     ///

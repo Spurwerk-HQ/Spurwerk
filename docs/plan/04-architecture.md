@@ -650,16 +650,21 @@ connections of ADR-0058 rule 5.
   connection, and a connection that is lost or returns ends the turn and voids the tickets too,
   also where the loss stops nothing. Turns and tickets are numbers in atomics, and the release of a
   stop ends only the turn that it has seen, so a trigger beside it wins.
-- A trigger during a stop makes every lane write the stop again, under the number of the stop that
-  stands. So does a command station that had confirmed the stop and then reports track power, or a
-  driving locomotive where it reports no power: the band takes the confirmation back until the
-  station confirms anew (added 2026-12-25).
+- A stop input of the user during a stop makes every lane write the stop again, under the number of
+  the stop that stands. So does a command station that had confirmed the stop and then reports track
+  power, or a driving locomotive where it reports no power: the band takes the confirmation back
+  until the station confirms anew (added 2026-12-25). A command station that only reports its own
+  stop again changes nothing, because the stop stands there already. Whatever repeats before the
+  first write does not put that write off: one stop answers every input until then (added
+  2026-12-26).
 - A queue writer that does not finish its frame holds the stop up for 20 ms at most. The lane then
-  writes the stop beside the unfinished frame and, once that frame is out, writes it again, and only
-  an answer to that second stop counts as the confirmation. A backend therefore keeps the bytes of
-  the stop apart from those of the frame, or gives the unfinished frame up with its connection and
+  writes the stop beside the unfinished frame and, once that frame has ended, writes it again, and
+  only an answer to that second stop counts as the confirmation. A backend therefore keeps the bytes
+  of the stop apart from those of the frame, or gives the unfinished frame up with its connection and
   writes the stop on a new one; which of them its transport allows is settled with the backend (M5)
-  (added 2026-12-25).
+  (added 2026-12-25). A frame that a stop or a lost connection overtakes is void: its writer asks
+  right before the step after which the peer acts on it, and gives it up. The second stop is only for
+  a frame that was too far on for that (added 2026-12-26).
 - A backend calls none of its sinks while it holds a lock or the mark of a frame. A sink that is
   slow or hangs then holds up neither the queue writer nor the lane.
 - The latch, a lane and the inputs hand each other numbers and flags through atomics and wake each
@@ -1701,12 +1706,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   that answers are measured six times each from their limit, the peer from its last answer, and all
   six have to keep the bound. A peer that answers again within 20 ms of its limit either leaves the
   layout alone or stops all of it. No command may reach a peer between a stop and its release,
-  except the one frame that had begun before the stop, and the stop is then written again. What
-  waited in a hanging runtime while a connection broke and returned must not arrive. After the release and a reconnection, commands to drive and to switch the power on
-  that waited since before the stop must not arrive either. A lock shared with the backend, a stop
-  that waits in the command queue, a backend that sends voided commands and a lane that hides an
-  unfinished frame have to make the suite fail. A backend joins by implementing `BackendFixture` for its emulated peer, the interface of the
-  contract suite. On hosted Linux runners the threads of the path get no higher priority, so there
+  not even one whose frame had begun before the stop. What waited in a hanging runtime while a
+  connection broke and returned must not arrive. After the release and a reconnection, commands to
+  drive and to switch the power on that waited since before the stop must not arrive either. A lock
+  shared with the backend, a stop that waits in the command queue, a backend that sends voided
+  commands and one that finishes a void frame have to make the suite fail. A backend joins by
+  implementing `BackendFixture` for its emulated peer, the interface of the contract suite. On hosted Linux runners the threads of the path get no higher priority, so there
   the load test runs at ordinary priority.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
   reference hardware (O-52) before every release.

@@ -67,6 +67,14 @@ impl FakeStation {
         self
     }
 
+    /// Lets every frame that has begun reach it, also one that its writer has to give up: a mistake
+    /// of the backend, or a frame that was too far on.
+    #[must_use]
+    pub fn with_void_frames(self) -> Self {
+        self.lock().takes_void_frames = true;
+        self
+    }
+
     /// Sets what it offers for driving to the backends that connect to it.
     #[must_use]
     pub fn with_driving(self, support: DrivingSupport) -> Self {

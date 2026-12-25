@@ -31,11 +31,22 @@ pub struct Ticket(Turn);
 
 /// Marks the frame that the queue writer writes until it is dropped.
 ///
-/// The writer never waits and calls no sink while it holds the mark.
+/// The writer never waits and calls no sink while it holds the mark. Right before the step after which
+/// the peer acts on the frame it asks [`is_wanted`](Self::is_wanted), and gives a void frame up.
 #[derive(Debug)]
 #[must_use = "the frame is only marked while this lives"]
 pub struct FrameMark<'a> {
     gate: &'a FrameGate,
+    ticket: Ticket,
+}
+
+impl FrameMark<'_> {
+    /// Whether neither the lane has taken the connection since the frame began nor the peer was
+    /// lost.
+    #[must_use]
+    pub fn is_wanted(&self) -> bool {
+        self.gate.admits(self.ticket)
+    }
 }
 
 impl FrameGate {
@@ -57,8 +68,8 @@ impl FrameGate {
     /// Only one queue writer uses the gate.
     pub fn enter(&self, ticket: Ticket) -> Option<FrameMark<'_>> {
         self.is_in_frame.store(true, Ordering::SeqCst);
-        let mark = FrameMark { gate: self };
-        self.admits(ticket).then_some(mark)
+        let mark = FrameMark { gate: self, ticket };
+        mark.is_wanted().then_some(mark)
     }
 
     /// Takes the connection for the lane and voids every ticket.
@@ -68,8 +79,8 @@ impl FrameGate {
 
     /// Whether no frame of the queue is being written.
     ///
-    /// The gate cannot take a frame back that has begun: what the lane writes beside it, it writes
-    /// again once this says yes.
+    /// The writer gives a frame up that is void by then. The gate cannot see whether it was too late
+    /// for that, so what the lane writes beside a frame, it writes again once this says yes.
     #[must_use]
     pub fn is_clear(&self) -> bool {
         !self.is_in_frame.load(Ordering::SeqCst)
@@ -106,10 +117,23 @@ mod tests {
         let gate = FrameGate::default();
         let ticket = gate.ticket().unwrap();
         let mark = gate.enter(ticket).unwrap();
+        assert!(mark.is_wanted());
         gate.hold();
         assert!(!gate.is_clear());
         drop(mark);
         assert!(gate.is_clear());
+    }
+
+    #[test]
+    fn a_frame_that_a_stop_or_a_loss_overtakes_is_void_for_good() {
+        let gate = FrameGate::default();
+        for overtake in [FrameGate::hold, FrameGate::void_tickets] {
+            let mark = gate.enter(gate.ticket().unwrap()).unwrap();
+            overtake(&gate);
+            assert!(!mark.is_wanted());
+            gate.release();
+            assert!(!mark.is_wanted());
+        }
     }
 
     #[test]

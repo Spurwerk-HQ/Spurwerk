@@ -103,12 +103,14 @@ fn a_stop_arrives_beside_a_frame_that_stands_still() {
 
 #[test]
 fn a_frame_that_outlives_the_stop_is_found() {
-    let result = check_cause(
-        station,
-        Sabotage::HiddenFrame,
-        (Cause::Shortcut, Fault::StalledFrame),
-    );
-    assert_eq!(result, Err(Failure::CommandAfterRelease));
+    let careless = || {
+        let FakePeer { station, support } = station();
+        let station = station.with_void_frames();
+        FakePeer { station, support }
+    };
+    let broken = (Cause::Shortcut, Fault::StalledFrame);
+    let result = check_cause(careless, Sabotage::None, broken);
+    assert_eq!(result, Err(Failure::CommandAfterStop));
 }
 
 #[test]

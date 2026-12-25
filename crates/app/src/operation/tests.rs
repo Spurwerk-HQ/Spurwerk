@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
+use spwk_hal::api::Command;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_runtime::api::LayoutPower;
@@ -236,6 +237,43 @@ fn a_stop_that_is_asked_for_again_and_again_arrives_all_the_same() {
         assert_eq!(station.track_power(), TrackPower::Off);
         station.set_queue(QueueFlow::Free);
         wait_for_confirmation(operation);
+    });
+}
+
+#[test]
+fn a_power_command_that_a_stop_overtakes_never_reaches_the_track() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::Off, |operation| {
+        stall_frame(operation, &station, TrackPower::On);
+        operation.trigger.trigger(StopInput::Control);
+        wait_until(|| stops(&station) > 0);
+        station.set_queue(QueueFlow::Free);
+        wait_for_confirmation(operation);
+        let on = Command::SwitchTrackPower(TrackPower::On);
+        assert!(!station.received().contains(&on), "{:?}", station.frames());
+    });
+}
+
+/// The frame was too far on to be given up.
+#[test]
+fn a_power_command_that_arrives_after_the_stop_is_stopped_again() {
+    let station = FakeStation::new(TrackPower::Off).with_void_frames();
+    operate(&station, TrackPower::Off, |operation| {
+        stall_frame(operation, &station, TrackPower::On);
+        operation.trigger.trigger(StopInput::Control);
+        wait_until(|| stops(&station) > 0);
+        assert!(!operation.stop.state().is_confirmed());
+        station.set_queue(QueueFlow::Free);
+        wait_for_confirmation(operation);
+        let on = PeerFrame::Command(Command::SwitchTrackPower(TrackPower::On));
+        let frames = station.frames();
+        let after = frames.iter().skip_while(|frame| **frame != on);
+        assert!(
+            after
+                .copied()
+                .any(|frame| frame == PeerFrame::StopTrackPower)
+        );
+        assert_eq!(station.track_power(), TrackPower::Off);
     });
 }
 

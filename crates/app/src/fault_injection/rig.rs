@@ -144,7 +144,7 @@ impl<F: Peer> Rig<'_, F> {
             self.repair();
         }
         thread::sleep(AFTERMATH);
-        layout::expect_no_command(reachable, scene.fault)?;
+        layout::expect_no_command(reachable)?;
         let Some(operation) = kept else {
             // The program has ended, and nobody can release the stop.
             return Ok(latency);
@@ -163,7 +163,7 @@ impl<F: Peer> Rig<'_, F> {
                 .max(layout::effect(*peer, returned_at)?);
         }
         thread::sleep(AFTERMATH);
-        layout::expect_rest(self.peers, scene.fault)?;
+        layout::expect_rest(self.peers)?;
         // A lost connection voids what waits, so it comes only after what may follow the release.
         for peer in self.peers {
             peer.cut();
@@ -173,7 +173,7 @@ impl<F: Peer> Rig<'_, F> {
             Watch::Short => AFTERMATH,
             Watch::Long => LONG_AFTERMATH,
         });
-        layout::expect_rest(self.peers, scene.fault)?;
+        layout::expect_rest(self.peers)?;
         Ok(latency)
     }
 }
