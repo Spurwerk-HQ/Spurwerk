@@ -36,7 +36,8 @@ of the research.
   for the band of §6: where it would reach them in the middle of the window, it moves below them and
   scrolls what it holds. Where fewer than five times `size.safety-min` are left below them, as at a
   high scale in the smallest window, it takes the whole height, its title and description scroll
-  with the rest, and what it holds begins below them. A menu or popover that
+  with the rest, and what it holds begins below them. Its buttons scroll too where their rows would
+  leave less than one `size.control` for the rest. A menu or popover that
   would overlap them opens beside them. The one exception is an open menu of the macOS menu bar,
   which AppKit draws above every window (ADR-0056 rule 5).
 - A dialog of the platform, such as the one for files, takes the keys and may lock the window below it.

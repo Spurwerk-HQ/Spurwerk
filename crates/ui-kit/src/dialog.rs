@@ -12,6 +12,7 @@ use eframe::egui::Color32;
 use eframe::egui::FocusDirection;
 use eframe::egui::Frame;
 use eframe::egui::Id;
+use eframe::egui::InnerResponse;
 use eframe::egui::Key;
 use eframe::egui::Margin;
 use eframe::egui::Modal;
@@ -100,6 +101,7 @@ struct Opened {
     focus: InitialFocus,
     /// The height of the margins, the title, the description and the buttons.
     frame_height: f32,
+    buttons_height: f32,
     size: Vec2,
     place: Place,
 }
@@ -163,6 +165,7 @@ impl<'a, A> Dialog<'a, A> {
                 at: ui.input(|input| input.time),
                 focus: InitialFocus::Pending,
                 frame_height: 0.0,
+                buttons_height: 0.0,
                 size: Vec2::ZERO,
                 place: Place::Middle,
             }
@@ -286,25 +289,33 @@ impl<'a, A> Dialog<'a, A> {
         if !scrolls_whole {
             self.head(ui, kit);
         }
+        let least = kit.length(LengthToken::SizeControl);
+        let margins = 2.0 * kit.length(LengthToken::Space6) + kit.length(LengthToken::Space4);
+        let above = room.most_height(opened.place) - margins - opened.buttons_height;
+        let buttons_scroll = scrolls_whole && above < inset.max(0.0) + least;
+        let cancel_focus = if self.kind == DialogKind::Confirmation && gives_focus {
+            InitialFocus::Pending
+        } else {
+            InitialFocus::Given
+        };
         let free = room.most_height(opened.place) - opened.frame_height;
         let scrolled = ScrollArea::vertical()
             .auto_shrink([false, true])
-            .max_height(free.max(kit.length(LengthToken::SizeControl)))
+            .max_height(free.max(least))
             .show(ui, |ui| {
                 if scrolls_whole {
                     ui.add_space(inset.max(0.0));
                     self.head(ui, kit);
                 }
                 content(ui);
+                buttons_scroll.then(|| self.buttons(ui, kit, cancel_focus))
             });
-        let cancel_focus = if self.kind == DialogKind::Confirmation && gives_focus {
-            InitialFocus::Pending
-        } else {
-            InitialFocus::Given
-        };
-        let answer = self.buttons(ui, kit, cancel_focus);
+        let buttons = scrolled
+            .inner
+            .unwrap_or_else(|| self.buttons(ui, kit, cancel_focus));
+        opened.buttons_height = buttons.response.rect.height();
         opened.frame_height = ui.min_rect().height() - scrolled.inner_rect.height();
-        answer
+        buttons.inner
     }
 
     /// Draws the title and the description.
@@ -319,7 +330,12 @@ impl<'a, A> Dialog<'a, A> {
     }
 
     /// Draws the buttons in the platform's order; Cancel takes the focus where it is pending.
-    fn buttons(&self, ui: &mut Ui, kit: &Kit, focus: InitialFocus) -> Option<Answer> {
+    fn buttons(
+        &self,
+        ui: &mut Ui,
+        kit: &Kit,
+        focus: InitialFocus,
+    ) -> InnerResponse<Option<Answer>> {
         let gap = kit.length(LengthToken::Space2);
         ui.spacing_mut().item_spacing = vec2(gap, gap);
         let row = self.button_row(kit.platform());
@@ -339,7 +355,6 @@ impl<'a, A> Dialog<'a, A> {
             }
             answer
         })
-        .inner
     }
 
     /// Windows puts the action first and Cancel last, the others the other way round.

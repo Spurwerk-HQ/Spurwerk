@@ -213,6 +213,37 @@ fn begins_below_the_emergency_stop_in_a_very_low_window() {
 }
 
 #[test]
+fn many_buttons_scroll_with_the_content_in_a_very_low_window() {
+    let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
+        // The height of a menu bar in two rows.
+        ui.add_space(80.0);
+        show_safety_row(ui, kit, SafetyPlaces::Beside, |ui| {
+            EmergencyStopControl::new("Stop", "Stop active", "Shift+Esc").show(ui, kit);
+        });
+        Dialog::new("many", "Some files exist already", "Cancel")
+            .kind(DialogKind::Confirmation)
+            .description("The folder holds a file of the same name.")
+            .action(ActionKind::Standard, "Keep every file that exists there", 0)
+            .action(
+                ActionKind::Standard,
+                "Restore them all and rename the old",
+                1,
+            )
+            .show(ui, kit, |_ui| {});
+    });
+    harness.set_size(vec2(400.0, 300.0));
+    harness.run();
+    assert_eq!(focused(&harness).as_deref(), Some("Cancel"));
+    for _ in 0..3 {
+        let window = harness.ctx.content_rect();
+        let place = harness.get_by(is_focused).rect();
+        assert!(window.contains_rect(place), "{place} in {window}");
+        harness.key_press(Key::Tab);
+        harness.run();
+    }
+}
+
+#[test]
 fn the_focus_ring_of_the_first_field_is_not_cut() {
     let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
         Dialog::<()>::new("tabs", "Tabs", "Close").show(ui, kit, |ui| {
