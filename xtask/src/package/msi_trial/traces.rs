@@ -10,8 +10,17 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Folders in the local data of the user into which Windows and its programs write at any time.
-const BUSY_FOLDERS: [&str; 4] = ["ConnectedDevicesPlatform", "Microsoft", "Packages", "Temp"];
+/// Folders in the data of the user into which Windows and its programs write at any time, and
+/// Firefox, which runs a task in the background once a day.
+const BUSY_FOLDERS: [&str; 5] = [
+    "ConnectedDevicesPlatform",
+    "Microsoft",
+    "Mozilla",
+    "Packages",
+    "Temp",
+];
+/// The key that the same task of Firefox writes, with those below it.
+const BUSY_KEY: &str = r"HKEY_CURRENT_USER\Software\Mozilla";
 /// What the `PATH` helper keeps on purpose (ADR-0043 rule 4) ends like this.
 const JOURNAL: &str = "-Installer";
 /// How `reg` begins the line of a key.
@@ -65,7 +74,12 @@ fn entries(folder: &Path) -> io::Result<Vec<(PathBuf, bool)>> {
 /// The keys that `reg query` lists in `output`.
 pub(super) fn keys(output: &str) -> BTreeSet<String> {
     let lines = output.lines().map(str::trim_end);
+    let is_busy = |line: &str| {
+        let below = line.strip_prefix(BUSY_KEY);
+        below.is_some_and(|below| below.is_empty() || below.starts_with('\\'))
+    };
     let keys = lines.filter(|line| line.starts_with(KEY_PREFIX) && !line.ends_with(JOURNAL));
+    let keys = keys.filter(|line| !is_busy(line));
     keys.map(str::to_owned).collect()
 }
 
@@ -79,7 +93,12 @@ mod tests {
     #[test]
     fn only_what_nobody_else_writes_counts() {
         let root = env::temp_dir().join(format!("spwk-traces-{}", process::id()));
-        for name in ["Temp/a", "Spurwerk/settings", "Programs/Spurwerk/a"] {
+        for name in [
+            "Temp/a",
+            "Mozilla/Firefox",
+            "Spurwerk/settings",
+            "Programs/Spurwerk/a",
+        ] {
             fs::create_dir_all(root.join(name)).unwrap();
         }
         let found = files(&root, &root.join("Spurwerk"));
@@ -97,6 +116,17 @@ mod tests {
         assert_eq!(
             files(Path::new("no such folder"), Path::new("")).unwrap(),
             [].into()
+        );
+    }
+
+    #[test]
+    fn keys_of_other_programs_do_not_count() {
+        let output = "HKEY_CURRENT_USER\\Software\\Mozilla\r\n\
+                      HKEY_CURRENT_USER\\Software\\Mozilla\\Firefox\r\n\
+                      HKEY_CURRENT_USER\\Software\\MozillaLike\r\n";
+        assert_eq!(
+            keys(output),
+            ["HKEY_CURRENT_USER\\Software\\MozillaLike".to_owned()].into()
         );
     }
 
