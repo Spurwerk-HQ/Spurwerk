@@ -1,0 +1,109 @@
+name: Website
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/site.yml
+      - branding/**
+      - docs/site/**
+      - release-keys/**
+      - xtask/src/site.rs
+      - xtask/src/site/**
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.event_name == 'release' && 'start' || 'publish' }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # A release runs at its tag, and only `main` may publish the website.
+  start:
+    name: Start the publishing on main
+    if: github.event_name == 'release'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # Starts this workflow on `main`.
+    steps:
+      - name: Start this workflow on main
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main
+
+  build:
+    name: Build the website
+    if: github.event_name != 'release' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Fetch the website part of every release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir --parents out/signed out/parts
+          gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft | not) | .tag_name' \
+            > out/tags.txt
+          while read -r tag; do
+            gh release download "$tag" --dir out/signed --pattern 'Spurwerk-*-website.zip' \
+              --pattern 'Spurwerk-*-website.zip.sigstore.json'
+          done < out/tags.txt
+      - name: Check the signature of every part with a release key
+        run: |
+          is_genuine() {
+            local key
+            for key in release-keys/*.pub; do
+              if cosign verify-blob --key "$key" --bundle "$1.sigstore.json" "$1"; then return 0; fi
+            done
+            return 1
+          }
+          shopt -s nullglob
+          for part in out/signed/*-website.zip; do
+            is_genuine "$part"
+            mv "$part" out/parts/
+          done
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      # A secret, so that the name and the address stay out of the logs.
+      - name: Build the website and check its links and what it loads
+        env:
+          SPWK_SITE_PUBLISHER: ${{ secrets.SITE_PUBLISHER }}
+        run: cargo xtask site build out/parts
+      - name: Hand the website on
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: out/site
+
+  publish:
+    name: Publish the website
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      id-token: write # Proves to GitHub Pages which workflow publishes.
+      pages: write # Publishes the website.
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

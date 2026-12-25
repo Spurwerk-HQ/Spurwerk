@@ -21,7 +21,7 @@ use crate::verdict::Verdict;
 const TEMPLATE: &str = "packaging/release-notes.md";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Files about a package, which are none themselves.
-const COMPANIONS: [&str; 3] = [".json", ".txt", ".md"];
+const COMPANIONS: [&str; 4] = [".json", ".txt", ".md", "-website.zip"];
 const PRE_RELEASE: &str = "
 > This is a pre-release. It keeps its data in a folder of its own, and no other version of Spurwerk
 > opens its files.

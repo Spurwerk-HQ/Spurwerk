@@ -35,7 +35,6 @@ use std::path::PathBuf;
 use crate::folder::FolderError;
 use crate::guide::GuideError;
 use crate::package::app_icon::IconError;
-use crate::package::archive::ArchiveError;
 use crate::package::flatpak::BundleError;
 use crate::package::import_table::ImportError;
 use crate::package::msi::CompoundFileError;
@@ -50,6 +49,7 @@ use crate::repository::cargo_command;
 
 pub(crate) use crate::package::appimage::build as build_appimage;
 pub(crate) use crate::package::archive::Archive;
+pub(crate) use crate::package::archive::ArchiveError;
 pub(crate) use crate::package::deb::build as build_deb;
 pub(crate) use crate::package::flatpak::build as build_flatpak;
 pub(crate) use crate::package::flatpak::seal as seal_flatpak;

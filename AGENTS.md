@@ -424,7 +424,9 @@ comments; both short and precise, describing only the current state.
 - `cargo xtask guide build` builds the user guide in both languages and checks it, and
   `cargo xtask guide update` brings the German PO file in line with the pages; both need mdBook
   ([`docs/user/README.md`](docs/user/README.md)).
-- `cargo xtask package portable` builds the portable version for Windows, with the guide, and
+- `cargo xtask site part` packs what this version publishes on the website, and
+  `cargo xtask site build <folder>` builds the website from the parts of all releases
+  ([`docs/site/README.md`](docs/site/README.md)).- `cargo xtask package portable` builds the portable version for Windows, with the guide, and
   `cargo xtask package try <file>` starts its programs and checks what they write.
 - `cargo xtask package msi <folder>` builds the installer for Windows with WiX 7; `<folder>` holds the
   WiX files of msi-path-guard. `cargo xtask package try-msi` installs and removes it, changes `PATH`

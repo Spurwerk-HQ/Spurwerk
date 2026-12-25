@@ -10,6 +10,9 @@ use std::path::Path;
 /// The text files of the built guide by their path, with `/` between folders.
 pub(crate) type Files = BTreeMap<String, String>;
 
+/// What the address of an e-mail link starts with.
+const MAIL: &str = "mailto:";
+
 /// Whether a browser follows a reference on its own or only when the reader asks for it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Use {
@@ -54,7 +57,7 @@ pub(crate) fn problems(files: &Files, binaries: &BTreeSet<String>) -> Vec<String
             style_references(text)
         };
         for (use_, target) in references {
-            if target.contains("://") || target.starts_with("//") {
+            if target.contains("://") || target.starts_with("//") || target.starts_with(MAIL) {
                 if use_ == Use::Loaded {
                     problems.push(format!("{path} loads {target} from the network"));
                 }
@@ -148,7 +151,7 @@ fn attributes(tag: &str) -> impl Iterator<Item = (&str, &str)> {
 }
 
 /// The path that `target` means in the file at `source`.
-fn resolve(source: &str, target: &str) -> String {
+pub(crate) fn resolve(source: &str, target: &str) -> String {
     let mut parts: Vec<&str> = source.split('/').collect();
     parts.pop();
     for part in target.split('/') {
@@ -175,7 +178,7 @@ mod tests {
     fn accepts_a_guide_that_holds_together() {
         let page = "<link rel=\"stylesheet\" href=\"../assets/a.css\"><h2 id=\"x\">X</h2>\
             <a href=\"#x\">x</a> <a class=\"b\" href=\"b.html#y\">y</a>\
-            <a href=\"https://example.org/\">outside</a> 1 &lt; 2";
+            <a href=\"https://example.org/\">outside</a> <a href=\"mailto:a@example.org\">b</a> 1 &lt; 2";
         let target = "<meta http-equiv=\"refresh\" content=\"0; url=a.html#x\"><p id=\"y\">";
         let style = "@font-face { src: url(\"a.ttf\") }";
         let files = [

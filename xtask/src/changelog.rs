@@ -17,6 +17,7 @@ use crate::changelog_fragment::FragmentError;
 use crate::changelog_fragment::FragmentName;
 use crate::changelog_fragment::Section;
 use crate::date::Date;
+use crate::release_version::ReleaseVersion;
 use crate::repository::Repository;
 use crate::repository::RepositoryError;
 use crate::verdict::Verdict;
@@ -24,8 +25,6 @@ use crate::verdict::Verdict;
 pub(crate) const CHANGELOG: &str = "CHANGELOG.md";
 const UNRELEASED: &str = "## [Unreleased]\n";
 const REPOSITORY: &str = "https://github.com/Spurwerk-HQ/Spurwerk";
-/// The kinds of pre-releases (O-70).
-const PRE_RELEASES: [&str; 3] = ["alpha", "beta", "rc"];
 /// The longest line of an item with its link to the issue.
 const LINE_WIDTH: usize = 100;
 
@@ -83,7 +82,7 @@ fn fold(
     version: &str,
     today: Date,
 ) -> Result<String, ChangelogError> {
-    if !is_version(version) {
+    if ReleaseVersion::parse(version).is_none() {
         return Err(ChangelogError::Version(version.to_owned()));
     }
     if fragments.is_empty() {
@@ -195,24 +194,6 @@ fn split_links(text: &str) -> (&str, &str) {
 fn released_version(line: &str) -> Option<&str> {
     let (version, _date) = line.strip_prefix("## [")?.split_once("] - ")?;
     Some(version)
-}
-
-/// Whether `version` follows the scheme of O-70.
-fn is_version(version: &str) -> bool {
-    let is_number = |text: &str| {
-        let is_plain = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
-        is_plain && (text == "0" || !text.starts_with('0'))
-    };
-    let (core, pre_release) = match version.split_once('-') {
-        Some((core, pre_release)) => (core, Some(pre_release)),
-        None => (version, None),
-    };
-    let is_core = core.split('.').count() == 3 && core.split('.').all(is_number);
-    is_core
-        && pre_release.is_none_or(|text| {
-            text.split_once('.')
-                .is_some_and(|(kind, number)| PRE_RELEASES.contains(&kind) && is_number(number))
-        })
 }
 
 #[cfg(test)]
@@ -330,26 +311,5 @@ About.
         assert!(matches!(edited, Err(ChangelogError::UnreleasedText)));
         let nothing = fold(EMPTY, Vec::new(), "1.0.0", christmas());
         assert!(matches!(nothing, Err(ChangelogError::NoFragment)));
-    }
-
-    #[test]
-    fn only_versions_of_the_scheme_are_accepted() {
-        for version in ["1.0.0", "1.0.0-alpha.1", "1.0.0-beta.12", "2.10.3-rc.1"] {
-            assert!(is_version(version), "{version}");
-        }
-        for version in [
-            "",
-            "v1.0.0",
-            "1.0",
-            "1.0.0.0",
-            "1.0.0-",
-            "1.0.0-alpha",
-            "1.0.0-alpha.01",
-            "1.0.0-dev.1",
-            "1.0.x",
-            "01.0.0",
-        ] {
-            assert!(!is_version(version), "{version}");
-        }
     }
 }

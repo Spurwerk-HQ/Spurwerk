@@ -141,6 +141,21 @@ jobs:
           --also-check-css --skip-non-html out/guide
       - name: Check the pages with axe-core
         run: cargo xtask guide check "$RUNNER_TEMP/axe-core/package/axe.js" google-chrome
+      - name: Build the website with an invented publisher and check its links and what it loads
+        env:
+          SPWK_SITE_PUBLISHER: |
+            Example Person
+            Example Street 1
+            12345 Example Town
+        run: |
+          cargo xtask site part
+          cargo xtask site build out/site-part
+      - name: Check the website with the Nu Html Checker
+        run: >-
+          java -jar "$RUNNER_TEMP/vnu-jar/package/build/dist/vnu.jar"
+          --also-check-css --skip-non-html out/site
+      - name: Check the website with axe-core
+        run: cargo xtask site check "$RUNNER_TEMP/axe-core/package/axe.js" google-chrome
 
   contributions:
     name: Sign-off and licence agreement
