@@ -30,6 +30,10 @@ use crate::package::windows::WINDOW_PROGRAM;
 const CONSENT: &str = "SPWK_MSI_TRIAL";
 /// Long enough for the program to open its data.
 const START: Duration = Duration::from_secs(15);
+/// Holds a folder for the data of each pre-release, below the data of a release.
+const PRE_RELEASES: &str = "pre-releases";
+/// A pre-release that no build has as its own.
+const OTHER_PRE_RELEASE: &str = "0.0.0-other";
 const FOREIGN_FILE: &str = "note of the user.txt";
 
 /// Why the trial could not run.
@@ -48,6 +52,8 @@ pub(crate) enum TrialError {
     Folder(#[from] FolderError),
     #[error("Windows Installer cannot open {}", .0.display())]
     Installer(PathBuf),
+    #[error("the pre-release has no folder for its data")]
+    NoData,
     #[error("a tool of Windows failed: {0}")]
     Tool(String),
 }
@@ -75,6 +81,7 @@ pub(crate) fn run(
     trial.refusals(foreign)?;
     trial.life()?;
     trial.data()?;
+    trial.data_of_others()?;
     trial.other_product()?;
     trial.existing_folder()?;
     trial.paths()?;
@@ -225,6 +232,46 @@ impl Trial<'_> {
         self.change("/i", &installers.current)?;
         self.change("/x", &installers.current)?;
         self.expect_no_data();
+        Ok(())
+    }
+
+    /// The uninstall of a pre-release keeps the data of a release and of another pre-release.
+    fn data_of_others(&mut self) -> Result<(), TrialError> {
+        let installers = self.installers;
+        self.change("/i", &installers.current)?;
+        self.write_data()?;
+        let release = self.computer.data();
+        let pre_releases = release.join(PRE_RELEASES);
+        if !pre_releases.is_dir() {
+            // The installer holds a release, whose uninstall deletes the whole folder.
+            return self.change("/x", &installers.current);
+        }
+        let own = fs::read_dir(&pre_releases)?
+            .next()
+            .ok_or(TrialError::NoData)??
+            .path();
+        let written = content(&own)?;
+        let other = pre_releases.join(OTHER_PRE_RELEASE);
+        for (name, bytes) in &written {
+            for folder in [&release, &other] {
+                let file = folder.join(name);
+                if let Some(around) = file.parent() {
+                    fs::create_dir_all(around)?;
+                }
+                fs::write(file, bytes)?;
+            }
+        }
+        self.change("/x", &installers.current)?;
+        self.expect(!own.exists(), "the uninstall leaves its own data");
+        let kept = content(&other)? == written;
+        self.expect(
+            kept,
+            "the uninstall changed the data of another pre-release",
+        );
+        fs::remove_dir_all(&pre_releases)?;
+        let kept = content(&release)? == written;
+        self.expect(kept, "the uninstall changed the data of a release");
+        fs::remove_dir_all(&release)?;
         Ok(())
     }
 
