@@ -680,8 +680,8 @@ msgid "Spurwerk refuses keys that another command or the system needs. The keys 
 msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl oder das System braucht. Die Tasten des Nothalts halten die Anlage auch hier an. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
 
 #: src/driving.md
-msgid "The panels _Throttles_, _Accessories_ and _Feedback_ in the workspace _Operate_ work through a command station. Choose one by its title."
-msgstr "Die Panels _Fahrregler_, _Zubehör_ und _Rückmeldungen_ im Arbeitsbereich _Betreiben_ arbeiten über eine Zentrale. Wähle eines über seinen Titel."
+msgid "The panels _Throttles_, _Accessories_, _Feedback_ and _Protocol monitor_ in the workspace _Operate_ work through a command station. Choose one by its title."
+msgstr "Die Panels _Fahrregler_, _Zubehör_, _Rückmeldungen_ und _Protokollmonitor_ im Arbeitsbereich _Betreiben_ arbeiten über eine Zentrale. Wähle eines über seinen Titel."
 
 #: src/driving.md
 msgid "Add a throttle"
@@ -834,6 +834,22 @@ msgstr "Ein Eingang ist _Besetzt_, _Frei_ oder _Unbekannt_. Er ist unbekannt, bi
 #: src/driving.md
 msgid "Type in the field _Filter feedback_ to see only some of the rows, for example _occupied_ or _1.3_. Click the title of a column to sort by it. Click it again to reverse the order."
 msgstr "Tippe in das Feld _Rückmeldungen filtern_, um nur einige Zeilen zu sehen, zum Beispiel _besetzt_ oder _1.3_. Klicke auf den Titel einer Spalte, um danach zu sortieren. Klicke noch einmal darauf, um die Reihenfolge umzukehren."
+
+#: src/driving.md
+msgid "See the messages on a connection"
+msgstr "Die Nachrichten einer Verbindung sehen"
+
+#: src/driving.md
+msgid "The panel _Protocol monitor_ lists what Spurwerk sends to the command station and what it answers, the newest message first. This helps when something does not work and you want to report it. The time is counted in seconds since Spurwerk started. Choose a message to read it in full below the list."
+msgstr "Das Panel _Protokollmonitor_ listet auf, was Spurwerk an die Zentrale sendet und was sie antwortet, die neueste Nachricht zuerst. Das hilft, wenn etwas nicht funktioniert und du es melden willst. Die Zeit zählt in Sekunden seit dem Start von Spurwerk. Wähle eine Nachricht, um sie unter der Liste ganz zu lesen."
+
+#: src/driving.md
+msgid "Spurwerk records messages only while the panel is in view and _Record_ is on, and keeps the last 5,000. If messages come too fast, a row says how many are missing. The commands of the emergency stop do not appear, because they take a path of their own."
+msgstr "Spurwerk zeichnet Nachrichten nur auf, solange das Panel zu sehen und _Aufzeichnen_ an ist, und behält die letzten 5.000. Kommen Nachrichten zu schnell, sagt eine Zeile, wie viele fehlen. Die Befehle des Nothalts erscheinen nicht, weil sie einen eigenen Weg nehmen."
+
+#: src/driving.md
+msgid "_Save…_ writes all recorded messages into a CSV file that you choose, also those that the filter hides. The file holds the names of your connections and what you switched and drove, but no passwords and no keys."
+msgstr "_Speichern …_ schreibt alle aufgezeichneten Nachrichten in eine CSV-Datei, die du wählst, auch die, die der Filter ausblendet. Die Datei enthält die Namen deiner Verbindungen und was du geschaltet und gefahren hast, aber keine Passwörter und keine Schlüssel."
 
 #: src/projects.md
 msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."

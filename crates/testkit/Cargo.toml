@@ -16,6 +16,8 @@ kind = "support"
 workspace = true
 
 [dependencies]
+schemars.workspace = true
+serde_json.workspace = true
 spwk-hal.workspace = true
 spwk-ports-platform.workspace = true
 spwk-ports-storage.workspace = true

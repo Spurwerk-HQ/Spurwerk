@@ -16,6 +16,7 @@ mod file_service_contract;
 mod message_contract;
 mod no_alarms;
 mod no_messages;
+mod specification;
 mod storage_contract;
 mod test_folder;
 mod track_contract;

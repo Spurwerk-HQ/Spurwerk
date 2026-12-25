@@ -1,7 +1,7 @@
 # Drive trains
 
-The panels *Throttles*, *Accessories* and *Feedback* in the workspace *Operate* work through a command
-station. Choose one by its title.
+The panels *Throttles*, *Accessories*, *Feedback* and *Protocol monitor* in the workspace *Operate* work
+through a command station. Choose one by its title.
 
 ## Add a throttle {#throttles}
 
@@ -72,3 +72,17 @@ and again after the connection was lost. An unknown track can be occupied.
 
 Type in the field *Filter feedback* to see only some of the rows, for example *occupied* or *1.3*. Click
 the title of a column to sort by it. Click it again to reverse the order.
+
+## See the messages on a connection {#protocol-monitor}
+
+The panel *Protocol monitor* lists what Spurwerk sends to the command station and what it answers, the
+newest message first. This helps when something does not work and you want to report it. The time is
+counted in seconds since Spurwerk started. Choose a message to read it in full below the list.
+
+Spurwerk records messages only while the panel is in view and *Record* is on, and keeps the last 5,000. If
+messages come too fast, a row says how many are missing. The commands of the emergency stop do not
+appear, because they take a path of their own.
+
+*Save…* writes all recorded messages into a CSV file that you choose, also those that the filter hides.
+The file holds the names of your connections and what you switched and drove, but no passwords and no
+keys.

@@ -34,6 +34,10 @@ mod preference_map;
 #[cfg(feature = "desktop")]
 mod project_files;
 #[cfg(feature = "desktop")]
+mod record_csv;
+#[cfg(feature = "desktop")]
+mod record_writer;
+#[cfg(feature = "desktop")]
 mod runtime_thread;
 mod session;
 #[cfg(feature = "desktop")]

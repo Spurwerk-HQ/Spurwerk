@@ -3716,6 +3716,8 @@ dependencies = [
 name = "spwk-testkit"
 version = "0.0.0"
 dependencies = [
+ "schemars",
+ "serde_json",
  "spwk-hal",
  "spwk-ports-platform",
  "spwk-ports-storage",

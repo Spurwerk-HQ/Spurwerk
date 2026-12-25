@@ -173,3 +173,6 @@ const fn prepare_event_loop(
     _has_x11: fn() -> bool,
 ) {
 }
+pub use crate::record_store::MessageRecord;
+pub use crate::record_store::RecordProblem;
+pub use crate::record_store::RecordStore;

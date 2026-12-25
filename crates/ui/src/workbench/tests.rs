@@ -49,6 +49,7 @@ mod operation;
 mod paths;
 mod platform_menus;
 mod project;
+mod protocol_monitor;
 mod stop;
 mod throttles;
 mod track;
@@ -107,6 +108,8 @@ struct Window {
     /// How many signs of life the window gave.
     beats: Rc<Cell<u32>>,
     files: project::Files,
+    messages: messages::Messages,
+    records: messages::Records,
 }
 
 /// What a test starts the window with.
@@ -167,6 +170,7 @@ impl Start {
         let beats = Rc::new(Cell::new(0));
         let files = project::Files::new(self.project);
         let messages = messages::Messages::default();
+        let records = messages::Records::default();
         let (operation, stop) = operation::Desk::new(self.station, &messages);
         let stop_trigger = stop.trigger();
         let [first, others @ ..] = Workspace::ALL;
@@ -182,7 +186,8 @@ impl Start {
             }),
             desk: files.desk(),
             operation: Box::new(operation),
-            messages: Box::new(messages),
+            messages: Box::new(messages.clone()),
+            records: Box::new(records.clone()),
             stop: Box::new(stop),
             stop_trigger,
             supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
@@ -231,6 +236,8 @@ impl Start {
             opened,
             beats,
             files,
+            messages,
+            records,
         }
     }
 }

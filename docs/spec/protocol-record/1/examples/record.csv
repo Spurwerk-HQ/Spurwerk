@@ -1,0 +1,5 @@
+time in s,connection,event,message
+12.345,"Cellar, left",sent,Track power on
+12.398,"Cellar, left",received,"Track power: ""on"""
+,,missed,17
+75.004,"Cellar, left",received,Input 1.3: occupied

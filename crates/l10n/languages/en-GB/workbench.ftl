@@ -119,6 +119,11 @@ panel-feedback = Feedback
 # What belongs in the panel "Feedback". Shown in the panel while it is empty.
 panel-feedback-description = Lists what the detectors on the track report
 
+# Title of the panel with the messages between the program and the command stations.
+panel-monitor = Protocol monitor
+# What belongs in the panel "Protocol monitor". Shown in the panel while it is empty.
+panel-monitor-description = Shows what Spurwerk sends to the command stations and what they answer
+
 # Title of the panel with the parts that the layout needs.
 panel-parts = Parts
 # What belongs in the panel "Parts". Shown in the panel while it is empty.

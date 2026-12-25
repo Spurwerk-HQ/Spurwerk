@@ -251,3 +251,31 @@ has a shape, which a theme cannot change:
 - **Filter:** every word of the filter has to stand in the source or the state.
 - **Unknown** is every input that the command station has not reported since the connection was
   made; a lost connection makes all of them unknown again.
+
+## 10. Protocol monitor
+
+| Field | Content |
+|---|---|
+| Purpose | Shows what is sent and received on the connections, and saves it on request (R-HW-20) |
+| Anatomy | Toggle button "Record", buttons "Save…" and "Clear"; search field with the number of rows shown; table with the columns "Time (s)", "Direction" and "Message"; below it the chosen row in full |
+| Variants | With more than one connection, the table also has the column "Connection" |
+| Sizes | Fills its panel. "Time (s)", "Direction" and "Connection" have the width of their texts, "Message" takes the rest; the chosen row in full takes four rows, two fifths of the table's place at most, and scrolls. A panel too low for the table scrolls as a whole |
+| States | Recording and still without messages; recording off; no row matches the filter; no command station. "Save…" and "Clear" are disabled while nothing is recorded |
+| Component tokens | Those of the table ([12](12-components-containers.md) §5), the search field ([11](11-components-input.md) §7) and the buttons ([10](10-components-actions.md)) |
+| Keyboard | Those of the table, the search field and the buttons |
+| Pointer and touch | Those of the table; a click on a row shows it in full |
+| Accessibility | A table whose rows are named by their columns, "12.398, Received, Track power is on"; an empty cell is left out of the name |
+| Announcements | None for new messages: they never stop |
+| Platform profile | None |
+| Text | Direction is a word, "Sent" or "Received", never a colour or an arrow alone (R-UI-5). A gap names the number of missing messages |
+| Motion | None |
+| egui | `Table`, `SearchField`, `ToggleButton` and `Dialog` of `ui-kit`; only the visible rows are laid out |
+| Tests | Tests of messages, gaps, filter, recording and saving on the accessibility tree; smallest-window test; reference image |
+| Sources | R-HW-20, R-UI-5; [04](../../plan/04-architecture.md) §5.4 |
+
+- **Order:** the newest message stands at the top. The current row keeps its message while new ones
+  arrive, so the view does not move under the user.
+- **Recording** runs only while the panel is in view and "Record" is on. The panel keeps the last 5,000
+  rows.
+- **Saving** writes every recorded row, also those that the filter hides. A dialog first says what the
+  file will hold, then the user chooses the file ([13](13-patterns.md) §13).

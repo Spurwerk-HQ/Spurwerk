@@ -17,6 +17,7 @@ use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
+use crate::record_store::RecordStore;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
 use crate::supervision::Supervision;
@@ -43,6 +44,8 @@ pub struct Setup {
     pub operation: Box<dyn OperationDesk>,
     /// Keeps the messages of the backends for the protocol monitor.
     pub messages: Box<dyn MessageDesk>,
+    /// Writes what the protocol monitor recorded.
+    pub records: Box<dyn RecordStore>,
     /// Tells and releases the emergency stop.
     pub stop: Box<dyn StopDesk>,
     /// Triggers the emergency stop.

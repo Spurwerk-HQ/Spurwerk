@@ -119,7 +119,9 @@ impl Shown<'_> {
             .collect();
         ui.accesskit_node_builder(id, |node| {
             describe(node);
-            node.set_label(texts.join(", "));
+            let filled = texts.iter().map(AsRef::as_ref);
+            let filled: Vec<&str> = filled.filter(|text: &&str| !text.is_empty()).collect();
+            node.set_label(filled.join(", "));
         });
         let mut asked = None;
         for (column, text) in texts.iter().enumerate() {

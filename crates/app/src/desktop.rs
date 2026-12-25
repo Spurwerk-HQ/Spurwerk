@@ -24,6 +24,7 @@ use crate::log::event::Event;
 use crate::model_thread::ModelThread;
 use crate::operation;
 use crate::preference_map;
+use crate::record_writer::RecordWriter;
 use crate::session::Session;
 use crate::session::Started;
 use crate::session::VERSION_NAME;
@@ -57,6 +58,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let documents = spwk_platform_native::api::locate_documents();
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
+        let records = RecordWriter::start(scope, &NativeFileService, &session.log)?;
         let storage = Box::new(ProjectFile::new(VERSION_NAME));
         let mut desk = ModelThread::start(scope, &NativeFileService, storage, &session.log)?;
         if let Some(project) = project {
@@ -80,6 +82,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             desk: Box::new(desk),
             operation: Box::new(operation.runtime),
             messages: Box::new(operation.messages),
+            records: Box::new(records),
             stop: Box::new(operation.stop),
             stop_trigger: Arc::new(operation.trigger),
             supervision: Box::new(operation.windows),

@@ -35,7 +35,7 @@ fn station() -> FakeStation {
 }
 
 /// The workspace for operation with the panel called `panel` in front, on a track with power.
-fn open_panel(station: &FakeStation, panel: &'static str, start: Start) -> Window {
+pub(super) fn open_panel(station: &FakeStation, panel: &'static str, start: Start) -> Window {
     let mut window = operate(station, TrackPowerSupport::Switched, start);
     let power = window.text("track-power");
     window.harness.get_by_label(&power).click();
@@ -46,7 +46,7 @@ fn open_panel(station: &FakeStation, panel: &'static str, start: Start) -> Windo
 
 impl Window {
     /// Brings the panel called `panel` to the front.
-    fn open_tab(&mut self, panel: &'static str) {
+    pub(super) fn open_tab(&mut self, panel: &'static str) {
         let title = self.text(panel);
         let tab = self.harness.get_by_role_and_label(Role::Tab, &title);
         tab.click();
@@ -60,7 +60,7 @@ impl Window {
         self.settle();
     }
 
-    fn type_into(&mut self, role: Role, id: &'static str, text: &str) {
+    pub(super) fn type_into(&mut self, role: Role, id: &'static str, text: &str) {
         let label = self.text(id);
         let field = self.harness.get_by_role_and_label(role, &label);
         field.focus();
@@ -86,8 +86,8 @@ impl Window {
         accessory.query_by_value(state).is_some()
     }
 
-    /// The rows of the feedback that are in view.
-    fn rows(&self) -> Vec<String> {
+    /// The rows of the table that are in view.
+    pub(super) fn rows(&self) -> Vec<String> {
         let rows = self.harness.query_all_by_role(Role::Row);
         rows.filter_map(|row| row.accesskit_node().label())
             .collect()

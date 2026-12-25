@@ -7,11 +7,15 @@ use std::sync::Mutex;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Message;
 use spwk_hal::api::MessageSink;
+use spwk_ports_platform::api::FileLocation;
 
 use crate::message_desk::MessageDesk;
 use crate::message_desk::MonitorEntry;
 use crate::message_desk::NotedMessage;
 use crate::message_desk::Watching;
+use crate::record_store::MessageRecord;
+use crate::record_store::RecordProblem;
+use crate::record_store::RecordStore;
 
 /// The messages of a test, which stay readable while the window holds their desk.
 #[derive(Clone, Debug, Default)]
@@ -55,6 +59,52 @@ impl MessageDesk for Messages {
 
     fn take(&mut self) -> Vec<MonitorEntry> {
         std::mem::take(&mut self.0.lock().unwrap().entries)
+    }
+}
+
+/// Keeps the records that the window saves.
+#[derive(Clone, Debug)]
+pub(super) struct Records(Arc<Mutex<KeptRecords>>);
+
+#[derive(Debug)]
+struct KeptRecords {
+    saved: Vec<(FileLocation, MessageRecord)>,
+    /// What becomes of the next record.
+    outcome: Result<(), RecordProblem>,
+    is_told: bool,
+}
+
+impl Default for Records {
+    fn default() -> Self {
+        Self(Arc::new(Mutex::new(KeptRecords {
+            saved: Vec::new(),
+            outcome: Ok(()),
+            is_told: true,
+        })))
+    }
+}
+
+impl Records {
+    pub(super) fn saved(&self) -> Vec<(FileLocation, MessageRecord)> {
+        self.0.lock().unwrap().saved.clone()
+    }
+
+    pub(super) fn fail(&self, problem: RecordProblem) {
+        self.0.lock().unwrap().outcome = Err(problem);
+    }
+}
+
+impl RecordStore for Records {
+    fn save(&mut self, file: FileLocation, record: MessageRecord) {
+        let mut kept = self.0.lock().unwrap();
+        kept.saved.push((file, record));
+        kept.is_told = false;
+    }
+
+    fn saved(&mut self) -> Option<Result<(), RecordProblem>> {
+        let mut kept = self.0.lock().unwrap();
+        let is_told = std::mem::replace(&mut kept.is_told, true);
+        (!is_told).then_some(kept.outcome)
     }
 }
 

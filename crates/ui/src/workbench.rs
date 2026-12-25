@@ -12,6 +12,7 @@ use eframe::egui::Context;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use eframe::egui::vec2;
 use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
@@ -20,6 +21,7 @@ use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
+use spwk_theme::api::LengthToken;
 use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
@@ -64,6 +66,7 @@ use crate::preferences::Preferences;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
+use crate::protocol_monitor::ProtocolMonitor;
 use crate::quit_flow::QuitChoice;
 use crate::quit_flow::QuitFlow;
 use crate::safety::Safety;
@@ -80,6 +83,9 @@ pub(crate) const TITLE: &str = "Spurwerk";
 
 /// How long nothing changes before the arrangement of the windows is saved.
 const SAVE_PAUSE: Duration = Duration::from_millis(500);
+
+/// The least height of a panel with a table, in heights of a row.
+const TABLE_PANEL_ROWS: f32 = 10.0;
 
 /// The workspaces with their menus and the dialogs over them.
 pub(crate) struct Workbench {
@@ -103,6 +109,7 @@ pub(crate) struct Workbench {
     throttles: Throttles,
     accessories: Accessories,
     feedback: Feedback,
+    monitor: ProtocolMonitor,
     supervision: Box<dyn Supervision>,
     /// The title that the main window has.
     title: String,
@@ -158,6 +165,7 @@ impl Workbench {
             throttles: Throttles::default(),
             accessories: Accessories::default(),
             feedback: Feedback::default(),
+            monitor: ProtocolMonitor::new(setup.messages, setup.records),
             supervision: setup.supervision,
             title: TITLE.to_owned(),
             docks,
@@ -268,6 +276,7 @@ impl Workbench {
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
         self.project.show(ui, &self.kit, &self.translator);
+        self.follow_monitor(ui);
         let quit = self.quit.show(ui, &self.kit, &self.translator, &safety);
         if quit == QuitChoice::Stay {
             self.project.stay();
@@ -299,6 +308,7 @@ impl Workbench {
             || self.help.has_dialog()
             || self.project.is_modal()
             || self.quit.is_modal()
+            || self.monitor.is_modal()
     }
 
     /// Opens the guide from an open dialog, unless the dialog used the keys itself.
@@ -418,6 +428,7 @@ impl Workbench {
         let throttles = &mut self.throttles;
         let accessories = &mut self.accessories;
         let feedback = &mut self.feedback;
+        let monitor = &mut self.monitor;
         let operation = OperationView {
             snapshot: self.safety.snapshot(),
             is_stopped: safety.has_band(),
@@ -430,8 +441,12 @@ impl Workbench {
             Panel::Accessories => {
                 scrolled(ui, |ui| accessories.show(ui, kit, translator, operation));
             }
-            // Its table scrolls by itself.
-            Panel::Feedback => feedback.show(ui, kit, translator, operation),
+            Panel::Feedback => with_table(ui, kit, |ui| {
+                feedback.show(ui, kit, translator, operation);
+            }),
+            Panel::ProtocolMonitor => with_table(ui, kit, |ui| {
+                monitor.show(ui, kit, translator, operation);
+            }),
             Panel::TrackPlan
             | Panel::Objects
             | Panel::Inspector
@@ -553,6 +568,15 @@ fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
     ScrollArea::vertical().show(ui, content);
 }
 
+/// Fills a panel with `content`, whose table scrolls by itself; the panel scrolls only where it is
+/// too low for the table.
+fn with_table(ui: &mut Ui, kit: &Kit, content: impl FnOnce(&mut Ui)) {
+    let least = TABLE_PANEL_ROWS * kit.length(LengthToken::SizeRowDense);
+    let size = vec2(ui.available_width(), ui.available_height().max(least));
+    scrolled(ui, |ui| {
+        ui.allocate_ui(size, content);
+    });
+}
 impl App for Workbench {
     /// Runs also while the window is hidden, and then without a frame.
     fn logic(&mut self, _context: &Context, _frame: &mut Frame) {

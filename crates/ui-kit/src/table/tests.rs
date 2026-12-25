@@ -252,6 +252,36 @@ fn typing_leads_to_the_row() {
 }
 
 #[test]
+fn the_name_of_a_row_leaves_empty_cells_out() {
+    struct Gap;
+    impl TableRows for Gap {
+        fn count(&self) -> usize {
+            1
+        }
+
+        fn id(&self, _row: usize) -> u64 {
+            0
+        }
+
+        fn text(&self, _row: usize, column: usize) -> Cow<'_, str> {
+            if column == 0 { "" } else { "20 mm" }.into()
+        }
+
+        fn is_selected(&self, _row: usize) -> bool {
+            false
+        }
+    }
+
+    let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
+        Table::new("table", "Objects", &COLUMNS, "Selected").show(ui, kit, &Gap, None);
+    });
+    harness.run();
+    let row = harness.get_by_role_and_label(Role::Row, "20 mm");
+    let cells = row.query_all_by_role(Role::GridCell);
+    assert_eq!(cells.count(), COLUMNS.len());
+}
+
+#[test]
 fn clicks_select_rows_and_sort() {
     let mut harness = table(5);
     harness.get_by_label("Track 1").click();

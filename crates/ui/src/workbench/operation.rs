@@ -8,6 +8,7 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Toast;
 use spwk_ui_kit::api::ToastOutcome;
 
+use crate::protocol_monitor::saving::SaveOutcome;
 use crate::safety::SafetyAction;
 use crate::safety::SafetyView;
 use crate::safety::StopChange;
@@ -32,6 +33,19 @@ impl Workbench {
                 self.notices.push(text.into_owned());
                 return;
             }
+        }
+    }
+
+    /// Lets the protocol monitor take in its messages, and tells what became of a saved record.
+    pub(super) fn follow_monitor(&mut self, ui: &Ui) {
+        let project = &mut self.project;
+        match self
+            .monitor
+            .follow(ui, &self.kit, &self.translator, project)
+        {
+            Some(SaveOutcome::Saved(text)) => self.toast = Some(Toast::new(text)),
+            Some(SaveOutcome::Failed(text)) => self.notices.push(text),
+            None => {}
         }
     }
 

@@ -62,6 +62,8 @@ panel-accessories = Zubehör
 panel-accessories-description = Hier werden Weichen und anderes Zubehör über ihre Adresse geschaltet
 panel-feedback = Rückmeldungen
 panel-feedback-description = Listet auf, was die Melder am Gleis melden
+panel-monitor = Protokollmonitor
+panel-monitor-description = Zeigt, was Spurwerk an die Zentralen sendet und was sie antworten
 
 panel-parts = Teile
 panel-parts-description = Listet auf, was die Anlage braucht

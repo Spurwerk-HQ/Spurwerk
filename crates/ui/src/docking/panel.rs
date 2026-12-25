@@ -24,6 +24,8 @@ pub enum Panel {
     Accessories,
     /// What the detectors report.
     Feedback,
+    /// The messages on the connections.
+    ProtocolMonitor,
     /// The parts that a layout needs.
     Parts,
     /// The documents for building a layout.
@@ -35,7 +37,7 @@ pub enum Panel {
 }
 
 impl Panel {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::TrackPlan,
         Self::Objects,
         Self::Inspector,
@@ -43,6 +45,7 @@ impl Panel {
         Self::Throttles,
         Self::Accessories,
         Self::Feedback,
+        Self::ProtocolMonitor,
         Self::Parts,
         Self::Documents,
         Self::RollingStock,
@@ -66,6 +69,7 @@ impl Panel {
             Self::Throttles => "throttles",
             Self::Accessories => "accessories",
             Self::Feedback => "feedback",
+            Self::ProtocolMonitor => "protocol-monitor",
             Self::Parts => "parts",
             Self::Documents => "documents",
             Self::RollingStock => "rolling-stock",
@@ -83,6 +87,7 @@ impl Panel {
             Self::Throttles => MessageId::new("panel-throttles"),
             Self::Accessories => MessageId::new("panel-accessories"),
             Self::Feedback => MessageId::new("panel-feedback"),
+            Self::ProtocolMonitor => MessageId::new("panel-monitor"),
             Self::Parts => MessageId::new("panel-parts"),
             Self::Documents => MessageId::new("panel-documents"),
             Self::RollingStock => MessageId::new("panel-rolling-stock"),
@@ -100,6 +105,7 @@ impl Panel {
             Self::Throttles => MessageId::new("panel-throttles-description"),
             Self::Accessories => MessageId::new("panel-accessories-description"),
             Self::Feedback => MessageId::new("panel-feedback-description"),
+            Self::ProtocolMonitor => MessageId::new("panel-monitor-description"),
             Self::Parts => MessageId::new("panel-parts-description"),
             Self::Documents => MessageId::new("panel-documents-description"),
             Self::RollingStock => MessageId::new("panel-rolling-stock-description"),
@@ -116,6 +122,7 @@ impl Panel {
                 Self::Throttles,
                 Self::Accessories,
                 Self::Feedback,
+                Self::ProtocolMonitor,
             ],
             Workspace::Build => &[Self::Parts, Self::Documents],
             Workspace::Manage => &[Self::RollingStock, Self::Decoders],
