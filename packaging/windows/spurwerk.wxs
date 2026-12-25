@@ -104,6 +104,7 @@
     </InstallExecuteSequence>
 
     <?define PathGuardComponent = "Folders"?>
+    <?define PathGuardDialogs = "yes"?>
     <?include $(PathGuardInclude)?>
 
     <!-- The standard dialogs of WiX without its pages for the licence and the folder. -->

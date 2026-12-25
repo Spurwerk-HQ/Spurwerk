@@ -90,8 +90,8 @@ jobs:
       run:
         working-directory: ${{ matrix.folder }}
     env:
-      PATH_GUARD_SHA256: b13520d7c9b99dfb4cd9a97e11f7cd551bcda9a38801d62f1dd91b0de6beb9bd
-      PATH_GUARD_VERSION: 0.1.0
+      PATH_GUARD_SHA256: dbb5c7bf4a96a30435c227e76fa1ad3c5e2c24eb7c3cb57c3d30f286845660ae
+      PATH_GUARD_VERSION: 0.2.0
       WIX_SHA512: nHKhfUNeDGQvK6bXhCSklSb810PMLQS9HgU9Hsri3RLWP6piAceVd0kON3Vmd/Wo199/VJjmS/mWAY6+F7N9cA==
       WIX_DIALOGS_SHA512: trPpDmpbLB/IUmpt76tpsgB8+YTpmvAJx0ihxy9HU5192fhTxXrFOE1rnC3qqd/+L+N9DjUdf1deW+Ao3pEdBw==
       WIX_VERSION: 7.0.1
