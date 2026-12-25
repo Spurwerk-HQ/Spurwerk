@@ -203,8 +203,9 @@ fn without_a_command_station_nobody_waits() {
 /// How often a thread in a test gives a sign of life.
 const BEAT_PAUSE: Duration = Duration::from_millis(100);
 
-/// How late a stop may start in a test, on a computer that is busy with other tests.
-const LATENESS: Duration = Duration::from_millis(200);
+/// How late a stop may start here, on a busy computer or a virtual one that wakes its threads late. The
+/// fault-injection suite measures the exact time.
+const LATENESS: Duration = Duration::from_millis(500);
 
 #[test]
 fn a_thread_that_falls_silent_stops_the_layout_at_its_limit() {
