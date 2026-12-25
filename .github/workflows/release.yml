@@ -283,14 +283,6 @@ jobs:
           if (-not (Test-Path $program)) { throw 'The dialogs installed nothing.' }
           Complete-Dialogs Next, Remove, Remove, Finish
           if (Test-Path $program) { throw 'The dialogs removed nothing.' }
-      - name: Show what the installer searched for
-        if: failure()
-        shell: pwsh
-        run: |
-          if (-not (Test-Path out\dialogs.log)) { exit }
-          Select-String -Path out\dialogs.log -Pattern `
-            'Skipping', 'AppSearch', 'FindRelatedProducts', 'PathGuard', 'SECONDSEQUENCE', 'UILevel' |
-            Select-Object -First 80 | ForEach-Object Line
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -620,7 +612,7 @@ jobs:
     container:
       image: ${{ matrix.image }}
       # FUSE needs its device and the right to mount.
-      options: --device /dev/fuse --cap-add SYS_ADMIN --cap-add SYS_PTRACE --security-opt apparmor=unconfined
+      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined
     defaults:
       run:
         shell: bash
@@ -640,7 +632,7 @@ jobs:
           apt-get install --yes --no-install-recommends \
             libegl1 libvulkan1 libwayland-client0 libwayland-egl1 libx11-6 libx11-xcb1 libxcb1 \
             libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers procps x11-apps \
-            xauth xdotool xvfb gdb
+            xauth xdotool xvfb
           mkdir drive home temporary
           mv package/*.AppImage drive/
           chmod +x drive/*.AppImage
@@ -696,10 +688,6 @@ jobs:
           done
           if ! test -s "$OPENED"; then
             xwd -root -silent -out screen.xwd
-            # The program runs under the name of the entry point.
-            running="$(pgrep --exact AppRun | tail --lines=1)"
-            ps -L -o comm,wchan:32,stat,time -p "$running"
-            gdb --batch --pid "$running" --eval-command 'thread apply all backtrace 25'
           fi
           kill "$program"
           wait
@@ -710,11 +698,14 @@ jobs:
             convert xwd:screen.xwd -resize 300% screen.png
             tesseract screen.png -
             find home -type f -print -name '*.log' -exec cat {} +
-            for setting in MESA_VK_WSI_DEBUG=noshm MESA_VK_WSI_DEBUG=sw WGPU_BACKEND=gl LP_NUM_THREADS=1; do
-              env "$setting" PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh > attempt.txt 2>&1 || true
-              echo "$setting: $(cat opened.txt || echo 'no page')"
-              rm --force opened.txt
-            done
+            # What the X server tells the program about its window.
+            apt-get install --yes --no-install-recommends x11-utils xtrace
+            PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum \
+              x11trace -n -o events.txt bash press.sh > attempt.txt 2>&1 || true
+            grep --extended-regexp --max-count 150 \
+              '(Map|Unmap|Visibility|Expose|Focus|Configure|Generic)[A-Za-z]*\(|MapWindow|UnmapWindow' events.txt \
+              | cut --characters=1-220
+            xvfb-run --auto-servernum timeout 5 xev 2>&1 | head --lines=60
             exit 1
           fi
           echo "$page"
