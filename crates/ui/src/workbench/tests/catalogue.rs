@@ -33,7 +33,7 @@ fn open(project: ProjectState, language: &str) -> Window {
     window
 }
 
-fn with_articles() -> ProjectState {
+pub(super) fn with_articles() -> ProjectState {
     having(&[set("Example track", "a")])
 }
 

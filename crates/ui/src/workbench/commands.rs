@@ -17,7 +17,6 @@ use spwk_project::api::CommandError;
 use spwk_project::api::CopyError;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_ui_kit::api::MenuBar;
 
 use super::OpenDialog;
 use super::Workbench;
@@ -34,7 +33,6 @@ use crate::drawing_command::DrawingAction;
 use crate::easement_dialog::EasementDialog;
 use crate::joining;
 use crate::joining::Joining;
-use crate::menus;
 use crate::parallel_dialog::ParallelDialog;
 use crate::paste_dialog::PasteDialog;
 use crate::plan_command::PlanCommand;
@@ -54,19 +52,6 @@ impl Workbench {
     /// The command whose keys the user pressed.
     pub(super) fn pressed_command(&self, ui: &Ui) -> Option<Command> {
         self.key_map.take_command(ui, &self.kit)
-    }
-
-    /// Shows the menus; returns the command that the user chose.
-    pub(super) fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
-        let surroundings = surroundings(ui, self.shown, &self.clipboard, &self.project);
-        let situation = self.views.situation(self.project.state(), surroundings);
-
-        let platform = self.kit.platform();
-        let menus = menus::describe(&self.translator, platform, &self.key_map, situation);
-        let label = self.translator.text(MessageId::new("menu-bar"));
-        let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
-        let mut commands = self.key_map.commands().iter().copied();
-        commands.find(|command| command.id() == chosen)
     }
 
     pub(super) fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {

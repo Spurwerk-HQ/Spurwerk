@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::fmt::Write as _;
 
-use crate::package::msi::guid;
+use crate::package::guid;
 use crate::package::msi::product::Product;
 use crate::package::windows::WINDOW_PROGRAM;
 

@@ -29,6 +29,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  CARGO_CYCLONEDX_VERSION: 0.5.10
   CARGO_TERM_COLOR: always
   MDBOOK_I18N_HELPERS_VERSION: 0.4.0
   MDBOOK_VERSION: 0.5.4
@@ -490,9 +491,21 @@ jobs:
               exit 1
             }
           done < content/deb-libraries.txt
-      - name: Check the launcher entry and open the window
+      - name: Note every file of the system without the package
         run: |
           apt-get install --yes --no-install-recommends desktop-file-utils xauth xvfb
+          xvfb-run --auto-servernum true
+          apt-get remove --yes spurwerk
+          cat > list-files.sh <<'END'
+          # Lists every file and folder but those of this job and of the kernel. The home folder can
+          # be a mount of its own, into which `-xdev` does not go.
+          find / "$HOME" -xdev \( -path /proc -o -path /sys -o -path /dev -o -path "$PWD" \) \
+            -prune -o -print | LC_ALL=C sort --unique
+          END
+          bash list-files.sh > files-before.txt
+          apt-get install --yes ./package/*.deb
+      - name: Check the launcher entry and open the window
+        run: |
           desktop-file-validate /usr/share/applications/org.spurwerk.spurwerk.desktop
           status=0
           xvfb-run --auto-servernum timeout 20 spurwerk || status=$?
@@ -512,8 +525,15 @@ jobs:
       - name: Remove it and look for leftovers
         run: |
           apt-get remove --yes spurwerk
-          find / -xdev \( -path /proc -o -path "$HOME/.local/share/spurwerk" -o -path "$PWD" \) \
-            -prune -o -iname '*spurwerk*' -print | tee leftovers.txt
+          bash list-files.sh > files-after.txt
+          # What may stay: the user's data, and what a graphics driver keeps (ADR-0015 rule 9).
+          cat > accepted.txt <<END
+          $HOME/\.local(/share(/spurwerk(/.*)?)?)?
+          $HOME/\.cache(/mesa_shader_cache(_db)?(/.*)?)?
+          END
+          LC_ALL=C comm -13 files-before.txt files-after.txt \
+            | { grep --invert-match --line-regexp --extended-regexp --file accepted.txt || true; } \
+            | tee leftovers.txt
           test ! -s leftovers.txt
 
   appimage:
@@ -705,7 +725,8 @@ jobs:
             # What the X server tells the program about its window.
             apt-get install --yes --no-install-recommends x11-utils xtrace
             PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum \
-              x11trace -o events.txt bash press.sh > attempt.txt 2>&1 || true
+              "$(dpkg-query --listfiles xtrace | grep --max-count 1 '/bin/')" \
+              -o events.txt bash press.sh > attempt.txt 2>&1 || true
             tail --lines=20 attempt.txt
             grep --extended-regexp --max-count 150 \
               '(Map|Unmap|Visibility|Expose|Focus|Configure|Generic)[A-Za-z]*\(|MapWindow|UnmapWindow' events.txt \
@@ -835,9 +856,25 @@ jobs:
               exit 1
             }
           done < content/deb-libraries.txt
-      - name: Open the window under X11 and under Wayland
+      - name: Note every file of the system without the package
         run: |
           dnf --assumeyes --quiet install mutter xwayland-run
+          XDG_RUNTIME_DIR="$(mktemp --directory)"
+          export XDG_RUNTIME_DIR
+          for desktop in xwfb-run wlheadless-run; do
+            "$desktop" -c mutter -- true
+          done
+          dnf --assumeyes remove spurwerk
+          cat > list-files.sh <<'END'
+          # Lists every file and folder but those of this job and of the kernel. The home folder can
+          # be a mount of its own, into which `-xdev` does not go.
+          find / "$HOME" -xdev \( -path /proc -o -path /sys -o -path /dev -o -path "$PWD" \) \
+            -prune -o -print | LC_ALL=C sort --unique
+          END
+          bash list-files.sh > files-before.txt
+          dnf --assumeyes install ./package/*.rpm
+      - name: Open the window under X11 and under Wayland
+        run: |
           XDG_RUNTIME_DIR="$(mktemp --directory)"
           export XDG_RUNTIME_DIR
           # `timeout` ends with 124 when the program still ran.
@@ -867,9 +904,18 @@ jobs:
       - name: Remove it and look for leftovers
         run: |
           dnf --assumeyes remove spurwerk
-          find / -xdev \( -path /proc -o -path "$HOME/.local/share/spurwerk" -o -path "$PWD" \
-            -o -path /var/cache -o -path /var/lib/dnf \) \
-            -prune -o -iname '*spurwerk*' -print | tee leftovers.txt
+          bash list-files.sh > files-after.txt
+          # What may stay: the user's data, what a graphics driver keeps, the folders that this job
+          # made for the desktop, and the notes of the package manager (ADR-0015 rule 9).
+          cat > accepted.txt <<END
+          $HOME/\.local(/share(/spurwerk(/.*)?)?)?
+          $HOME/\.cache(/mesa_shader_cache(_db)?(/.*)?)?
+          /tmp/tmp\.[A-Za-z0-9]+(/.*)?
+          /var/(cache/dnf|lib/dnf|log)/.*
+          END
+          LC_ALL=C comm -13 files-before.txt files-after.txt \
+            | { grep --invert-match --line-regexp --extended-regexp --file accepted.txt || true; } \
+            | tee leftovers.txt
           test ! -s leftovers.txt
       - name: Fetch the AppImage
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -974,12 +1020,26 @@ jobs:
         run: bash -ex start.sh /Volumes/Spurwerk/Spurwerk.app
       - name: Start the app from the Applications folder
         run: |
+          cat > list-files.sh <<'END'
+          # macOS keeps some folders of the user from every program, so `find` reports errors.
+          find /Applications "$HOME" -path "$PWD" -prune -o -print 2> /dev/null | LC_ALL=C sort -u
+          END
+          bash list-files.sh > files-before.txt
           cp -R /Volumes/Spurwerk/Spurwerk.app /Applications/
           bash -ex start.sh /Applications/Spurwerk.app
       - name: Show what macOS says about the signature
         run: |
           codesign --verify --deep --strict --verbose=4 /Applications/Spurwerk.app || true
           spctl --assess --verbose=4 /Applications/Spurwerk.app || true
+      - name: Remove it and look for leftovers
+        run: |
+          rm -r /Applications/Spurwerk.app
+          bash list-files.sh > files-after.txt
+          # Other programs of macOS write at the same time, so only names of the app count.
+          LC_ALL=C comm -13 files-before.txt files-after.txt > new.txt
+          head -n 100 new.txt
+          (grep -i spurwerk new.txt || true) | tee leftovers.txt
+          test ! -s leftovers.txt
 
   compare:
     name: Compare both builds
@@ -1014,9 +1074,78 @@ jobs:
           sudo apt-get install --yes --no-install-recommends diffoscope-minimal
           diffoscope "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
 
+  # The second list of parts is written in another folder for the packages of the second build.
+  sboms:
+    name: Parts of the packages
+    needs: compare
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      SCHEMA_SOURCE: https://raw.githubusercontent.com/CycloneDX/specification/1.7.2/schema
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: another place/of the source
+      - name: Fetch the packages of the first build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: first-package-*
+          path: first
+          merge-multiple: true
+      - name: Fetch the packages of the second build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: second-package-*
+          path: second
+          merge-multiple: true
+      - name: Install the pinned toolchain and cargo-cyclonedx
+        working-directory: source
+        run: |
+          rustup toolchain install
+          cargo install --locked "cargo-cyclonedx@$CARGO_CYCLONEDX_VERSION"
+      - name: Write the parts of every package
+        run: |
+          (cd source && cargo xtask sbom "$GITHUB_WORKSPACE/first")
+          (cd "another place/of the source" && cargo xtask sbom "$GITHUB_WORKSPACE/second")
+          diff --recursive first second
+      - name: Fetch the published schema, checked against its checksums
+        run: |
+          mkdir schemas
+          cd schemas
+          for name in bom-1.7 cryptography-defs jsf-0.82 spdx; do
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+              --remote-name "$SCHEMA_SOURCE/$name.schema.json"
+          done
+          sha256sum --check --strict <<END
+          73308edec3ab2d38bfffd993e96a042b594314143b6971a6e9ed98bbb6bd76ce  bom-1.7.schema.json
+          027b059a729a06d591bac79a584ef04f83fc32d91a826fdba6ad3c98a10e5b44  cryptography-defs.schema.json
+          8bae002c25e723db7ee1f26afde680ae1a2b1a8f6b4b4b0fd65dc3becb090aae  jsf-0.82.schema.json
+          4b345e2329f209f34e960ae2a8e7cb46a166907e6a45e94978565925dc47b359  spdx.schema.json
+          END
+      - name: Check the lists against the schema
+        working-directory: source
+        env:
+          SPWK_CYCLONEDX_SCHEMAS: ${{ github.workspace }}/schemas
+          SPWK_SBOMS: ${{ github.workspace }}/first
+        run: cargo test --locked --package xtask follows_the_published_schema
+      - name: Hand the lists on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts
+          path: first/*.cdx.json
+          if-no-files-found: error
+          retention-days: 7
+
   assemble:
     name: Assemble the release
-    needs: [compare, try-appimage, try-deb, try-dmg, try-msi, try-rocky]
+    needs: [compare, sboms, try-appimage, try-deb, try-dmg, try-msi, try-rocky]
+    outputs:
+      packages: ${{ steps.packages.outputs.packages }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -1039,3 +1168,250 @@ jobs:
           for architecture in amd64 arm64; do
             ls release/spurwerk_*_"$architecture".deb
           done
+      - name: Fetch the parts of every package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: parts
+          path: release
+      - name: Name the packages and check that each has its parts
+        id: packages
+        run: |
+          cd release
+          for package in *; do
+            [[ "$package" == *.cdx.json ]] || test -s "$package.cdx.json"
+          done
+          echo "packages=$(printf '%s\n' * | grep --invert-match '\.cdx\.json$' \
+            | jq --raw-input . | jq --slurp --compact-output .)" >> "$GITHUB_OUTPUT"
+      - name: Hand the files of the release on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  # A detection, a failed upload or an unfinished scan is named in the release notes and stops
+  # nothing. The public API allows four requests a minute.
+  scan:
+    name: Virus scan
+    needs: assemble
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    environment: release
+    env:
+      API: https://www.virustotal.com/api/v3
+      ATTEMPTS: 6
+    steps:
+      - name: Fetch the files of the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Upload every package and collect the results
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.assemble.outputs.packages }}
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          touch scan.tsv
+          umask 077
+          printf 'header = "x-apikey: %s"\n' "$VIRUSTOTAL_API_KEY" > key.conf
+          request() {
+            sleep 16
+            curl --config key.conf --fail --silent --show-error --proto '=https' --tlsv1.2 "$@"
+          }
+          : > waiting.tsv
+          jq --raw-output '.[]' <<< "$PACKAGES" | while read -r package; do
+            url="$(request "$API/files/upload_url" | jq --exit-status --raw-output .data)" || continue
+            url="https://${url#*://}"
+            id="$(request --form "file=@release/$package" "$url" \
+              | jq --exit-status --raw-output .data.id)" || continue
+            printf '%s\t%s\n' "$package" "$id" >> waiting.tsv
+          done
+          for _ in $(seq "$ATTEMPTS"); do
+            test -s waiting.tsv || break
+            sleep 240
+            : > still-waiting.tsv
+            while IFS=$'\t' read -r package id; do
+              if ! request "$API/analyses/$id" > analysis.json \
+                || ! jq --exit-status '.data.attributes.status == "completed"' analysis.json; then
+                printf '%s\t%s\n' "$package" "$id" >> still-waiting.tsv
+                continue
+              fi
+              jq --raw-output --arg package "$package" '.data.attributes.stats
+                | (.malicious + .suspicious) as $reports
+                | [$package, $reports, $reports + .harmless + .undetected] | @tsv' \
+                analysis.json >> scan.tsv
+            done < waiting.tsv
+            mv still-waiting.tsv waiting.tsv
+          done
+          cat scan.tsv
+      - name: Remove the key
+        if: always()
+        run: rm --force key.conf
+      - name: Hand the results on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scan
+          path: scan.tsv
+          retention-days: 7
+
+  notes:
+    name: Release notes
+    needs: [assemble, scan]
+    if: ${{ !cancelled() && needs.assemble.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the files of the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: out/release
+      - name: Fetch the results of the scan
+        if: needs.scan.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scan
+          path: out/scan
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Fold the changelog as a release commit does
+        if: github.ref_type != 'tag'
+        run: cargo xtask changelog 0.0.0
+      - name: Write the release notes
+        run: |
+          mkdir --parents out/scan
+          touch out/scan/scan.tsv
+          cargo xtask release-notes out/release out/scan/scan.tsv > out/release-notes.md
+          cat out/release-notes.md
+      - name: Hand the release notes on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: out/release-notes.md
+          if-no-files-found: error
+
+  sign:
+    name: Sign the files
+    needs: assemble
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: release-keys
+          path: source
+      - name: Fetch the files of the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      # The configuration comes from Sigstore's TUF repository, because the addresses of Rekor v2
+      # change.
+      - name: Sign every file and the checksums
+        working-directory: release
+        env:
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+        run: |
+          config="$RUNNER_TEMP/signing-config.json"
+          cosign signing-config create --with-default-rekor-v2 --out "$config"
+          sign() {
+            cosign sign-blob --yes --key env://COSIGN_PRIVATE_KEY --signing-config "$config" \
+              --bundle "$1.sigstore.json" "$1"
+          }
+          for file in *; do sign "$file"; done
+          files=(*)
+          sha256sum -- "${files[@]}" > "$RUNNER_TEMP/SHA256SUMS.txt"
+          openssl dgst -sha3-512 -r "${files[@]}" > "$RUNNER_TEMP/SHA3-512SUMS.txt"
+          mv "$RUNNER_TEMP/SHA256SUMS.txt" "$RUNNER_TEMP/SHA3-512SUMS.txt" .
+          sign SHA256SUMS.txt
+          sign SHA3-512SUMS.txt
+      - name: Check every signature with the published key
+        working-directory: release
+        run: |
+          for bundle in *.sigstore.json; do
+            cosign verify-blob --key ../source/release-keys/cosign.pub --bundle "$bundle" \
+              "${bundle%.sigstore.json}"
+          done
+          sha256sum --check --strict SHA256SUMS.txt
+      - name: Hand the signed files on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release
+          path: release
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  attest:
+    name: Attest ${{ matrix.package }}
+    needs: [assemble, sign]
+    if: github.ref_type == 'tag'
+    strategy:
+      matrix:
+        package: ${{ fromJSON(needs.assemble.outputs.packages) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      attestations: write # Stores the attestations with the repository.
+      contents: read
+      id-token: write # Proves to Sigstore which workflow signs.
+    steps:
+      - name: Fetch the files of the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Attest where the package was built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/${{ matrix.package }}
+      - name: Attest its parts
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/${{ matrix.package }}
+          sbom-path: release/${{ matrix.package }}.cdx.json
+
+  # The release stays a draft until its checklist is done (docs/runbook/release.md).
+  publish:
+    name: Draft the release
+    needs: [attest, notes, sign]
+    if: >-
+      ${{ !cancelled() && github.ref_type == 'tag' && needs.attest.result == 'success'
+      && needs.notes.result == 'success' && needs.sign.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # Creates the draft and uploads the files.
+    steps:
+      - name: Fetch the signed files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: release
+      - name: Fetch the release notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+      - name: Create the draft
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          options=(--draft --verify-tag --title "Spurwerk ${TAG#v}" --notes-file release-notes.md)
+          if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$TAG" "${options[@]}" release/*

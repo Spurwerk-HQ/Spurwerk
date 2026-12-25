@@ -130,6 +130,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<Ending>
             today,
             browser: Box::new(browser),
             looks: Box::new(looks),
+            menu_bar: spwk_platform_native::api::native_menu_bar(),
             has_x11,
         })?)
     })

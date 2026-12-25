@@ -11,7 +11,10 @@ use super::plan::open;
 use super::plan::two_straights;
 use super::*;
 use crate::docking::full_screen::ScreenState;
+use crate::menu_reach::MenuReach;
 use crate::menus;
+use crate::menus::ItemContext;
+use crate::menus::ItemShortcuts;
 use crate::project_desk::ProjectAccess;
 use crate::situation::Abilities;
 use crate::situation::Ability;
@@ -169,13 +172,18 @@ fn obstacles(window: &mut Window) -> Vec<(String, Option<String>)> {
             list_import: Ability::Missing,
         },
     };
-    let situation = workbench.views.situation(state, surroundings);
-    let (translator, keys) = (&workbench.translator, &workbench.key_map);
-    let menus = menus::describe(translator, Platform::Windows, keys, situation);
+    let context = ItemContext {
+        translator: &workbench.translator,
+        platform: Platform::Windows,
+        shortcuts: ItemShortcuts::Hidden,
+        state: workbench.views.situation(state, surroundings),
+        reach: MenuReach::Everything,
+    };
+    let menus = menus::describe(&workbench.key_map, context);
     let entries = menus.into_iter().flat_map(|menu| menu.entries);
     let items = entries.filter_map(|entry| match entry {
         MenuEntry::Item(item) => Some(item),
-        MenuEntry::Separator | _ => None,
+        MenuEntry::Separator | MenuEntry::Platform(_) | _ => None,
     });
     let closed = items.filter(|item| item.availability == Availability::Unavailable);
     closed.map(|item| (item.label, item.obstacle)).collect()

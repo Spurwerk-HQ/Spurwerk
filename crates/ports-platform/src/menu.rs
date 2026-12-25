@@ -40,6 +40,28 @@ pub enum MenuEntry {
     Item(MenuItem),
     /// A line between two groups of items.
     Separator,
+    /// Lets the platform do something of its own; a window leaves it out.
+    Platform(PlatformItem),
+}
+
+/// The line of a menu that the platform carries out itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlatformItem {
+    /// What the platform does.
+    pub action: PlatformAction,
+    /// What the user reads.
+    pub label: String,
+}
+
+/// What a platform does with the windows of its programs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PlatformAction {
+    /// Hides the windows of this program.
+    Hide,
+    /// Hides the windows of all other programs.
+    HideOthers,
+    /// Shows the windows of all programs again.
+    ShowAll,
 }
 
 /// The line of a menu that starts a command.

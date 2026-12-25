@@ -50,9 +50,11 @@ use crate::key_map::KeyMap;
 use crate::language_fonts::LanguageFonts;
 use crate::layout_views::LayoutViews;
 use crate::look::Look;
+use crate::menu_reach::MenuReach;
 use crate::pack_flow::PackFlow;
 use crate::parallel_dialog::ParallelDialog;
 use crate::paste_dialog::PasteDialog;
+use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
@@ -144,6 +146,10 @@ pub(crate) struct Workbench {
     trial: LookTrial,
     kit: Kit,
     key_map: KeyMap,
+    /// The menu bar of the platform; without it the window has one.
+    platform_menus: Option<PlatformMenus>,
+    /// Whether the user types text in a floating window.
+    types_beside: bool,
     shown: Workspace,
     notices: Vec<String>,
     /// The dialog that the user opened from the menus.
@@ -209,6 +215,8 @@ impl Workbench {
             trial: LookTrial::default(),
             kit,
             key_map,
+            platform_menus: setup.menu_bar.map(PlatformMenus::new),
+            types_beside: false,
             shown,
             notices: setup.notices,
             dialog: None,
@@ -257,6 +265,11 @@ impl Workbench {
         let fonts = self.fonts.in_order(&self.languages, self.translator.tag());
         self.kit.install(context, &fonts);
         context.set_zoom_factor(self.zoom());
+        if let Some(menus) = &mut self.platform_menus {
+            let commands = self.key_map.commands().iter();
+            menus.install(commands.map(|command| command.id()).collect(), context);
+            self.follow_platform_menus(context, MenuReach::Everything);
+        }
     }
 
     /// Where the main window was last.
@@ -307,10 +320,19 @@ impl Workbench {
         self.views.follow(self.project.state());
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
-        if !is_modal {
-            command = self.pressed_command(ui);
-        }
-        if self.kit.platform() != Platform::MacOs {
+        if self.platform_menus.is_some() {
+            let reach = if is_modal {
+                MenuReach::BehindDialog
+            } else if self.types_beside || ui.text_edit_focused() {
+                MenuReach::BesideText
+            } else {
+                MenuReach::Everything
+            };
+            command = self.follow_platform_menus(ui, reach);
+        } else {
+            if !is_modal {
+                command = self.pressed_command(ui);
+            }
             command = self.menu_bar(ui).or(command);
         }
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
@@ -447,6 +469,7 @@ mod backups;
 mod commands;
 mod gallery;
 mod help;
+mod menus;
 mod packs;
 mod panels;
 mod settings;

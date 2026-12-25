@@ -11,6 +11,8 @@ use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
+use spwk_ports_platform::api::PlatformAction;
+use spwk_ports_platform::api::PlatformItem;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_canvas::api::GridDots;
 use spwk_ui_canvas::api::GridSnap;
@@ -22,6 +24,7 @@ use crate::backup_flow::BackupCommand;
 use crate::command::Command;
 use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
+use crate::menu_reach::MenuReach;
 use crate::obstacle::obstacle;
 use crate::plan_command::PlanCommand;
 use crate::project_flow::FileCommand;
@@ -31,6 +34,7 @@ use crate::situation::Situation;
 use crate::tool_command::DRAWING_TOOLS;
 use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
+use crate::workbench::TITLE;
 
 /// The menu for files; between its groups stands nothing.
 const FILE_MENU: [Option<Command>; 24] = [
@@ -109,7 +113,7 @@ pub(crate) fn contents(commands: &[Command]) -> [MenuContent; 6] {
 }
 
 /// The commands of all `groups`, with nothing between two of them.
-pub(crate) fn apart<const N: usize>(groups: [Vec<Command>; N]) -> Vec<Option<Command>> {
+pub(crate) fn apart(groups: impl IntoIterator<Item = Vec<Command>>) -> Vec<Option<Command>> {
     let mut entries = Vec::new();
     for group in groups.into_iter().filter(|group| !group.is_empty()) {
         if !entries.is_empty() {
@@ -127,58 +131,107 @@ pub(crate) enum ItemShortcuts<'a> {
     Shown(&'a KeyMap),
 }
 
-/// Describes the menus of the menu bar in the language of `translator`.
-pub(crate) fn describe(
-    translator: &Translator,
-    platform: Platform,
-    key_map: &KeyMap,
-    state: Situation<'_>,
-) -> Vec<Menu> {
-    let look = (platform, ItemShortcuts::Shown(key_map));
+/// What every item of a menu is described with.
+#[derive(Clone, Copy)]
+pub(crate) struct ItemContext<'a> {
+    pub(crate) translator: &'a Translator,
+    pub(crate) platform: Platform,
+    pub(crate) shortcuts: ItemShortcuts<'a>,
+    pub(crate) state: Situation<'a>,
+    pub(crate) reach: MenuReach,
+}
+
+/// Describes the menus of the menu bar; on macOS they begin with the one of the program.
+pub(crate) fn describe(key_map: &KeyMap, context: ItemContext<'_>) -> Vec<Menu> {
+    let has_program_menu = context.platform == Platform::MacOs;
+    let program = has_program_menu.then(|| program_menu(context));
     let menus = contents(key_map.commands()).into_iter();
-    menus
-        .map(|(title, commands)| {
-            let title = translator.text(title).into_owned();
-            menu(title, &commands, translator, look, state)
-        })
-        .collect()
+    let menus = menus.map(|(title, commands)| {
+        let title = context.translator.text(title).into_owned();
+        if has_program_menu {
+            menu(title, &beside_program_menu(&commands), context)
+        } else {
+            menu(title, &commands, context)
+        }
+    });
+    program.into_iter().chain(menus).collect()
 }
 
 /// Describes one menu with `commands`; between two groups stands nothing.
-pub(crate) fn menu(
-    title: String,
-    commands: &[Option<Command>],
-    translator: &Translator,
-    (platform, shortcuts): (Platform, ItemShortcuts<'_>),
-    state: Situation<'_>,
-) -> Menu {
-    let item = |command: Command| {
-        let keys = match shortcuts {
-            ItemShortcuts::Hidden => None,
-            ItemShortcuts::Shown(key_map) => key_map.shortcut(command),
-        };
-        let obstacle = obstacle(command, &state);
-        MenuEntry::Item(MenuItem {
-            command: command.id(),
-            label: label(command, translator, platform, state),
-            shortcut: keys.map(|keys| ItemShortcut {
-                keys,
-                text: shortcut_text::text(keys, platform, translator),
-            }),
-            mark: mark(command, state),
-            availability: if command.is_available(&state) {
-                Availability::Available
-            } else {
-                Availability::Unavailable
-            },
-            obstacle: obstacle.map(|id| translator.text(id).into_owned()),
-        })
-    };
-    let entries = commands.iter().copied();
-    let entries = entries.map(|command| command.map_or(MenuEntry::Separator, item));
+pub(crate) fn menu(title: String, commands: &[Option<Command>], context: ItemContext<'_>) -> Menu {
+    let commands = commands.iter().copied();
+    let entries =
+        commands.map(|command| command.map_or(MenuEntry::Separator, |one| item(one, context)));
     Menu {
         title,
         entries: entries.collect(),
+    }
+}
+
+/// `commands` without those that the menu of the program holds.
+fn beside_program_menu(commands: &[Option<Command>]) -> Vec<Option<Command>> {
+    let groups = commands.split(Option::is_none);
+    apart(groups.map(|group| {
+        let group = group.iter().copied().flatten();
+        let group = group.filter(|command| !matches!(command, Command::Settings | Command::Quit));
+        group.collect()
+    }))
+}
+
+fn item(command: Command, context: ItemContext<'_>) -> MenuEntry {
+    let ItemContext {
+        translator,
+        platform,
+        shortcuts,
+        state,
+        reach,
+    } = context;
+    let keys = match shortcuts {
+        ItemShortcuts::Hidden => None,
+        ItemShortcuts::Shown(key_map) => key_map.shortcut(command),
+    };
+    let obstacle = obstacle(command, &state);
+    MenuEntry::Item(MenuItem {
+        command: command.id(),
+        label: label(command, translator, platform, state),
+        shortcut: keys
+            .filter(|keys| reach.leaves(*keys))
+            .map(|keys| ItemShortcut {
+                keys,
+                text: shortcut_text::text(keys, platform, translator),
+            }),
+        mark: mark(command, state),
+        availability: if command.is_available(&state) && reach.allows(command) {
+            Availability::Available
+        } else {
+            Availability::Unavailable
+        },
+        obstacle: obstacle.map(|id| translator.text(id).into_owned()),
+    })
+}
+
+/// The menu that macOS calls by the name of the program.
+fn program_menu(context: ItemContext<'_>) -> Menu {
+    let platform_item = |action, label: MessageId| {
+        MenuEntry::Platform(PlatformItem {
+            action,
+            label: context.translator.text(label).into_owned(),
+        })
+    };
+    Menu {
+        title: TITLE.to_owned(),
+        entries: vec![
+            item(Command::Settings, context),
+            MenuEntry::Separator,
+            platform_item(PlatformAction::Hide, MessageId::new("menu-hide")),
+            platform_item(
+                PlatformAction::HideOthers,
+                MessageId::new("menu-hide-others"),
+            ),
+            platform_item(PlatformAction::ShowAll, MessageId::new("menu-show-all")),
+            MenuEntry::Separator,
+            item(Command::Quit, context),
+        ],
     }
 }
 /// Whether the state that a command stands for holds.
@@ -281,11 +334,18 @@ mod tests {
                     list_import: Ability::Given,
                 },
             };
-            let menus = describe(&translator, platform, &key_map, state);
+            let context = ItemContext {
+                translator: &translator,
+                platform,
+                shortcuts: ItemShortcuts::Shown(&key_map),
+                state,
+                reach: MenuReach::Everything,
+            };
+            let menus = describe(&key_map, context);
             let entries = menus.iter().flat_map(|menu| &menu.entries);
             let items = entries.filter_map(|entry| match entry {
                 MenuEntry::Item(item) => Some(item.command),
-                MenuEntry::Separator | _ => None,
+                MenuEntry::Separator | MenuEntry::Platform(_) | _ => None,
             });
             assert_eq!(items.collect::<BTreeSet<_>>(), expected, "{platform:?}");
         }

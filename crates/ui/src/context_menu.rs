@@ -18,7 +18,9 @@ use crate::arrange_command::ArrangeCommand;
 use crate::command::Command;
 use crate::docking::panel::Panel;
 use crate::drawing_command::DrawingCommand;
+use crate::menu_reach::MenuReach;
 use crate::menus;
+use crate::menus::ItemContext;
 use crate::menus::ItemShortcuts;
 use crate::plan_command::PlanCommand;
 use crate::situation::HandState;
@@ -86,14 +88,14 @@ fn describe(
     situation: Situation<'_>,
 ) -> Menu {
     let title = translator.text(MessageId::new("context-menu"));
-    let shortcuts = ItemShortcuts::Hidden;
-    menus::menu(
-        title.into_owned(),
-        commands,
+    let context = ItemContext {
         translator,
-        (platform, shortcuts),
-        situation,
-    )
+        platform,
+        shortcuts: ItemShortcuts::Hidden,
+        state: situation,
+        reach: MenuReach::Everything,
+    };
+    menus::menu(title.into_owned(), commands, context)
 }
 
 /// The commands of the menu, with nothing between two groups.

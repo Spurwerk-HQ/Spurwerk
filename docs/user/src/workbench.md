@@ -1,7 +1,7 @@
 # The workbench
 
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
-current workspace in the rest of the window.
+current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
 A command that cannot start now is grey in the menu. Rest the pointer on it, or go to it with the arrow
 keys, and Spurwerk tells you why.

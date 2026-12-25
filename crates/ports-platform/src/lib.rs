@@ -9,5 +9,6 @@ mod file;
 mod file_chooser;
 mod look;
 mod menu;
+mod menu_bar;
 mod open;
 mod shortcut;

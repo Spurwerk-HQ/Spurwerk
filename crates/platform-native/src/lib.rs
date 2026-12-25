@@ -11,4 +11,8 @@ mod file_service;
 mod font_folders;
 mod installation;
 mod look;
+#[cfg(target_os = "macos")]
+mod menu_bar;
+#[cfg(any(target_os = "macos", test))]
+mod menu_shape;
 mod opener;

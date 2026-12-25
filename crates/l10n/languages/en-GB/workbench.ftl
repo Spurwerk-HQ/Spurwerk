@@ -42,6 +42,18 @@ menu-track = Track
 # Title of the menu with the tools and commands for lines, texts and notes on the plan.
 menu-drawing = Drawing
 
+# Item in the menu of the program on macOS that hides the windows of Spurwerk. Use the word that macOS uses in every program.
+menu-hide = Hide Spurwerk
+
+# Item in the menu of the program on macOS that hides the windows of all other programs. Use the words that macOS uses in every program.
+menu-hide-others = Hide Others
+
+# Item in the menu of the program on macOS that shows the windows of all programs again. Use the words that macOS uses in every program.
+menu-show-all = Show All
+
+# Notice at the start on macOS when the system does not take the menus. The window shows them instead.
+menu-bar-refused = macOS did not take the menus. You find them at the top of the window.
+
 # Title of the menu that chooses what the window shows.
 menu-view = View
 

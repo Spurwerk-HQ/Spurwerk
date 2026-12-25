@@ -88,9 +88,13 @@ impl MenuList<'_> {
             let mut responses = Vec::new();
             let mut chosen = None;
             for entry in &self.menu.entries {
-                let MenuEntry::Item(item) = entry else {
-                    separator(ui, kit, width);
-                    continue;
+                let item = match entry {
+                    MenuEntry::Item(item) => item,
+                    MenuEntry::Separator => {
+                        separator(ui, kit, width);
+                        continue;
+                    }
+                    MenuEntry::Platform(_) | _ => continue,
                 };
                 let id = self.item_id(responses.len());
                 let is_focused = focused == Some(id);
