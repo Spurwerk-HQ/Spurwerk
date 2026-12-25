@@ -51,7 +51,7 @@ futures-core = { version = "0.3.34", default-features = false }
 glam = { version = "0.34.3", default-features = false, features = ["f64", "std"] }
 kurbo = { version = "0.13.2", default-features = false, features = ["std"] }
 jsonschema = { version = "0.67.0", default-features = false }
-msi-path-guard = "=0.1.0"
+msi-path-guard = "=0.2.0"
 muda = { version = "0.22.3", default-features = false }
 png = "0.18.1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
