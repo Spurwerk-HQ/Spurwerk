@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Reads the plans of AnyRail (`.any`) for a new Project (R-IO-8b, R-IO-17).
+//! Reads the plans of AnyRail (`.any`) for a new Project and the articles of their track for the
+//! Catalogue (R-IO-8b, R-IO-17).
 //!
 //! A file is a binary archive of objects ([`archive`]), whose classes [`schema`] lists. It measures
 //! in centimetres from the top left corner, with y downwards; an angle of 0 points up and grows
@@ -10,6 +11,8 @@
 pub mod api;
 
 mod archive;
+mod article_importer;
+mod articles;
 mod byte_reader;
 mod drawing;
 mod geometry;
@@ -30,6 +33,8 @@ mod ways;
 
 #[cfg(test)]
 mod archive_tests;
+#[cfg(test)]
+mod article_tests;
 #[cfg(test)]
 mod part_tests;
 #[cfg(test)]

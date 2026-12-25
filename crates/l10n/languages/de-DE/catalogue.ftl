@@ -9,6 +9,8 @@ import-xtrackcad-name = XTrackCAD
 import-xtrackcad-description = Liest die Gleise aus den Parameterdateien von XTrackCAD.
 import-csv-name = CSV
 import-csv-description = Liest Listen von Artikeln aus CSV-Dateien.
+import-anyrail-name = AnyRail
+import-anyrail-description = Liest die Artikel der Gleise in Plänen aus AnyRail.
 article-file-kind = Dateien mit Artikeln
 file-type-xtp = XTrackCAD-Parameterdatei
 
@@ -92,7 +94,7 @@ import-done = { $name } ist importiert.
 import-failed-title = Datei nicht importiert
 import-missing = Es gibt keine Datei { $file }. Vielleicht wurde sie verschoben oder umbenannt.
 import-denied = { $file } ist geschützt und kann nicht gelesen werden.
-import-foreign-file = { $file } enthält keine Artikel, die Spurwerk importieren kann. Es liest Parameterdateien von XTrackCAD.
+import-foreign-file = { $file } enthält keine Artikel, die Spurwerk importieren kann. Es liest Parameterdateien von XTrackCAD und Pläne aus AnyRail.
 import-unread-version = { $file } hat die Version { $version } ihres Formats, die Spurwerk nicht liest.
 import-damaged = { $file } ist beschädigt und kann nicht importiert werden.
 import-too-large = { $file } ist größer, als eine solche Datei sein kann. Sie wird nicht importiert.

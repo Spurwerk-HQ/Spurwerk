@@ -14,6 +14,10 @@ import-xtrackcad-description = Reads the track from the parameter files of XTrac
 import-csv-name = CSV
 # Hint below the name of that importer.
 import-csv-description = Reads lists of articles from CSV files.
+# Name of an importer; "AnyRail" is the name of a program and stays as it is.
+import-anyrail-name = AnyRail
+# Hint below the name of the importer.
+import-anyrail-description = Reads the articles of the track in plans of AnyRail.
 # Type of file in the platform's dialog: every file from which articles can be imported.
 article-file-kind = Files with articles
 # Type of file in the platform's dialog: files with the extension "xtp".
@@ -139,7 +143,7 @@ import-missing = There is no file { $file }. It may have been moved or renamed.
 # The user may not read the file. $file as above.
 import-denied = { $file } is protected and cannot be read.
 # The file is of a kind that no importer of articles reads, or its content is not what the ending of its name promises. $file as above. "Parameter files" is XTrackCAD's own word.
-import-foreign-file = { $file } holds no articles that Spurwerk can import. It reads parameter files of XTrackCAD.
+import-foreign-file = { $file } holds no articles that Spurwerk can import. It reads parameter files of XTrackCAD and plans of AnyRail.
 # Another version of the other program wrote the file. $file as above, $version is the version of the format.
 import-unread-version = { $file } has version { $version } of its format, which Spurwerk does not read.
 # The content contradicts itself. $file as above.

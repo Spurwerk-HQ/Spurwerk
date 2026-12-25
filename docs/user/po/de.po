@@ -984,8 +984,8 @@ msgid "Open a layout of another program"
 msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD, WinTrack and AnyRail and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD, WinTrack und AnyRail und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD, WinTrack and AnyRail and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the articles of the track that you use first; see [Import articles from other programs](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD, WinTrack und AnyRail und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Artikel der Gleise, die du verwendest; siehe [Artikel aus anderen Programmen importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
@@ -1038,6 +1038,10 @@ msgstr "Pläne aus AnyRail"
 #: src/projects.md
 msgid "_Import layout…_ also opens plans of AnyRail with the ending `.any`. If AnyRail saved a plan in a version of its format that Spurwerk does not read, a message names it."
 msgstr "_Anlage importieren …_ öffnet auch Pläne aus AnyRail mit der Endung `.any`. Hat AnyRail einen Plan in einer Version seines Formats gespeichert, die Spurwerk nicht liest, nennt eine Meldung die Version."
+
+#: src/projects.md
+msgid "To plan on with the articles of the plan, [import them](articles.md#import) from the same file first. Without them, the track becomes free track."
+msgstr "Willst du mit den Artikeln des Plans weiterplanen, [importiere sie](articles.md#import) zuerst aus derselben Datei. Ohne sie wird das Gleis zu freiem Gleis."
 
 #: src/projects.md
 msgid "Older plans do not hold their scale, and Spurwerk does not know every scale that AnyRail offers. The list says so. Set the scale in the [Project settings](#settings)."
@@ -1936,20 +1940,20 @@ msgid "An article is a product, such as a straight, a curve or a turnout of one 
 msgstr "Ein Artikel ist ein Produkt, etwa eine Gerade, ein Bogen oder eine Weiche eines Herstellers. Der Katalog enthält die Artikel, mit denen du planen kannst. Er gehört zu diesem Computer und dient allen deinen Projekten."
 
 #: src/articles.md
-msgid "Import articles from XTrackCAD"
-msgstr "Artikel aus XTrackCAD importieren"
+msgid "Import articles from other programs"
+msgstr "Artikel aus anderen Programmen importieren"
 
 #: src/articles.md
-msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD."
-msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD."
+msgid "Spurwerk reads articles from the parameter files of XTrackCAD and from plans of AnyRail."
+msgstr "Spurwerk liest Artikel aus den Parameterdateien von XTrackCAD und aus Plänen von AnyRail."
 
 #: src/articles.md
 msgid "Choose _File > Imported articles…_, then _Import…_, and choose a file."
 msgstr "Wähle _Datei > Importierte Artikel…_, dann _Importieren…_, und wähle eine Datei."
 
 #: src/articles.md
-msgid "Look at the list. It shows every article that comes in, with its kind and its measures. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported. If the file names another one, import that file as well."
-msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt, mit seiner Art und seinen Maßen. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert. Nennt die Datei eine andere, importiere auch diese."
+msgid "Look at the list. It shows every article that comes in, with its kind and its measures. Entries that are left out stand first, with the reason. Buildings and vehicles are not imported."
+msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt, mit seiner Art und seinen Maßen. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund. Gebäude und Fahrzeuge werden nicht importiert."
 
 #: src/articles.md
 msgid "Choose _Import_. Until then nothing has changed."
@@ -1962,6 +1966,42 @@ msgstr "Diese Version fragt nach dem Pfad der Datei; siehe [Projekte](projects.m
 #: src/articles.md
 msgid "The panel _Catalogue_ then lists the articles. [Place articles](plan.md#place) says how to lay them."
 msgstr "Danach listet das Panel _Katalog_ die Artikel auf. [Artikel platzieren](plan.md#place) sagt, wie du sie verlegst."
+
+#: src/articles.md
+msgid "Parameter files of XTrackCAD"
+msgstr "Parameterdateien von XTrackCAD"
+
+#: src/articles.md
+msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD. The list tells the line of each entry that is left out. If a file names another one, import that file as well."
+msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD. Die Liste nennt von jedem Eintrag, der ausgelassen wird, die Zeile. Nennt eine Datei eine andere, importiere auch diese."
+
+#: src/articles.md
+msgid "Plans of AnyRail"
+msgstr "Pläne aus AnyRail"
+
+#: src/articles.md
+msgid "A plan of AnyRail with the ending `.any` holds the shape of all its track. Each article in it comes in once, with its number and the short name of its library in place of the maker. Three things are left out:"
+msgstr "Ein Plan aus AnyRail mit der Endung `.any` enthält die Form aller seiner Gleise. Jeder Artikel darin kommt einmal herein, mit seiner Nummer und dem Kürzel seiner Bibliothek anstelle des Herstellers. Dreierlei wird ausgelassen:"
+
+#: src/articles.md
+msgid "flexible track, because it has no shape of its own;"
+msgstr "Flexgleis, denn es hat keine eigene Form;"
+
+#: src/articles.md
+msgid "an article whose pieces have different shapes in the plan, for example because one of them was cut;"
+msgstr "ein Artikel, dessen Stücke im Plan verschiedene Formen haben, etwa weil eines davon gekürzt wurde;"
+
+#: src/articles.md
+msgid "every article of an older plan that does not name its scale."
+msgstr "jeder Artikel eines älteren Plans, der seinen Maßstab nicht nennt."
+
+#: src/articles.md
+msgid "If a plan holds only a cut piece of an article, Spurwerk cannot tell. Compare the measures in the list with those of the maker."
+msgstr "Enthält ein Plan von einem Artikel nur ein gekürztes Stück, kann Spurwerk das nicht erkennen. Vergleiche die Maße in der Liste mit denen des Herstellers."
+
+#: src/articles.md
+msgid "Terms of these files"
+msgstr "Bedingungen dieser Dateien"
 
 #: src/articles.md
 msgid "**What you may do with these files:** their authors decide that, not Spurwerk. Reading a file from your own installation for your own layout is what it is made for. Spurwerk keeps what it read on your computer and puts no article from it into a Project. Before you pass such a file on or publish it, read its licence."

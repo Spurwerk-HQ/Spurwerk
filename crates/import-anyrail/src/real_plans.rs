@@ -9,14 +9,19 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use spwk_catalogue::api::Catalogue;
 use spwk_layout_import::api::LayoutImport;
+use spwk_layout_import::api::Recognition;
 use spwk_layout_import::api::Suggestions;
+use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::ImportError;
+use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
 
+use crate::api::AnyrailImporter;
 use crate::api::AnyrailLayoutImporter;
 
 /// The variable with a folder of plans.
@@ -64,6 +69,24 @@ impl Counts {
     }
 }
 
+/// Imports the articles of a plan and finds them again in its layout.
+fn count_articles(counts: &mut Counts, file: &[u8], layout: &ImportedLayout) {
+    let read = AnyrailImporter.read(file).unwrap();
+    counts.add("articles", read.set.articles().len());
+    counts.add("articles without track", read.other_entries);
+    for skipped in &read.skipped {
+        counts.add(format!("articles skipped: {:?}", skipped.reason), 1);
+    }
+    let catalogue = Catalogue::of(vec![Arc::new(read.set)]);
+    let import = LayoutImport::new(layout, &catalogue, Suggestions::Unconfirmed).unwrap();
+    for group in import.groups() {
+        assert_ne!(group.recognition, Recognition::OtherShape, "{group:?}");
+        if let Recognition::Article(_) = group.recognition {
+            counts.add("pieces of these articles", group.count);
+        }
+    }
+}
+
 #[test]
 fn real_plans_are_read_whole_and_stay_connected() {
     let Some(folder) = std::env::var_os(FOLDER) else {
@@ -73,7 +96,8 @@ fn real_plans_are_read_whole_and_stay_connected() {
     for path in plans(Path::new(&folder)) {
         let name = path.display().to_string();
         counts.add("plans", 1);
-        let layout = match AnyrailLayoutImporter.read(&fs::read(path).unwrap()) {
+        let file = fs::read(path).unwrap();
+        let layout = match AnyrailLayoutImporter.read(&file) {
             Ok(layout) => layout,
             Err(ImportError::OtherVersion(version)) => {
                 counts.add(format!("refused: {version}"), 1);
@@ -111,6 +135,7 @@ fn real_plans_are_read_whole_and_stay_connected() {
         if !heights.is_empty() {
             tell(&format!("{name}: steepest grade {steepest:.1} %"));
         }
+        count_articles(&mut counts, &file, &layout);
         counts.add("layers", layout.layers.len());
         counts.add("pieces", layout.pieces.len());
         counts.add("joints", layout.joints.len());

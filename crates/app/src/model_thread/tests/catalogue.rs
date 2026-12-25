@@ -20,6 +20,8 @@ use spwk_ui::api::UnreadSets;
 
 use super::*;
 
+const ANYRAIL_PLAN: &[u8] = include_bytes!("../../../../../fuzz/corpus/anyrail/station.any");
+
 /// An invented parameter file with one straight.
 const FILE: &str = "CONTENTS Example track\nTURNOUT N \"Example\tStraight\tS4\"\n\
     \tP \"Normal\" 1\n\tE 0 0 270\n\tE 4 0 90\n\tS 0 0 0 0 4 0\n\tEND\n";
@@ -195,6 +197,21 @@ fn a_project_on_another_computer_tells_what_to_import() {
             (state.project, state.changes),
             (Arc::clone(&saved), Changes::None)
         );
+    });
+}
+
+#[test]
+fn the_ending_of_a_file_chooses_its_importer() {
+    let (folder, computer) = (TestFolder::new(), Computer::new());
+    let plan = folder.location("Station.ANY");
+    fs::write(plan.as_path(), ANYRAIL_PLAN).unwrap();
+    let parameters = write(&folder, FILE);
+    computer.run(|desk| {
+        for (file, tool, articles) in [(&plan, "AnyRail", 2), (&parameters, "XTrackCAD", 1)] {
+            let set = Arc::clone(&preview(desk, file).set);
+            assert_eq!(set.source().tool, tool);
+            assert_eq!(set.articles().len(), articles);
+        }
     });
 }
 

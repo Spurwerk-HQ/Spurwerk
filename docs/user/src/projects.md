@@ -35,8 +35,8 @@ replaces a file.
 
 Spurwerk opens the layouts of XTrackCAD, WinTrack and AnyRail and plans in the format OMRIF as Projects. The files of
 XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending
-`.xti`. Import the parameter files with the track that you use first; see
-[Import articles from XTrackCAD](articles.md#import).
+`.xti`. Import the articles of the track that you use first; see
+[Import articles from other programs](articles.md#import).
 
 1. Choose *File > Import layout…* and choose the file.
 2. Look at the list. Places in the file that need your attention stand first, with their line. Then come
@@ -73,6 +73,8 @@ a plan has another one, a message names it.
 *Import layout…* also opens plans of AnyRail with the ending `.any`. If AnyRail saved a plan in a version of its
 format that Spurwerk does not read, a message names it.
 
+- To plan on with the articles of the plan, [import them](articles.md#import) from the same file first.
+  Without them, the track becomes free track.
 - Older plans do not hold their scale, and Spurwerk does not know every scale that AnyRail offers. The list
   says so. Set the scale in the [Project settings](#settings).
 - The ends of two joined pieces can lie apart in such a plan. The pieces stay joined, and the list names every

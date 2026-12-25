@@ -575,6 +575,7 @@ dependencies = [
  "glam",
  "spwk-catalogue",
  "spwk-geometry",
+ "spwk-layout-import",
  "spwk-ports-component",
  "spwk-ports-interchange",
  "spwk-shared-kernel",

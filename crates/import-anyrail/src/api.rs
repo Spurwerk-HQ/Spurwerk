@@ -3,4 +3,5 @@
 
 //! The interface of this crate.
 
+pub use crate::article_importer::AnyrailImporter;
 pub use crate::layout_importer::AnyrailLayoutImporter;
