@@ -17,6 +17,7 @@ use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
@@ -24,11 +25,13 @@ use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Clock;
 use spwk_shared_kernel::api::Timestamp;
 
+use crate::alarm_contract::check_alarms;
 use crate::contract::Violation;
 use crate::contract::expect;
 use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
 use crate::fake_clock::FakeClock;
+use crate::no_alarms::NoAlarms;
 
 /// How long a peer in a test may take to answer.
 const ANSWER_LIMIT: Duration = Duration::from_secs(2);
@@ -50,12 +53,9 @@ pub trait BackendFixture {
     /// Its priority lane.
     type Lane: StopLane;
 
-    /// Connects a new backend to the peer; its events go to `events`, with the time of `clock`.
-    fn connect(
-        &self,
-        events: Box<dyn EventSink>,
-        clock: Box<dyn Clock>,
-    ) -> (Self::Backend, Self::Lane);
+    /// Connects a new backend to the peer; its events and alarms go to `sinks`, with the time of
+    /// `clock`.
+    fn connect(&self, sinks: Sinks, clock: Box<dyn Clock>) -> (Self::Backend, Self::Lane);
 
     /// The power that the track of the peer has.
     fn track_power(&self) -> TrackPower;
@@ -76,10 +76,19 @@ pub trait BackendFixture {
 
     /// Lets the peer take in nothing more and answer nothing.
     fn hang(&self);
+
+    /// Presses the stop key at the peer itself.
+    fn press_stop_key(&self);
+
+    /// Cuts the connection for as long as it takes the backend to count it as lost.
+    fn cut(&self);
+
+    /// Lets the peer answer again after [`cut`](Self::cut).
+    fn restore(&self);
 }
 
 #[derive(Debug)]
-struct Collector(Sender<Event>);
+pub(crate) struct Collector(pub(crate) Sender<Event>);
 
 impl EventSink for Collector {
     fn report(&self, event: Event) {
@@ -117,13 +126,17 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
     check_connection_watchdog(&create())?;
     check_hanging_peer(&create())?;
     check_stop(&create())?;
-    check_stop_of_hanging_peer(&create())
+    check_stop_of_hanging_peer(&create())?;
+    check_alarms(create)
 }
 
 /// Connects to `fixture`; what the backend reports goes to `events`.
 fn connect<F: BackendFixture>(fixture: &F, events: Sender<Event>) -> (F::Backend, F::Lane) {
-    let events = Box::new(Collector(events));
-    fixture.connect(events, Box::new(FakeClock::default()))
+    let sinks = Sinks {
+        events: Box::new(Collector(events)),
+        alarms: Box::new(NoAlarms),
+    };
+    fixture.connect(sinks, Box::new(FakeClock::default()))
 }
 
 fn check_reports<F: BackendFixture>(
@@ -306,7 +319,7 @@ fn check_stop_of_hanging_peer<F: BackendFixture>(fixture: &F) -> Result<(), Viol
     )
 }
 
-fn take_connection(lane: &mut impl StopLane) -> Result<(), Violation> {
+pub(crate) fn take_connection(lane: &mut impl StopLane) -> Result<(), Violation> {
     lane.hold();
     let is_clear = wait_until(|| lane.is_clear());
     expect(
@@ -316,7 +329,7 @@ fn take_connection(lane: &mut impl StopLane) -> Result<(), Violation> {
     )
 }
 
-fn wait_until(is_done: impl Fn() -> bool) -> bool {
+pub(crate) fn wait_until(is_done: impl Fn() -> bool) -> bool {
     let end = Instant::now() + ANSWER_LIMIT;
     while !is_done() {
         if Instant::now() >= end {

@@ -527,7 +527,9 @@ flowchart LR
   the latch and the lanes end last. A connection counts as lost when its peer has not answered
   for 3 s (O-45); the backend's stop-report reader recognises the loss and puts it on its own
   channel to the latch, and the lost backend receives the stop when its link returns, also after
-  a release in between. Nothing resumes driving on its own.
+  a release in between. Nothing resumes driving on its own. An end that asked nothing, such as a quit
+  from the Dock, stops the layout before the program ends. A sign-out or shutdown of the operating
+  system does not do so yet (O-100).
 - **Confirmation by feedback:** automation treats a command as done only when feedback confirms
   it, or after a timeout as a fault (R-SAFE-4).
 - **Timing from feedback:** a `hal` event carries the time from `Clock` at which its backend

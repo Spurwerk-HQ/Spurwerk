@@ -3,17 +3,23 @@
 
 //! What runs the layout beside the windows: the emergency-stop path and the operation runtime.
 
+use std::fmt;
+use std::fmt::Debug;
+use std::fmt::Formatter;
 use std::io;
 use std::thread::Scope;
 
+use spwk_hal::api::Backend;
 use spwk_hal::api::ConnectionId;
-use spwk_hal::api::EventSink;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
 use spwk_runtime::api::Connection;
 use spwk_shared_kernel::api::Clock;
 
+use crate::operation::operation_end::OperationEnd;
 use crate::runtime_thread::RuntimeInbox;
 use crate::runtime_thread::RuntimeThread;
+use crate::stop_path::AlarmInbox;
 use crate::stop_path::Lane;
 use crate::stop_path::StartedPath;
 use crate::stop_path::StopPath;
@@ -21,15 +27,25 @@ use crate::stop_path::Trigger;
 use crate::window_supervision::Stations;
 use crate::window_supervision::WindowSupervision;
 
-/// Gives a connection the way for its events.
-pub(crate) type EventSinks<'a> = &'a dyn Fn(ConnectionId) -> Box<dyn EventSink>;
+mod operation_end;
 
-/// A connection with its priority lane.
-pub(crate) type WiredConnection = (Connection, Box<dyn StopLane>);
+/// A backend with its priority lane.
+pub(crate) type WiredBackend = (Box<dyn Backend>, Box<dyn StopLane>);
+
+/// A connection that the start of the operation makes.
+pub(crate) struct Plug<'a> {
+    pub(crate) id: ConnectionId,
+    /// The name that the user gave the connection.
+    pub(crate) name: String,
+    /// Connects to the command station, whose events and alarms go to the sinks.
+    pub(crate) connect: Box<dyn FnOnce(Sinks) -> WiredBackend + 'a>,
+}
 
 /// The window's ends of the operation.
+///
+/// The fields are dropped in their order, so that the end of the operation comes last.
 #[derive(Debug)]
-pub(crate) struct Operation<C> {
+pub(crate) struct Operation<C: Clock> {
     pub(crate) runtime: RuntimeThread,
     pub(crate) stop: StopPath,
     pub(crate) trigger: Trigger<C>,
@@ -37,48 +53,67 @@ pub(crate) struct Operation<C> {
     pub(crate) windows: WindowSupervision<C>,
     /// Why threads of the emergency stop run at normal priority.
     pub(crate) refused: Vec<thread_priority::Error>,
+    /// Stops the layout if the program lets go of it while it may run; drop it after the runtime.
+    pub(crate) end: OperationEnd<C>,
 }
 
-/// Starts the operation with what `connect` connects to the inbox of the runtime.
+impl Debug for Plug<'_> {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        let mut plug = formatter.debug_struct("Plug");
+        plug.field("id", &self.id).field("name", &self.name);
+        plug.finish_non_exhaustive()
+    }
+}
+
+/// Connects `plugs` and starts the operation with them.
 ///
 /// The emergency stop is ready before the runtime sends its first command.
 pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
     scope: &'scope Scope<'scope, '_>,
     clock: C,
-    connect: impl FnOnce(EventSinks<'_>) -> Vec<WiredConnection>,
+    plugs: Vec<Plug<'_>>,
 ) -> io::Result<Operation<C>> {
     let inbox = RuntimeInbox::new();
-    let wire = |(connection, lane): WiredConnection| {
+    let alarm_inbox = AlarmInbox::default();
+    let plug_in = |Plug { id, name, connect }: Plug<'_>| {
+        let (alarm_sink, alarms) = alarm_inbox.sink(id);
+        let (backend, writer) = connect(Sinks {
+            events: inbox.sink(id),
+            alarms: alarm_sink,
+        });
         let lane = Lane {
-            id: connection.id,
-            name: connection.name.clone(),
-            watchdog: connection.backend.capabilities().connection_watchdog,
-            writer: lane,
+            alarms,
+            name: name.clone(),
+            watchdog: backend.capabilities().connection_watchdog,
+            writer,
         };
-        (connection, lane)
+        (Connection { id, name, backend }, lane)
     };
-    let (connections, lanes): (Vec<_>, _) = connect(&|connection| inbox.sink(connection))
-        .into_iter()
-        .map(wire)
-        .unzip();
+    let (connections, lanes): (Vec<_>, _) = plugs.into_iter().map(plug_in).unzip();
     let StartedPath {
         path: stop,
         trigger,
         hearts,
         refused,
-    } = StopPath::start(scope, clock.clone(), lanes)?;
+        end,
+    } = StopPath::start(scope, clock.clone(), alarm_inbox, lanes)?;
     let stations = if connections.is_empty() {
         Stations::None
     } else {
         Stations::Connected
     };
     let windows = WindowSupervision::start(scope, hearts.windows, stations)?;
-    let runtime = RuntimeThread::start(scope, (clock, hearts.runtime), inbox, connections)?;
+    let (runtime, runtime_end) =
+        RuntimeThread::start(scope, (clock, hearts.runtime), inbox, connections)?;
     Ok(Operation {
         runtime,
         stop,
-        trigger,
         windows,
         refused,
+        end: OperationEnd::new(runtime_end, trigger.clone(), end),
+        trigger,
     })
 }
+
+#[cfg(test)]
+mod tests;

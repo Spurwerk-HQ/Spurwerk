@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-use spwk_hal::api::EventSink;
-use spwk_hal::api::TrackPower;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_shared_kernel::api::Clock;
 use spwk_testkit::api::Answers;
@@ -19,12 +18,8 @@ impl BackendFixture for FakePeer {
     type Backend = FakeBackend;
     type Lane = FakeLane;
 
-    fn connect(
-        &self,
-        events: Box<dyn EventSink>,
-        clock: Box<dyn Clock>,
-    ) -> (FakeBackend, FakeLane) {
-        FakeBackend::connect(self.0.clone(), TrackPowerSupport::Switched, clock, events)
+    fn connect(&self, sinks: Sinks, clock: Box<dyn Clock>) -> (FakeBackend, FakeLane) {
+        FakeBackend::connect(self.0.clone(), TrackPowerSupport::Switched, clock, sinks)
     }
 
     fn track_power(&self) -> TrackPower {
@@ -50,6 +45,18 @@ impl BackendFixture for FakePeer {
     fn hang(&self) {
         self.0.set_answers(Answers::Never);
     }
+
+    fn press_stop_key(&self) {
+        self.0.press_stop_key();
+    }
+
+    fn cut(&self) {
+        self.0.cut();
+    }
+
+    fn restore(&self) {
+        self.0.restore();
+    }
 }
 
 fn station() -> FakePeer {
@@ -57,37 +64,37 @@ fn station() -> FakePeer {
 }
 
 /// The connection as the program makes it.
-fn as_it_is(connection: WiredConnection) -> WiredConnection {
-    connection
+fn as_it_is(backend: WiredBackend) -> WiredBackend {
+    backend
 }
 
 #[test]
 fn a_stop_arrives_while_the_windows_are_blocked() {
-    let result = check_input(station, &as_it_is, Fault::BlockedWindows);
+    let result = check_cause(station, &as_it_is, (Cause::Shortcut, Fault::BlockedWindows));
     assert_eq!(result, Ok(()));
 }
 
 #[test]
 fn a_stop_arrives_while_the_runtime_hangs() {
-    let result = check_input(station, &as_it_is, Fault::HungRuntime);
+    let result = check_cause(station, &as_it_is, (Cause::Shortcut, Fault::HungRuntime));
     assert_eq!(result, Ok(()));
 }
 
 #[test]
 fn a_stop_arrives_while_every_queue_is_full() {
-    let result = check_input(station, &as_it_is, Fault::FullQueues);
+    let result = check_cause(station, &as_it_is, (Cause::Shortcut, Fault::FullQueues));
     assert_eq!(result, Ok(()));
 }
 
 #[test]
 fn a_stop_arrives_under_high_load() {
-    let result = check_input(station, &as_it_is, Fault::HighLoad);
+    let result = check_cause(station, &as_it_is, (Cause::Shortcut, Fault::HighLoad));
     assert_eq!(result, Ok(()));
 }
 
 #[test]
 fn a_stop_arrives_at_a_slow_command_station() {
-    let result = check_input(station, &as_it_is, Fault::SlowPeer);
+    let result = check_cause(station, &as_it_is, (Cause::Shortcut, Fault::SlowPeer));
     assert_eq!(result, Ok(()));
 }
 
@@ -101,12 +108,43 @@ fn a_silent_thread_stops_the_layout_in_time() {
 
 #[test]
 fn a_lock_in_the_path_is_found() {
-    let result = check_input(station, &sabotage::share_a_lock, Fault::HungRuntime);
+    let result = check_cause(
+        station,
+        &sabotage::share_a_lock,
+        (Cause::Shortcut, Fault::HungRuntime),
+    );
     assert_eq!(result, Err(Failure::Lost));
 }
 
 #[test]
 fn a_shared_queue_in_the_path_is_found() {
-    let result = check_input(station, &sabotage::share_the_queue, Fault::HungRuntime);
+    let result = check_cause(
+        station,
+        &sabotage::share_the_queue,
+        (Cause::Shortcut, Fault::HungRuntime),
+    );
     assert_eq!(result, Err(Failure::Lost));
+}
+
+#[test]
+fn a_stop_at_the_command_station_or_after_a_lost_connection_arrives_under_every_fault() {
+    for cause in [Cause::StopKey, Cause::LostConnection] {
+        for fault in [
+            Fault::BlockedWindows,
+            Fault::HungRuntime,
+            Fault::FullQueues,
+            Fault::HighLoad,
+        ] {
+            let result = check_cause(station, &as_it_is, (cause, fault));
+            assert_eq!(result, Ok(()), "{cause:?} {fault:?}");
+        }
+    }
+}
+
+#[test]
+fn the_end_of_the_program_stops_the_layout() {
+    for fault in [Fault::BlockedWindows, Fault::HighLoad, Fault::SlowPeer] {
+        let result = check_cause(station, &as_it_is, (Cause::End, fault));
+        assert_eq!(result, Ok(()), "{fault:?}");
+    }
 }

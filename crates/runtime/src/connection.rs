@@ -7,6 +7,8 @@ use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::Event;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPower;
@@ -42,6 +44,7 @@ pub(crate) struct Peer {
     reported: Option<TrackPower>,
     pending: Option<Pending>,
     watchdog: Option<WatchdogState>,
+    link: LinkState,
     /// When it is asked again for its state, because it could not be asked before.
     asks_at: Option<Timestamp>,
 }
@@ -53,6 +56,7 @@ impl Peer {
             reported: None,
             pending: None,
             watchdog: None,
+            link: LinkState::Up,
             asks_at: None,
         }
     }
@@ -69,14 +73,15 @@ impl Peer {
             track_power: self.reported,
             switching_to: self.pending.map(|pending| pending.power),
             connection_watchdog: self.watchdog,
+            link: self.link,
         }
     }
 
     /// Switches the track power where the backend offers it, and waits for the answer until
-    /// `deadline`.
+    /// `deadline`. A lost peer is told nothing, so that nothing starts when it returns.
     pub(crate) fn switch(&mut self, power: TrackPower, deadline: Timestamp) {
         let support = self.connection.backend.capabilities().track_power;
-        if support != TrackPowerSupport::Switched {
+        if support != TrackPowerSupport::Switched || self.link == LinkState::Lost {
             return;
         }
         let sent = self
@@ -90,7 +95,7 @@ impl Peer {
         }
     }
 
-    pub(crate) fn hear(&mut self, report: Report) {
+    pub(crate) fn hear(&mut self, Event { at, report }: Event) {
         match report {
             Report::TrackPower(power) => {
                 self.reported = Some(power);
@@ -100,6 +105,11 @@ impl Peer {
             Report::Stopped => {
                 self.reported = Some(TrackPower::Off);
                 self.pending = None;
+            }
+            Report::Link(link) => {
+                self.link = link;
+                self.pending = None;
+                self.ask_again(at);
             }
             _ => {}
         }
@@ -122,6 +132,10 @@ impl Peer {
     pub(crate) fn ask_again(&mut self, now: Timestamp) {
         self.reported = None;
         self.watchdog = None;
+        self.asks_at = None;
+        if self.link == LinkState::Lost {
+            return;
+        }
         let backend = &mut self.connection.backend;
         if backend.capabilities().connection_watchdog != ConnectionWatchdog::None {
             // What becomes of it shows in the report that follows.

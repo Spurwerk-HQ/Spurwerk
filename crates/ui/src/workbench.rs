@@ -58,6 +58,8 @@ use crate::preferences::Preferences;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
+use crate::quit_flow::QuitChoice;
+use crate::quit_flow::QuitFlow;
 use crate::safety::Safety;
 use crate::safety::SafetyView;
 use crate::settings_dialog::SettingsDialog;
@@ -89,6 +91,7 @@ pub(crate) struct Workbench {
     settings: Option<SettingsDialog>,
     help: Help,
     project: ProjectFlow,
+    quit: QuitFlow,
     safety: Safety,
     supervision: Box<dyn Supervision>,
     /// The title that the main window has.
@@ -140,6 +143,7 @@ impl Workbench {
             settings: None,
             help: Help::new(setup.guide),
             project: ProjectFlow::new(setup.desk, setup.chooser),
+            quit: QuitFlow::default(),
             safety: Safety::new(setup.operation, setup.stop, setup.stop_trigger),
             supervision: setup.supervision,
             title: TITLE.to_owned(),
@@ -199,7 +203,7 @@ impl Workbench {
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         self.update_title(ui);
-        self.project.guard_closing(ui);
+        let closing = self.project.guard_closing(ui);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
         if self.platform_menus.is_some() {
@@ -218,6 +222,7 @@ impl Workbench {
             command = self.menu_bar(ui).or(command);
         }
         let safety = self.safety.follow(ui);
+        self.quit.guard(ui, closing, &safety);
         self.project
             .set_platform_dialogs(self.safety.platform_dialogs());
         let action = safety.show(ui, &self.kit, &self.translator);
@@ -249,6 +254,10 @@ impl Workbench {
         let change = self.screen.show(ui, &self.kit, &self.translator, monitors);
         self.note_screen(ui, change);
         self.project.show(ui, &self.kit, &self.translator);
+        let quit = self.quit.show(ui, &self.kit, &self.translator, &safety);
+        if quit == QuitChoice::Stay {
+            self.project.stay();
+        }
         self.help.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);
@@ -275,6 +284,7 @@ impl Workbench {
             || self.screen.has_dialog()
             || self.help.has_dialog()
             || self.project.is_modal()
+            || self.quit.is_modal()
     }
 
     /// Opens the guide from an open dialog, unless the dialog used the keys itself.

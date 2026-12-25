@@ -4,6 +4,7 @@
 //! The atomic slots through which the threads of the emergency stop hand things to each other.
 
 use std::num::NonZeroU64;
+use std::sync::Arc;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicU64;
@@ -13,9 +14,13 @@ use std::thread::Thread;
 use std::time::Duration;
 
 use spwk_emergency_stop::api::LaneProgress;
+use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
 use spwk_emergency_stop::api::Watched;
+use spwk_emergency_stop::api::cause_of_alarm;
+use spwk_hal::api::Alarm;
+use spwk_hal::api::AlarmKind;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_shared_kernel::api::Timestamp;
@@ -34,8 +39,8 @@ const PROGRESSES: [LaneProgress; 1 << PROGRESS_BITS] = [
 /// Every way into the path.
 #[derive(Debug)]
 pub(super) struct Slots {
-    pub(super) latch: Waker,
-    inputs: [InputSlot; StopInput::ALL.len()],
+    pub(super) latch: Arc<Waker>,
+    inputs: [CauseSlot; StopInput::ALL.len()],
     /// The number of the stop that the user releases, or 0.
     release: AtomicU64,
     /// When each thread gave its last sign of life, in the order of [`Watched::ALL`].
@@ -44,13 +49,15 @@ pub(super) struct Slots {
     /// When the timer wakes the latch.
     alarm: TimeSlot,
     pub(super) lanes: Vec<LaneSlot>,
+    /// Whether the latch may end once no lane has anything left to do.
+    is_ending: AtomicBool,
     is_ended: AtomicBool,
 }
 
-/// The channel of one input, which holds its first trigger until the latch takes it.
+/// The channel of one cause, which holds its first trigger until the latch takes it.
 #[derive(Debug)]
-struct InputSlot {
-    input: StopInput,
+pub(super) struct CauseSlot {
+    cause: StopCause,
     triggered_at: TimeSlot,
 }
 
@@ -58,24 +65,37 @@ struct InputSlot {
 #[derive(Debug, Default)]
 struct TimeSlot(AtomicU64);
 
+/// What a backend tells the latch, which exists before the path does.
+#[derive(Debug)]
+pub(crate) struct AlarmSlots {
+    connection: ConnectionId,
+    latch: Arc<Waker>,
+    stop_held: CauseSlot,
+    lost: CauseSlot,
+    is_link_changed: AtomicBool,
+}
+
 /// What the latch and one lane tell each other.
 #[derive(Debug)]
 pub(super) struct LaneSlot {
     pub(super) id: ConnectionId,
     pub(super) thread: Waker,
+    alarms: Arc<AlarmSlots>,
     /// The number of the stop to write, or 0.
     wanted: AtomicU64,
     /// The number of the stop that the lane has and its progress, or 0.
     report: AtomicU64,
     /// Whether the latch has to give signs of life through this lane.
     needs_heartbeat: bool,
+    /// Whether the lane has to begin with its stop again.
+    is_renewed: AtomicBool,
     /// Whether the lane has to write one.
     has_heartbeat: AtomicBool,
 }
 
 /// Wakes a thread that registered itself.
 #[derive(Debug, Default)]
-pub(super) struct Waker(OnceLock<Thread>);
+pub(crate) struct Waker(OnceLock<Thread>);
 
 impl Waker {
     /// Makes this the thread that is woken. It looks at its slots before it first waits.
@@ -119,44 +139,99 @@ impl TimeSlot {
     }
 }
 
+impl CauseSlot {
+    fn new(cause: StopCause) -> Self {
+        Self {
+            cause,
+            triggered_at: TimeSlot::default(),
+        }
+    }
+
+    fn take(&self) -> Option<(StopCause, Timestamp)> {
+        let at = self.triggered_at.replace(None)?;
+        Some((self.cause, at))
+    }
+}
+
+impl AlarmSlots {
+    /// The slots of `connection`, which wake `latch`.
+    pub(super) fn new(connection: ConnectionId, latch: Arc<Waker>) -> Self {
+        Self {
+            connection,
+            latch,
+            stop_held: CauseSlot::new(StopCause::Station(connection)),
+            lost: CauseSlot::new(StopCause::LostConnection(connection)),
+            is_link_changed: AtomicBool::new(false),
+        }
+    }
+
+    pub(super) const fn connection(&self) -> ConnectionId {
+        self.connection
+    }
+
+    /// Notes `alarm` and wakes the latch, without waiting for it.
+    pub(super) fn raise(&self, alarm: Alarm) {
+        if let Some(cause) = cause_of_alarm(self.connection, alarm.kind) {
+            let slots = [&self.stop_held, &self.lost];
+            if let Some(slot) = slots.into_iter().find(|slot| slot.cause == cause) {
+                slot.triggered_at.fill(alarm.at);
+            }
+        }
+        match alarm.kind {
+            AlarmKind::StopHeld => {}
+            AlarmKind::ConnectionLost { .. } | AlarmKind::ConnectionReturned => {
+                self.is_link_changed.store(true, Ordering::SeqCst);
+            }
+        }
+        self.latch.wake();
+    }
+
+    fn take(&self) -> impl Iterator<Item = (StopCause, Timestamp)> {
+        self.stop_held.take().into_iter().chain(self.lost.take())
+    }
+}
+
 impl Slots {
-    pub(super) fn new(lanes: impl IntoIterator<Item = (ConnectionId, ConnectionWatchdog)>) -> Self {
-        let lane = |(id, watchdog)| LaneSlot {
-            id,
+    /// Slots for `lanes`; the alarms of their backends wake `latch`.
+    pub(super) fn new(
+        latch: Arc<Waker>,
+        lanes: impl IntoIterator<Item = (ConnectionWatchdog, Arc<AlarmSlots>)>,
+    ) -> Self {
+        let lane = |(watchdog, alarms): (_, Arc<AlarmSlots>)| LaneSlot {
+            id: alarms.connection,
             thread: Waker::default(),
+            alarms,
             wanted: AtomicU64::new(0),
             report: AtomicU64::new(0),
             needs_heartbeat: watchdog == ConnectionWatchdog::WithHeartbeat,
+            is_renewed: AtomicBool::new(false),
             has_heartbeat: AtomicBool::new(false),
         };
         Self {
-            latch: Waker::default(),
-            inputs: StopInput::ALL.map(|input| InputSlot {
-                input,
-                triggered_at: TimeSlot::default(),
-            }),
+            latch,
+            inputs: StopInput::ALL.map(|input| CauseSlot::new(StopCause::Input(input))),
             release: AtomicU64::new(0),
             alive_at: Watched::ALL.map(|_| TimeSlot::default()),
             timer: Waker::default(),
             alarm: TimeSlot::default(),
             lanes: lanes.into_iter().map(lane).collect(),
+            is_ending: AtomicBool::new(false),
             is_ended: AtomicBool::new(false),
         }
     }
 
     pub(super) fn trigger(&self, input: StopInput, at: Timestamp) {
-        if let Some(slot) = self.inputs.iter().find(|slot| slot.input == input) {
+        let cause = StopCause::Input(input);
+        if let Some(slot) = self.inputs.iter().find(|slot| slot.cause == cause) {
             slot.triggered_at.fill(at);
         }
         self.latch.wake();
     }
 
-    /// Takes every trigger that waits.
-    pub(super) fn take_triggers(&self) -> impl Iterator<Item = (StopInput, Timestamp)> {
-        self.inputs.iter().filter_map(|slot| {
-            let at = slot.triggered_at.replace(None)?;
-            Some((slot.input, at))
-        })
+    /// Takes every trigger that waits, those of the user first.
+    pub(super) fn take_triggers(&self) -> impl Iterator<Item = (StopCause, Timestamp)> {
+        let alarms = self.lanes.iter().flat_map(|lane| lane.alarms.take());
+        self.inputs.iter().filter_map(CauseSlot::take).chain(alarms)
     }
 
     /// Notes a sign of life. Only the first wakes the latch, which looks at the others when a limit
@@ -200,7 +275,17 @@ impl Slots {
         number(self.release.swap(0, Ordering::SeqCst))
     }
 
-    /// Ends every thread of the path.
+    /// Lets the path end once no lane has anything left to do.
+    pub(super) fn begin_end(&self) {
+        self.is_ending.store(true, Ordering::SeqCst);
+        self.latch.wake();
+    }
+
+    pub(super) fn is_ending(&self) -> bool {
+        self.is_ending.load(Ordering::SeqCst)
+    }
+
+    /// Ends every thread of the path at once.
     pub(super) fn end(&self) {
         self.is_ended.store(true, Ordering::SeqCst);
         self.latch.wake();
@@ -222,6 +307,26 @@ impl LaneSlot {
         if self.wanted.swap(code, Ordering::SeqCst) != code {
             self.thread.wake();
         }
+    }
+
+    /// Lets the lane begin with its stop again if its connection was lost or returned.
+    pub(super) fn follow_link(&self) {
+        if self.alarms.is_link_changed.swap(false, Ordering::SeqCst) {
+            self.is_renewed.store(true, Ordering::SeqCst);
+            self.thread.wake();
+        }
+    }
+
+    pub(super) fn take_renewal(&self) -> bool {
+        self.is_renewed.swap(false, Ordering::SeqCst)
+    }
+
+    /// Whether the lane has nothing left to do for `stop`.
+    pub(super) fn is_settled(&self, stop: Option<StopNumber>) -> bool {
+        let Some((number, progress)) = self.reported() else {
+            return stop.is_none();
+        };
+        progress.is_settled() && stop.is_none_or(|stop| stop == number)
     }
 
     /// Lets the lane write a sign of life, if its command station waits for them.
@@ -274,9 +379,58 @@ mod tests {
 
     const ID: ConnectionId = ConnectionId::new(7);
 
+    fn with_a_lane() -> Slots {
+        let latch = Arc::<Waker>::default();
+        let alarms = Arc::new(AlarmSlots::new(ID, Arc::clone(&latch)));
+        Slots::new(latch, [(ConnectionWatchdog::None, alarms)])
+    }
+
+    fn at(seconds: u64) -> Timestamp {
+        Timestamp::from_start(Duration::from_secs(seconds))
+    }
+
+    #[test]
+    fn alarms_reach_the_latch_with_their_cause_and_renew_the_lane() {
+        let slots = with_a_lane();
+        let lane = slots.lanes.first().unwrap();
+        let raise = |seconds, kind| {
+            let at = at(seconds);
+            lane.alarms.raise(Alarm { at, kind });
+        };
+        raise(1, AlarmKind::StopHeld);
+        let triggers: Vec<_> = slots.take_triggers().collect();
+        assert_eq!(triggers, [(StopCause::Station(ID), at(1))]);
+        lane.follow_link();
+        assert!(!lane.take_renewal(), "the connection is as it was");
+        raise(2, AlarmKind::ConnectionLost { track_power: None });
+        let triggers: Vec<_> = slots.take_triggers().collect();
+        assert_eq!(triggers, [(StopCause::LostConnection(ID), at(2))]);
+        raise(3, AlarmKind::ConnectionReturned);
+        assert_eq!(slots.take_triggers().count(), 0);
+        lane.follow_link();
+        assert!(lane.take_renewal());
+        assert!(!lane.take_renewal());
+    }
+
+    #[test]
+    fn a_lane_is_settled_once_its_stop_is_confirmed_or_lost() {
+        let slots = with_a_lane();
+        let lane = slots.lanes.first().unwrap();
+        let first = StopNumber::FIRST;
+        assert!(lane.is_settled(None));
+        assert!(!lane.is_settled(Some(first)));
+        for progress in PROGRESSES {
+            lane.report(Some((first, progress)));
+            for stop in [None, Some(first)] {
+                assert_eq!(lane.is_settled(stop), progress.is_settled(), "{progress:?}");
+            }
+            assert!(!lane.is_settled(Some(first.next())));
+        }
+    }
+
     #[test]
     fn a_report_keeps_its_stop_and_its_progress() {
-        let slots = Slots::new([(ID, ConnectionWatchdog::None)]);
+        let slots = with_a_lane();
         let slot = slots.lanes.first().unwrap();
         assert_eq!(slot.reported(), None);
         for progress in PROGRESSES {
@@ -289,12 +443,15 @@ mod tests {
 
     #[test]
     fn every_input_keeps_its_first_trigger() {
-        let slots = Slots::new([]);
-        let at = |seconds| Timestamp::from_start(Duration::from_secs(seconds));
+        let slots = Slots::new(Arc::default(), []);
         slots.trigger(StopInput::Shortcut, at(0));
         slots.trigger(StopInput::Shortcut, at(2));
         slots.trigger(StopInput::Control, at(3));
-        let expected = [(StopInput::Control, at(3)), (StopInput::Shortcut, at(0))];
+        let input = |input| StopCause::Input(input);
+        let expected = [
+            (input(StopInput::Control), at(3)),
+            (input(StopInput::Shortcut), at(0)),
+        ];
         assert_eq!(slots.take_triggers().collect::<Vec<_>>(), expected);
         assert_eq!(slots.take_triggers().count(), 0);
     }

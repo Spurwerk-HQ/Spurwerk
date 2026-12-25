@@ -12,6 +12,9 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use spwk_hal::api::Alarm;
+use spwk_hal::api::AlarmKind;
+use spwk_hal::api::AlarmSink;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
@@ -20,9 +23,11 @@ use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::FrameGate;
 use spwk_hal::api::HEARTBEAT_LIMIT;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::Ticket;
 use spwk_hal::api::TrackPower;
@@ -87,6 +92,7 @@ struct Station {
     /// When the stop of every locomotive arrived.
     stops: Vec<Timestamp>,
     watchdog: Watchdog,
+    link: LinkState,
     ways: Option<Ways>,
 }
 
@@ -104,6 +110,7 @@ struct Ways {
     support: TrackPowerSupport,
     clock: Box<dyn Clock>,
     events: Box<dyn EventSink>,
+    alarms: Box<dyn AlarmSink>,
 }
 
 impl FakeStation {
@@ -123,6 +130,7 @@ impl FakeStation {
                     state: WatchdogState::Off,
                     heard_at: Timestamp::default(),
                 },
+                link: LinkState::Up,
                 ways: None,
             })),
         }
@@ -150,6 +158,35 @@ impl FakeStation {
         let mut station = self.lock();
         station.track_power = power;
         station.report_power();
+    }
+
+    /// Presses the stop key at the command station itself.
+    pub fn press_stop_key(&self) {
+        let mut station = self.lock();
+        station.track_power = TrackPower::Off;
+        station.raise(AlarmKind::StopHeld);
+        station.report(Report::Stopped);
+    }
+
+    /// Cuts the connection; the backend notices it at once. The layout goes on as it is.
+    pub fn cut(&self) {
+        let mut station = self.lock();
+        let is_known = station
+            .ways
+            .as_ref()
+            .is_some_and(|ways| ways.support != TrackPowerSupport::None);
+        let track_power = is_known.then_some(station.track_power);
+        station.raise(AlarmKind::ConnectionLost { track_power });
+        station.report(Report::Link(LinkState::Lost));
+        station.link = LinkState::Lost;
+    }
+
+    /// Restores the connection.
+    pub fn restore(&self) {
+        let mut station = self.lock();
+        station.link = LinkState::Up;
+        station.raise(AlarmKind::ConnectionReturned);
+        station.report(Report::Link(LinkState::Up));
     }
 
     /// The power that its track has.
@@ -226,6 +263,9 @@ impl Station {
     }
 
     fn take(&mut self, command: Command) {
+        if self.link == LinkState::Lost {
+            return;
+        }
         self.taken_at = self.now();
         self.frames.push(PeerFrame::Command(command));
         if self.answers == Answers::Never {
@@ -247,6 +287,9 @@ impl Station {
 
     /// Returns whether it confirms the stop.
     fn stop(&mut self) -> bool {
+        if self.link == LinkState::Lost {
+            return false;
+        }
         let stop = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
         self.frames.extend(stop);
         self.stops.extend(self.now());
@@ -265,7 +308,17 @@ impl Station {
         }
     }
 
+    fn raise(&self, kind: AlarmKind) {
+        if let Some(ways) = &self.ways {
+            let at = ways.clock.now();
+            ways.alarms.raise(Alarm { at, kind });
+        }
+    }
+
     fn report(&self, report: Report) {
+        if self.link == LinkState::Lost {
+            return;
+        }
         if let Some(ways) = &self.ways {
             let at = ways.clock.now();
             ways.events.report(Event { at, report });
@@ -283,19 +336,20 @@ pub struct FakeBackend {
 }
 
 impl FakeBackend {
-    /// Connects to `station`, tells `events` what it reports and offers `support`.
+    /// Connects to `station`, tells `events` and `alarms` what it reports and offers `support`.
     #[must_use]
     pub fn connect(
         station: FakeStation,
         support: TrackPowerSupport,
         clock: Box<dyn Clock>,
-        events: Box<dyn EventSink>,
+        Sinks { events, alarms }: Sinks,
     ) -> (Self, FakeLane) {
         let mut state = station.lock();
         state.ways = Some(Ways {
             support,
             clock,
             events,
+            alarms,
         });
         let capabilities = Capabilities::default()
             .with_track_power(support)
@@ -390,6 +444,9 @@ impl StopLane for FakeLane {
 
     fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
         let mut station = self.station.lock();
+        if station.link == LinkState::Lost {
+            return Err(NotWritten);
+        }
         station.frames.push(PeerFrame::Heartbeat);
         station.hear_heartbeat();
         Ok(())
@@ -406,6 +463,7 @@ mod tests {
     use crate::backend_contract::BackendFixture;
     use crate::backend_contract::check_backend;
     use crate::fake_clock::FakeClock;
+    use crate::no_alarms::NoAlarms;
 
     struct Fixture {
         station: FakeStation,
@@ -416,12 +474,8 @@ mod tests {
         type Backend = FakeBackend;
         type Lane = FakeLane;
 
-        fn connect(
-            &self,
-            events: Box<dyn EventSink>,
-            clock: Box<dyn Clock>,
-        ) -> (FakeBackend, FakeLane) {
-            FakeBackend::connect(self.station.clone(), self.support, clock, events)
+        fn connect(&self, sinks: Sinks, clock: Box<dyn Clock>) -> (FakeBackend, FakeLane) {
+            FakeBackend::connect(self.station.clone(), self.support, clock, sinks)
         }
 
         fn track_power(&self) -> TrackPower {
@@ -446,6 +500,18 @@ mod tests {
 
         fn hang(&self) {
             self.station.set_answers(Answers::Never);
+        }
+
+        fn press_stop_key(&self) {
+            self.station.press_stop_key();
+        }
+
+        fn cut(&self) {
+            self.station.cut();
+        }
+
+        fn restore(&self) {
+            self.station.restore();
         }
     }
 
@@ -482,10 +548,13 @@ mod tests {
         let station =
             FakeStation::new(TrackPower::On).with_watchdog(ConnectionWatchdog::WithHeartbeat);
         let (events, _heard) = std::sync::mpsc::channel();
-        let sink = Box::new(Sink(events));
+        let sinks = Sinks {
+            events: Box::new(Sink(events)),
+            alarms: Box::new(NoAlarms),
+        };
         let support = TrackPowerSupport::Switched;
         let (mut backend, mut lane) =
-            FakeBackend::connect(station.clone(), support, Box::new(clock.clone()), sink);
+            FakeBackend::connect(station.clone(), support, Box::new(clock.clone()), sinks);
         clock.advance(HEARTBEAT_LIMIT);
         assert_eq!(station.track_power(), TrackPower::On);
         assert_eq!(backend.send(Command::SwitchOnConnectionWatchdog), Ok(()));

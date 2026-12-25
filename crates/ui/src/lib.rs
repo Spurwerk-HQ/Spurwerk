@@ -19,6 +19,7 @@ mod preferences;
 mod project_desk;
 mod project_flow;
 mod project_text;
+mod quit_flow;
 mod reserved_keys;
 mod safety;
 mod settings_dialog;

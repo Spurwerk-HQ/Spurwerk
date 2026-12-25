@@ -168,6 +168,10 @@ for "The operation of the layout"), a stop after a lost connection ("Connection 
 Z21 lost; the layout was stopped.", R-SAFE-3) and a stop by disconnecting ("Z21 disconnected; the
 layout was stopped.", R-SAFE-13).
 
+Added 2026-12-25: a stop that someone triggered at a command station itself has the title "Emergency
+stop triggered at Z21. All locomotives stopped, track power off." (ADR-0032), and a stop by quitting
+"Quitting stopped the layout. All locomotives stopped, track power off." (R-SAFE-13).
+
 ## 7. Real hardware or virtual layout
 
 - Every operation view (control panel, throttle, the lists of Operate and Simulate) has a header
@@ -187,11 +191,12 @@ layout was stopped.", R-SAFE-13).
   station. "Z21: connection watchdog on" means that it stops the layout by itself when the app is
   gone; "Z21: connection watchdog not on", with the warning symbol, that it offers one and does not
   report it as on; "Z21: no connection watchdog" that it goes on. The state is the reported one, never
-  the requested one.
+  the requested one. While the command station does not answer, the segment says "Z21: connection
+  lost" with the warning symbol instead (added 2026-12-25).
 - **Quitting and disconnecting** while track power is on or unknown at a command station
   (R-SAFE-13, ADR-0011 rule 11): a modal dialog of [12](12-components-containers.md) asks once,
   "Quitting stops the whole layout: all locomotives stop and track power goes off.", with the
-  buttons "Stop and quit" and "Cancel"; for a disconnect "Disconnecting Z21 stops the whole
+  title "Stop the layout and quit?" and the buttons "Stop and quit" and "Cancel"; for a disconnect "Disconnecting Z21 stops the whole
   layout: all locomotives stop and track power goes off.", with "Stop and disconnect" and
   "Cancel", keyboard and focus as [13](13-patterns.md) §3 says. The confirmation triggers the
   emergency stop at once; the window then shows the notice band until every backend has confirmed

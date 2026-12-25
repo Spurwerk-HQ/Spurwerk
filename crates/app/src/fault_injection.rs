@@ -15,13 +15,15 @@ use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::Watched;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionId;
-use spwk_runtime::api::Connection;
+use spwk_hal::api::TrackPower;
+use spwk_runtime::api::LayoutPower;
 use spwk_shared_kernel::api::Clock as _;
 use spwk_shared_kernel::api::Timestamp;
 use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::PeerFrame;
 use spwk_testkit::api::QueueFlow;
 use spwk_testkit::api::measure_alone;
+use spwk_ui::api::OperationDesk as _;
 use spwk_ui::api::StopTrigger as _;
 use spwk_ui::api::Supervision as _;
 
@@ -30,7 +32,8 @@ use crate::fault_injection::fault::Injection;
 use crate::fault_injection::hang::Hang;
 use crate::operation;
 use crate::operation::Operation;
-use crate::operation::WiredConnection;
+use crate::operation::Plug;
+use crate::operation::WiredBackend;
 use crate::system_clock::SystemClock;
 
 mod fault;
@@ -52,7 +55,20 @@ const AFTERMATH: Duration = Duration::from_millis(20);
 const POLL: Duration = Duration::from_micros(200);
 
 /// Puts something between the program and the backend with its lane.
-type Wiring<'a> = &'a (dyn Fn(WiredConnection) -> WiredConnection + Sync);
+type Wiring<'a> = &'a (dyn Fn(WiredBackend) -> WiredBackend + Sync);
+
+/// What stops the layout at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Cause {
+    /// The user at the keyboard.
+    Shortcut,
+    /// Someone at the command station itself.
+    StopKey,
+    /// The connection to another command station breaks.
+    LostConnection,
+    /// The program ends without having asked.
+    End,
+}
 
 /// How a stop failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,18 +83,33 @@ enum Failure {
     Late(Duration),
 }
 
-/// Stops the layout again and again under `fault`, each time with a new peer from `create`.
-fn check_input<F: Peer>(
+/// Stops the layout through `cause` again and again under `fault`, each time with new peers from
+/// `create`.
+fn check_cause<F: Peer>(
     create: impl Fn() -> F,
     wiring: Wiring<'_>,
-    fault: Fault,
+    (cause, fault): (Cause, Fault),
 ) -> Result<(), Failure> {
     let run = |_| {
         let clock = SystemClock::new();
-        measure(&create(), clock, wiring, fault, |_hang, operation| {
+        let (peer, other) = (create(), create());
+        let peers = [&peer, &other];
+        measure(peers, clock, wiring, fault, |_hang, operation| {
             let at = clock.now();
-            operation.trigger.trigger(StopInput::Shortcut);
-            at
+            match cause {
+                Cause::Shortcut => operation.trigger.trigger(StopInput::Shortcut),
+                Cause::StopKey => peer.press_stop_key(),
+                Cause::LostConnection => {
+                    // The injection may have switched it off.
+                    other.switch_by_hand(TrackPower::On);
+                    other.cut();
+                }
+                Cause::End => {
+                    drop(operation);
+                    return (at, None);
+                }
+            }
+            (at, Some(operation))
         })
     };
     let latencies: Result<Vec<_>, _> = measure_alone(|| (0..RUNS).map(run).collect());
@@ -99,20 +130,19 @@ fn check_silence<F: Peer>(
         let clock = SystemClock::new();
         // The last sign of life comes right after the time that each of them returns, so that the
         // measured latency is never too short.
-        let latency = measure(
-            &create(),
-            clock,
-            wiring,
-            fault,
-            |hang, operation| match silent {
+        let (peer, other) = (create(), create());
+        let peers = [&peer, &other];
+        let latency = measure(peers, clock, wiring, fault, |hang, operation| {
+            let at = match silent {
                 Watched::Runtime => hang.passed_at().unwrap(),
                 Watched::Windows => {
                     let at = clock.now();
                     operation.windows.beat();
                     at
                 }
-            },
-        );
+            };
+            (at, Some(operation))
+        });
         latency.map(|latency| latency.saturating_sub(silent.limit()))
     };
     let run_all = || {
@@ -133,34 +163,56 @@ trait Peer: BackendFixture<Backend: 'static, Lane: 'static> + Sync {}
 
 impl<F: BackendFixture<Backend: 'static, Lane: 'static> + Sync> Peer for F {}
 
-/// Runs the program with `peer`, injects `fault`, lets `cause` cause a stop and returns how long
-/// after the time that `cause` returns it arrived.
+/// Runs the program with two peers whose tracks have power, injects `fault` at the first, lets
+/// `cause` cause a stop and returns how long after the time that `cause` returns it arrived there.
+///
+/// What `cause` gives back of the program goes on until the end.
 fn measure<F: Peer>(
-    peer: &F,
+    peers: [&F; 2],
     clock: SystemClock,
     wiring: Wiring<'_>,
     fault: Fault,
-    cause: impl FnOnce(&Hang, &Operation<SystemClock>) -> Timestamp,
+    cause: impl FnOnce(&Hang, Operation<SystemClock>) -> (Timestamp, Option<Operation<SystemClock>>),
 ) -> Result<Duration, Failure> {
+    let [peer, other] = peers;
     let hang = Hang::new(clock);
     thread::scope(|scope| {
-        let started = operation::start(scope, clock, |events| {
-            let id = ConnectionId::new(1);
-            let (backend, lane) = peer.connect(events(id), Box::new(clock));
-            let connection = Connection {
-                id,
+        let connect = |sinks| {
+            let (backend, lane) = peer.connect(sinks, Box::new(clock));
+            wiring(hang.wire((Box::new(backend), Box::new(lane))))
+        };
+        let connect_other = |sinks| -> WiredBackend {
+            let (backend, lane) = other.connect(sinks, Box::new(clock));
+            (Box::new(backend), Box::new(lane))
+        };
+        let plugs = vec![
+            Plug {
+                id: ConnectionId::new(1),
                 name: "Peer".to_owned(),
-                backend: Box::new(backend),
-            };
-            vec![wiring(hang.wire((connection, Box::new(lane))))]
-        });
+                connect: Box::new(connect),
+            },
+            Plug {
+                id: ConnectionId::new(2),
+                name: "Other".to_owned(),
+                connect: Box::new(connect_other),
+            },
+        ];
+        let started = operation::start(scope, clock, plugs);
         let mut operation = started.unwrap();
-        // The threads of the scope end in any case, also when a check below fails.
-        let _end = hang.end_with_this();
-        wait_until(|| !peer.frames().is_empty(), Failure::NoStart)?;
+        let is_at = |operation: &mut Operation<_>, power| {
+            operation.runtime.snapshot().track_power() == power
+        };
+        wait_until(|| is_at(&mut operation, LayoutPower::Off), Failure::NoStart)?;
+        for peer in peers {
+            peer.switch_by_hand(TrackPower::On);
+        }
+        wait_until(|| is_at(&mut operation, LayoutPower::On), Failure::NoStart)?;
         let injection = Injection::start(scope, fault, peer, &hang, &mut operation.runtime);
 
-        let caused_at = cause(&hang, &operation);
+        let (caused_at, _operation) = cause(&hang, operation);
+        // The end of the program waits for the runtime, so the hang ends before it, also when a check
+        // below fails.
+        let _end = hang.end_with_this();
         wait_until(|| !peer.stops().is_empty(), Failure::Lost)?;
         let arrived_at = peer.stops().first().copied().unwrap();
 
@@ -170,11 +222,13 @@ fn measure<F: Peer>(
         hang.end();
         thread::sleep(AFTERMATH);
         expect_silence(&peer.frames())?;
+        // The end of the program waits for every command station.
+        other.restore();
         Ok(arrived_at.since(caused_at))
     })
 }
 
-fn wait_until(is_reached: impl Fn() -> bool, failure: Failure) -> Result<(), Failure> {
+fn wait_until(mut is_reached: impl FnMut() -> bool, failure: Failure) -> Result<(), Failure> {
     let start = Instant::now();
     while !is_reached() {
         if start.elapsed() > ARRIVAL_LIMIT {

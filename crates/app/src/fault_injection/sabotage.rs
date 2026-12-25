@@ -13,29 +13,29 @@ use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::StopLane;
 
-use crate::operation::WiredConnection;
+use crate::operation::WiredBackend;
 
 /// A lane that asks for the same lock as the backend, which holds the lock while it hangs.
-pub(super) fn share_a_lock((mut connection, lane): WiredConnection) -> WiredConnection {
+pub(super) fn share_a_lock((backend, lane): WiredBackend) -> WiredBackend {
     let lock = Arc::new(Mutex::new(()));
-    connection.backend = Box::new(LockedBackend {
-        backend: connection.backend,
+    let locked = LockedBackend {
+        backend,
         lock: Arc::clone(&lock),
-    });
-    (connection, Box::new(LockedLane { lane, lock }))
+    };
+    (Box::new(locked), Box::new(LockedLane { lane, lock }))
 }
 
 /// A lane that puts the stop into the queue of the commands, where the next command takes it along.
-pub(super) fn share_the_queue((mut connection, lane): WiredConnection) -> WiredConnection {
+pub(super) fn share_the_queue((backend, lane): WiredBackend) -> WiredBackend {
     let queue = Arc::new(Mutex::new(Queue {
         lane,
         has_stop: false,
     }));
-    connection.backend = Box::new(QueueBackend {
-        backend: connection.backend,
+    let queued = QueueBackend {
+        backend,
         queue: Arc::clone(&queue),
-    });
-    (connection, Box::new(QueuedLane { queue }))
+    };
+    (Box::new(queued), Box::new(QueuedLane { queue }))
 }
 
 #[derive(Debug)]

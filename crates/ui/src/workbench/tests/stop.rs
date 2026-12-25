@@ -14,6 +14,9 @@ use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
 use spwk_emergency_stop::api::Watched;
+use spwk_emergency_stop::api::cause_of_alarm;
+use spwk_hal::api::Alarm;
+use spwk_hal::api::AlarmKind;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
@@ -33,6 +36,8 @@ pub(super) struct Desk {
     latch: Latch,
     lanes: Vec<(ConnectionId, FakeLane, LaneDuty)>,
     inputs: (Sender<StopInput>, Receiver<StopInput>),
+    /// What the one command station raises.
+    alarms: Receiver<Alarm>,
     /// A thread that is silent.
     silent: Option<Watched>,
     clock: FakeClock,
@@ -49,7 +54,11 @@ impl StopTrigger for Trigger {
 }
 
 impl Desk {
-    pub(super) fn new(lanes: Vec<(ConnectionId, String, FakeLane)>, clock: FakeClock) -> Self {
+    pub(super) fn new(
+        lanes: Vec<(ConnectionId, String, FakeLane)>,
+        alarms: Receiver<Alarm>,
+        clock: FakeClock,
+    ) -> Self {
         let names = lanes.iter().map(|(id, name, _)| (*id, name.clone()));
         let latch = Latch::new(names);
         let lane = |(id, _, lane)| (id, lane, LaneDuty::default());
@@ -57,6 +66,7 @@ impl Desk {
             latch,
             lanes: lanes.into_iter().map(lane).collect(),
             inputs: mpsc::channel(),
+            alarms,
             silent: None,
             clock,
         }
@@ -77,13 +87,24 @@ impl StopDesk for Desk {
             self.latch
                 .trigger(StopCause::Silence(silent), self.clock.now());
         }
+        for alarm in self.alarms.try_iter() {
+            for (id, _, duty) in &mut self.lanes {
+                if let Some(cause) = cause_of_alarm(*id, alarm.kind) {
+                    self.latch.trigger(cause, alarm.at);
+                }
+                if alarm.kind != AlarmKind::StopHeld {
+                    duty.renew();
+                }
+            }
+        }
         for (id, lane, duty) in &mut self.lanes {
             loop {
                 match duty.next(self.latch.stop(), lane.is_confirmed(), self.clock.now()) {
                     LaneStep::Hold => lane.hold(),
                     LaneStep::Write => {
-                        lane.write_stop().unwrap();
-                        duty.note_written();
+                        if lane.write_stop().is_ok() {
+                            duty.note_written();
+                        }
                     }
                     LaneStep::Release => lane.release(),
                     LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => break,
@@ -299,4 +320,93 @@ fn the_band_says_which_watchdog_stopped_the_layout() {
         assert!(window.is_stopped(title), "{silent:?}");
         assert_eq!(station.track_power(), TrackPower::Off);
     }
+}
+
+fn has_closed(commands: &[ViewportCommand]) -> bool {
+    commands.contains(&ViewportCommand::Close)
+}
+
+/// Runs single frames until the window closes itself; tells whether it did.
+fn closes_itself(window: &mut Window) -> bool {
+    (0..10).any(|_| {
+        window.harness.step();
+        has_closed(&window.commands())
+    })
+}
+
+#[test]
+fn quitting_with_track_power_asks_once_stops_the_layout_and_then_quits() {
+    let (station, mut window) = powered();
+    assert!(window.close().contains(&ViewportCommand::CancelClose));
+    assert!(window.is_asking());
+    let question = window.harness.get_by_role(Role::AlertDialog);
+    let name = question.accesskit_node().label();
+    assert_eq!(name.as_deref(), Some("Stop the layout and quit?"));
+    assert_eq!(station.track_power(), TrackPower::On, "only asked");
+
+    window.harness.get_by_label("Stop and quit").click();
+    assert!(closes_itself(&mut window));
+    assert_eq!(station.track_power(), TrackPower::Off);
+    assert!(!window.close().contains(&ViewportCommand::CancelClose));
+    assert!(!window.is_asking());
+    assert!(window.is_stopped("emergency-stop-by-quitting"));
+}
+
+#[test]
+fn the_user_can_stay_and_the_layout_goes_on() {
+    let (station, mut window) = powered();
+    window.close();
+    assert_eq!(window.focused().as_deref(), Some("Cancel"));
+    window.press(Modifiers::NONE, Key::Enter);
+    window.settle();
+    assert!(!window.is_asking());
+    assert_eq!(station.track_power(), TrackPower::On);
+    // The question comes again the next time.
+    window.close();
+    assert!(window.is_asking());
+}
+
+#[test]
+fn quitting_asks_nothing_without_track_power_and_after_a_stop() {
+    let station = FakeStation::new(TrackPower::Off);
+    let mut window = operate(&station, TrackPowerSupport::Switched, on_linux());
+    assert!(!window.close().contains(&ViewportCommand::CancelClose));
+    assert!(!window.is_asking());
+
+    let (_station, mut window) = powered();
+    window.press(Modifiers::NONE, Key::Pause);
+    window.settle();
+    assert!(!window.close().contains(&ViewportCommand::CancelClose));
+    assert!(!window.is_asking());
+}
+
+#[test]
+fn the_window_stays_until_a_silent_station_has_confirmed_the_stop() {
+    let (station, mut window) = powered();
+    station.set_answers(Answers::Never);
+    window.close();
+    window.harness.get_by_label("Stop and quit").click();
+    assert!(!closes_itself(&mut window));
+    window.harness.get_by_value("Station: sent");
+    assert!(!window.is_asking());
+    // Closing again does not get round it.
+    assert!(window.close().contains(&ViewportCommand::CancelClose));
+}
+
+#[test]
+fn a_stop_at_the_command_station_and_a_lost_connection_are_named() {
+    let (station, mut window) = powered();
+    station.press_stop_key();
+    window.settle();
+    window.harness.get_by_value(
+        "Emergency stop triggered at Station. All locomotives stopped, track power off.",
+    );
+
+    let (station, mut window) = powered();
+    station.cut();
+    window.settle();
+    window
+        .harness
+        .get_by_value("Connection to Station lost; the layout was stopped.");
+    window.harness.get_by_value("Station: connection lost");
 }

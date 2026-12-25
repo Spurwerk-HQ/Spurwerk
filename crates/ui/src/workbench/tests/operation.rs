@@ -5,11 +5,14 @@ use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use spwk_hal::api::Alarm;
+use spwk_hal::api::AlarmSink;
 use spwk_hal::api::Command as HardwareCommand;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPower;
 use spwk_runtime::api::Connection;
 use spwk_runtime::api::Request;
@@ -35,6 +38,15 @@ impl EventSink for Sink {
     }
 }
 
+#[derive(Debug)]
+struct Alarms(Sender<Alarm>);
+
+impl AlarmSink for Alarms {
+    fn raise(&self, alarm: Alarm) {
+        self.0.send(alarm).unwrap();
+    }
+}
+
 /// Runs the operation runtime on the thread of the test.
 #[derive(Debug)]
 pub(super) struct Desk {
@@ -49,10 +61,14 @@ impl Desk {
         let (sink, events) = mpsc::channel();
         let clock = FakeClock::default();
         let mut lanes = Vec::new();
+        let (alarm_sink, alarms) = mpsc::channel();
         let connections = station.into_iter().map(|(station, support)| {
-            let sink = Box::new(Sink(sink.clone()));
+            let sinks = Sinks {
+                events: Box::new(Sink(sink.clone())),
+                alarms: Box::new(Alarms(alarm_sink.clone())),
+            };
             let (backend, lane) =
-                FakeBackend::connect(station, support, Box::new(clock.clone()), sink);
+                FakeBackend::connect(station, support, Box::new(clock.clone()), sinks);
             lanes.push((ID, "Station".to_owned(), lane));
             Connection {
                 id: ID,
@@ -61,7 +77,7 @@ impl Desk {
             }
         });
         let connections = connections.collect();
-        let stop = stop::Desk::new(lanes, clock.clone());
+        let stop = stop::Desk::new(lanes, alarms, clock.clone());
         let desk = Self {
             runtime: Runtime::new(connections, clock.now()),
             events,

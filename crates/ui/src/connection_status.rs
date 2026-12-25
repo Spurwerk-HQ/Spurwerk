@@ -4,6 +4,7 @@
 //! What the status bar says about the connections to the command stations (ADR-0011 rule 7).
 
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::WatchdogState;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
@@ -12,12 +13,16 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::StatusSegment;
 use spwk_ui_kit::api::StatusTone;
 
-/// Whether the command station behind `connection` stops the layout when it loses the program.
+/// Whether the command station behind `connection` answers, and stops the layout when it loses the
+/// program.
 ///
 /// A watchdog that is offered and does not say that it is on is a warning.
-pub(crate) fn watchdog(connection: &ConnectionState, translator: &Translator) -> StatusSegment {
+pub(crate) fn segment(connection: &ConnectionState, translator: &Translator) -> StatusSegment {
     let is_offered = connection.capabilities.connection_watchdog != ConnectionWatchdog::None;
     let (id, tone) = match connection.connection_watchdog {
+        _ if connection.link == LinkState::Lost => {
+            (MessageId::new("connection-lost"), StatusTone::Warning)
+        }
         _ if !is_offered => (
             MessageId::new("connection-watchdog-none"),
             StatusTone::Plain,

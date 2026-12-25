@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use std::thread;
+use std::time::Duration;
+use std::time::Instant;
+
+use spwk_hal::api::TrackPower;
+use spwk_hal::api::TrackPowerSupport;
+use spwk_runtime::api::LayoutPower;
+use spwk_runtime::api::Request;
+use spwk_testkit::api::Answers;
+use spwk_testkit::api::FakeBackend;
+use spwk_testkit::api::FakeStation;
+use spwk_testkit::api::PeerFrame;
+use spwk_ui::api::OperationDesk as _;
+use spwk_ui::api::StopDesk as _;
+
+use super::*;
+use crate::system_clock::SystemClock;
+
+const PATIENCE: Duration = Duration::from_secs(10);
+
+/// Runs `test` with the operation of `station`, whose track gets `power` first.
+fn operate(
+    station: &FakeStation,
+    power: TrackPower,
+    test: impl FnOnce(&mut Operation<SystemClock>),
+) {
+    thread::scope(|scope| {
+        let clock = SystemClock::new();
+        let plug = Plug {
+            id: ConnectionId::new(1),
+            name: "Station".to_owned(),
+            connect: Box::new(|sinks| {
+                let support = TrackPowerSupport::Switched;
+                let (backend, lane) =
+                    FakeBackend::connect(station.clone(), support, Box::new(clock), sinks);
+                (Box::new(backend), Box::new(lane))
+            }),
+        };
+        let mut operation = start(scope, clock, vec![plug]).unwrap();
+        wait_for(&mut operation, LayoutPower::Off);
+        if power == TrackPower::On {
+            let on = Request::SwitchTrackPower(TrackPower::On);
+            assert_eq!(operation.runtime.ask(on), Ok(()));
+            wait_for(&mut operation, LayoutPower::On);
+        }
+        test(&mut operation);
+    });
+}
+
+fn wait_for(operation: &mut Operation<SystemClock>, power: LayoutPower) {
+    let end = Instant::now() + PATIENCE;
+    while operation.runtime.snapshot().track_power() != power {
+        assert!(Instant::now() < end, "{:?}", operation.runtime.snapshot());
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
+fn stops(station: &FakeStation) -> usize {
+    let is_stop = |frame: &&PeerFrame| **frame == PeerFrame::StopLocomotives;
+    station.frames().iter().filter(is_stop).count()
+}
+
+#[test]
+fn a_layout_with_track_power_stops_when_the_program_ends_whatever_ends_it() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::On, |_operation| {});
+    assert_eq!(station.track_power(), TrackPower::Off);
+    assert_eq!(stops(&station), 1);
+}
+
+#[test]
+fn a_layout_without_track_power_is_left_alone_when_the_program_ends() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::Off, |_operation| {});
+    assert_eq!(stops(&station), 0);
+}
+
+#[test]
+fn a_command_station_that_does_not_answer_holds_the_end_up_only_until_it_counts_as_lost() {
+    let station = FakeStation::new(TrackPower::Off);
+    let start = Instant::now();
+    operate(&station, TrackPower::On, |_operation| {
+        station.set_answers(Answers::Never);
+    });
+    assert!(stops(&station) > 1, "repeated");
+    assert!(start.elapsed() < PATIENCE);
+}
+
+#[test]
+fn the_runtime_knows_of_a_lost_connection_and_of_its_return() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::On, |operation| {
+        station.cut();
+        wait_for(operation, LayoutPower::Unknown);
+        station.restore();
+        wait_for(operation, LayoutPower::Off);
+        let end = Instant::now() + PATIENCE;
+        while operation.stop.state().stop.is_none() {
+            assert!(Instant::now() < end, "the stop of the lost connection");
+            thread::sleep(Duration::from_millis(1));
+        }
+    });
+}

@@ -56,7 +56,7 @@ impl Runtime {
     /// Takes in what the backend of `connection` heard.
     pub fn hear(&mut self, connection: ConnectionId, event: Event) {
         if let Some(peer) = self.peers.iter_mut().find(|peer| peer.id() == connection) {
-            peer.hear(event.report);
+            peer.hear(event);
         }
     }
 

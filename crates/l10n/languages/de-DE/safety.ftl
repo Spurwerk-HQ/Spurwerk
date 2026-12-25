@@ -28,6 +28,9 @@ emergency-stop-by-control = Nothalt über das Bedienelement auf dem Bildschirm a
 emergency-stop-by-shortcut = Nothalt über das Tastenkürzel ausgelöst. Alle Lokomotiven angehalten, Gleisspannung aus.
 emergency-stop-by-window-watchdog = Die App hat nicht mehr reagiert. Die Überwachung hat alle Lokomotiven angehalten und die Gleisspannung ausgeschaltet.
 emergency-stop-by-runtime-watchdog = Der Betrieb der Anlage hat nicht mehr reagiert. Die Überwachung hat alle Lokomotiven angehalten und die Gleisspannung ausgeschaltet.
+emergency-stop-by-quitting = Das Beenden hat die Anlage angehalten. Alle Lokomotiven angehalten, Gleisspannung aus.
+emergency-stop-by-station = Nothalt an { $name } ausgelöst. Alle Lokomotiven angehalten, Gleisspannung aus.
+emergency-stop-by-lost-connection = Verbindung zu { $name } verloren; die Anlage wurde angehalten.
 emergency-stop-sending = { $name }: wird gesendet
 emergency-stop-sent = { $name }: gesendet
 emergency-stop-confirmed = { $name }: bestätigt
@@ -42,3 +45,10 @@ status-bar = Status
 connection-watchdog-on = { $name }: Verbindungsüberwachung an
 connection-watchdog-off = { $name }: Verbindungsüberwachung nicht an
 connection-watchdog-none = { $name }: ohne Verbindungsüberwachung
+connection-lost = { $name }: Verbindung verloren
+
+## Quitting: the question before the program lets go of a layout whose tracks may have power
+
+quit-stops-title = Anlage anhalten und beenden?
+quit-stops-layout = Das Beenden hält die ganze Anlage an: Alle Lokomotiven halten, und die Gleisspannung geht aus.
+quit-stop = Anhalten und beenden

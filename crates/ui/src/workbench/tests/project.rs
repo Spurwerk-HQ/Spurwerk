@@ -137,7 +137,7 @@ impl Window {
         self.harness.root().accesskit_node().label()
     }
 
-    fn click(&mut self, label: &str) {
+    pub(super) fn click(&mut self, label: &str) {
         let buttons = [Role::Button, Role::DefaultButton].into_iter();
         let mut buttons =
             buttons.filter_map(|role| self.harness.query_by_role_and_label(role, label));
@@ -146,12 +146,12 @@ impl Window {
         self.harness.run();
     }
 
-    fn is_asking(&self) -> bool {
+    pub(super) fn is_asking(&self) -> bool {
         self.harness.query_by_role(Role::AlertDialog).is_some()
     }
 
     /// Closes the window as the desktop does; returns what the window answers.
-    fn close(&mut self) -> Vec<ViewportCommand> {
+    pub(super) fn close(&mut self) -> Vec<ViewportCommand> {
         let input = self.harness.input_mut();
         let viewport = input.viewports.entry(input.viewport_id).or_default();
         viewport.events.push(eframe::egui::ViewportEvent::Close);
@@ -164,7 +164,7 @@ impl Window {
         commands
     }
 
-    fn commands(&self) -> Vec<ViewportCommand> {
+    pub(super) fn commands(&self) -> Vec<ViewportCommand> {
         let output = self.harness.output();
         let viewports = output.viewport_output.values();
         viewports.flat_map(|one| one.commands.clone()).collect()

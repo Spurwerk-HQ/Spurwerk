@@ -9,6 +9,7 @@ use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPowerSupport;
@@ -189,4 +190,42 @@ fn a_watchdog_over_the_connection_is_switched_on_and_counts_once_it_is_reported(
     runtime.recover(at(1));
     assert_eq!(watched(&runtime), None);
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
+}
+
+fn link(runtime: &mut Runtime, link: LinkState, seconds: u64) {
+    let event = Event {
+        at: at(seconds),
+        report: Report::Link(link),
+    };
+    runtime.hear(ID, event);
+}
+
+#[test]
+fn a_lost_command_station_is_unknown_and_told_nothing() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off);
+    let _start: Vec<_> = sent.try_iter().collect();
+    link(&mut runtime, LinkState::Lost, 1);
+    assert_eq!(power(&runtime), LayoutPower::Unknown);
+    assert!(runtime.snapshot().may_run_on());
+    assert_eq!(runtime.snapshot().connections[0].link, LinkState::Lost);
+    runtime.request(Request::SwitchTrackPower(TrackPower::On), at(2));
+    runtime.pass_time(at(60));
+    assert_eq!(sent.try_iter().count(), 0);
+}
+
+#[test]
+fn a_command_station_that_returns_is_asked_for_its_state_and_not_switched_on() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off);
+    runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
+    report(&mut runtime, TrackPower::On);
+    let _start: Vec<_> = sent.try_iter().collect();
+    link(&mut runtime, LinkState::Lost, 2);
+    link(&mut runtime, LinkState::Up, 9);
+    let commands: Vec<_> = sent.try_iter().collect();
+    assert!(commands.contains(&Command::ReportState), "{commands:?}");
+    assert!(!commands.contains(&ON), "nothing resumes by itself");
+    report(&mut runtime, TrackPower::Off);
+    assert_eq!(power(&runtime), LayoutPower::Off);
 }

@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::alarm::cause_of_alarm;
 pub use crate::lane_duty::CONNECTION_LIMIT;
 pub use crate::lane_duty::LaneDuty;
 pub use crate::lane_duty::LaneStep;

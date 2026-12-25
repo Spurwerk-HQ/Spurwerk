@@ -568,8 +568,24 @@ msgid "_no connection watchdog_: the trains go on when Spurwerk or the connectio
 msgstr "_ohne Verbindungsüberwachung_: Die Züge fahren weiter, wenn Spurwerk oder die Verbindung ausfällt."
 
 #: src/workbench.md
-msgid "A computer that goes to sleep watches over nothing. Stop the layout before that."
-msgstr "Ein Computer, der in den Ruhezustand geht, überwacht nichts. Halte die Anlage vorher an."
+msgid "Spurwerk also triggers the emergency stop when"
+msgstr "Spurwerk löst den Nothalt auch aus, wenn"
+
+#: src/workbench.md
+msgid "the connection to a command station is lost while its tracks have power or may have it. The command station that no longer answers cannot be told, so use the stop on the device itself. It gets the stop as soon as it answers again."
+msgstr "die Verbindung zu einer Zentrale abbricht, während ihre Gleise Spannung haben oder haben könnten. Eine Zentrale, die nicht mehr antwortet, erreicht der Nothalt nicht. Nutze deshalb den Halt am Gerät selbst. Sie bekommt den Nothalt, sobald sie wieder antwortet."
+
+#: src/workbench.md
+msgid "someone stops the layout with the stop key of a command station"
+msgstr "jemand die Anlage mit der Stopptaste einer Zentrale anhält"
+
+#: src/workbench.md
+msgid "you quit Spurwerk while the track power is on. Spurwerk asks you first."
+msgstr "du Spurwerk beendest, während die Gleisspannung an ist. Spurwerk fragt dich vorher."
+
+#: src/workbench.md
+msgid "A computer that goes to sleep watches over nothing. Stop the layout before that. Also quit Spurwerk before you sign out or shut the computer down, because that does not stop the layout yet."
+msgstr "Ein Computer im Ruhezustand überwacht nichts. Halte die Anlage vorher an. Beende Spurwerk auch, bevor du dich abmeldest oder den Computer herunterfährst, denn das hält die Anlage noch nicht an."
 
 #: src/workbench.md
 msgid "On macOS, the first press or click may only close a menu that is open in the menu bar. Press Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach."

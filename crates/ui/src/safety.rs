@@ -11,6 +11,7 @@ use std::time::Duration;
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportId;
+use spwk_emergency_stop::api::LaneState;
 use spwk_emergency_stop::api::LatchState;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
@@ -64,12 +65,15 @@ struct WindowTrigger {
 #[derive(Clone, Debug)]
 pub(crate) struct SafetyView {
     power: LayoutPower,
+    layout: Layout,
     switching: Switching,
     urgency: Urgency,
     stop: LatchState,
     trigger: Arc<WindowTrigger>,
     awaited: Option<ViewportId>,
     stop_change: StopChange,
+    /// Whether a trigger of a window has not come back as a stop yet.
+    has_waiting_trigger: bool,
 }
 
 /// Whether the emergency stop ended since the last frame.
@@ -79,6 +83,24 @@ pub(crate) enum StopChange {
     None,
     /// The user has released it.
     Released,
+}
+
+/// What the emergency stop needs before the program may end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StopNeed {
+    None,
+    /// A layout may run, and nothing has stopped it.
+    Trigger,
+    /// Some command station has neither confirmed the stop nor counts as lost.
+    Await,
+}
+
+/// Whether trains can go on without the program.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Layout {
+    #[default]
+    AtRest,
+    MayRunOn,
 }
 
 /// Whether the user can switch the track power.
@@ -119,12 +141,14 @@ impl Safety {
         });
         let view = SafetyView {
             power: LayoutPower::default(),
+            layout: Layout::default(),
             switching: Switching::default(),
             urgency: Urgency::default(),
             stop: LatchState::default(),
             trigger: Arc::clone(&trigger),
             awaited: None,
             stop_change: StopChange::None,
+            has_waiting_trigger: false,
         };
         Self {
             desk,
@@ -179,11 +203,17 @@ impl Safety {
             self.view.urgency = urgency(self.view.power, power);
             self.view.power = power;
         }
+        self.view.layout = if snapshot.may_run_on() {
+            Layout::MayRunOn
+        } else {
+            Layout::AtRest
+        };
         self.view.switching = if snapshot.can_switch_track_power() {
             Switching::Possible
         } else {
             Switching::Impossible
         };
+        self.view.has_waiting_trigger = is_awaited;
         if is_stopped || is_awaited || !snapshot.connections.is_empty() {
             context.request_repaint_after(POLL);
         }
@@ -195,7 +225,7 @@ impl Safety {
         let connections = &self.desk.snapshot().connections;
         let segments: Vec<_> = connections
             .iter()
-            .map(|one| connection_status::watchdog(one, translator))
+            .map(|one| connection_status::segment(one, translator))
             .collect();
         if !segments.is_empty() {
             let name = translator.text(MessageId::new("status-bar"));
@@ -239,6 +269,24 @@ const fn urgency(before: LayoutPower, now: LayoutPower) -> Urgency {
 impl SafetyView {
     pub(crate) const fn stop_change(&self) -> StopChange {
         self.stop_change
+    }
+
+    /// What has to happen before the program may end (ADR-0011 rule 11).
+    pub(crate) fn need_before_quitting(&self) -> StopNeed {
+        let is_settled = |lane: &LaneState| lane.progress.is_settled();
+        let is_stopped = self.stop.stop.is_some();
+        if self.has_waiting_trigger || is_stopped && !self.stop.lanes.iter().all(is_settled) {
+            StopNeed::Await
+        } else if is_stopped || self.layout == Layout::AtRest {
+            StopNeed::None
+        } else {
+            StopNeed::Trigger
+        }
+    }
+
+    /// Stops the layout.
+    pub(crate) fn trigger(&self, input: StopInput) {
+        self.trigger.trigger(input);
     }
 
     /// Whether the band about an emergency stop is open.

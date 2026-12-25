@@ -4,14 +4,17 @@
 use std::time::Instant;
 
 use spwk_hal::api::Report;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_runtime::api::LayoutPower;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
+use spwk_testkit::api::NoAlarms;
 
 use super::*;
+use crate::stop_path::AlarmInbox;
 use crate::stop_path::StopPath;
 use crate::system_clock::SystemClock;
 
@@ -23,16 +26,20 @@ fn with_station(station: &FakeStation, test: impl FnOnce(&mut RuntimeThread)) {
         let clock = SystemClock::new();
         let inbox = RuntimeInbox::new();
         let (station, support) = (station.clone(), TrackPowerSupport::Switched);
-        let (backend, _lane) =
-            FakeBackend::connect(station, support, Box::new(clock), inbox.sink(ID));
+        let sinks = Sinks {
+            events: inbox.sink(ID),
+            alarms: Box::new(NoAlarms),
+        };
+        let (backend, _lane) = FakeBackend::connect(station, support, Box::new(clock), sinks);
         let connection = Connection {
             id: ID,
             name: "Station".to_owned(),
             backend: Box::new(backend),
         };
-        let path = StopPath::start(scope, clock, Vec::new()).unwrap();
+        let path = StopPath::start(scope, clock, AlarmInbox::default(), Vec::new()).unwrap();
         let watch = (clock, path.hearts.runtime);
-        let mut thread = RuntimeThread::start(scope, watch, inbox, vec![connection]).unwrap();
+        let (mut thread, _end) =
+            RuntimeThread::start(scope, watch, inbox, vec![connection]).unwrap();
         test(&mut thread);
     });
 }

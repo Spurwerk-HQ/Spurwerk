@@ -59,7 +59,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
-        let operation = operation::start(scope, SystemClock::new(), |_sinks| Vec::new())?;
+        let operation = operation::start(scope, SystemClock::new(), Vec::new())?;
         for refusal in &operation.refused {
             session.log.record(stop_priority_refused(refusal));
         }
@@ -82,11 +82,13 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             guide: Box::new(guide),
             has_x11,
         };
-        Ok(spwk_ui::api::run(setup, move |main| {
+        let outcome = spwk_ui::api::run(setup, move |main| {
             let dialogs = FileDialogs::new(main);
             // Without the thread the chooser says that there are no dialogs.
             let _received = window.send(move |question: &FileQuestion| dialogs.choose(question));
-        })?)
+        });
+        drop(operation.end);
+        Ok(outcome?)
     })
 }
 

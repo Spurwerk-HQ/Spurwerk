@@ -44,11 +44,13 @@ pub enum StopInput {
     Control,
     /// The keyboard shortcut.
     Shortcut,
+    /// The program ends while a layout may run (ADR-0011 rule 11).
+    Quit,
 }
 
 impl StopInput {
     /// Every input.
-    pub const ALL: [Self; 2] = [Self::Control, Self::Shortcut];
+    pub const ALL: [Self; 3] = [Self::Control, Self::Shortcut, Self::Quit];
 }
 
 /// A thread that the watchdogs listen to.
@@ -82,6 +84,10 @@ pub enum StopCause {
     Input(StopInput),
     /// A part of the program gave no sign of life for longer than its limit.
     Silence(Watched),
+    /// The command station of this connection holds a stop that the program did not ask for.
+    Station(ConnectionId),
+    /// This connection was lost while its tracks may have had power.
+    LostConnection(ConnectionId),
 }
 
 /// An emergency stop that is not released yet.
@@ -107,6 +113,14 @@ pub enum LaneProgress {
     Confirmed,
     /// The peer has not confirmed it in time, so the connection counts as lost.
     Lost,
+}
+
+impl LaneProgress {
+    /// Whether nothing more is expected from the peer: it has confirmed the stop or counts as lost.
+    #[must_use]
+    pub const fn is_settled(self) -> bool {
+        matches!(self, Self::Confirmed | Self::Lost)
+    }
 }
 
 /// A backend and how far the present stop has come there.

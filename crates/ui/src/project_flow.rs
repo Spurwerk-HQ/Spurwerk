@@ -96,6 +96,17 @@ pub(crate) enum PlatformDialogs {
     Barred,
 }
 
+/// Whether the window is about to close.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Closing {
+    /// Nobody closes it.
+    None,
+    /// It stays open for now, because the Project needs an answer first.
+    Held,
+    /// The Project lets it close.
+    Free,
+}
+
 /// What the user answers to unsaved changes.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Answer {
@@ -162,21 +173,30 @@ impl ProjectFlow {
     }
 
     /// Keeps the window open while closing it would lose something, and asks first.
-    pub(crate) fn guard_closing(&mut self, context: &Context) {
+    pub(crate) fn guard_closing(&mut self, context: &Context) -> Closing {
         let is_closing = context.input(|input| input.viewport().close_requested());
-        if !is_closing || self.is_leaving {
-            return;
+        if !is_closing {
+            return Closing::None;
+        }
+        if self.is_leaving {
+            return Closing::Free;
         }
         let state = self.desk.state();
         let is_settled = state.work == Work::Done && state.changes == Changes::None;
         if is_settled && self.step == Step::Idle {
-            return;
+            return Closing::Free;
         }
         context.send_viewport_cmd(ViewportCommand::CancelClose);
         if self.step == Step::Idle {
             self.step = Step::Settling(Next::Quit);
         }
         context.request_repaint();
+        Closing::Held
+    }
+
+    /// Guards the Project again, because the user does not quit after all.
+    pub(crate) const fn stay(&mut self) {
+        self.is_leaving = false;
     }
 
     /// Goes on as far as possible and shows what the user has to answer or read.

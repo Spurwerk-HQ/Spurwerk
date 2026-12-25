@@ -12,6 +12,7 @@ use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::Refusal;
+use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_testkit::api::Answers;
@@ -40,13 +41,18 @@ fn with_path(
     test: impl FnOnce(StartedPath<SystemClock>, Vec<FakeBackend>),
 ) {
     let clock = SystemClock::new();
+    let inbox = AlarmInbox::default();
     let connect = |(number, station): (u16, &&FakeStation)| {
         let station = FakeStation::clone(station);
         let support = TrackPowerSupport::Switched;
-        let (backend, lane) =
-            FakeBackend::connect(station, support, Box::new(clock), Box::new(Deaf));
+        let (alarm_sink, alarms) = inbox.sink(ConnectionId::new(number));
+        let sinks = Sinks {
+            events: Box::new(Deaf),
+            alarms: alarm_sink,
+        };
+        let (backend, lane) = FakeBackend::connect(station, support, Box::new(clock), sinks);
         let lane = Lane {
-            id: ConnectionId::new(number),
+            alarms,
             name: format!("Station {number}"),
             watchdog: backend.capabilities().connection_watchdog,
             writer: Box::new(lane),
@@ -54,7 +60,10 @@ fn with_path(
         (backend, lane)
     };
     let (backends, lanes) = (1..).zip(stations).map(connect).unzip();
-    thread::scope(|scope| test(StopPath::start(scope, clock, lanes).unwrap(), backends));
+    thread::scope(|scope| {
+        let started = StopPath::start(scope, clock, inbox, lanes).unwrap();
+        test(started, backends);
+    });
 }
 
 fn wait_for(path: &mut StopPath, is_reached: impl Fn(&LatchState) -> bool) {
@@ -222,4 +231,79 @@ fn a_command_station_that_waits_for_signs_of_life_gets_them_until_the_path_ends(
         thread::sleep(HEARTBEAT_LIMIT + LATENESS);
         assert_eq!(station.track_power(), TrackPower::Off);
     });
+}
+
+fn is_released(state: &LatchState) -> bool {
+    state.stop.is_none()
+}
+
+#[test]
+fn a_stop_at_one_command_station_stops_every_other() {
+    let (pressed, other) = (
+        FakeStation::new(TrackPower::On),
+        FakeStation::new(TrackPower::On),
+    );
+    with_path(&[&pressed, &other], |mut started, _backends| {
+        pressed.press_stop_key();
+        wait_for(&mut started.path, is_confirmed);
+        let stop = started.path.state().stop.unwrap();
+        assert_eq!(stop.cause, StopCause::Station(ConnectionId::new(1)));
+        assert_eq!(other.track_power(), TrackPower::Off);
+        // The confirmation of the program's own stop is no new one.
+        started.path.release(stop.number);
+        wait_for(&mut started.path, is_released);
+        thread::sleep(LATENESS);
+        assert_eq!(started.path.state().stop, None);
+    });
+}
+
+#[test]
+fn a_lost_command_station_stops_the_layout_and_gets_the_stop_when_it_returns() {
+    let (lost, other) = (
+        FakeStation::new(TrackPower::On),
+        FakeStation::new(TrackPower::On),
+    );
+    with_path(&[&lost, &other], |mut started, mut backends| {
+        lost.cut();
+        let halfway = [LaneProgress::Lost, LaneProgress::Confirmed];
+        wait_for(&mut started.path, |state| progress(state) == halfway);
+        let stop = started.path.state().stop.unwrap();
+        assert_eq!(stop.cause, StopCause::LostConnection(ConnectionId::new(1)));
+        assert_eq!(lost.track_power(), TrackPower::On, "nothing reaches it");
+
+        started.path.release(stop.number);
+        wait_for(&mut started.path, is_released);
+        assert_eq!(backends[0].send(ON), Err(Refusal::Stopped));
+        lost.restore();
+        let end = Instant::now() + PATIENCE;
+        while lost.track_power() != TrackPower::Off {
+            assert!(Instant::now() < end, "{:?}", lost.frames());
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(started.path.state().stop, None);
+    });
+}
+
+#[test]
+fn a_command_station_that_is_lost_without_track_power_stops_nothing() {
+    let (lost, other) = (
+        FakeStation::new(TrackPower::Off),
+        FakeStation::new(TrackPower::On),
+    );
+    with_path(&[&lost, &other], |mut started, _backends| {
+        lost.cut();
+        thread::sleep(LATENESS);
+        assert_eq!(started.path.state().stop, None);
+        assert_eq!(other.track_power(), TrackPower::On);
+    });
+}
+
+#[test]
+fn the_path_ends_only_once_its_last_stop_is_out() {
+    let station = FakeStation::new(TrackPower::On);
+    with_path(&[&station], |started, _backends| {
+        started.trigger.trigger(StopInput::Quit);
+        drop(started);
+    });
+    assert_eq!(station.track_power(), TrackPower::Off);
 }

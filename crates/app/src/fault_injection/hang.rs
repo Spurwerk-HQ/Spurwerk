@@ -15,7 +15,7 @@ use spwk_hal::api::Refusal;
 use spwk_shared_kernel::api::Clock as _;
 use spwk_shared_kernel::api::Timestamp;
 
-use crate::operation::WiredConnection;
+use crate::operation::WiredBackend;
 use crate::system_clock::SystemClock;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -50,12 +50,12 @@ impl Hang {
     }
 
     /// Puts itself in front of the backend.
-    pub(super) fn wire(&self, (mut connection, lane): WiredConnection) -> WiredConnection {
-        connection.backend = Box::new(HangingBackend {
-            backend: connection.backend,
+    pub(super) fn wire(&self, (backend, lane): WiredBackend) -> WiredBackend {
+        let hanging = HangingBackend {
+            backend,
             hang: self.clone(),
-        });
-        (connection, lane)
+        };
+        (Box::new(hanging), lane)
     }
 
     /// Lets the next call hang.

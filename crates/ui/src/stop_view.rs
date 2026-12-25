@@ -51,7 +51,7 @@ pub(crate) fn show_band(
     focus: StopBandFocus,
 ) -> bool {
     let name = translator.text(MessageId::new("emergency-stop"));
-    let title = translator.text(title(stop.cause));
+    let title = title(stop.cause, lanes, translator);
     let release = translator.text(MessageId::new("emergency-stop-release"));
     let mut reports: Vec<_> = lanes.iter().map(|lane| line(lane, translator)).collect();
     if reports.is_empty() {
@@ -64,17 +64,33 @@ pub(crate) fn show_band(
     StopBand::new(&name, &title, &reports, &release).show(ui, kit, focus)
 }
 
-const fn title(cause: StopCause) -> MessageId {
-    match cause {
+/// What stopped the layout.
+fn title(cause: StopCause, lanes: &[LaneState], translator: &Translator) -> String {
+    let named = |id, connection| {
+        let lane = lanes.iter().find(|lane| lane.id == connection);
+        let name = lane.map_or("", |lane| &lane.name);
+        translator.text_with(id, &Arguments::new().text("name", name))
+    };
+    let id = match cause {
+        StopCause::Station(connection) => {
+            return named(MessageId::new("emergency-stop-by-station"), connection);
+        }
+        StopCause::LostConnection(connection) => {
+            return named(
+                MessageId::new("emergency-stop-by-lost-connection"),
+                connection,
+            );
+        }
         StopCause::Input(StopInput::Shortcut) => MessageId::new("emergency-stop-by-shortcut"),
+        StopCause::Input(StopInput::Quit) => MessageId::new("emergency-stop-by-quitting"),
         StopCause::Silence(Watched::Windows) => MessageId::new("emergency-stop-by-window-watchdog"),
         StopCause::Silence(Watched::Runtime) => {
             MessageId::new("emergency-stop-by-runtime-watchdog")
         }
         StopCause::Input(StopInput::Control | _) | _ => MessageId::new("emergency-stop-by-control"),
-    }
+    };
+    translator.text(id).into_owned()
 }
-
 fn line(lane: &LaneState, translator: &Translator) -> StopLine {
     let (id, progress) = match lane.progress {
         LaneProgress::Sending => (

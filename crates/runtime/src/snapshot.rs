@@ -5,6 +5,7 @@
 
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
@@ -31,6 +32,8 @@ pub struct ConnectionState {
     pub switching_to: Option<TrackPower>,
     /// Whether it says that it watches over the connection, or `None` while it is not known.
     pub connection_watchdog: Option<WatchdogState>,
+    /// Whether the command station answers.
+    pub link: LinkState,
 }
 
 /// The track power of the whole layout.
@@ -81,6 +84,15 @@ impl Snapshot {
         }
     }
 
+    /// Whether some track has power, may have it or is about to get it, so that trains could go on
+    /// without the program (ADR-0011 rule 11).
+    #[must_use]
+    pub fn may_run_on(&self) -> bool {
+        self.connections.iter().any(|one| {
+            one.track_power != Some(TrackPower::Off) || one.switching_to == Some(TrackPower::On)
+        })
+    }
+
     /// Whether the user can switch the track power.
     #[must_use]
     pub fn can_switch_track_power(&self) -> bool {
@@ -105,6 +117,7 @@ mod tests {
             track_power: *track_power,
             switching_to: *switching_to,
             connection_watchdog: None,
+            link: LinkState::Up,
         };
         Snapshot {
             connections: states.iter().map(state).collect(),
@@ -124,6 +137,20 @@ mod tests {
             (&[(OFF, ON), (ON, OFF)], LayoutPower::SwitchingOff),
         ] {
             assert_eq!(snapshot(states).track_power(), expected, "{states:?}");
+        }
+    }
+
+    #[test]
+    fn only_a_layout_that_is_known_to_be_off_cannot_run_on() {
+        for (states, expected) in [
+            (&[][..], false),
+            (&[(OFF, None), (OFF, OFF)], false),
+            (&[(OFF, None), (None, None)], true),
+            (&[(OFF, None), (ON, None)], true),
+            (&[(ON, OFF)], true),
+            (&[(OFF, ON)], true),
+        ] {
+            assert_eq!(snapshot(states).may_run_on(), expected, "{states:?}");
         }
     }
 

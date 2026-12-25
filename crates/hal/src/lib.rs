@@ -5,6 +5,7 @@
 //!
 //! A backend translates between its wire protocol and these types and nothing else.
 
+mod alarm;
 pub mod api;
 mod backend;
 mod capabilities;

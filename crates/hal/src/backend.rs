@@ -75,6 +75,18 @@ pub enum Report {
     /// The emergency stop is in effect: no locomotive drives, no track has power, and what was
     /// asked for before is void.
     Stopped,
+    /// Whether the peer answers.
+    Link(LinkState),
+}
+
+/// Whether a connection reaches its peer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LinkState {
+    /// The peer answers.
+    #[default]
+    Up,
+    /// The peer has not answered for too long.
+    Lost,
 }
 
 /// Takes the events of one backend in their order.

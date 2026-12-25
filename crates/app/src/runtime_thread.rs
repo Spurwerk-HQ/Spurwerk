@@ -60,6 +60,15 @@ pub(crate) struct RuntimeInbox {
     flags: Arc<Flags>,
 }
 
+/// What the runtime knows of the layout when it ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LayoutAtEnd {
+    /// No track has power.
+    Off,
+    /// Some track has power or may have it.
+    MayRunOn,
+}
+
 /// The window's end; the thread ends once it is dropped.
 #[derive(Debug)]
 pub(crate) struct RuntimeThread {
@@ -89,19 +98,21 @@ impl RuntimeInbox {
 }
 
 impl RuntimeThread {
-    /// Starts the runtime with `connections`, which report into `inbox`.
+    /// Starts the runtime with `connections`, which report into `inbox`; the second result tells how
+    /// it ends.
     pub(crate) fn start<'scope, C: Clock + 'scope>(
         scope: &'scope Scope<'scope, '_>,
         (clock, heart): (C, Heart<C>),
         inbox: RuntimeInbox,
         connections: Vec<Connection>,
-    ) -> io::Result<Self> {
+    ) -> io::Result<(Self, Receiver<LayoutAtEnd>)> {
         let RuntimeInbox {
             messages,
             waiting,
             flags,
         } = inbox;
         let (publisher, snapshot) = latest_value(Snapshot::default());
+        let (ended, end) = mpsc::channel();
         let seen = Arc::clone(&flags);
         thread::Builder::new()
             .name("runtime".to_owned())
@@ -110,14 +121,22 @@ impl RuntimeThread {
                     pause: (!connections.is_empty()).then_some(LIFE_PAUSE),
                     heart,
                 };
-                let runtime = Runtime::new(connections, clock.now());
-                run(runtime, (&clock, &life), &waiting, &seen, publisher);
+                let mut runtime = Runtime::new(connections, clock.now());
+                run(&mut runtime, (&clock, &life), &waiting, &seen, publisher);
+                let layout = if runtime.snapshot().may_run_on() {
+                    LayoutAtEnd::MayRunOn
+                } else {
+                    LayoutAtEnd::Off
+                };
+                // Nobody listens when the program could not start as a whole.
+                let _received = ended.send(layout);
             })?;
-        Ok(Self {
+        let thread = Self {
             inbox: messages,
             flags,
             snapshot,
-        })
+        };
+        Ok((thread, end))
     }
 }
 
@@ -167,7 +186,7 @@ struct Life<C> {
 
 /// Handles messages in their order and the time between them.
 fn run<C: Clock>(
-    mut runtime: Runtime,
+    runtime: &mut Runtime,
     (clock, life): (&C, &Life<C>),
     waiting: &Receiver<Message>,
     flags: &Flags,

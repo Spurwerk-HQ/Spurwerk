@@ -3,10 +3,15 @@
 
 //! The interface of this crate.
 
+pub use crate::alarm::Alarm;
+pub use crate::alarm::AlarmKind;
+pub use crate::alarm::AlarmSink;
+pub use crate::alarm::Sinks;
 pub use crate::backend::Backend;
 pub use crate::backend::Command;
 pub use crate::backend::Event;
 pub use crate::backend::EventSink;
+pub use crate::backend::LinkState;
 pub use crate::backend::Refusal;
 pub use crate::backend::Report;
 pub use crate::capabilities::Capabilities;

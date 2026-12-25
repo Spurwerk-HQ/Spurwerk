@@ -29,6 +29,9 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
     let mut duty = LaneDuty::default();
     while !slots.is_ended() {
         let now = clock.now();
+        if slot.take_renewal() {
+            duty.renew();
+        }
         let step = duty.next(slot.wanted(), lane.is_confirmed(), now);
         match step {
             LaneStep::Hold => {

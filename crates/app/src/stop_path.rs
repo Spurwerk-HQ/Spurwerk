@@ -18,6 +18,8 @@ use spwk_emergency_stop::api::LatchState;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
 use spwk_emergency_stop::api::Watched;
+use spwk_hal::api::Alarm;
+use spwk_hal::api::AlarmSink;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::StopLane;
@@ -27,7 +29,9 @@ use spwk_ui::api::StopTrigger;
 
 use crate::latest_value::Latest;
 use crate::latest_value::latest_value;
+use crate::stop_path::slots::AlarmSlots;
 use crate::stop_path::slots::Slots;
+use crate::stop_path::slots::Waker;
 
 mod lane_thread;
 mod latch_thread;
@@ -38,7 +42,7 @@ mod timer_thread;
 /// The priority lane of one connection.
 #[derive(Debug)]
 pub(crate) struct Lane {
-    pub(crate) id: ConnectionId,
+    pub(crate) alarms: Arc<AlarmSlots>,
     /// The name that the user gave the connection.
     pub(crate) name: String,
     /// What the command station offers as a watchdog over the connection.
@@ -46,7 +50,26 @@ pub(crate) struct Lane {
     pub(crate) writer: Box<dyn StopLane>,
 }
 
-/// The window's end; the threads end once it is dropped.
+/// The ways for the alarms of the backends, which exist before the path does.
+#[derive(Debug, Default)]
+pub(crate) struct AlarmInbox {
+    latch: Arc<Waker>,
+}
+
+/// The way of a backend's alarms to the latch.
+#[derive(Debug)]
+struct LatchAlarms(Arc<AlarmSlots>);
+
+/// Ends the threads once it is dropped and every lane has done its duty. Nothing waits for that
+/// here.
+#[derive(Debug)]
+pub(crate) struct PathEnd(Arc<Slots>);
+
+/// Ends the other threads with the latch, however that ends.
+#[derive(Debug)]
+struct LatchEnd<'a>(&'a Slots);
+
+/// The window's end.
 #[derive(Debug)]
 pub(crate) struct StopPath {
     slots: Arc<Slots>,
@@ -61,6 +84,7 @@ pub(crate) struct StartedPath<C> {
     pub(crate) hearts: Hearts<C>,
     /// Why threads run at normal priority, where the platform allows no more.
     pub(crate) refused: Vec<thread_priority::Error>,
+    pub(crate) end: PathEnd,
 }
 
 /// The hearts of the threads that are watched.
@@ -79,26 +103,43 @@ pub(crate) struct Heart<C> {
 }
 
 /// Triggers the stop from any thread.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Trigger<C> {
     slots: Arc<Slots>,
     clock: C,
 }
 
+impl AlarmInbox {
+    /// The way for the alarms of `connection`, and their slots for its [`Lane`].
+    pub(crate) fn sink(&self, connection: ConnectionId) -> (Box<dyn AlarmSink>, Arc<AlarmSlots>) {
+        let slots = Arc::new(AlarmSlots::new(connection, Arc::clone(&self.latch)));
+        (Box::new(LatchAlarms(Arc::clone(&slots))), slots)
+    }
+}
+
 impl StopPath {
     /// Starts the latch and one thread per lane; they are ready when this returns.
+    ///
+    /// The slots for the alarms of `lanes` come from `inbox`.
     pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
         scope: &'scope Scope<'scope, '_>,
         clock: C,
+        inbox: AlarmInbox,
         lanes: Vec<Lane>,
     ) -> io::Result<StartedPath<C>> {
-        let backends = lanes.iter().map(|lane| (lane.id, lane.name.clone()));
+        let backends = lanes
+            .iter()
+            .map(|lane| (lane.alarms.connection(), lane.name.clone()));
         let latch = Latch::new(backends);
         let slots = Arc::new(Slots::new(
-            lanes.iter().map(|lane| (lane.id, lane.watchdog)),
+            inbox.latch,
+            lanes
+                .iter()
+                .map(|lane| (lane.watchdog, Arc::clone(&lane.alarms))),
         ));
         let (publisher, state) = latest_value(latch.state().clone());
         // The path ends its threads also when one of them cannot start.
+        let end = PathEnd(Arc::clone(&slots));
         let path = Self {
             slots: Arc::clone(&slots),
             state,
@@ -113,6 +154,7 @@ impl StopPath {
             .spawn_scoped(scope, move || {
                 latch_slots.latch.register();
                 report_start(latch_started);
+                let _end = LatchEnd(&latch_slots);
                 latch_thread::run(latch, &latch_slots, &latch_clock, publisher);
             })?;
         if timer_thread::IS_NEEDED {
@@ -159,6 +201,7 @@ impl StopPath {
             trigger,
             hearts,
             refused,
+            end,
         })
     }
 }
@@ -181,9 +224,21 @@ impl StopDesk for StopPath {
     }
 }
 
-impl Drop for StopPath {
+impl AlarmSink for LatchAlarms {
+    fn raise(&self, alarm: Alarm) {
+        self.0.raise(alarm);
+    }
+}
+
+impl Drop for PathEnd {
     fn drop(&mut self) {
-        self.slots.end();
+        self.0.begin_end();
+    }
+}
+
+impl Drop for LatchEnd<'_> {
+    fn drop(&mut self) {
+        self.0.end();
     }
 }
 
