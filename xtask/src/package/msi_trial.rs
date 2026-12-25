@@ -12,6 +12,8 @@ use std::io;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
+use std::thread;
+use std::time::Duration;
 
 use crate::folder::FolderError;
 use crate::package::msi::Installers;
@@ -25,6 +27,8 @@ use crate::package::windows::WINDOW_PROGRAM;
 
 /// Allows the trial, with the number and the attempt of the workflow's run as its value.
 const CONSENT: &str = "SPWK_MSI_TRIAL";
+/// Long enough for the program to open its data.
+const START: Duration = Duration::from_secs(15);
 const FOREIGN_FILE: &str = "note of the user.txt";
 
 /// Why the trial could not run.
@@ -67,6 +71,7 @@ pub(crate) fn run(
     };
     trial.refusals(foreign)?;
     trial.life()?;
+    trial.data()?;
     trial.other_product()?;
     trial.existing_folder()?;
     trial.paths()?;
@@ -134,14 +139,7 @@ impl Trial<'_> {
 
         self.change("/i", &installers.current)?;
         self.expect_installed()?;
-        let headless = Command::new(folder.join(HEADLESS_PROGRAM)).output()?;
-        let text = String::from_utf8_lossy(&headless.stderr).into_owned();
-        self.expect(
-            headless.status.success(),
-            format!("{HEADLESS_PROGRAM}: {text}"),
-        );
-        let data = content(&self.computer.data())?;
-        self.expect(!data.is_empty(), "the program wrote no data");
+        let data = self.write_data()?;
 
         let installed = content(&folder)?;
         fs::remove_file(folder.join(WINDOW_PROGRAM))?;
@@ -170,6 +168,56 @@ impl Trial<'_> {
         self.expect_removed()?;
         let restored = self.computer.environment()? == environment;
         self.expect(restored, "the uninstall does not restore PATH");
+        self.expect_no_data();
+        Ok(())
+    }
+
+    /// Runs the installed program without a window and returns the data that it leaves.
+    fn write_data(&mut self) -> Result<Vec<(String, Vec<u8>)>, TrialError> {
+        let headless = Command::new(self.folder().join(HEADLESS_PROGRAM)).output()?;
+        let text = String::from_utf8_lossy(&headless.stderr).into_owned();
+        self.expect(
+            headless.status.success(),
+            format!("{HEADLESS_PROGRAM}: {text}"),
+        );
+        let data = content(&self.computer.data())?;
+        self.expect(!data.is_empty(), "the program wrote no data");
+        Ok(data)
+    }
+
+    fn expect_no_data(&mut self) {
+        let gone = !self.computer.data().exists();
+        self.expect(gone, "the uninstall leaves the data of the user");
+    }
+
+    /// Data in use stop the uninstall, a property keeps them, and otherwise they go.
+    fn data(&mut self) -> Result<(), TrialError> {
+        let installers = self.installers;
+        self.change("/i", &installers.current)?;
+        self.write_data()?;
+        // Windows Installer would close a program that runs from the installation.
+        let copy = self.computer.work().join(WINDOW_PROGRAM);
+        fs::copy(self.folder().join(WINDOW_PROGRAM), &copy)?;
+        let mut program = Command::new(copy).spawn()?;
+        thread::sleep(START);
+        let removed = self.computer.change("/x", &installers.current, &[]);
+        program.kill()?;
+        program.wait()?;
+        self.expect(!removed?, "an uninstall deletes data that a program uses");
+        self.expect_installed()?;
+
+        let data = content(&self.computer.data())?;
+        self.expect(!data.is_empty(), "a stopped uninstall deleted the data");
+        let keep = ["SPURWERK_KEEP_DATA=1"];
+        let removed = self.computer.change("/x", &installers.current, &keep)?;
+        self.expect(removed, "the uninstall that keeps the data failed");
+        self.expect_removed()?;
+        let kept = content(&self.computer.data())? == data;
+        self.expect(kept, "the uninstall changed data that it has to keep");
+
+        self.change("/i", &installers.current)?;
+        self.change("/x", &installers.current)?;
+        self.expect_no_data();
         Ok(())
     }
 

@@ -244,7 +244,7 @@ jobs:
             while ((Get-Date) -lt $end) {
               $windows = $element::RootElement.FindAll($scope::Children, $anything)
               foreach ($window in $windows) {
-                if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+                if ($window.Current.Name -notlike '*Spurwerk*') { continue }
                 $found = $window.FindFirst($scope::Descendants, $button)
                 if ($found -and $found.Current.IsEnabled) {
                   $found.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -266,8 +266,12 @@ jobs:
           $program = "$env:LOCALAPPDATA\Programs\Spurwerk\spurwerk.exe"
           Complete-Dialogs Next, Install, Finish
           if (-not (Test-Path $program)) { throw 'The dialogs installed nothing.' }
-          Complete-Dialogs Next, Remove, Remove, Finish
+          & "$env:LOCALAPPDATA\Programs\Spurwerk\spurwerk-headless.exe"
+          if (-not (Test-Path "$env:LOCALAPPDATA\Spurwerk")) { throw 'There are no data.' }
+          # The program asks about the data with "Delete" and tells the result with "Close".
+          Complete-Dialogs Next, Remove, Remove, Delete, Close, Finish
           if (Test-Path $program) { throw 'The dialogs removed nothing.' }
+          if (Test-Path "$env:LOCALAPPDATA\Spurwerk") { throw 'The data are still there.' }
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1391,7 +1391,11 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   data root, with "delete" preselected, offers a backup first (R-NF-17) and, with a yes, deletes it;
   an unattended uninstall deletes it as well unless a documented option keeps it, and an uninstall
   that is part of an update never touches it (O-43). The Windows MSI asks through the installed
-  app's removal command, which it runs before removing the program files (ADR-0035 rule 2). On
+  app's removal command, which it runs before removing the program files (ADR-0035 rule 2). Without
+  dialogs, the property `SPURWERK_KEEP_DATA` keeps the data root, and a data root that cannot be
+  deleted stops the uninstall, which then ends with an error. The installer's log names that
+  command and its exit status; the folders that the command names on the standard error output do
+  not reach it, because Windows Installer does not record the output of a program. On
   macOS, for the Flatpak, the AppImage, the
   desktop DEB and RPM packages and the portable version, which have no uninstaller of ours, the app
   offers the same removal as a command (R-NF-15, ADR-0015 rule 6), and `flatpak uninstall
@@ -1780,8 +1784,7 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   summary information and the container, and the PackageCode, which it derives from the content; two
   local builds on 2026-12-25 were identical. The release workflow then installs, repairs, updates and
   removes the installer on hosted runners for x64 and arm64, through its dialogs as well
-  (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
-  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. What the packages hold
+  (ADR-0043 rule 7). `.spwk` waits for IANA (ADR-0038). The dialogs are in English. What the packages hold
   besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,

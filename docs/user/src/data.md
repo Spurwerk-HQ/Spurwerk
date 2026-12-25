@@ -93,8 +93,8 @@ newer one wrote.
 
 ## Delete your data {#remove}
 
-Delete your data before you remove Spurwerk from the computer, because removing the program does not
-always delete it:
+If you remove an installed Spurwerk from Windows, it asks about your data itself, in the window that
+step 2 describes. With every other version, delete your data before you remove the program:
 
 1. Choose *File > Remove all Spurwerk data…*. Spurwerk closes and opens a small window.
 2. Choose what is deleted. The data of this version is ticked. Data folders that you chose with

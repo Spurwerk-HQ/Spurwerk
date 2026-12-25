@@ -46,6 +46,10 @@ impl Computer {
         })
     }
 
+    pub(super) fn work(&self) -> &Path {
+        &self.work
+    }
+
     /// The folder that holds the folder of every product.
     pub(super) fn programs(&self) -> PathBuf {
         self.local_data.join("Programs")

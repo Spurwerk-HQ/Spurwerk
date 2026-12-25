@@ -25,8 +25,9 @@ open it. Only go on if you downloaded the file from the project's own release pa
 To update Spurwerk, open the installer of the newer version. Your data stays as it is. An older
 version does not replace a newer one.
 
-To remove Spurwerk, use Windows' list of installed apps. Your data stays in the
-[data folder](data.md#where).
+To remove Spurwerk, use Windows' list of installed apps. Spurwerk then asks which data it deletes and
+offers a backup first, as [Delete your data](data.md#remove) describes. If you choose *Cancel* there,
+Spurwerk is removed and your data stays.
 
 A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If
 both are installed, `spurwerk` in a terminal starts the one you installed last.
@@ -48,7 +49,10 @@ In a terminal in the folder with the installer:
 msiexec /i Spurwerk-<version>-x86_64.msi /qn
 ```
 
-With `/x` instead of `/i`, the same command removes Spurwerk.
+With `/x` instead of `/i`, the same command removes Spurwerk **and deletes your data** without a
+question. To keep the data, add `SPURWERK_KEEP_DATA=1`. Data folders that you chose with `--data-root` or
+`SPWK_DATA_ROOT` always stay. If Spurwerk cannot delete the data, for example because a program uses it,
+nothing is removed and the command ends with an error.
 
 ## Use the portable version on Windows {#portable}
 

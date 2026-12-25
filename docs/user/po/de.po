@@ -228,8 +228,8 @@ msgid "To update Spurwerk, open the installer of the newer version. Your data st
 msgstr "Zum Aktualisieren öffnest du das Installationsprogramm der neueren Version. Deine Daten bleiben, wie sie sind. Eine ältere Version ersetzt keine neuere."
 
 #: src/install.md
-msgid "To remove Spurwerk, use Windows' list of installed apps. Your data stays in the [data folder](data.md#where)."
-msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Deine Daten bleiben im [Datenordner](data.md#where)."
+msgid "To remove Spurwerk, use Windows' list of installed apps. Spurwerk then asks which data it deletes and offers a backup first, as [Delete your data](data.md#remove) describes. If you choose _Cancel_ there, Spurwerk is removed and your data stays."
+msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Spurwerk fragt dann, welche Daten es löscht, und bietet vorher eine Sicherung an, wie [Deine Daten löschen](data.md#remove) beschreibt. Wählst du dort _Abbrechen_, wird Spurwerk entfernt, und deine Daten bleiben."
 
 #: src/install.md
 msgid "A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If both are installed, `spurwerk` in a terminal starts the one you installed last."
@@ -252,8 +252,8 @@ msgid "In a terminal in the folder with the installer:"
 msgstr "In einem Terminal im Ordner mit dem Installationsprogramm:"
 
 #: src/install.md
-msgid "With `/x` instead of `/i`, the same command removes Spurwerk."
-msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk."
+msgid "With `/x` instead of `/i`, the same command removes Spurwerk **and deletes your data** without a question. To keep the data, add `SPURWERK_KEEP_DATA=1`. Data folders that you chose with `--data-root` or `SPWK_DATA_ROOT` always stay. If Spurwerk cannot delete the data, for example because a program uses it, nothing is removed and the command ends with an error."
+msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk **und löscht deine Daten** ohne Rückfrage. Sollen die Daten bleiben, ergänze `SPURWERK_KEEP_DATA=1`. Datenordner, die du mit `--data-root` oder `SPWK_DATA_ROOT` gewählt hast, bleiben immer. Kann Spurwerk die Daten nicht löschen, etwa weil ein Programm sie benutzt, wird nichts entfernt, und der Befehl endet mit einem Fehler."
 
 #: src/install.md
 msgid "Use the portable version on Windows"
@@ -2776,8 +2776,8 @@ msgid "Delete your data"
 msgstr "Deine Daten löschen"
 
 #: src/data.md
-msgid "Delete your data before you remove Spurwerk from the computer, because removing the program does not always delete it:"
-msgstr "Lösche deine Daten, bevor du Spurwerk vom Computer entfernst. Beim Entfernen des Programms werden sie nicht immer gelöscht:"
+msgid "If you remove an installed Spurwerk from Windows, it asks about your data itself, in the window that step 2 describes. With every other version, delete your data before you remove the program:"
+msgstr "Entfernst du ein installiertes Spurwerk aus Windows, fragt es selbst nach deinen Daten, in dem Fenster, das Schritt 2 beschreibt. Bei jeder anderen Version löschst du deine Daten, bevor du das Programm entfernst:"
 
 #: src/data.md
 msgid "Choose _File > Remove all Spurwerk data…_. Spurwerk closes and opens a small window."

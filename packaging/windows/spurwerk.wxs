@@ -68,10 +68,24 @@
          them with their permissions, so their names are set for an uninstall only. -->
     <CustomAction Id="NameApplicationFolder" Property="EmptyApplicationFolder" Value="[APPLICATIONFOLDER]" />
     <CustomAction Id="NameUserPrograms" Property="EmptyUserPrograms" Value="[UserPrograms]" />
+    <!-- The installed program deletes the user's data before an uninstall. With dialogs it asks, and
+         without them it deletes, unless SPURWERK_KEEP_DATA is set. Data that it cannot delete, for
+         example because a program uses them, stop an uninstall without dialogs. -->
+    <Property Id="SPURWERK_KEEP_DATA" Secure="yes" />
+    <CustomAction Id="AskAboutData" FileRef="WindowProgram" ExeCommand="--remove-data" Return="ignore" />
+    <CustomAction Id="RemoveData" FileRef="WindowProgram" ExeCommand="--remove-data-unattended" Return="check" />
     <?ifdef Failing?>
     <CustomAction Id="Fail" Error="This copy fails on purpose." />
     <?endif?>
     <InstallExecuteSequence>
+      <Custom
+          Action="AskAboutData"
+          After="InstallValidate"
+          Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND NOT SPURWERK_KEEP_DATA AND UILevel &gt; 2" />
+      <Custom
+          Action="RemoveData"
+          After="AskAboutData"
+          Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND NOT SPURWERK_KEEP_DATA AND UILevel = 2" />
       <CreateFolders Condition="NOT WIX_UPGRADE_DETECTED" />
       <Custom
           Action="NameApplicationFolder"
