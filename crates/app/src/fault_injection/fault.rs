@@ -44,6 +44,22 @@ pub(super) enum Fault {
     HighLoad,
     /// The peer is slower than the commands that it gets.
     SlowPeer,
+    /// The queue writer stands still in the middle of the frame that switches the track power on.
+    StalledFrame,
+}
+
+impl Fault {
+    /// How many frames can be under way that reach the peer after the stop.
+    pub(super) const fn begun_frames(self) -> usize {
+        match self {
+            Self::StalledFrame => 1,
+            Self::BlockedWindows
+            | Self::HungRuntime
+            | Self::FullQueues
+            | Self::HighLoad
+            | Self::SlowPeer => 0,
+        }
+    }
 }
 
 /// A fault that lasts until it ends or is dropped.
@@ -92,6 +108,19 @@ impl Injection {
                     .take(FLOOD)
                 {
                     let _taken = runtime.ask(request(power));
+                }
+            }
+            Fault::StalledFrame => {
+                // Only a change of the power makes a frame.
+                let _taken = runtime.ask(request(TrackPower::Off));
+                while peer.track_power() != TrackPower::Off {
+                    thread::sleep(POLL);
+                }
+                peer.set_queue(QueueFlow::Stalled);
+                let passed_at = hang.passed_at();
+                let _taken = runtime.ask(request(TrackPower::On));
+                while hang.passed_at() == passed_at {
+                    thread::sleep(POLL);
                 }
             }
         }

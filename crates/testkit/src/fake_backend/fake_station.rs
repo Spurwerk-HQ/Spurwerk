@@ -210,6 +210,12 @@ impl FakeStation {
         self.lock().stops.clone()
     }
 
+    /// When it last answered the backend, by the clock of the backend.
+    #[must_use]
+    pub fn answered_at(&self) -> Timestamp {
+        self.lock().answered_at()
+    }
+
     /// Every command that reached it, in their order.
     #[must_use]
     pub fn received(&self) -> Vec<Command> {

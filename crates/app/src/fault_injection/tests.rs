@@ -66,9 +66,49 @@ fn a_stop_arrives_at_a_slow_command_station() {
 #[test]
 fn a_silent_thread_stops_the_layout_in_time() {
     for silent in Watched::ALL {
-        let result = check_silence(station, silent);
+        let result = check_silence(station, Cause::Silence(silent));
         assert_eq!(result, Ok(()), "{silent:?}");
     }
+}
+
+#[test]
+fn a_silent_command_station_stops_the_whole_layout_in_time() {
+    assert_eq!(check_silence(station, Cause::SilentPeer), Ok(()));
+}
+
+#[test]
+fn a_command_station_that_answers_again_near_the_limit_leaves_no_half_of_a_stop() {
+    assert_eq!(check_return(station), Ok(()));
+}
+
+#[test]
+fn what_waits_in_the_runtime_does_not_outlive_the_connection() {
+    assert_eq!(rig::reconnect(&station(), Sabotage::None), Ok(()));
+    let renewed = rig::reconnect(&station(), Sabotage::RenewedTickets);
+    assert_eq!(renewed, Err(Failure::CommandAfterStop));
+}
+
+#[test]
+fn a_stop_arrives_beside_a_frame_that_stands_still() {
+    for cause in [
+        Cause::Shortcut,
+        Cause::Control,
+        Cause::StopKey,
+        Cause::LostConnection,
+    ] {
+        let result = check_cause(station, Sabotage::None, (cause, Fault::StalledFrame));
+        assert_eq!(result, Ok(()), "{cause:?}");
+    }
+}
+
+#[test]
+fn a_frame_that_outlives_the_stop_is_found() {
+    let result = check_cause(
+        station,
+        Sabotage::HiddenFrame,
+        (Cause::Shortcut, Fault::StalledFrame),
+    );
+    assert_eq!(result, Err(Failure::CommandAfterRelease));
 }
 
 #[test]

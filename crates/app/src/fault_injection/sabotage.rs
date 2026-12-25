@@ -30,6 +30,8 @@ pub(super) enum Sabotage {
     SharedQueue,
     /// The backend sends whatever it gets, however old it is.
     RenewedTickets,
+    /// The lane does not say that a frame of the queue is still being written.
+    HiddenFrame,
 }
 
 impl Sabotage {
@@ -42,6 +44,10 @@ impl Sabotage {
             Self::RenewedTickets => {
                 let (backend, lane) = wired;
                 hang.wire((Box::new(RenewingBackend { backend }), lane))
+            }
+            Self::HiddenFrame => {
+                let (backend, lane) = hang.wire(wired);
+                (backend, Box::new(HidingLane { lane }))
             }
         }
     }
@@ -213,5 +219,40 @@ impl StopLane for QueuedLane {
 
     fn release(&mut self) {
         self.queue.lock().unwrap().lane.release();
+    }
+}
+
+#[derive(Debug)]
+struct HidingLane {
+    lane: Box<dyn StopLane>,
+}
+
+impl StopLane for HidingLane {
+    fn hold(&mut self) {
+        self.lane.hold();
+    }
+
+    fn is_clear(&self) -> bool {
+        true
+    }
+
+    fn write_stop(&mut self) -> Result<(), NotWritten> {
+        self.lane.write_stop()
+    }
+
+    fn confirmation(&self) -> Confirmation {
+        self.lane.confirmation()
+    }
+
+    fn heard_at(&self) -> Timestamp {
+        self.lane.heard_at()
+    }
+
+    fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
+        self.lane.write_heartbeat()
+    }
+
+    fn release(&mut self) {
+        self.lane.release();
     }
 }

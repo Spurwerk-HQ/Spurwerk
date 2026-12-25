@@ -95,6 +95,9 @@ pub trait BackendFixture {
     /// backend got.
     fn stops(&self) -> Vec<Timestamp>;
 
+    /// When the peer last answered the backend, by the clock that the backend got.
+    fn answered_at(&self) -> Timestamp;
+
     /// Switches the track power at the peer itself, as its own button does.
     fn switch_by_hand(&self, power: TrackPower);
 

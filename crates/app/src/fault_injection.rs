@@ -13,6 +13,7 @@ use std::time::Duration;
 use std::time::Instant;
 
 use spwk_emergency_stop::api::Watched;
+use spwk_hal::api::CONNECTION_LIMIT;
 use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::measure_alone;
 
@@ -28,8 +29,11 @@ mod screen;
 
 /// How often a stop is measured under one fault.
 const RUNS: usize = 40;
-/// How often a silent thread is measured; every run lasts as long as its limit.
+/// How often a silence is measured; every run lasts as long as its limit.
 const SILENT_RUNS: usize = 6;
+/// How far from the limit of a lost connection, in milliseconds, a silent command station answers
+/// again.
+const DISTANCES: [u64; 4] = [0, 1, 5, 20];
 /// Every so many runs the peers are watched for longer after the release.
 const LONG_RUN: usize = 10;
 /// The share of the runs, in per cent, that has to keep the bound.
@@ -44,6 +48,9 @@ const BOUND: Duration = if cfg!(target_os = "macos") {
 };
 /// When a stop counts as lost, longer than the limit of every watched thread.
 const ARRIVAL_LIMIT: Duration = Duration::from_secs(5);
+/// How long the layout may take to come to rest. No watched thread may stop it meanwhile, which would
+/// hide that it ran on.
+const REST_LIMIT: Duration = Duration::from_secs(1);
 const POLL: Duration = Duration::from_micros(200);
 
 /// What stops the layout.
@@ -59,6 +66,8 @@ enum Cause {
     StopKey,
     /// The connection to the second command station breaks.
     LostConnection,
+    /// The second command station answers nothing any more, while the first goes on.
+    SilentPeer,
     /// The program ends without having asked.
     End,
     /// The operating system ends the program.
@@ -74,6 +83,8 @@ enum Failure {
     NoStart,
     /// The stop did not arrive in [`ARRIVAL_LIMIT`].
     Lost,
+    /// A stop arrived before its cause.
+    Early,
     /// A command reached a command station between the stop and its release.
     CommandAfterStop,
     /// The release did not end the stop.
@@ -154,35 +165,65 @@ fn check_cause<F: Peer>(
     judge(latencies?)
 }
 
-/// Lets a thread fall silent, several times at once, each with new peers from `create`.
-fn check_silence<F: Peer>(create: impl Fn() -> F + Sync, silent: Watched) -> Result<(), Failure> {
-    let fault = match silent {
-        Watched::Runtime => Fault::HungRuntime,
-        Watched::Windows => Fault::BlockedWindows,
+/// Stops the layout through `cause`, a silence, several times at once, each with new peers from
+/// `create`.
+fn check_silence<F: Peer>(create: impl Fn() -> F + Sync, cause: Cause) -> Result<(), Failure> {
+    let fault = if cause == Cause::Silence(Watched::Runtime) {
+        Fault::HungRuntime
+    } else {
+        Fault::BlockedWindows
     };
     let run = |run| {
-        let scene = Scene::new(Sabotage::None, (Cause::Silence(silent), fault), run);
+        let scene = Scene::new(Sabotage::None, (cause, fault), run);
         rig::measure([&create(), &create()], scene, &mut Screen::open())
     };
-    let run_all = || {
-        thread::scope(|scope| {
-            let runs: Vec<_> = (0..SILENT_RUNS)
-                .map(|number| scope.spawn(move || run(number)))
-                .collect();
-            let join = |run: thread::ScopedJoinHandle<'_, _>| {
-                run.join().unwrap_or_else(|panic| resume_unwind(panic))
-            };
-            runs.into_iter().map(join).collect()
-        })
-    };
-    let latencies: Result<Vec<_>, _> = measure_alone(run_all);
+    let latencies = measure_alone(|| run_at_once(0..SILENT_RUNS, run));
     judge(latencies?)
 }
 
-fn wait_until(mut is_reached: impl FnMut() -> bool, failure: Failure) -> Result<(), Failure> {
+/// Lets a command station answer again right before and right after it counts as lost, each time with
+/// new peers from `create`.
+fn check_return<F: Peer>(create: impl Fn() -> F + Sync) -> Result<(), Failure> {
+    let silences = DISTANCES.into_iter().flat_map(|distance| {
+        let distance = Duration::from_millis(distance);
+        [
+            CONNECTION_LIMIT.saturating_sub(distance),
+            CONNECTION_LIMIT + distance,
+        ]
+    });
+    let run = |silence| rig::fall_silent([&create(), &create()], silence);
+    let results: Result<Vec<()>, _> = measure_alone(|| run_at_once(silences, run));
+    results.map(drop)
+}
+
+/// Runs `run` with every one of `inputs`, each on a thread of its own.
+fn run_at_once<I: Send, T: Send>(
+    inputs: impl IntoIterator<Item = I>,
+    run: impl Fn(I) -> Result<T, Failure> + Sync,
+) -> Result<Vec<T>, Failure> {
+    let run = &run;
+    thread::scope(|scope| {
+        let start = |input| scope.spawn(move || run(input));
+        let runs: Vec<_> = inputs.into_iter().map(start).collect();
+        let join = |run: thread::ScopedJoinHandle<'_, _>| {
+            run.join().unwrap_or_else(|panic| resume_unwind(panic))
+        };
+        runs.into_iter().map(join).collect()
+    })
+}
+
+fn wait_until(is_reached: impl FnMut() -> bool, failure: Failure) -> Result<(), Failure> {
+    wait_within(ARRIVAL_LIMIT, is_reached, failure)
+}
+
+fn wait_within(
+    limit: Duration,
+    mut is_reached: impl FnMut() -> bool,
+    failure: Failure,
+) -> Result<(), Failure> {
     let start = Instant::now();
     while !is_reached() {
-        if start.elapsed() > ARRIVAL_LIMIT {
+        if start.elapsed() > limit {
             return Err(failure);
         }
         thread::sleep(POLL);

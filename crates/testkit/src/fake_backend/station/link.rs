@@ -7,6 +7,7 @@ use spwk_hal::api::AlarmKind;
 use spwk_hal::api::CONNECTION_LIMIT;
 use spwk_hal::api::LinkState;
 use spwk_hal::api::Report;
+use spwk_shared_kernel::api::Timestamp;
 
 use crate::fake_backend::Answers;
 use crate::fake_backend::station::Station;
@@ -52,12 +53,16 @@ impl Station {
         self.regain();
     }
 
+    /// When it last answered, or when the connection was made.
+    pub(in crate::fake_backend) fn answered_at(&self) -> Timestamp {
+        let answered_at = |ways: &Ways| ways.heard_at.get();
+        self.ways.as_ref().and_then(answered_at).unwrap_or_default()
+    }
+
     /// Gives the connection up if the command station has been silent for too long.
     pub(super) fn expire(&mut self) {
-        let silence = |ways: &Ways| {
-            let heard_at = ways.heard_at.get().unwrap_or_default();
-            ways.clock.now().since(heard_at)
-        };
+        let answered_at = self.answered_at();
+        let silence = |ways: &Ways| ways.clock.now().since(answered_at);
         if self.ways.as_ref().map(silence) >= Some(CONNECTION_LIMIT) {
             self.lose();
         }

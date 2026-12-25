@@ -77,6 +77,10 @@ impl BackendFixture for FakePeer {
         self.station.stops()
     }
 
+    fn answered_at(&self) -> Timestamp {
+        self.station.answered_at()
+    }
+
     fn switch_by_hand(&self, power: TrackPower) {
         self.station.switch_by_hand(power);
     }

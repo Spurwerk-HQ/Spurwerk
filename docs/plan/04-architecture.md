@@ -1690,18 +1690,22 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   tests of `spwk-app` starts the operation as the program does, with two peers and a locomotive
   that drives, and stops it 40 times under each of these faults: blocked windows, a runtime that
   hangs in a call to the backend, a full inbox and a full command queue, two busy threads per
-  processor, and a peer that takes 5 ms per command. The causes are the control on the screen, the
-  shortcut, a quit while no peer tells its track power, a stop key, a lost connection and the end of
-  the program or of the session. At least 95 % of the stops have to reach every peer that can be
+  processor, a peer that takes 5 ms per command, and a queue writer that stands still inside the
+  frame that switches the power on. The causes are the control on the screen, the shortcut, a quit
+  while no peer tells its track power, a stop key, a lost connection and the end of the program or
+  of the session. At least 95 % of the stops have to reach every peer that can be
   reached within 50 ms of the input, the budget itself; a peer that returns after the release gets
   the stop within the same bound. On the hosted runners with macOS the bound is 500 ms: these
   virtual machines woke a waiting thread up to 200 ms late, so there the suite only shows that
-  nothing holds the stop up. A silent runtime and silent windows are measured six times each from
-  their limit, and all six have to keep the bound. No command may reach a peer between a stop and
-  its release. After the release and a reconnection, commands to drive and to switch the power on
+  nothing holds the stop up. A silent runtime, silent windows and one silent peer beside another
+  that answers are measured six times each from their limit, the peer from its last answer, and all
+  six have to keep the bound. A peer that answers again within 20 ms of its limit either leaves the
+  layout alone or stops all of it. No command may reach a peer between a stop and its release,
+  except the one frame that had begun before the stop, and the stop is then written again. What
+  waited in a hanging runtime while a connection broke and returned must not arrive. After the release and a reconnection, commands to drive and to switch the power on
   that waited since before the stop must not arrive either. A lock shared with the backend, a stop
-  that waits in the command queue and a backend that sends voided commands have to make the suite
-  fail. A backend joins by implementing `BackendFixture` for its emulated peer, the interface of the
+  that waits in the command queue, a backend that sends voided commands and a lane that hides an
+  unfinished frame have to make the suite fail. A backend joins by implementing `BackendFixture` for its emulated peer, the interface of the
   contract suite. On hosted Linux runners the threads of the path get no higher priority, so there
   the load test runs at ordinary priority.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
