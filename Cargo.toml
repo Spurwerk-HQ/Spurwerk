@@ -14,6 +14,7 @@ publish = false
 [workspace.dependencies]
 spwk-attachment = { path = "crates/attachment" }
 spwk-catalogue = { path = "crates/catalogue" }
+spwk-collection = { path = "crates/collection" }
 spwk-data-root = { path = "crates/data-root" }
 spwk-document = { path = "crates/document" }
 spwk-document-builder = { path = "crates/document-builder" }
@@ -40,6 +41,7 @@ spwk-ports-platform = { path = "crates/ports-platform" }
 spwk-ports-storage = { path = "crates/ports-storage" }
 spwk-prices = { path = "crates/prices" }
 spwk-project = { path = "crates/project" }
+spwk-rolling-stock = { path = "crates/rolling-stock" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
 spwk-store-autosave = { path = "crates/store-autosave" }
 spwk-store-catalogue = { path = "crates/store-catalogue" }

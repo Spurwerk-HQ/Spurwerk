@@ -3738,6 +3738,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-collection"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-data-root"
 version = "0.0.0"
 dependencies = [
@@ -4114,6 +4124,14 @@ dependencies = [
  "spwk-geometry",
  "spwk-shared-kernel",
  "spwk-track",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-rolling-stock"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 
