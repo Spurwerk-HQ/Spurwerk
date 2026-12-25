@@ -112,8 +112,11 @@ fn check_cause<F: Peer>(
                 Cause::StopKey => peer.press_stop_key(),
                 Cause::SystemEnd => {
                     // A peer that is slow or hangs may hold it up longer than the test waits.
-                    let _outcome =
-                        session_end::stop_layout(&operation.trigger, &operation.runtime.layout());
+                    let _outcome = session_end::stop_layout(
+                        &operation.trigger,
+                        &operation.runtime.layout(),
+                        StopInput::SystemEnd,
+                    );
                 }
                 Cause::LostConnection => {
                     // The injection may have switched it off.

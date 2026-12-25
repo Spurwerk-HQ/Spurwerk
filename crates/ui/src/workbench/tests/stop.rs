@@ -28,6 +28,7 @@ use spwk_testkit::api::FakeLane;
 use super::messages::Messages;
 use super::operation::operate;
 use super::*;
+use crate::stop_desk::LastStop;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
 
@@ -46,6 +47,16 @@ pub(super) struct Desk {
 
 #[derive(Debug)]
 struct Trigger(Sender<StopInput>);
+
+/// Stops the layout as the program does when its windows go.
+#[derive(Debug)]
+pub(super) struct FakeLastStop(pub(super) Arc<dyn StopTrigger>);
+
+impl LastStop for FakeLastStop {
+    fn stop_layout(&self) {
+        self.0.trigger(StopInput::Quit);
+    }
+}
 
 impl StopTrigger for Trigger {
     fn trigger(&self, input: StopInput) {
@@ -351,6 +362,15 @@ fn quitting_with_track_power_asks_once_stops_the_layout_and_then_quits() {
     assert_eq!(station.track_power(), TrackPower::Off);
     assert!(!window.close().contains(&ViewportCommand::CancelClose));
     assert!(!window.is_asking());
+    assert!(window.is_stopped("emergency-stop-by-quitting"));
+}
+
+#[test]
+fn windows_that_go_without_asking_stop_the_layout_first() {
+    let (station, mut window) = powered();
+    window.harness.state_mut().on_exit();
+    window.settle();
+    assert_eq!(station.track_power(), TrackPower::Off);
     assert!(window.is_stopped("emergency-stop-by-quitting"));
 }
 

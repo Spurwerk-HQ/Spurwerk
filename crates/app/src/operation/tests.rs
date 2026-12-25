@@ -5,6 +5,7 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
+use spwk_emergency_stop::api::StopInput;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_runtime::api::LayoutPower;
@@ -14,11 +15,13 @@ use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
 use spwk_testkit::api::PeerFrame;
+use spwk_ui::api::LastStop as _;
 use spwk_ui::api::OperationDesk as _;
 use spwk_ui::api::StopDesk as _;
 
 use super::*;
 use crate::session_end;
+use crate::session_end::WindowsEnd;
 use crate::stop_path::StopOutcome;
 use crate::system_clock::SystemClock;
 
@@ -115,8 +118,23 @@ fn the_end_of_the_session_stops_only_a_layout_that_may_run_on() {
         let station = FakeStation::new(TrackPower::Off);
         operate(&station, power, |operation| {
             let layout = operation.runtime.layout();
-            let outcome = session_end::stop_layout(&operation.trigger, &layout);
+            let outcome =
+                session_end::stop_layout(&operation.trigger, &layout, StopInput::SystemEnd);
             assert_eq!(outcome, StopOutcome::Settled);
+            assert_eq!(stops(&station), expected, "{power:?}");
+            assert_eq!(station.track_power(), TrackPower::Off);
+        });
+    }
+}
+
+/// The program may end there without dropping anything, as after a quit from the Dock of macOS.
+#[test]
+fn windows_that_go_stop_only_a_layout_that_may_run_on() {
+    for (power, expected) in [(TrackPower::On, 1), (TrackPower::Off, 0)] {
+        let station = FakeStation::new(TrackPower::Off);
+        operate(&station, power, |operation| {
+            let end = WindowsEnd::new(operation.trigger.clone(), operation.runtime.layout());
+            end.stop_layout();
             assert_eq!(stops(&station), expected, "{power:?}");
             assert_eq!(station.track_power(), TrackPower::Off);
         });

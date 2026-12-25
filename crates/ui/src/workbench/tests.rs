@@ -173,6 +173,7 @@ impl Start {
         let records = messages::Records::default();
         let (operation, stop) = operation::Desk::new(self.station, &messages);
         let stop_trigger = stop.trigger();
+        let last_stop = stop::FakeLastStop(stop.trigger());
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
@@ -190,6 +191,7 @@ impl Start {
             records: Box::new(records.clone()),
             stop: Box::new(stop),
             stop_trigger,
+            last_stop: Box::new(last_stop),
             supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
             chooser: files.chooser(),
             places: files.places(),

@@ -54,6 +54,7 @@ use crate::quit_flow::QuitFlow;
 use crate::safety::Safety;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
+use crate::stop_desk::LastStop;
 use crate::supervision::Supervision;
 use crate::supervision::WindowWaker;
 use crate::throttles::Throttles;
@@ -88,6 +89,7 @@ pub(crate) struct Workbench {
     accessories: Accessories,
     feedback: Feedback,
     monitor: ProtocolMonitor,
+    last_stop: Box<dyn LastStop>,
     supervision: Box<dyn Supervision>,
     /// The title that the main window has.
     title: String,
@@ -144,6 +146,7 @@ impl Workbench {
             accessories: Accessories::default(),
             feedback: Feedback::default(),
             monitor: ProtocolMonitor::new(setup.messages, setup.records),
+            last_stop: setup.last_stop,
             supervision: setup.supervision,
             title: TITLE.to_owned(),
             docks,
@@ -352,7 +355,9 @@ impl App for Workbench {
         CentralPanel::default().show(ui, |ui| self.show(ui, &monitors));
     }
 
+    /// May be the last thing that the program does.
     fn on_exit(&mut self) {
+        self.last_stop.stop_layout();
         if self.changed_at.is_some() {
             self.save();
         }

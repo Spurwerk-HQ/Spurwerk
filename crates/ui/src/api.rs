@@ -65,6 +65,7 @@ pub use crate::project_desk::ProjectState;
 pub use crate::project_desk::SaveProblem;
 pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
+pub use crate::stop_desk::LastStop;
 pub use crate::stop_desk::StopDesk;
 pub use crate::stop_desk::StopTrigger;
 pub use crate::supervision::Supervision;

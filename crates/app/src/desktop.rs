@@ -29,6 +29,7 @@ use crate::session::Session;
 use crate::session::Started;
 use crate::session::VERSION_NAME;
 use crate::session_end;
+use crate::session_end::WindowsEnd;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
 use crate::system_clock::SystemClock;
@@ -70,6 +71,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         }
         let _system_end =
             session_end::watch(operation.trigger.clone(), operation.runtime.layout())?;
+        let last_stop = WindowsEnd::new(operation.trigger.clone(), operation.runtime.layout());
         let (window, opened) = mpsc::channel();
         let chooser = FileChooserThread::start(opened)?;
         let setup = Setup {
@@ -85,6 +87,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             records: Box::new(records),
             stop: Box::new(operation.stop),
             stop_trigger: Arc::new(operation.trigger),
+            last_stop: Box::new(last_stop),
             supervision: Box::new(operation.windows),
             chooser: Box::new(chooser),
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),

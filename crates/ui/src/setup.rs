@@ -18,6 +18,7 @@ use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
 use crate::record_store::RecordStore;
+use crate::stop_desk::LastStop;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
 use crate::supervision::Supervision;
@@ -50,6 +51,8 @@ pub struct Setup {
     pub stop: Box<dyn StopDesk>,
     /// Triggers the emergency stop.
     pub stop_trigger: Arc<dyn StopTrigger>,
+    /// Stops the layout when the windows go for good.
+    pub last_stop: Box<dyn LastStop>,
     /// Watches over the windows while something can run on the layout.
     pub supervision: Box<dyn Supervision>,
     /// Asks the user for files.
