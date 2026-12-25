@@ -1684,8 +1684,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The desktop packages are built with pinned tools (ADR-0035 rules 2 to 5): WiX Toolset 7 as a .NET
   tool at an exact version, with `-acceptEula wix7` after @greluc's acceptance of the OSMF EULA;
   `hdiutil`; `dpkg-deb` in a Debian 13 container pinned by digest; `rpmbuild` in the Rocky Linux 10
-  container, with `desktop-file-validate`, `appstream-util` and `rpmlint` from its own repositories
-  (ADR-0037); `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
+  container, with `desktop-file-validate` and `appstream-util` from its own repositories and
+  `rpmlint` from EPEL 10 in a job of its own (ADR-0037, O-98); `flatpak-builder` from Flathub's
+  `org.flatpak.Builder`, pinned by commit;
   `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
   bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
   every MSI with `wix msi validate`. Built so far: `cargo xtask package portable` builds both
@@ -1702,8 +1703,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   mounted and as the portable version, and opens the user guide out of it. `cargo xtask package rpm`
   collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
   Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
-  under X11 and Wayland, updates and removes it. `rpmlint` waits for O-98, the AppStream file for
-  O-97. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
+  under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it
+  fails on every message that `packaging/linux/rpmlint.toml` does not accept. The AppStream file
+  waits for O-97. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
   read on 2026-12-25. `cargo xtask package msi` builds the installer for Windows with WiX 7.0.1 and
   validates it. A pre-release `1.0.0-alpha.N`, `-beta.N` or `-rc.N` has the `ProductVersion` `0.1.N`,
   `0.2.N` or `0.3.N`; a release has its own three numbers, and no other pre-release has one yet. After

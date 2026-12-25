@@ -784,8 +784,9 @@ jobs:
           pack -ba package
           sed --in-place 's/^\(Release: *\)1/\12/' spurwerk.spec
           pack -bb newer
-          mkdir packed packed-newer
+          mkdir packed packed-newer packed-source
           mv package/RPMS/*/*.rpm packed
+          mv package/SRPMS/*.rpm packed-source
           mv newer/RPMS/*/*.rpm packed-newer
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -803,6 +804,50 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
+      - name: Hand the source package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-source-rpm-${{ matrix.architecture }}
+          path: content/rpm/packed-source/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  # rpmlint is the only tool from EPEL (O-98), so it stays out of the job that packs.
+  lint-rpm:
+    name: Rules for the RPM package for ${{ matrix.architecture }}
+    needs: rpm
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 15
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: packaging/linux
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-rpm-${{ matrix.architecture }}
+          path: package
+      - name: Fetch the source package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-source-rpm-${{ matrix.architecture }}
+          path: package
+      - name: Install rpmlint
+        run: |
+          dnf --assumeyes --quiet install epel-release
+          dnf --assumeyes --enablerepo=crb install rpmlint-2.8.0-2.el10_2
+      - name: Check both packages
+        run: rpmlint --strict --config packaging/linux/rpmlint.toml package/*.rpm
 
   try-rocky:
     name: RPM package and AppImage for ${{ matrix.architecture }} on Rocky Linux 10
@@ -1139,7 +1184,7 @@ jobs:
 
   assemble:
     name: Assemble the release
-    needs: [compare, sboms, try-appimage, try-deb, try-dmg, try-msi, try-rocky]
+    needs: [compare, lint-rpm, sboms, try-appimage, try-deb, try-dmg, try-msi, try-rocky]
     outputs:
       packages: ${{ steps.packages.outputs.packages }}
     runs-on: ubuntu-26.04
