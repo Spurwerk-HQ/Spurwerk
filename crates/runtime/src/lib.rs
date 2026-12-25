@@ -8,5 +8,6 @@
 
 pub mod api;
 mod connection;
+mod locomotive;
 mod runtime;
 mod snapshot;

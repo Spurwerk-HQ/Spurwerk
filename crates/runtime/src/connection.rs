@@ -3,12 +3,17 @@
 
 //! A backend and what is known about its peer.
 
+use std::collections::BTreeMap;
+
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::DrivingSupport;
 use spwk_hal::api::Event;
 use spwk_hal::api::LinkState;
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::LocomotiveCommand;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPower;
@@ -16,7 +21,9 @@ use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Timestamp;
 
+use crate::locomotive::Locomotive;
 use crate::runtime::CONFIRMATION_LIMIT;
+use crate::runtime::DrivingRequest;
 use crate::snapshot::ConnectionState;
 
 /// Whether a stop key of a command station, or of a throttle plugged into it, is within reach.
@@ -61,6 +68,7 @@ pub(crate) struct Peer {
     link: LinkState,
     /// When it is asked again for its state, because it could not be asked before.
     asks_at: Option<Timestamp>,
+    locomotives: BTreeMap<LocomotiveAddress, Locomotive>,
 }
 
 impl Peer {
@@ -72,6 +80,7 @@ impl Peer {
             watchdog: None,
             link: LinkState::Up,
             asks_at: None,
+            locomotives: BTreeMap::new(),
         }
     }
 
@@ -89,6 +98,7 @@ impl Peer {
             connection_watchdog: self.watchdog,
             link: self.link,
             stop_key: self.connection.stop_key,
+            locomotives: self.locomotives.values().map(Locomotive::state).collect(),
         }
     }
 
@@ -110,6 +120,59 @@ impl Peer {
         }
     }
 
+    /// Whether locomotives can be driven through it.
+    pub(crate) fn drives(&self) -> bool {
+        self.connection.backend.capabilities().driving != DrivingSupport::None
+    }
+
+    /// Does what was asked for a locomotive; one that nobody follows is not driven, and a lost
+    /// peer is told nothing.
+    pub(crate) fn drive(
+        &mut self,
+        address: LocomotiveAddress,
+        request: DrivingRequest,
+        now: Timestamp,
+    ) {
+        let backend = self.connection.backend.as_mut();
+        let is_reachable = self.link == LinkState::Up;
+        if request == DrivingRequest::Follow {
+            self.locomotives.entry(address).or_insert_with(|| {
+                let mut locomotive = Locomotive::new(address);
+                if is_reachable {
+                    locomotive.follow(backend, now);
+                }
+                locomotive
+            });
+            return;
+        }
+        let Some(locomotive) = self.locomotives.get_mut(&address) else {
+            return;
+        };
+        if request == DrivingRequest::LetGo {
+            if !locomotive.is_moving() {
+                self.locomotives.remove(&address);
+                // The reports of one that is still followed are for nobody.
+                let _is_taken = is_reachable
+                    && backend
+                        .send(Command::Locomotive(address, LocomotiveCommand::LetGo))
+                        .is_ok();
+            }
+            return;
+        }
+        if !is_reachable {
+            return;
+        }
+        match request {
+            DrivingRequest::Follow | DrivingRequest::LetGo => {}
+            DrivingRequest::SetSpeed(speed) => locomotive.set_speed(speed, backend, now),
+            DrivingRequest::Turn(direction) => locomotive.turn(direction, backend, now),
+            DrivingRequest::Stop => locomotive.stop(backend, now),
+            DrivingRequest::Switch(function, state) => {
+                locomotive.switch((function, state), backend, now);
+            }
+        }
+    }
+
     pub(crate) fn hear(&mut self, Event { at, report }: Event) {
         match report {
             Report::TrackPower(power) => {
@@ -120,11 +183,22 @@ impl Peer {
             Report::Stopped => {
                 self.reported = Some(TrackPower::Off);
                 self.pending = None;
+                self.locomotives.values_mut().for_each(Locomotive::halt);
             }
             Report::Link(link) => {
                 self.link = link;
                 self.pending = None;
                 self.ask_again(at);
+            }
+            Report::Motion(address, motion) => {
+                if let Some(locomotive) = self.locomotives.get_mut(&address) {
+                    locomotive.hear_motion(motion, self.connection.backend.as_mut(), at);
+                }
+            }
+            Report::Functions(address, functions) => {
+                if let Some(locomotive) = self.locomotives.get_mut(&address) {
+                    locomotive.hear_functions(functions);
+                }
             }
             _ => {}
         }
@@ -132,19 +206,40 @@ impl Peer {
 
     pub(crate) fn deadline(&self) -> Option<Timestamp> {
         let pending = self.pending.map(|pending| pending.deadline);
-        pending.into_iter().chain(self.asks_at).min()
+        let locomotives = self.locomotives.values();
+        let locomotives = locomotives.filter_map(Locomotive::deadline);
+        pending
+            .into_iter()
+            .chain(self.asks_at)
+            .chain(locomotives)
+            .min()
     }
 
     /// Gives up waiting for an answer that is overdue; nothing is known until the peer reports.
     pub(crate) fn pass_time(&mut self, now: Timestamp) {
         let is_overdue = self.pending.take_if(|pending| pending.deadline <= now);
         if is_overdue.is_some() || self.asks_at.is_some_and(|at| at <= now) {
-            self.ask_again(now);
+            self.ask_for_state(now);
+        }
+        for locomotive in self.locomotives.values_mut() {
+            locomotive.pass_time(self.connection.backend.as_mut(), now);
+        }
+    }
+
+    /// Forgets what was reported about it and its locomotives and asks for all of it.
+    pub(crate) fn ask_again(&mut self, now: Timestamp) {
+        self.ask_for_state(now);
+        for locomotive in self.locomotives.values_mut() {
+            if self.link == LinkState::Lost {
+                locomotive.lose();
+            } else {
+                locomotive.follow(self.connection.backend.as_mut(), now);
+            }
         }
     }
 
     /// Forgets what was reported and asks the peer for it, with its watchdog on where it has one.
-    pub(crate) fn ask_again(&mut self, now: Timestamp) {
+    fn ask_for_state(&mut self, now: Timestamp) {
         self.reported = None;
         self.watchdog = None;
         self.asks_at = None;

@@ -9,6 +9,10 @@ use spwk_shared_kernel::api::Timestamp;
 
 use crate::capabilities::Capabilities;
 use crate::connection_watchdog::WatchdogState;
+use crate::function::Functions;
+use crate::locomotive::LocomotiveAddress;
+use crate::locomotive::LocomotiveCommand;
+use crate::locomotive::Motion;
 use crate::track_power::TrackPower;
 
 /// A connection to a command station, or to something that stands for one.
@@ -38,6 +42,8 @@ pub enum Command {
     SwitchTrackPower(TrackPower),
     /// Switches on the watchdog with which the peer stops the layout when it loses the program.
     SwitchOnConnectionWatchdog,
+    /// Does something with one locomotive.
+    Locomotive(LocomotiveAddress, LocomotiveCommand),
 }
 
 /// Why a backend did not take a command.
@@ -77,6 +83,11 @@ pub enum Report {
     Stopped,
     /// Whether the peer answers.
     Link(LinkState),
+    /// How a locomotive moves, whoever drives it. After a command it tells the speed step of the
+    /// command, also where the peer drives with fewer steps.
+    Motion(LocomotiveAddress, Motion),
+    /// The functions of a locomotive that the peer told, whoever switched them.
+    Functions(LocomotiveAddress, Functions),
 }
 
 /// Whether a connection reaches its peer.

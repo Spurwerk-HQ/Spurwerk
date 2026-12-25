@@ -15,6 +15,9 @@ use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
+use spwk_hal::api::Functions;
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::Motion;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::Sinks;
@@ -28,13 +31,14 @@ use spwk_shared_kernel::api::Timestamp;
 use crate::alarm_contract::check_alarms;
 use crate::contract::Violation;
 use crate::contract::expect;
+use crate::driving_contract::check_driving;
 use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
 use crate::fake_clock::FakeClock;
 use crate::no_alarms::NoAlarms;
 
 /// How long a peer in a test may take to answer.
-const ANSWER_LIMIT: Duration = Duration::from_secs(2);
+pub(crate) const ANSWER_LIMIT: Duration = Duration::from_secs(2);
 
 /// How long writing the stop may take when the peer hangs.
 const WRITE_LIMIT: Duration = Duration::from_millis(50);
@@ -59,6 +63,15 @@ pub trait BackendFixture {
 
     /// The power that the track of the peer has.
     fn track_power(&self) -> TrackPower;
+
+    /// How the locomotive at `address` moves.
+    fn motion(&self, address: LocomotiveAddress) -> Motion;
+
+    /// The functions of the locomotive at `address`.
+    fn functions(&self, address: LocomotiveAddress) -> Functions;
+
+    /// Drives a locomotive at the peer itself, as a handheld throttle does.
+    fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion);
 
     /// Everything that reached the peer, in its order.
     fn frames(&self) -> Vec<PeerFrame>;
@@ -124,6 +137,7 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
         &support,
     )?;
     check_connection_watchdog(&create())?;
+    check_driving(&create())?;
     check_hanging_peer(&create())?;
     check_stop(&create())?;
     check_stop_of_hanging_peer(&create())?;
@@ -131,7 +145,10 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
 }
 
 /// Connects to `fixture`; what the backend reports goes to `events`.
-fn connect<F: BackendFixture>(fixture: &F, events: Sender<Event>) -> (F::Backend, F::Lane) {
+pub(crate) fn connect<F: BackendFixture>(
+    fixture: &F,
+    events: Sender<Event>,
+) -> (F::Backend, F::Lane) {
     let sinks = Sinks {
         events: Box::new(Collector(events)),
         alarms: Box::new(NoAlarms),

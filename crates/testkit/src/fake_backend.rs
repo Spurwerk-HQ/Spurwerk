@@ -19,11 +19,15 @@ use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::DrivingSupport;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::FrameGate;
+use spwk_hal::api::Functions;
 use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::LinkState;
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::Motion;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
@@ -35,6 +39,10 @@ use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Clock;
 use spwk_shared_kernel::api::Timestamp;
+
+use crate::fake_backend::fake_locomotives::Locomotives;
+
+mod fake_locomotives;
 
 /// How many commands wait in the queue of a [`FakeBackend`].
 const QUEUE_SIZE: usize = 64;
@@ -92,6 +100,7 @@ struct Station {
     /// When the stop of every locomotive arrived.
     stops: Vec<Timestamp>,
     watchdog: Watchdog,
+    locomotives: Locomotives,
     link: LinkState,
     ways: Option<Ways>,
 }
@@ -130,6 +139,7 @@ impl FakeStation {
                     state: WatchdogState::Off,
                     heard_at: Timestamp::default(),
                 },
+                locomotives: Locomotives::default(),
                 link: LinkState::Up,
                 ways: None,
             })),
@@ -140,6 +150,13 @@ impl FakeStation {
     #[must_use]
     pub fn with_watchdog(self, offer: ConnectionWatchdog) -> Self {
         self.lock().watchdog.offer = offer;
+        self
+    }
+
+    /// Sets what it offers for driving to the backends that connect to it.
+    #[must_use]
+    pub fn with_driving(self, support: DrivingSupport) -> Self {
+        self.lock().locomotives.support = support;
         self
     }
 
@@ -160,9 +177,25 @@ impl FakeStation {
         station.report_power();
     }
 
+    /// Drives a locomotive with a throttle that is plugged into the command station.
+    pub fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion) {
+        let mut station = self.lock();
+        station.locomotives.at(address).motion = motion;
+        station.report_locomotive(address);
+    }
+
+    /// Switches functions of a locomotive with a throttle that is plugged into the command station.
+    pub fn switch_functions_by_hand(&self, address: LocomotiveAddress, functions: Functions) {
+        let mut station = self.lock();
+        let locomotive = station.locomotives.at(address);
+        locomotive.functions = locomotive.functions.updated(functions);
+        station.report_locomotive(address);
+    }
+
     /// Presses the stop key at the command station itself.
     pub fn press_stop_key(&self) {
         let mut station = self.lock();
+        station.locomotives.stop();
         station.track_power = TrackPower::Off;
         station.raise(AlarmKind::StopHeld);
         station.report(Report::Stopped);
@@ -193,6 +226,18 @@ impl FakeStation {
     #[must_use]
     pub fn track_power(&self) -> TrackPower {
         self.lock().track_power
+    }
+
+    /// How the locomotive at `address` moves.
+    #[must_use]
+    pub fn motion(&self, address: LocomotiveAddress) -> Motion {
+        self.lock().locomotives.at(address).motion
+    }
+
+    /// The functions of the locomotive at `address`.
+    #[must_use]
+    pub fn functions(&self, address: LocomotiveAddress) -> Functions {
+        self.lock().locomotives.at(address).functions
     }
 
     /// Everything that reached it, in its order.
@@ -277,6 +322,11 @@ impl Station {
                 self.hear_heartbeat();
                 self.watchdog.state = WatchdogState::On;
             }
+            Command::Locomotive(address, command) => {
+                self.locomotives.take(address, command);
+                self.report_locomotive(address);
+                return;
+            }
             Command::ReportState | _ => {}
         }
         self.report_power();
@@ -296,6 +346,7 @@ impl Station {
         if self.answers == Answers::Never {
             return false;
         }
+        self.locomotives.stop();
         self.track_power = TrackPower::Off;
         self.report(Report::Stopped);
         true
@@ -305,6 +356,12 @@ impl Station {
         let support = self.ways.as_ref().map(|ways| ways.support);
         if support != Some(TrackPowerSupport::None) {
             self.report(Report::TrackPower(self.track_power));
+        }
+    }
+
+    fn report_locomotive(&mut self, address: LocomotiveAddress) {
+        for report in self.locomotives.reports(address) {
+            self.report(report);
         }
     }
 
@@ -353,7 +410,8 @@ impl FakeBackend {
         });
         let capabilities = Capabilities::default()
             .with_track_power(support)
-            .with_connection_watchdog(state.watchdog.offer);
+            .with_connection_watchdog(state.watchdog.offer)
+            .with_driving(state.locomotives.support);
         drop(state);
         let gate = Arc::new(FrameGate::default());
         let lane = FakeLane {
@@ -395,6 +453,9 @@ impl Backend for FakeBackend {
             }
             Command::SwitchOnConnectionWatchdog => {
                 self.capabilities.connection_watchdog != ConnectionWatchdog::None
+            }
+            Command::Locomotive(_, command) => {
+                Locomotives::offers(self.capabilities.driving, command)
             }
             Command::ReportState | _ => true,
         };
@@ -459,6 +520,8 @@ impl StopLane for FakeLane {
 
 #[cfg(test)]
 mod tests {
+    use spwk_hal::api::FunctionNumber;
+
     use super::*;
     use crate::backend_contract::BackendFixture;
     use crate::backend_contract::check_backend;
@@ -480,6 +543,18 @@ mod tests {
 
         fn track_power(&self) -> TrackPower {
             self.station.track_power()
+        }
+
+        fn motion(&self, address: LocomotiveAddress) -> Motion {
+            self.station.motion(address)
+        }
+
+        fn functions(&self, address: LocomotiveAddress) -> Functions {
+            self.station.functions(address)
+        }
+
+        fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion) {
+            self.station.drive_by_hand(address, motion);
         }
 
         fn frames(&self) -> Vec<PeerFrame> {
@@ -539,6 +614,14 @@ mod tests {
                 support: TrackPowerSupport::Switched,
             };
             assert_eq!(check_backend(create), Ok(()), "{watchdog:?}");
+        }
+        for last_function in [0, 28, 68].map(|number| FunctionNumber::new(number).unwrap()) {
+            let support = DrivingSupport::ByAddress { last_function };
+            let create = || Fixture {
+                station: FakeStation::new(TrackPower::On).with_driving(support),
+                support: TrackPowerSupport::Switched,
+            };
+            assert_eq!(check_backend(create), Ok(()), "{support:?}");
         }
     }
 

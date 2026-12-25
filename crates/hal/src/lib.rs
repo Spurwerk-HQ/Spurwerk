@@ -12,5 +12,7 @@ mod capabilities;
 mod connection_id;
 mod connection_watchdog;
 mod frame_gate;
+mod function;
+mod locomotive;
 mod stop_lane;
 mod track_power;

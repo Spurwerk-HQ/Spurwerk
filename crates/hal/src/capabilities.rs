@@ -4,6 +4,7 @@
 //! What a backend can do.
 
 use crate::connection_watchdog::ConnectionWatchdog;
+use crate::function::FunctionNumber;
 
 /// What a backend offers; the user interface shows nothing else (R-HW-1).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -13,6 +14,8 @@ pub struct Capabilities {
     pub track_power: TrackPowerSupport,
     /// What its peer offers as a watchdog over the connection.
     pub connection_watchdog: ConnectionWatchdog,
+    /// What it offers for driving locomotives.
+    pub driving: DrivingSupport,
 }
 
 impl Capabilities {
@@ -29,6 +32,26 @@ impl Capabilities {
         self.connection_watchdog = watchdog;
         self
     }
+
+    /// Sets what the backend offers for driving locomotives.
+    #[must_use]
+    pub const fn with_driving(mut self, support: DrivingSupport) -> Self {
+        self.driving = support;
+        self
+    }
+}
+
+/// What a backend offers for driving locomotives.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum DrivingSupport {
+    /// It drives none.
+    #[default]
+    None,
+    /// It drives locomotives by their DCC address, and tells what others do with them.
+    ByAddress {
+        /// The last function that it switches; it switches every one before it too.
+        last_function: FunctionNumber,
+    },
 }
 
 /// What a backend offers for the power of the track.

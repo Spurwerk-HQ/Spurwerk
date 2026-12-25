@@ -9,7 +9,10 @@ use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
+use spwk_hal::api::DrivingSupport;
 use spwk_hal::api::LinkState;
+use spwk_hal::api::LocomotiveCommand;
+use spwk_hal::api::Motion;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPowerSupport;
@@ -230,4 +233,96 @@ fn a_command_station_that_returns_is_asked_for_its_state_and_not_switched_on() {
     assert!(!commands.contains(&ON), "nothing resumes by itself");
     report(&mut runtime, TrackPower::Off);
     assert_eq!(power(&runtime), LayoutPower::Off);
+}
+
+const LOCOMOTIVE: LocomotiveAddress = LocomotiveAddress::MIN;
+
+fn start_driving() -> (Runtime, Receiver<Command>) {
+    let last_function = FunctionNumber::MAX;
+    let driving = DrivingSupport::ByAddress { last_function };
+    let capabilities = Capabilities::default().with_driving(driving);
+    let (mut runtime, sent) = start_with(capabilities, Ok(()));
+    runtime.request(Request::Drive(LOCOMOTIVE, DrivingRequest::Follow), at(0));
+    let expected = [
+        Command::ReportState,
+        Command::Locomotive(LOCOMOTIVE, LocomotiveCommand::Follow),
+    ];
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
+    (runtime, sent)
+}
+
+fn hear_speed(runtime: &mut Runtime, speed: SpeedStep) -> Motion {
+    let motion = Motion {
+        speed,
+        ..Motion::default()
+    };
+    let report = Report::Motion(LOCOMOTIVE, motion);
+    runtime.hear(ID, Event { at: at(0), report });
+    motion
+}
+
+fn locomotives(runtime: &Runtime) -> usize {
+    runtime.snapshot().connections[0].locomotives.len()
+}
+
+#[test]
+fn a_locomotive_is_driven_once_it_is_followed_and_let_go_only_while_it_stands() {
+    let (mut runtime, sent) = start_driving();
+    let other = LocomotiveAddress::MAX;
+    let full_speed = DrivingRequest::SetSpeed(SpeedStep::MAX);
+    let _stands = hear_speed(&mut runtime, SpeedStep::STOP);
+    runtime.request(Request::Drive(other, full_speed), at(0));
+    runtime.request(Request::Drive(LOCOMOTIVE, DrivingRequest::Follow), at(0));
+    assert_eq!(sent.try_iter().count(), 0);
+    runtime.request(Request::Drive(LOCOMOTIVE, full_speed), at(0));
+    let motion = hear_speed(&mut runtime, SpeedStep::MAX);
+    let told: Vec<_> = sent.try_iter().collect();
+    assert_eq!(
+        told,
+        [Command::Locomotive(
+            LOCOMOTIVE,
+            LocomotiveCommand::Drive(motion)
+        )]
+    );
+    runtime.request(Request::Drive(LOCOMOTIVE, DrivingRequest::LetGo), at(0));
+    assert_eq!(locomotives(&runtime), 1);
+    let _stands = hear_speed(&mut runtime, SpeedStep::STOP);
+    runtime.request(Request::Drive(LOCOMOTIVE, DrivingRequest::LetGo), at(0));
+    assert_eq!(locomotives(&runtime), 0);
+    let told: Vec<_> = sent.try_iter().collect();
+    assert_eq!(
+        told,
+        [Command::Locomotive(LOCOMOTIVE, LocomotiveCommand::LetGo)]
+    );
+}
+
+#[test]
+fn a_command_station_that_returns_starts_no_locomotive() {
+    let (mut runtime, sent) = start_driving();
+    let _drives = hear_speed(&mut runtime, SpeedStep::MAX);
+    link(&mut runtime, LinkState::Lost, 1);
+    let state = runtime.snapshot().connections[0].locomotives[0];
+    assert_eq!((state.motion, state.target), (None, None));
+    let full_speed = DrivingRequest::SetSpeed(SpeedStep::MAX);
+    for request in [full_speed, DrivingRequest::Stop] {
+        runtime.request(Request::Drive(LOCOMOTIVE, request), at(2));
+    }
+    runtime.pass_time(at(60));
+    assert_eq!(sent.try_iter().count(), 0);
+    link(&mut runtime, LinkState::Up, 61);
+    let expected = [
+        Command::ReportState,
+        Command::Locomotive(LOCOMOTIVE, LocomotiveCommand::Follow),
+    ];
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
+}
+
+#[test]
+fn a_backend_that_drives_nothing_is_told_nothing() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    let _start: Vec<_> = sent.try_iter().collect();
+    runtime.request(Request::Drive(LOCOMOTIVE, DrivingRequest::Follow), at(0));
+    assert_eq!(sent.try_iter().count(), 0);
+    assert_eq!(locomotives(&runtime), 0);
+    assert!(runtime.snapshot().driver().is_none());
 }

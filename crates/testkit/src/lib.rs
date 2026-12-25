@@ -8,6 +8,7 @@ mod alone;
 pub mod api;
 mod backend_contract;
 mod contract;
+mod driving_contract;
 mod fake_backend;
 mod fake_clock;
 mod fake_file_service;

@@ -6,7 +6,12 @@
 use std::time::Duration;
 
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::Direction;
 use spwk_hal::api::Event;
+use spwk_hal::api::FunctionNumber;
+use spwk_hal::api::FunctionState;
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::SpeedStep;
 use spwk_hal::api::TrackPower;
 use spwk_shared_kernel::api::Timestamp;
 
@@ -24,6 +29,25 @@ pub const CONFIRMATION_LIMIT: Duration = Duration::from_secs(3);
 pub enum Request {
     /// Switches the track power of every command station that offers it.
     SwitchTrackPower(TrackPower),
+    /// Does something with one locomotive.
+    Drive(LocomotiveAddress, DrivingRequest),
+}
+
+/// What can be asked for a locomotive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DrivingRequest {
+    /// Begins to follow it, so that it can be driven.
+    Follow,
+    /// Ends that; one that drives stays, because nobody would watch it.
+    LetGo,
+    /// Sets its speed in the present direction.
+    SetSpeed(SpeedStep),
+    /// Lets it take this direction, with a standstill in between.
+    Turn(Direction),
+    /// Stops it at once, without its momentum.
+    Stop,
+    /// Switches one of its functions.
+    Switch(FunctionNumber, FunctionState),
 }
 
 /// The live state of the layout with the backends behind it.
@@ -47,9 +71,17 @@ impl Runtime {
 
     /// Does what was asked for at `now`.
     pub fn request(&mut self, request: Request, now: Timestamp) {
-        let Request::SwitchTrackPower(power) = request;
-        for peer in &mut self.peers {
-            peer.switch(power, now.after(CONFIRMATION_LIMIT));
+        match request {
+            Request::SwitchTrackPower(power) => {
+                for peer in &mut self.peers {
+                    peer.switch(power, now.after(CONFIRMATION_LIMIT));
+                }
+            }
+            Request::Drive(address, request) => {
+                if let Some(peer) = self.peers.iter_mut().find(|peer| peer.drives()) {
+                    peer.drive(address, request, now);
+                }
+            }
         }
     }
 

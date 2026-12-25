@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use spwk_hal::api::Functions;
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::Motion;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_shared_kernel::api::Clock;
@@ -40,6 +43,18 @@ impl BackendFixture for FakePeer {
 
     fn set_queue(&self, queue: QueueFlow) {
         self.0.set_queue(queue);
+    }
+
+    fn motion(&self, address: LocomotiveAddress) -> Motion {
+        self.0.motion(address)
+    }
+
+    fn functions(&self, address: LocomotiveAddress) -> Functions {
+        self.0.functions(address)
+    }
+
+    fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion) {
+        self.0.drive_by_hand(address, motion);
     }
 
     fn hang(&self) {

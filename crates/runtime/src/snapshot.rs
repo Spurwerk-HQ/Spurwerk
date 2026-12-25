@@ -5,7 +5,11 @@
 
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::DrivingSupport;
+use spwk_hal::api::Functions;
 use spwk_hal::api::LinkState;
+use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::Motion;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
@@ -38,6 +42,23 @@ pub struct ConnectionState {
     pub link: LinkState,
     /// Whether a stop key of it is within reach.
     pub stop_key: StopKey,
+    /// The locomotives that are driven through it, in the order of their addresses.
+    pub locomotives: Vec<LocomotiveState>,
+}
+
+/// What is known about a locomotive that the program drives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LocomotiveState {
+    /// Its DCC address.
+    pub address: LocomotiveAddress,
+    /// The motion that the command station reported last, or `None` while it is not known.
+    pub motion: Option<Motion>,
+    /// The motion that was asked for last, by whomever, or `None` while nothing is known.
+    pub target: Option<Motion>,
+    /// The functions that the command station reported.
+    pub functions: Functions,
+    /// What functions were switched to that are not reported yet.
+    pub switching_to: Functions,
 }
 
 /// The track power of the whole layout.
@@ -108,6 +129,13 @@ impl Snapshot {
         self.connections.iter().any(has_power) && !self.connections.iter().any(has_key)
     }
 
+    /// The command station through which locomotives are driven, if one is connected that can.
+    #[must_use]
+    pub fn driver(&self) -> Option<&ConnectionState> {
+        let mut connections = self.connections.iter();
+        connections.find(|one| one.capabilities.driving != DrivingSupport::None)
+    }
+
     /// Whether the user can switch the track power.
     #[must_use]
     pub fn can_switch_track_power(&self) -> bool {
@@ -134,6 +162,7 @@ mod tests {
             connection_watchdog: None,
             link: LinkState::Up,
             stop_key: StopKey::default(),
+            locomotives: Vec::new(),
         };
         Snapshot {
             connections: states.iter().map(state).collect(),
