@@ -34,6 +34,10 @@ use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::CatalogueKeeper;
 use crate::catalogue_keeper::ChangedCatalogue;
 use crate::catalogue_keeper::ReadLayout;
+use crate::collection_keeper::CollectionJob;
+use crate::collection_keeper::CollectionKeeper;
+use crate::collection_keeper::CollectionResult;
+use crate::collection_keeper::FoundCollection;
 use crate::exporters::Exporters;
 use crate::file_problem::FileProblem;
 use crate::list_importers::ListImporters;
@@ -43,6 +47,7 @@ use crate::model::Message;
 use crate::price_keeper::ChangedPrices;
 use crate::price_keeper::PriceChange;
 use crate::price_keeper::PriceKeeper;
+use crate::version_keeper::KeptVersions;
 use crate::version_keeper::VersionKeeper;
 
 /// The most columns and rows of an image on the screen.
@@ -126,6 +131,8 @@ pub(crate) enum FileJob {
     ReadList(ListRequest),
     /// Changes the prices of the user.
     ChangePrices(PriceChange),
+    /// Works with the Collection.
+    Collection(CollectionJob),
 }
 
 /// What the earlier versions have to follow.
@@ -135,7 +142,7 @@ pub(crate) enum VersionNote {
     Autosave(Autosave),
     /// The Project with this number is put away, with its changes saved or not wanted.
     Left(u64),
-    /// Every open Project is put away like that.
+    /// Every open Project is put away like that, and the Collection too.
     AllLeft,
     /// The Project with this number is again as its file holds it.
     Undone(u64),
@@ -151,6 +158,7 @@ pub(crate) struct Start {
     pub(crate) unread: UnreadSets,
     /// The prices, or that their file cannot be used.
     pub(crate) prices: Result<Arc<PriceList>, UnreadPrices>,
+    pub(crate) collection: FoundCollection,
 }
 
 /// What became of a job.
@@ -186,6 +194,8 @@ pub(crate) enum FileResult {
     ListRead(ListRequest, Result<ImportedList, FileProblem>),
     /// The prices after a change, if it was made.
     PricesChanged(Result<ChangedPrices, FileProblem>),
+    /// What became of a job with the Collection.
+    Collection(CollectionResult),
 }
 
 /// What the thread works with.
@@ -198,6 +208,7 @@ pub(crate) struct FileWorker<'a> {
     pub(crate) catalogue: CatalogueKeeper<'a>,
     pub(crate) lists: ListImporters,
     pub(crate) prices: PriceKeeper<'a>,
+    pub(crate) collection: CollectionKeeper<'a>,
 }
 
 impl FileWorker<'_> {
@@ -212,7 +223,10 @@ impl FileWorker<'_> {
         let mut result = FileResult::Started(start);
         loop {
             // The program may be ending.
-            let versions = self.versions.versions();
+            let versions = KeptVersions {
+                projects: self.versions.versions(),
+                collection: self.collection.versions(),
+            };
             let _received = done.send(Message::File(Box::new(result), versions));
             let Ok(job) = waiting.recv() else {
                 return;
@@ -284,13 +298,7 @@ impl FileWorker<'_> {
                 FileResult::Image(image.hash(), thumbnail.ok())
             }
             FileJob::Note(note) => {
-                match note {
-                    VersionNote::Autosave(autosave) => self.versions.set(autosave),
-                    VersionNote::Left(opening) => self.versions.leave(opening),
-                    VersionNote::AllLeft => self.versions.leave_all(),
-                    VersionNote::Undone(opening) => self.versions.undone(opening),
-                    VersionNote::GivenUp(version) => self.versions.give_up(version),
-                }
+                self.note_version(note);
                 FileResult::Noted
             }
             FileJob::Preview(importer, file) => {
@@ -318,6 +326,23 @@ impl FileWorker<'_> {
                 self.note("prices not changed", changed.as_ref().err());
                 FileResult::PricesChanged(changed)
             }
+            FileJob::Collection(job) => FileResult::Collection(self.collection.run(job)),
+        }
+    }
+
+    fn note_version(&mut self, note: VersionNote) {
+        match note {
+            VersionNote::Autosave(autosave) => {
+                self.versions.set(autosave);
+                self.collection.set(autosave);
+            }
+            VersionNote::Left(opening) => self.versions.leave(opening),
+            VersionNote::AllLeft => {
+                self.versions.leave_all();
+                self.collection.leave();
+            }
+            VersionNote::Undone(opening) => self.versions.undone(opening),
+            VersionNote::GivenUp(version) => self.versions.give_up(version),
         }
     }
 

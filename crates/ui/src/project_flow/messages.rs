@@ -15,11 +15,12 @@ use crate::import_dialog::ImportDialog;
 use crate::layout_dialog::LayoutDialog;
 use crate::list_desk::ListPurpose;
 use crate::project_desk::ProjectMessage;
-use crate::project_flow::Notice;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Notice;
+use crate::project_flow::step::Step;
 use crate::project_text;
 use crate::refusal_text;
+use crate::version_dialog::VersionSubject;
 
 /// Work that went well in the background.
 #[derive(Debug)]
@@ -69,11 +70,18 @@ impl ProjectFlow {
                 ProjectMessage::Notice(notice) => return Some(Notice::Project(notice)),
             }
         }
-        if self.is_recovery_offered {
-            return None;
-        }
-        let version = self.desk.state().left_unsaved.clone()?;
-        self.is_recovery_offered = true;
-        Some(Notice::LeftUnsaved(version))
+        let state = self.desk.state();
+        let (project, collection) = (&state.left_unsaved, &state.collection.left_unsaved);
+        let left = [
+            (VersionSubject::Projects, project),
+            (VersionSubject::Collection, collection),
+        ];
+        let mut left = left.into_iter();
+        let (subject, version) = left.find_map(|(subject, version)| {
+            let version = version.clone()?;
+            (!self.offered.contains(&subject)).then_some((subject, version))
+        })?;
+        self.offered.push(subject);
+        Some(Notice::LeftUnsaved(subject, version))
     }
 }

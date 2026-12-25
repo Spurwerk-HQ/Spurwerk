@@ -25,6 +25,7 @@ use crate::browser::Page;
 use crate::clipboard::Clipboard;
 use crate::clipboard::Pasting;
 use crate::clipboard::ScaleCheck;
+use crate::collection_desk::CollectionRequest;
 use crate::command::Command;
 use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
@@ -66,6 +67,14 @@ impl Workbench {
         }
         match command {
             Command::File(command) => self.project.run(ui, command, &self.translator),
+            Command::Undo if situation.edits_collection() => {
+                let undo = ProjectRequest::Collection(CollectionRequest::Undo);
+                self.project.ask(ui, undo);
+            }
+            Command::Redo if situation.edits_collection() => {
+                let redo = ProjectRequest::Collection(CollectionRequest::Redo);
+                self.project.ask(ui, redo);
+            }
             Command::Undo => self.project.ask(ui, ProjectRequest::Undo),
             Command::Redo => self.project.ask(ui, ProjectRequest::Redo),
             Command::Plan(command) => {

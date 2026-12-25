@@ -43,6 +43,7 @@ mod article;
 mod attachments;
 mod catalogue;
 mod clipboard;
+mod collection;
 mod desktop;
 mod docking;
 mod drawing;
@@ -70,6 +71,7 @@ mod track;
 mod track_dialogs;
 mod tutorial;
 mod updates;
+mod vehicles;
 mod versions;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];

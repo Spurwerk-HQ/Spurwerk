@@ -19,7 +19,7 @@ const LEVEL: i32 = 3;
 
 /// Why a frame gives no content.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum FrameError {
+pub enum FrameError {
     /// The frame breaks its profile.
     Profile,
     /// The content is larger than allowed.
@@ -29,7 +29,11 @@ pub(crate) enum FrameError {
 }
 
 /// The frame of `content`.
-pub(crate) fn compress(content: &[u8]) -> io::Result<Vec<u8>> {
+///
+/// # Errors
+///
+/// Returns the error of the compressor.
+pub fn compress(content: &[u8]) -> io::Result<Vec<u8>> {
     let mut compressor = Compressor::new(LEVEL)?;
     compressor.set_parameter(CParameter::ContentSizeFlag(true))?;
     compressor.set_parameter(CParameter::ChecksumFlag(true))?;
@@ -95,7 +99,11 @@ fn declared(size_flag: u8, bytes: &[u8]) -> Option<u64> {
 }
 
 /// The content of a frame, whose checksum is right.
-pub(crate) fn decompress(frame: &[u8]) -> Result<Vec<u8>, FrameError> {
+///
+/// # Errors
+///
+/// The error says why the frame gives no content.
+pub fn decompress(frame: &[u8]) -> Result<Vec<u8>, FrameError> {
     let size = declared_size(frame)?;
     let mut content = Vec::new();
     let rest = read_bounded(frame, size, &mut content).or(Err(FrameError::Damaged))?;

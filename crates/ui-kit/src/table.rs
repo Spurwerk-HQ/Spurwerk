@@ -194,6 +194,19 @@ impl<'a> Table<'a> {
         }
     }
 
+    /// How many of `columns`, from the first on, show their whole titles in the width of `ui`;
+    /// at least one.
+    #[must_use]
+    pub fn columns_that_fit(ui: &Ui, kit: &Kit, columns: &[Column<'_>]) -> usize {
+        let width = ui.available_rect_before_wrap().x_range();
+        let counts = (1..=columns.len()).rev();
+        let mut counts = counts.filter(|count| {
+            let leading = columns.get(..*count).unwrap_or_default();
+            header::shows_titles(ui, kit, leading, &Columns::share(leading, width, kit))
+        });
+        counts.next().unwrap_or(1)
+    }
+
     /// Puts the focus into the table.
     pub const fn focused(mut self) -> Self {
         self.focus = TableFocus::Taken;

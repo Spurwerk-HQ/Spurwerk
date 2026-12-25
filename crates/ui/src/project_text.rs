@@ -19,6 +19,7 @@ use spwk_ui_kit::api::Platform;
 
 use crate::attachment_text;
 use crate::catalogue_text;
+use crate::collection_text;
 use crate::command;
 use crate::layout_text;
 use crate::price_text;
@@ -261,6 +262,10 @@ pub(crate) fn notice(
             MessageId::new("prices-not-changed-title"),
             vec![price_text::not_changed(*problem, translator)],
         ),
+        ProjectNotice::Collection(notice) => {
+            let (title, text) = collection_text::notice(*notice);
+            (title, vec![translator.text(text).into_owned()])
+        }
         ProjectNotice::PricesUnread => {
             let text = translator.text(MessageId::new("prices-unread"));
             (

@@ -19,9 +19,9 @@ use crate::data_set_dialog::ImportOffer;
 use crate::import_dialog::ImportDialog;
 use crate::layout_dialog::LayoutDialog;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Step;
 
 impl ProjectFlow {
     /// What the user wants with a file of another program, if this build can read one.

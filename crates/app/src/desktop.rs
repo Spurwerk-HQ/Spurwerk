@@ -19,6 +19,7 @@ use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::collection_keeper::CollectionFolders;
 use crate::disk_places::DiskPlaces;
 use crate::exporters::Exporters;
 use crate::file_chooser_thread::FileChooserThread;
@@ -64,6 +65,10 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         prices: folder(Section::Prices),
         shipped: spwk_platform_native::api::locate_catalogue(),
         versions: folder(Section::Autosave),
+        collection: CollectionFolders {
+            file: folder(Section::Collection),
+            versions: folder(Section::CollectionVersions),
+        },
     };
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 

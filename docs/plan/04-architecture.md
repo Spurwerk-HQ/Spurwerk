@@ -113,7 +113,7 @@ flowchart TB
         ui["ui, ui-canvas, ui-view3d, ui-panel, ui-kit,<br/>ui-translator-tools, ui-theme-tools"]
     end
     subgraph L3["3 Adapters and backends"]
-        store["format-article, format-project, store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
+        store["format-article, format-container, format-project,<br/>store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-wintrack, import-anyrail, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
@@ -177,8 +177,8 @@ and kind from `[package.metadata.spwk]` ([07](07-modularity-and-extensibility.md
 | `benchwork` | Frames, legs, cross members and roadbed derived from the track plan; cut lists and sheet nesting input. | track, geometry |
 | `scenery` | Terrain height field, structures and their placement, tunnels and portals; clearance obstacles. | track, geometry |
 | `control` | Control configuration: blocks, signals and their signal system, routes (generated from the topology and edited), interlocking rules, accessory addresses and outputs, the object-to-backend map by connection ID (R-HW-12; the connections themselves are settings, and one unknown on this installation is shown for the user to assign), the control panel diagram. | track, electrical, catalogue |
-| `rolling-stock` | Vehicles, decoders, CV sets with history, function mapping, speed profiles, trains and consists, maintenance records. | catalogue |
-| `collection` | The Collection aggregate: composes `rolling-stock` with spare articles, further item types, photos and purchase data (R-COL-*); holds its command history (undo and redo) and emits change events. Run hours and distances from operation arrive as commands (R-COL-3). | rolling-stock, catalogue |
+| `rolling-stock` | Vehicles, decoders, CV sets with history, function mapping, speed profiles, trains and consists, maintenance records. In M1a it holds vehicles with their basic data (ADR-0069 rule 4). | catalogue |
+| `collection` | The Collection aggregate: composes `rolling-stock` with spare articles, further item types, photos and purchase data (R-COL-*); holds its command history (undo and redo) and emits change events. Run hours and distances from operation arrive as commands (R-COL-3). In M1a it holds vehicles, which are added, changed and removed, several of them as one edit; the ID of a vehicle is never given again. | rolling-stock, catalogue |
 | `document` | The typed document model (ADR-0013 rule 5): title, language, sections, headings, paragraphs, lists, tables, legends, figures with vector drawings or images and alternative texts (message IDs, the text the user stored with an image of their own, or the mark "decorative"), page templates, scale; and the export check of a document, whose findings (a missing title or language, a figure without an alternative text) each carry their fix (ADR-0013 rules 9 and 10). Knows nothing of PDF, SVG or egui. | geometry, kernel |
 | `operations` | Fast clock, timetables, stations and tracks for operations, industries, waybills and car orders, train make-up rules; lighting scenes that follow the fast clock (R-CTL-17) and the passenger information derived from timetables (R-OPS-8). | track, control, rolling-stock |
 | `prices` | The prices of the user (§2): exact amounts in a currency per brand and article number, reading them with either decimal sign, sums per currency, and changes with undo and redo (R-BLD-1). Knows no article and no Project. | kernel |
@@ -218,15 +218,16 @@ types only, no I/O.
 | Crate | Responsibility |
 |---|---|
 | `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, sources, track systems, measures and geometry, with the unit in the name of every field. |
-| `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
-| `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
+| `format-container` | The container that the Project and the Collection share (ADR-0005, ADR-0023 rule 1): the archive of stored entries, the Zstandard frame of each part, the owners and schema versions of the parts, forward-only migrations and the limits for untrusted input. It works on byte streams and knows no scope; each format has its own manifest and its own parts. |
+| `format-project` | The Project format (§6, ADR-0005): the manifest, the parts with their schema versions and migrations, and the attachments, in the container of `format-container`; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
+| `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). In M1a the container has the part `vehicles`, in the file `collection/collection.zip` of the data root. A file that is damaged, that another version wrote or that cannot be read is never replaced: the Collection can then only be read. |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root, each import a file of its own with every version kept until the user removes it; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-prices` | The prices of the user as one JSON file in the data root, each amount as text so that no reader rounds it (R-BLD-1). A file it cannot read is kept as `prices.unused.json` when the next save replaces it; one of a newer schema version is never replaced. |
 | `store-settings` | The settings as TOML in the data root. A file it cannot read or convert leaves the defaults in force and is kept as `settings.unused.toml` when the next save replaces it; a file of a newer schema version is never replaced. Entries it does not know survive a save. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). The signing key of a Depot pairing is protected the same way; `store-secrets` signs with it and never hands it out (ADR-0050 rule 4). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
-| `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
+| `store-autosave` | The autosave ring per Project and that of the Collection, and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), the dialogs for files (`rfd` on Windows and macOS, the desktop portal on Linux), workers and timers. A browser build adds a second implementation (§8). |
@@ -611,7 +612,7 @@ connections of ADR-0058 rule 5.
 |---|---|---|---|
 | UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, console endpoint, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
-| Project file thread | Reading and writing Project files through `format-project` and the file service, their earlier versions through `store-autosave`, exports through the exporters, imports through the importers, files that are to belong to notes, the Catalogue's data sets through `store-catalogue` and the prices of the user through `store-prices`, one job after another; the model thread says when a version is due | Jobs of the model thread, with an immutable snapshot to write | What was read or written, which versions there are and an immutable snapshot of the Catalogue, to the model thread |
+| Project file thread | Reading and writing Project files through `format-project` and the file service, their earlier versions through `store-autosave`, exports through the exporters, imports through the importers, files that are to belong to notes, the Catalogue's data sets through `store-catalogue`, the prices of the user through `store-prices` and the Collection with its earlier versions through `store-collection` and `store-autosave`, one job after another; the model thread says when a version is due | Jobs of the model thread, with an immutable snapshot to write | What was read or written, which versions there are and an immutable snapshot of the Catalogue, to the model thread |
 | Thread of the plan checks, part of the worker pool below | `plan-check` with its built-in rules on the newest snapshot; it skips snapshots that a newer one has overtaken | Snapshots of the model thread | The findings, to the model thread, which drops them if the Project has changed since |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Dialog thread | The dialogs for files, one after another; it may outlive the window, as a dialog may | Questions from the UI, once the window exists | The chosen file, by channel |
@@ -632,7 +633,7 @@ connections of ADR-0058 rule 5.
 | Extension operation worker, one per extension | Operation calls of that extension, handed to its process (08 §9.1) | Runtime events (the latest state when it falls behind); the answers of the process | Calls to the process; commands to the runtime (rate-limited) |
 | Extension stop reader, one per process of an extension in operation | Reading the stop requests of that process on their own channel, and nothing else (ADR-0057 rule 4) | Stop requests | Stop triggers to the latch |
 | Log thread | Writes the log of `app` (R-NF-22) | Events over a bounded channel; one that finds no room is dropped and counted, and the count is logged | Lines in the log files |
-| Background tasks | Autosave of the Collection, automatic backups, recording writes | Snapshots, events | Files through the file service |
+| Background tasks | Automatic backups, recording writes | Snapshots, events | Files through the file service |
 
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
   rule; a producer on the UI thread, the runtime thread or the safety path never waits on a full
@@ -687,7 +688,8 @@ connections of ADR-0058 rule 5.
   profile; a document stays byte for byte; formats and sizes are those of ADR-0041. The user saves
   it with a command of its own or with a Project; changes from
   operation and extensions count as edits. The schema of every part is published like the
-  Project's.
+  Project's, in [`docs/spec/collection/`](../spec/collection/1/README.md). Project and Collection
+  share their container through `format-container`.
 - **Catalogue** (ADR-0054): data sets of uncompressed JSON, one file per company for our own data, one
   for the user's entries and one per imported source. Every article has a UUID and lists its numbers
   with their brands; every value carries its source, the date checked and its status, or is `unknown`
@@ -734,7 +736,7 @@ connections of ADR-0058 rule 5.
   manifest entry and schema version (§4.6); without the extension the part is kept unchanged. A
   Project never contains code (R-EXT-10, 08 §9.2).
 - **Versioning:** the schema version of each part is an integer; every change adds a forward-only
-  migration with tests from every earlier version. In `format-project` the version of a part is the
+  migration with tests from every earlier version. In `format-container` the version of a part is the
   number of its migrations plus one, so that none can rise alone, and a test fails unless every
   version since the first keeps its schema and an example in `docs/spec/project/` that opens. A part
   that cannot be converted is reported like a damaged one, and the file is not written over (R-NF-6);
@@ -790,7 +792,7 @@ writes (ADR-0024) are listed as well.
 | [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.2/checks.md) | The [Depot contract](../spec/depot/0.1.0-draft.2/openapi.json), a pre-release draft (ADR-0029) |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version, checked 2026-12-20; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
-| ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file uses the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
+| ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file and the Collection use the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
 | minisign signature | minisign's signature format, published by its author; with ADR-0045, Minisign 2's SLH-DSA-SHA2-128s format (Minisign 2.0.0, 2026-12-05; no specification beyond its release notes and source found on 2026-12-21) | Verified when built (M8b) | `minisign-verify` in tests | The signature of a package index, written by the build of the index (ADR-0024, ADR-0045) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09), checked again on 2026-12-20; the frames follow the profile of ADR-0005 rule 6 | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
 | CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10), checked 2026-12-20, with UTF-8 as its character set (§3) in the profile of ADR-0013 rule 11 | – | Lists, the Collection (R-IO-7), data embedded in PDF/A-4f |
@@ -1302,7 +1304,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   rule 7).
   In M0 the version file is `data-root.toml` with `schema = 1`, the lock file `data-root.lock`, the
   list `overrides.toml`, and the subfolders `settings` and `logs`; every further subfolder comes
-  with the part that writes it. A folder that holds nothing but the lock file, the remains of an
+  with the part that writes it. The versions of the Collection lie in `autosave/collection`, beside
+  the rings of the Projects, which have numbers as names. A folder that holds nothing but the lock file, the remains of an
   interrupted save of the version file or empty folders of pre-releases counts as empty.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
@@ -1501,7 +1504,7 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-container` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |

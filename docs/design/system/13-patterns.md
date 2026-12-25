@@ -255,7 +255,8 @@ on the disk again (R-TRK-12, ADR-0005 rule 3).
   shown. The window closes only with "Quit".
 - Each Project comes back as the user left it: the part of the plan in view, the selection and the
   choice in the layer panel.
-- "Quit" shows each Project with unsaved changes and asks about it; "Cancel" stays with the one shown.
+- "Quit" shows each Project with unsaved changes and asks about it, and then about the Collection
+  (§19); "Cancel" stays with the one shown.
 - Track copied in a Project of another scale is pasted only after a confirmation that names both
   scales and says that the track keeps its size (R-TRK-20). Its button is "Paste"; undo takes the
   track away again.
@@ -306,3 +307,34 @@ It changes neither the Project nor the Catalogue.
 - While a list is open, "Export…" offers it and the comparison as documents and as CSV. Their titles name
   the file, so that no paper is taken for the parts list of the plan.
 - Without a list, the panel says what belongs there and has the button "Import…".
+
+## 19. The Collection
+
+The Collection belongs to the user and serves every Project (ADR-0023). It has a file, changes that
+are not saved and an undo history of its own.
+
+- The panel "Rolling stock" in the workspace "Manage" lists the vehicles in a table (12 §5) with the
+  columns name, manufacturer, article number, railway and road number; a narrow panel leaves out the last
+  ones. It begins sorted by name;
+  a vehicle without the text of the sorted column stands last in either order. Several can be selected.
+- Above the table stand "Add vehicle…", "Change…" while one vehicle is selected, and the
+  destructive "Delete" while at least one is. Enter or a double click opens the form, and Delete deletes. Nothing
+  asks first, because undo brings the vehicles back. Without a vehicle, a sentence says what belongs there
+  and only "Add vehicle…" remains.
+- The form is a dialog with the default button "Add" or "Apply", because a new vehicle needs its texts
+  before it exists and one edit takes them all. One of the first five texts is enough. A size takes a
+  length in any unit; an empty field means that the size is unknown. A wrong entry is explained at its
+  field, and the dialog stays open.
+- "Save Collection" in the menu "File" writes it, and so does saving a Project while the Collection has
+  changes. It has no shortcut, because the user seldom needs it alone.
+- "Quit" asks about its changes after those of the Projects (§16), with the dialog of §6. Whoever has
+  just saved a Project is not asked, because the Collection is saved with it. "Close Project" does not
+  ask about it.
+- In the workspace "Manage", "Undo" and "Redo" act on the Collection and name its last edit; in every
+  other workspace they act on the Project.
+- After a crash, the changes that autosave kept are offered in a dialog of their own, after that of a
+  Project. "Earlier versions of the Collection…" in the menu "File" lists its versions. A version takes
+  the place of the whole Collection as an edit that undo takes back, and nothing is saved by it.
+- A file that is damaged, that another version of the program wrote or that cannot be read is never
+  replaced. A dialog after the start says so with what helps, and so does the panel. The list and the
+  form, which then has only "Close", can still be read.

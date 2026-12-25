@@ -17,9 +17,9 @@ use crate::price_dialog::PriceDialog;
 use crate::price_form::PriceForm;
 use crate::price_import_dialog::PriceImportDialog;
 use crate::project_desk::ProjectRequest;
-use crate::project_flow::Goal;
 use crate::project_flow::ProjectFlow;
-use crate::project_flow::Step;
+use crate::project_flow::step::Goal;
+use crate::project_flow::step::Step;
 
 impl ProjectFlow {
     /// Asks for the price that `form` is about.

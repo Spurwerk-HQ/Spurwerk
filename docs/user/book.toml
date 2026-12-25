@@ -57,5 +57,6 @@ copy-js = false
 "help-parts-file.html" = "parts.html#file"
 "help-prices.html" = "parts.html#prices"
 "help-export.html" = "export.html"
+"help-collection.html" = "collection.html"
 "help-settings.html" = "languages.html#choose"
 "help-data.html" = "data.html#where"

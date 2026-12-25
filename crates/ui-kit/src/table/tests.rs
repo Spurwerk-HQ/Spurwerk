@@ -304,3 +304,16 @@ fn a_table_without_rows_keeps_its_header() {
     enter(&mut harness, &[Key::ArrowDown]);
     assert_eq!(current(&harness).as_deref(), Some("Name, sorted"));
 }
+
+#[test]
+fn columns_whose_titles_do_not_fit_are_left_out_from_the_end() {
+    let counts = [400.0, 120.0, 40.0].map(|width| {
+        let mut harness = harness(Platform::Windows, 0, |ui, kit, count| {
+            ui.set_max_width(width);
+            *count = Table::columns_that_fit(ui, kit, &COLUMNS);
+        });
+        harness.run();
+        *harness.state()
+    });
+    assert_eq!(counts, [2, 1, 1]);
+}

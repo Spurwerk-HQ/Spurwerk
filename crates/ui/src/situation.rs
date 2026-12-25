@@ -37,6 +37,13 @@ pub(crate) struct Situation<'a> {
     pub(crate) abilities: Abilities,
 }
 
+impl Situation<'_> {
+    /// Whether undo and redo are about the Collection and not about the Project.
+    pub(crate) fn edits_collection(&self) -> bool {
+        self.shown == Workspace::Manage
+    }
+}
+
 /// Whether the user is about to place a piece of track.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum HandState {

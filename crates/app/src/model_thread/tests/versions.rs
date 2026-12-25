@@ -6,7 +6,6 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::sync::Arc;
 
 use spwk_ports_platform::api::FileError;
 use spwk_ui::api::AutosaveInterval;
@@ -18,6 +17,7 @@ use super::*;
 use crate::file_problem::FileProblem;
 use crate::project_files::FileResult;
 use crate::project_files::VersionNote;
+use crate::version_keeper::KeptVersions;
 
 const OFF: Autosave = Autosave {
     switch: AutosaveSwitch::Off,
@@ -171,7 +171,10 @@ fn versions_that_cannot_be_kept_are_told_once() {
         };
         let problem = FileProblem::File(FileError::NoSpace);
         let result = FileResult::Kept(opening, state, Err(problem));
-        model.file_done(result, Arc::default()).messages.pop()
+        model
+            .file_done(result, KeptVersions::default())
+            .messages
+            .pop()
     };
     assert!(model.autosave().is_empty());
     model.request(add_layer("one"));

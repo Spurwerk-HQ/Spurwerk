@@ -18,6 +18,8 @@ use spwk_ui_kit::api::Kit;
 use super::OpenDialog;
 use super::Workbench;
 use crate::article_facts::FactContext;
+use crate::collection_desk::CollectionAccess;
+use crate::collection_desk::CollectionRequest;
 use crate::measure_text::MeasureForm;
 use crate::parallel_dialog::Given;
 use crate::parallel_dialog::ParallelDialog;
@@ -27,6 +29,7 @@ use crate::project_settings_dialog;
 use crate::settings_dialog::Change;
 use crate::settings_dialog::SettingsDialog;
 use crate::settings_dialog::SettingsView;
+use crate::vehicle_form::VehicleForm;
 
 impl Workbench {
     /// Shows a dialog that the user opened; `None` once it is closed.
@@ -96,12 +99,30 @@ impl Workbench {
                     self.dialog.take()
                 }
             },
+            OpenDialog::Vehicle(form) => self.vehicle_form(ui, form).map(OpenDialog::Vehicle),
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();
                 let pieces = self.views.selection().objects();
                 let outcome = dialog.show(ui, self.form(access), &project, pieces);
                 let is_open = self.is_undecided(ui, outcome);
                 is_open.then_some(OpenDialog::Easement(dialog))
+            }
+        }
+    }
+
+    /// Shows the data of a vehicle; `None` once the user has decided.
+    fn vehicle_form(&mut self, ui: &Ui, mut form: Box<VehicleForm>) -> Option<Box<VehicleForm>> {
+        let access = match self.project.state().collection.access {
+            CollectionAccess::Editable => FieldAccess::Editable,
+            CollectionAccess::ReadOnly(_) => FieldAccess::ReadOnly,
+        };
+        match form.show(ui, self.form(access)) {
+            DialogOutcome::Open => Some(form),
+            DialogOutcome::Cancelled => None,
+            DialogOutcome::Chosen(edit) => {
+                let request = CollectionRequest::Execute(edit);
+                self.project.ask(ui, ProjectRequest::Collection(request));
+                None
             }
         }
     }

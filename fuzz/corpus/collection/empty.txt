@@ -1,0 +1,3 @@
+{"appVersion":"1.0.0","containerVersion":1,"format":"org.spurwerk.collection","parts":[{"name":"vehicles","owner":{"kind":"core"},"schemaVersion":1}]}
+---
+{"vehicles":[]}

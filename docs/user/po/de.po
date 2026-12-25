@@ -51,6 +51,10 @@ msgstr "Teile für die Anlage"
 msgid "Print and export"
 msgstr "Drucken und exportieren"
 
+#: src/SUMMARY.md src/collection.md
+msgid "Your vehicles"
+msgstr "Deine Fahrzeuge"
+
 #: src/SUMMARY.md src/languages.md
 msgid "Languages"
 msgstr "Sprachen"
@@ -2391,6 +2395,82 @@ msgstr "**LibreOffice Calc:** Öffne die Datei. Wähle im Dialog _Textimport_ de
 msgid "The list for programs is a JSON file. Its [description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the source code of Spurwerk."
 msgstr "Die Liste für Programme ist eine JSON-Datei. Ihre [Beschreibung](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) auf Englisch gehört zum Quelltext von Spurwerk."
 
+#: src/collection.md
+msgid "The Collection holds the vehicles that you own. It belongs to you and not to a Project, so every Project shows the same one."
+msgstr "In der Sammlung stehen die Fahrzeuge, die du besitzt. Sie gehört zu dir und nicht zu einem Projekt, deshalb zeigt jedes Projekt dieselbe."
+
+#: src/collection.md
+msgid "Add and change vehicles"
+msgstr "Fahrzeuge hinzufügen und ändern"
+
+#: src/collection.md
+msgid "The panel _Rolling stock_ in the workspace _Manage_ lists your vehicles."
+msgstr "Das Panel _Fahrzeuge_ im Arbeitsbereich _Verwalten_ zeigt deine Fahrzeuge als Liste."
+
+#: src/collection.md
+msgid "_Add vehicle…_ opens a form. Fill in at least one of the first five fields: name, manufacturer, article number, railway company or road number. Everything else can stay empty."
+msgstr "_Fahrzeug hinzufügen …_ öffnet ein Formular. Fülle mindestens eines der ersten fünf Felder aus: Name, Hersteller, Artikelnummer, Bahngesellschaft oder Betriebsnummer. Alles andere kann leer bleiben."
+
+#: src/collection.md
+msgid "To change a vehicle, double-click it, or select it and press Enter."
+msgstr "Um ein Fahrzeug zu ändern, doppelklicke darauf, oder wähle es aus und drücke die Eingabetaste."
+
+#: src/collection.md
+msgid "_Delete_ removes all selected vehicles. Select several with Shift or Ctrl; on macOS, with Shift or Command."
+msgstr "_Löschen_ entfernt alle ausgewählten Fahrzeuge. Mehrere wählst du mit der Umschalttaste oder Strg aus, unter macOS mit der Umschalttaste oder Befehl."
+
+#: src/collection.md
+msgid "A click on the title of a column sorts the list by it, and another click turns the order round."
+msgstr "Ein Klick auf den Titel einer Spalte sortiert die Liste danach, ein weiterer kehrt die Reihenfolge um."
+
+#: src/collection.md
+msgid "**Length over buffers** is the length of the model without its couplings; if it has no buffers, that of the body. **Length over couplings** is what it takes up in a train. **Bogie distance** is measured between the pivots of the bogies, or between the outer axles if there are none. You can type a unit with every length, such as `7.5 in`."
+msgstr "**Länge über Puffer** ist die Länge des Modells ohne seine Kupplungen; hat es keine Puffer, die des Aufbaus. **Länge über Kupplung** ist, was es im Zug einnimmt. **Drehzapfenabstand** ist der Abstand zwischen den Drehpunkten der Drehgestelle, ohne Drehgestelle der zwischen den äußeren Achsen. Zu jeder Länge kannst du eine Einheit eintippen, zum Beispiel `7,5 in`."
+
+#: src/collection.md
+msgid "In the workspace _Manage_, _Edit > Undo_ takes back the last change of the Collection. In the other workspaces it belongs to the Project."
+msgstr "Im Arbeitsbereich _Verwalten_ nimmt _Bearbeiten > Rückgängig_ die letzte Änderung der Sammlung zurück. In den anderen Arbeitsbereichen gehört es zum Projekt."
+
+#: src/collection.md
+msgid "Save the Collection"
+msgstr "Die Sammlung speichern"
+
+#: src/collection.md
+msgid "_File > Save Collection_ writes your changes to the data folder. When you save a Project, Spurwerk saves the Collection too. If you quit with changes that are not saved, Spurwerk asks what to do with them."
+msgstr "_Datei > Sammlung speichern_ schreibt deine Änderungen in den Datenordner. Speicherst du ein Projekt, speichert Spurwerk die Sammlung mit. Beendest du Spurwerk mit ungespeicherten Änderungen, fragt es, was damit geschehen soll."
+
+#: src/collection.md
+msgid "Go back to an earlier version"
+msgstr "Zu einer früheren Version zurück"
+
+#: src/collection.md
+msgid "Spurwerk keeps versions of the Collection as it does [of your Projects](projects.md#versions), with the same settings. After a crash, the next start offers the last one."
+msgstr "Spurwerk sichert Versionen der Sammlung wie [die deiner Projekte](projects.md#versions), mit denselben Einstellungen. Nach einem Absturz bietet der nächste Start die letzte an."
+
+#: src/collection.md
+msgid "_File > Earlier versions of the Collection…_ lists them, the newest first. _Restore_ puts the chosen version in place of the whole Collection. You can undo that, and the file changes only when you save."
+msgstr "_Datei > Frühere Versionen der Sammlung …_ listet sie auf, die neueste zuerst. _Wiederherstellen_ setzt die gewählte Version an die Stelle der ganzen Sammlung. Du kannst das rückgängig machen, und die Datei ändert sich erst, wenn du speicherst."
+
+#: src/collection.md
+msgid "If the Collection cannot be changed"
+msgstr "Wenn sich die Sammlung nicht ändern lässt"
+
+#: src/collection.md
+msgid "Spurwerk never replaces a file of the Collection that it cannot read. It says so after the start, and you cannot change the Collection until the cause is gone."
+msgstr "Spurwerk ersetzt nie eine Datei der Sammlung, die es nicht lesen kann. Es sagt dir das nach dem Start, und du kannst die Sammlung nicht ändern, bis die Ursache behoben ist."
+
+#: src/collection.md
+msgid "**The file is damaged:** quit Spurwerk and move the file `collection.zip` out of the folder `collection` in your [data folder](data.md#where). After the next start the Collection is empty, and you can restore an earlier version."
+msgstr "**Die Datei ist beschädigt:** Beende Spurwerk und verschiebe die Datei `collection.zip` aus dem Ordner `collection` in deinem [Datenordner](data.md#where). Nach dem nächsten Start ist die Sammlung leer, und du kannst eine frühere Version wiederherstellen."
+
+#: src/collection.md
+msgid "**Another version of Spurwerk saved the file:** use the newest version of Spurwerk."
+msgstr "**Eine andere Version von Spurwerk hat die Datei gespeichert:** Nutze die neueste Version von Spurwerk."
+
+#: src/collection.md
+msgid "**The file cannot be reached:** check that you may read and write in the data folder, and start Spurwerk again."
+msgstr "**Die Datei ist nicht erreichbar:** Prüfe, ob du im Datenordner lesen und schreiben darfst, und starte Spurwerk neu."
+
 #: src/languages.md
 msgid "Choose language, theme and scale"
 msgstr "Sprache, Theme und Skalierung wählen"
@@ -2620,8 +2700,16 @@ msgid "`autosave`"
 msgstr "`autosave`"
 
 #: src/data.md
-msgid "Earlier versions of your Projects"
-msgstr "Frühere Versionen deiner Projekte"
+msgid "Earlier versions of your Projects and of your Collection"
+msgstr "Frühere Versionen deiner Projekte und deiner Sammlung"
+
+#: src/data.md
+msgid "`collection`"
+msgstr "`collection`"
+
+#: src/data.md
+msgid "Your [vehicles](collection.md)"
+msgstr "Deine [Fahrzeuge](collection.md)"
 
 #: src/data.md
 msgid "`catalogue`"

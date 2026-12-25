@@ -30,6 +30,7 @@ use spwk_ui::api::UnreadSets;
 
 use super::Model;
 use super::Reaction;
+use super::open_collection::told;
 use super::open_project::OpenProject;
 use super::open_project::file_stem;
 use super::problems::attach_failure;
@@ -40,21 +41,23 @@ use super::problems::save_problem;
 use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::ChangedCatalogue;
 use crate::catalogue_keeper::ReadLayout;
+use crate::collection_keeper::CollectionResult;
 use crate::file_problem::FileProblem;
 use crate::price_keeper::ChangedPrices;
 use crate::project_files::FileResult;
 use crate::project_files::NotePlace;
 use crate::project_files::Start;
+use crate::version_keeper::KeptVersions;
 
 impl Model {
     /// Takes over what the file thread did; returns what the user has to know.
-    pub(crate) fn file_done(
-        &mut self,
-        result: FileResult,
-        versions: Arc<[KeptVersion]>,
-    ) -> Reaction {
-        self.versions = versions;
-        let is_awaited = !matches!(result, FileResult::Kept(..));
+    pub(crate) fn file_done(&mut self, result: FileResult, versions: KeptVersions) -> Reaction {
+        self.versions = versions.projects;
+        self.collection.set_versions(versions.collection);
+        let is_awaited = !matches!(
+            result,
+            FileResult::Kept(..) | FileResult::Collection(CollectionResult::Kept(..))
+        );
         self.jobs = self.jobs.saturating_sub(is_awaited.into());
         let message = match result {
             FileResult::Started(start) => return self.started(start),
@@ -96,6 +99,7 @@ impl Model {
             FileResult::PricesChanged(Err(problem)) => {
                 Some(Notice::PricesNotSaved(save_problem(&problem)).into())
             }
+            FileResult::Collection(result) => self.collection_done(result),
             FileResult::Noted => None,
             FileResult::Image(hash, image) => {
                 Some(ProjectMessage::Image(hash, image.map(Arc::new)))
@@ -134,12 +138,7 @@ impl Model {
                 Some(Notice::NotOpened(file.name(), open_failure(problem)).into())
             }
             FileResult::Written(opening, file, state, Ok(())) => {
-                if let Some(project) = self.opened(opening) {
-                    project.file = Some(file);
-                    project.access = ProjectAccess::Editable;
-                    project.editor.mark_saved(state);
-                    project.kept = None;
-                }
+                self.saved(opening, file, state);
                 None
             }
             FileResult::Written(_, file, _, Err(problem)) => {
@@ -152,6 +151,16 @@ impl Model {
         }
     }
 
+    /// Notes that `file` holds a state of the Project with the number `opening`.
+    fn saved(&mut self, opening: u64, file: FileLocation, state: u64) {
+        if let Some(project) = self.opened(opening) {
+            project.file = Some(file);
+            project.access = ProjectAccess::Editable;
+            project.editor.mark_saved(state);
+            project.kept = None;
+        }
+    }
+
     /// Notes whether a state of the Project with the number `opening` is kept as a version.
     fn kept(
         &mut self,
@@ -159,16 +168,27 @@ impl Model {
         state: u64,
         result: Result<(), FileProblem>,
     ) -> Option<ProjectMessage> {
+        if let (Err(_), Some(project)) = (&result, self.opened(opening)) {
+            // The next attempt may succeed with the same state.
+            project.kept = project.kept.filter(|kept| *kept != state);
+        }
         let Err(problem) = result else {
             self.has_told_failure = false;
             return None;
         };
-        if let Some(project) = self.opened(opening) {
-            // The next attempt may succeed with the same state.
-            project.kept = project.kept.filter(|kept| *kept != state);
-        }
         let is_told = mem::replace(&mut self.has_told_failure, true);
         (!is_told).then(|| Notice::NotKept(save_problem(&problem)).into())
+    }
+
+    /// Takes over what became of the Collection or its versions.
+    fn collection_done(&mut self, result: CollectionResult) -> Option<ProjectMessage> {
+        let notice = match result {
+            CollectionResult::Saved(state, result) => self.collection.saved(state, result),
+            CollectionResult::Kept(state, result) => self.collection.kept(state, result),
+            CollectionResult::VersionRead(version, read) => self.collection.restore(&version, read),
+            CollectionResult::Noted => None,
+        };
+        notice.map(told)
     }
 
     /// Takes over what the file thread found when it began.
@@ -185,10 +205,12 @@ impl Model {
             }
             Err(UnreadPrices) => Some(Notice::PricesUnread),
         };
+        let collection = self.collection.found(start.collection).map(told);
         let notices = unread.into_iter().chain(no_prices);
+        let messages = notices.map(ProjectMessage::from).chain(collection);
         Reaction {
             jobs: Vec::new(),
-            messages: notices.map(ProjectMessage::from).collect(),
+            messages: messages.collect(),
         }
     }
 
@@ -329,7 +351,7 @@ mod tests {
             let file = FileLocation::new("plan.txt".into());
             let read = Ok(Attachment::new(b"plan", "txt").unwrap());
             let result = FileResult::Attached(place, file, read);
-            let told = model.file_done(result, Arc::default()).messages;
+            let told = model.file_done(result, KeptVersions::default()).messages;
             assert_eq!(told == [ProjectMessage::Attached(place.note)], expected);
             model.request(ProjectRequest::Close);
         }

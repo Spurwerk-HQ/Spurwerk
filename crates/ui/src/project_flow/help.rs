@@ -3,10 +3,10 @@
 
 //! Which place of the user guide belongs to the dialogs about Projects and their files.
 
-use super::Goal;
-use super::Notice;
 use super::ProjectFlow;
-use super::Step;
+use super::step::Goal;
+use super::step::Notice;
+use super::step::Step;
 use crate::browser::GuideTopic;
 use crate::list_desk::ListPurpose;
 use crate::project_desk::ProjectNotice;
@@ -34,12 +34,13 @@ impl Notice {
                 ProjectNotice::NotExported(..) => GuideTopic::Export,
                 ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
                 ProjectNotice::NotKept(_) => GuideTopic::Versions,
+                ProjectNotice::Collection(_) => GuideTopic::Collection,
                 ProjectNotice::CatalogueUnread(_) | ProjectNotice::PricesUnread => GuideTopic::Data,
                 ProjectNotice::OpenedReadOnly
                 | ProjectNotice::NotOpened(..)
                 | ProjectNotice::NotSaved(..) => GuideTopic::Project,
             },
-            Self::LeftUnsaved(_) => GuideTopic::Versions,
+            Self::LeftUnsaved(..) => GuideTopic::Versions,
             Self::Articles(..) => GuideTopic::Moving,
         }
     }
@@ -51,6 +52,7 @@ impl Step {
             Self::Idle => return None,
             Self::Choosing(goal) => goal.topic(),
             Self::Listing(_) => GuideTopic::Versions,
+            Self::AskingCollection | Self::SavingCollection => GuideTopic::Collection,
             Self::Exporting(_) => GuideTopic::Export,
             Self::PreviewingLayout(_) => GuideTopic::ImportedLayouts,
             Self::ListingPrices(_) | Self::Pricing(..) | Self::ImportingPrices(_) => {

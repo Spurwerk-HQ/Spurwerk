@@ -58,6 +58,8 @@ use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 use crate::situation::HandState;
+use crate::vehicle_list::VehicleList;
+use crate::vehicle_list::VehicleRequest;
 use crate::way_between::WayBetween;
 
 /// The views of the open Project, which share one selection.
@@ -71,6 +73,7 @@ pub(crate) struct LayoutViews {
     parts: PartList,
     parts_file: PartsFile,
     inspector: Inspector,
+    vehicles: VehicleList,
     selection: Selection,
     way: WayBetween,
     heights: KnownHeights,
@@ -114,6 +117,8 @@ pub(crate) enum ViewRequest {
     Price(PriceForm),
     /// Asks for a list of parts, or puts the opened one away.
     PartsFile(PartsFileRequest),
+    /// Adds, shows, changes or removes vehicles of the Collection.
+    Vehicles(VehicleRequest),
     /// Asks whether to cut an article.
     Cut(CutDialog),
     /// Fits a turnout, which is held at this place, into the line of this piece.
@@ -288,6 +293,11 @@ impl LayoutViews {
             self.requests.extend(request.map(ViewRequest::PartsFile));
             return;
         }
+        if panel == Panel::RollingStock {
+            let request = self.vehicles.show(ui, context);
+            self.requests.extend(request.map(ViewRequest::Vehicles));
+            return;
+        }
         if let Some(description) = description(panel) {
             ScrollArea::vertical().show(ui, |ui| {
                 let text = context.translator.text(description);
@@ -418,13 +428,13 @@ const fn description(panel: Panel) -> Option<MessageId> {
         | Panel::Inspector
         | Panel::Catalogue
         | Panel::Parts
-        | Panel::PartsFile => {
+        | Panel::PartsFile
+        | Panel::RollingStock => {
             return None;
         }
         Panel::ControlPanel => MessageId::new("panel-control-panel-description"),
         Panel::Throttles => MessageId::new("panel-throttles-description"),
         Panel::Documents => MessageId::new("panel-documents-description"),
-        Panel::RollingStock => MessageId::new("panel-rolling-stock-description"),
         Panel::Decoders => MessageId::new("panel-decoders-description"),
     };
     Some(id)
