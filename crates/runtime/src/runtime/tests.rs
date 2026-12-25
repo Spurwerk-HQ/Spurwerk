@@ -16,6 +16,7 @@ use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
 
 use super::*;
+use crate::connection::StopKey;
 use crate::snapshot::LayoutPower;
 
 const ID: ConnectionId = ConnectionId::new(1);
@@ -53,6 +54,7 @@ fn start_with(
     let connection = Connection {
         id: ID,
         name: "Test".to_owned(),
+        stop_key: StopKey::WithinReach,
         backend: Box::new(Recorder {
             capabilities,
             commands,

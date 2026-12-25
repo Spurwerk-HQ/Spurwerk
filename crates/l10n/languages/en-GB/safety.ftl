@@ -96,6 +96,9 @@ connection-watchdog-none = { $name }: no connection watchdog
 # The command station no longer answers. Shown with a warning symbol. $name is the name of the
 # connection.
 connection-lost = { $name }: connection lost
+# Shown with a warning symbol while a track has power and the layout could only be stopped in the
+# window: no stop key of a command station counts as within reach.
+no-stop-input = No emergency-stop input outside the app is enabled
 
 ## Quitting: the question before the program lets go of a layout whose tracks may have power
 

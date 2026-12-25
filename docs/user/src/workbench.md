@@ -50,6 +50,10 @@ of the window says for each of them:
 - *connection watchdog not on*: it could, but does not say that it will.
 - *no connection watchdog*: the trains go on when Spurwerk or the connection fails.
 
+The bar also warns *No emergency-stop input outside the app is enabled* while a track has power and no
+stop key of a command station is known to be within your reach. Then only Spurwerk itself can stop the
+layout, so keep the plug of the command station's power supply within reach.
+
 Spurwerk also triggers the emergency stop when
 
 - the connection to a command station is lost while its tracks have power or may have it. The command

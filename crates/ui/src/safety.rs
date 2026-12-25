@@ -220,12 +220,13 @@ impl Safety {
         self.view.clone()
     }
 
-    /// Adds the bar with the watchdogs of the connected command stations to the bottom of `ui`.
+    /// Adds the bar with the state of the connected command stations to the bottom of `ui`.
     pub(crate) fn show_status(&mut self, ui: &mut Ui, kit: &Kit, translator: &Translator) {
-        let connections = &self.desk.snapshot().connections;
+        let snapshot = self.desk.snapshot();
+        let connections = snapshot.connections.iter();
         let segments: Vec<_> = connections
-            .iter()
             .map(|one| connection_status::segment(one, translator))
+            .chain(connection_status::missing_stop_key(snapshot, translator))
             .collect();
         if !segments.is_empty() {
             let name = translator.text(MessageId::new("status-bar"));

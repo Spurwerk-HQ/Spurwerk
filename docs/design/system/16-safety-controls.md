@@ -98,7 +98,9 @@ lasting warning, "No emergency-stop input outside the app is enabled", with a li
 a Spurwerk Link device that states a stop input a person operates, and a Z21 or a command station
 behind JMRI once the user confirms in its connection settings that its stop key is within reach
 count as such inputs
-([ADR-0032](../../adr/0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) rule 6).
+([ADR-0032](../../adr/0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) rule 6). A command
+station that does not answer does not count while that lasts. The link comes with the connection
+settings of the first backend.
 
 ## 5. Shortcut
 

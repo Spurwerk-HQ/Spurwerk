@@ -10,6 +10,8 @@ use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
 
+use crate::connection::StopKey;
+
 /// The state of the layout at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
@@ -34,6 +36,8 @@ pub struct ConnectionState {
     pub connection_watchdog: Option<WatchdogState>,
     /// Whether the command station answers.
     pub link: LinkState,
+    /// Whether a stop key of it is within reach.
+    pub stop_key: StopKey,
 }
 
 /// The track power of the whole layout.
@@ -93,6 +97,17 @@ impl Snapshot {
         })
     }
 
+    /// Whether some track has power while nobody could stop the layout away from the program
+    /// (R-SAFE-10, ADR-0032 rule 6).
+    #[must_use]
+    pub fn lacks_stop_key(&self) -> bool {
+        let has_power = |one: &ConnectionState| one.track_power == Some(TrackPower::On);
+        let has_key = |one: &ConnectionState| {
+            one.stop_key == StopKey::WithinReach && one.link == LinkState::Up
+        };
+        self.connections.iter().any(has_power) && !self.connections.iter().any(has_key)
+    }
+
     /// Whether the user can switch the track power.
     #[must_use]
     pub fn can_switch_track_power(&self) -> bool {
@@ -118,6 +133,7 @@ mod tests {
             switching_to: *switching_to,
             connection_watchdog: None,
             link: LinkState::Up,
+            stop_key: StopKey::default(),
         };
         Snapshot {
             connections: states.iter().map(state).collect(),
@@ -152,6 +168,18 @@ mod tests {
         ] {
             assert_eq!(snapshot(states).may_run_on(), expected, "{states:?}");
         }
+    }
+
+    #[test]
+    fn a_layout_with_power_needs_a_stop_key_within_reach_that_still_works() {
+        let mut snapshot = snapshot(&[(OFF, None), (ON, OFF)]);
+        assert!(snapshot.lacks_stop_key());
+        snapshot.connections[0].stop_key = StopKey::WithinReach;
+        assert!(!snapshot.lacks_stop_key());
+        snapshot.connections[0].link = LinkState::Lost;
+        assert!(snapshot.lacks_stop_key(), "nobody hears of its stop");
+        snapshot.connections[1].track_power = OFF;
+        assert!(!snapshot.lacks_stop_key(), "nothing drives");
     }
 
     #[test]

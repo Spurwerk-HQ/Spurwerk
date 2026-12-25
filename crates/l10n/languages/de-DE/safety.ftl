@@ -47,6 +47,7 @@ connection-watchdog-on = { $name }: Verbindungsüberwachung an
 connection-watchdog-off = { $name }: Verbindungsüberwachung nicht an
 connection-watchdog-none = { $name }: ohne Verbindungsüberwachung
 connection-lost = { $name }: Verbindung verloren
+no-stop-input = Kein Nothalt außerhalb der App ist eingerichtet
 
 ## Quitting: the question before the program lets go of a layout whose tracks may have power
 

@@ -18,6 +18,7 @@ use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::TrackPower;
 use spwk_runtime::api::LayoutPower;
+use spwk_runtime::api::StopKey;
 use spwk_shared_kernel::api::Clock as _;
 use spwk_shared_kernel::api::Timestamp;
 use spwk_testkit::api::BackendFixture;
@@ -209,11 +210,13 @@ fn measure<F: Peer>(
             Plug {
                 id: ConnectionId::new(1),
                 name: "Peer".to_owned(),
+                stop_key: StopKey::default(),
                 connect: Box::new(connect),
             },
             Plug {
                 id: ConnectionId::new(2),
                 name: "Other".to_owned(),
+                stop_key: StopKey::default(),
                 connect: Box::new(connect_other),
             },
         ];

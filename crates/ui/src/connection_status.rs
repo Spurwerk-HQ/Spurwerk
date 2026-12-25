@@ -9,6 +9,7 @@ use spwk_hal::api::WatchdogState;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_runtime::api::ConnectionState;
+use spwk_runtime::api::Snapshot;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::StatusSegment;
 use spwk_ui_kit::api::StatusTone;
@@ -38,4 +39,17 @@ pub(crate) fn segment(connection: &ConnectionState, translator: &Translator) -> 
         text: translator.text_with(id, &name),
         tone,
     }
+}
+
+/// The warning that a layout with power can only be stopped in the program (R-SAFE-10).
+pub(crate) fn missing_stop_key(
+    snapshot: &Snapshot,
+    translator: &Translator,
+) -> Option<StatusSegment> {
+    snapshot.lacks_stop_key().then(|| StatusSegment {
+        text: translator
+            .text(MessageId::new("no-stop-input"))
+            .into_owned(),
+        tone: StatusTone::Warning,
+    })
 }

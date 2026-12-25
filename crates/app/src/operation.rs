@@ -14,6 +14,7 @@ use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::StopLane;
 use spwk_runtime::api::Connection;
+use spwk_runtime::api::StopKey;
 use spwk_shared_kernel::api::Clock;
 
 use crate::operation::operation_end::OperationEnd;
@@ -37,6 +38,8 @@ pub(crate) struct Plug<'a> {
     pub(crate) id: ConnectionId,
     /// The name that the user gave the connection.
     pub(crate) name: String,
+    /// Whether a stop key of the command station is within reach.
+    pub(crate) stop_key: StopKey,
     /// Connects to the command station, whose events and alarms go to the sinks.
     pub(crate) connect: Box<dyn FnOnce(Sinks) -> WiredBackend + 'a>,
 }
@@ -75,7 +78,13 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
 ) -> io::Result<Operation<C>> {
     let inbox = RuntimeInbox::new();
     let alarm_inbox = AlarmInbox::default();
-    let plug_in = |Plug { id, name, connect }: Plug<'_>| {
+    let plug_in = |plug: Plug<'_>| {
+        let Plug {
+            id,
+            name,
+            stop_key,
+            connect,
+        } = plug;
         let (alarm_sink, alarms) = alarm_inbox.sink(id);
         let (backend, writer) = connect(Sinks {
             events: inbox.sink(id),
@@ -87,7 +96,13 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
             watchdog: backend.capabilities().connection_watchdog,
             writer,
         };
-        (Connection { id, name, backend }, lane)
+        let connection = Connection {
+            id,
+            name,
+            stop_key,
+            backend,
+        };
+        (connection, lane)
     };
     let (connections, lanes): (Vec<_>, _) = plugs.into_iter().map(plug_in).unzip();
     let StartedPath {

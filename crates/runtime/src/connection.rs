@@ -19,6 +19,18 @@ use spwk_shared_kernel::api::Timestamp;
 use crate::runtime::CONFIRMATION_LIMIT;
 use crate::snapshot::ConnectionState;
 
+/// Whether a stop key of a command station, or of a throttle plugged into it, is within reach.
+///
+/// Only the user knows (ADR-0032 rule 6).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum StopKey {
+    /// Nobody has confirmed it.
+    #[default]
+    Unconfirmed,
+    /// The user has confirmed it.
+    WithinReach,
+}
+
 /// A backend that the runtime takes over.
 #[derive(Debug)]
 pub struct Connection {
@@ -26,6 +38,8 @@ pub struct Connection {
     pub id: ConnectionId,
     /// The name that the user gave it.
     pub name: String,
+    /// Whether a stop key of its command station is within reach.
+    pub stop_key: StopKey,
     /// The backend.
     pub backend: Box<dyn Backend>,
 }
@@ -74,6 +88,7 @@ impl Peer {
             switching_to: self.pending.map(|pending| pending.power),
             connection_watchdog: self.watchdog,
             link: self.link,
+            stop_key: self.connection.stop_key,
         }
     }
 

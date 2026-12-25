@@ -18,6 +18,7 @@ use spwk_runtime::api::Connection;
 use spwk_runtime::api::Request;
 use spwk_runtime::api::Runtime;
 use spwk_runtime::api::Snapshot;
+use spwk_runtime::api::StopKey;
 use spwk_shared_kernel::api::Clock;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
@@ -73,6 +74,7 @@ impl Desk {
             Connection {
                 id: ID,
                 name: "Station".to_owned(),
+                stop_key: StopKey::default(),
                 backend: Box::new(backend),
             }
         });
@@ -254,6 +256,21 @@ fn the_status_bar_tells_whether_the_command_station_watches_over_the_connection(
     }
     let window = Start::default().open();
     assert!(window.harness.query_by_role(Role::Status).is_none());
+}
+
+#[test]
+fn the_status_bar_warns_while_nothing_but_the_program_can_stop_a_layout_with_power() {
+    let station = FakeStation::new(TrackPower::Off);
+    let mut window = operate(&station, TrackPowerSupport::Switched, Start::default());
+    let warning = "No emergency-stop input outside the app is enabled";
+    assert!(window.harness.query_by_value(warning).is_none());
+    for is_shown in [true, false] {
+        window.harness.get_by_label("Track power").click();
+        window.harness.run();
+        window.harness.run();
+        let shown = window.harness.query_by_value(warning);
+        assert_eq!(shown.is_some(), is_shown);
+    }
 }
 
 /// The text without the marks around a name that Fluent adds.

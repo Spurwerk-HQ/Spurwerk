@@ -9,6 +9,7 @@ use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_runtime::api::LayoutPower;
 use spwk_runtime::api::Request;
+use spwk_runtime::api::StopKey;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
@@ -34,6 +35,7 @@ fn operate(
         let plug = Plug {
             id: ConnectionId::new(1),
             name: "Station".to_owned(),
+            stop_key: StopKey::default(),
             connect: Box::new(|sinks| {
                 let support = TrackPowerSupport::Switched;
                 let (backend, lane) =

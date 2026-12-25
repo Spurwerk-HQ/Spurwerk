@@ -568,6 +568,10 @@ msgid "_no connection watchdog_: the trains go on when Spurwerk or the connectio
 msgstr "_ohne Verbindungsüberwachung_: Die Züge fahren weiter, wenn Spurwerk oder die Verbindung ausfällt."
 
 #: src/workbench.md
+msgid "The bar also warns _No emergency-stop input outside the app is enabled_ while a track has power and no stop key of a command station is known to be within your reach. Then only Spurwerk itself can stop the layout, so keep the plug of the command station's power supply within reach."
+msgstr "Die Leiste warnt außerdem _Kein Nothalt außerhalb der App ist eingerichtet_, solange ein Gleis Spannung hat und von keiner Stopptaste einer Zentrale bekannt ist, dass du sie erreichst. Dann kann nur Spurwerk selbst die Anlage anhalten. Halte deshalb den Stecker des Netzteils der Zentrale in Reichweite."
+
+#: src/workbench.md
 msgid "Spurwerk also triggers the emergency stop when"
 msgstr "Spurwerk löst den Nothalt auch aus, wenn"
 

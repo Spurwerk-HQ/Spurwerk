@@ -4,6 +4,7 @@
 //! The interface of this crate.
 
 pub use crate::connection::Connection;
+pub use crate::connection::StopKey;
 pub use crate::runtime::CONFIRMATION_LIMIT;
 pub use crate::runtime::Request;
 pub use crate::runtime::Runtime;

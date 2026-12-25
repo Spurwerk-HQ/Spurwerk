@@ -8,6 +8,7 @@ use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_runtime::api::LayoutPower;
+use spwk_runtime::api::StopKey;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
@@ -34,6 +35,7 @@ fn with_station(station: &FakeStation, test: impl FnOnce(&mut RuntimeThread)) {
         let connection = Connection {
             id: ID,
             name: "Station".to_owned(),
+            stop_key: StopKey::default(),
             backend: Box::new(backend),
         };
         let path = StopPath::start(scope, clock, AlarmInbox::default(), Vec::new()).unwrap();
