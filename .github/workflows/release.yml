@@ -283,6 +283,14 @@ jobs:
           if (-not (Test-Path $program)) { throw 'The dialogs installed nothing.' }
           Complete-Dialogs Next, Remove, Remove, Finish
           if (Test-Path $program) { throw 'The dialogs removed nothing.' }
+      - name: Show what the installer searched for
+        if: failure()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path out\dialogs.log)) { exit }
+          Select-String -Path out\dialogs.log -Pattern `
+            'Skipping', 'AppSearch', 'FindRelatedProducts', 'PathGuard', 'SECONDSEQUENCE', 'UILevel' |
+            Select-Object -First 80 | ForEach-Object Line
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
