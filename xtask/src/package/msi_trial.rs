@@ -5,6 +5,7 @@
 //! (ADR-0043 rule 7).
 
 mod computer;
+mod traces;
 
 use std::env::VarError;
 use std::fs;
@@ -133,6 +134,7 @@ impl Trial<'_> {
         let installers = self.installers;
         let folder = self.folder();
         let environment = self.computer.environment()?;
+        let traces = self.computer.traces()?;
 
         self.change("/i", &installers.current)?;
         self.expect_installed()?;
@@ -172,6 +174,9 @@ impl Trial<'_> {
         self.expect_removed()?;
         let restored = self.computer.environment()? == environment;
         self.expect(restored, "the uninstall does not restore PATH");
+        for leftover in self.computer.traces()?.difference(&traces) {
+            self.expect(false, format!("the uninstall leaves {leftover}"));
+        }
         Ok(())
     }
 

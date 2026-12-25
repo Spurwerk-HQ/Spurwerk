@@ -3,6 +3,7 @@
 
 //! What an installer changes on a computer, read and changed with the tools of Windows.
 
+use std::collections::BTreeSet;
 use std::env;
 use std::env::VarError;
 use std::ffi::OsStr;
@@ -15,9 +16,16 @@ use std::process::Output;
 
 use crate::folder;
 use crate::package::msi_trial::TrialError;
+use crate::package::msi_trial::traces;
 
 const ENVIRONMENT: &str = r"HKCU\Environment";
 const PATH: &str = "Path";
+/// Where an installer writes keys whose names Windows Installer chooses.
+const INSTALLER_KEYS: [&str; 3] = [
+    r"HKCU\Software\Classes",
+    r"HKCU\Software\Microsoft\Installer",
+    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+];
 /// `ERROR_INSTALL_PACKAGE_OPEN_FAILED`.
 const PACKAGE_NOT_OPENED: i32 = 1619;
 
@@ -32,6 +40,7 @@ pub(super) enum PathKind {
 #[derive(Debug)]
 pub(super) struct Computer {
     local_data: PathBuf,
+    roaming_data: PathBuf,
     start_menu: PathBuf,
     /// Holds the logs of the installer and the exported parts of the registry.
     work: PathBuf,
@@ -44,6 +53,7 @@ impl Computer {
         Ok(Self {
             local_data: variable("LOCALAPPDATA")?.into(),
             start_menu: data.join(r"Microsoft\Windows\Start Menu\Programs"),
+            roaming_data: data,
             work: work.components().collect(),
         })
     }
@@ -130,6 +140,21 @@ impl Computer {
         };
         let arguments = ["add", ENVIRONMENT, "/v", PATH, "/t", kind, "/d", path, "/f"];
         succeeded(&registry(&arguments.map(OsStr::new))?)
+    }
+
+    /// Every file and folder in the data folders of the user, and the keys of the registry in the
+    /// places that an installer writes to, without what may stay after an uninstall.
+    pub(super) fn traces(&self) -> Result<BTreeSet<String>, TrialError> {
+        let mut traces = traces::files(&self.local_data, &self.data())?;
+        traces.extend(traces::files(&self.roaming_data, &self.data())?);
+        let software = registry(&[OsStr::new("query"), OsStr::new(r"HKCU\Software")])?;
+        traces.extend(traces::keys(&String::from_utf8_lossy(&software.stdout)));
+        for key in INSTALLER_KEYS {
+            // A key that does not exist lists nothing.
+            let output = registry(&["query", key, "/s"].map(OsStr::new))?;
+            traces.extend(traces::keys(&String::from_utf8_lossy(&output.stdout)));
+        }
+        Ok(traces)
     }
 
     /// Whether the user's registry has the key `Software\<name>`.

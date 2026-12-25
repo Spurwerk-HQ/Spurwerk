@@ -190,4 +190,4 @@ with the DEB package.
 ## What Spurwerk cannot remove {#leftovers}
 
 The driver of your graphics card may keep files of its own for every program that it draws, usually
-in your user profile. Spurwerk cannot remove them.
+in your user profile, on Linux in `~/.cache/mesa_shader_cache`. Spurwerk cannot remove them.
