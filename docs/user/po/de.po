@@ -1948,8 +1948,8 @@ msgid "Choose _File > Imported articles…_, then _Import…_, and choose a file
 msgstr "Wähle _Datei > Importierte Artikel…_, dann _Importieren…_, und wähle eine Datei."
 
 #: src/articles.md
-msgid "Look at the list. It shows every article that comes in. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported. If the file names another one, import that file as well."
-msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert. Nennt die Datei eine andere, importiere auch diese."
+msgid "Look at the list. It shows every article that comes in, with its kind and its measures. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported. If the file names another one, import that file as well."
+msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt, mit seiner Art und seinen Maßen. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert. Nennt die Datei eine andere, importiere auch diese."
 
 #: src/articles.md
 msgid "Choose _Import_. Until then nothing has changed."

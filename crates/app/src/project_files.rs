@@ -10,7 +10,6 @@ use std::sync::mpsc::Sender;
 use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
 use spwk_image_decoder::api::Thumbnail;
-use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_platform::api::ByteLimit;
@@ -117,7 +116,7 @@ pub(crate) enum FileJob {
     /// Notes something about earlier versions.
     Note(VersionNote),
     /// Reads what a file of another program would bring into the Catalogue.
-    Preview(ComponentId, FileLocation),
+    Preview(FileLocation),
     /// Reads a layout of another program.
     ReadLayout(FileLocation),
     /// Changes the Catalogue.
@@ -293,8 +292,8 @@ impl FileWorker<'_> {
                 }
                 FileResult::Noted
             }
-            FileJob::Preview(importer, file) => {
-                let read = self.catalogue.preview(importer, &file);
+            FileJob::Preview(file) => {
+                let read = self.catalogue.preview(&file);
                 self.note("not imported", read.as_ref().err());
                 FileResult::Previewed(file, read)
             }

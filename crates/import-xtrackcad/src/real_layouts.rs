@@ -151,7 +151,9 @@ fn real_parameter_files_are_read() {
         for skipped in &read.skipped {
             tell(&format!(
                 "{name}:{}: {:?}: {}",
-                skipped.line, skipped.reason, skipped.name
+                skipped.line.unwrap_or_default(),
+                skipped.reason,
+                skipped.name
             ));
             *counts
                 .entry(format!("skipped: {:?}", skipped.reason))

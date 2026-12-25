@@ -9,8 +9,8 @@ XTrackCAD brings parameter files with the track of many makers. If it is install
 Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD.
 
 1. Choose *File > Imported articles…*, then *Import…*, and choose a file.
-2. Look at the list. It shows every article that comes in. Entries that are left out stand first, with
-   the reason and their line in the file. Buildings and vehicles are not imported. If the file names another
+2. Look at the list. It shows every article that comes in, with its kind and its measures. Entries that are
+   left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported. If the file names another
    one, import that file as well.
 3. Choose *Import*. Until then nothing has changed.
 

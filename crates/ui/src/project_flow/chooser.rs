@@ -39,7 +39,7 @@ impl Goal {
             Self::Open
             | Self::Save(_)
             | Self::Export(_)
-            | Self::Import(_)
+            | Self::Import
             | Self::ImportLayout
             | Self::ImportParts(_) => Step::Idle,
             Self::ImportPrices(_) => Step::ListingPrices(PriceDialog::default()),
@@ -61,9 +61,10 @@ impl ProjectFlow {
                 let kind = (file.name, vec![file.extension]);
                 (MessageId::new("export-title"), kind)
             }
-            Goal::Import(importer) => {
-                let file = importer.file;
-                let kind = (file.name, vec![file.extension]);
+            Goal::Import => {
+                let importers = self.components.importers.iter();
+                let extensions = importers.map(|importer| importer.file.extension).collect();
+                let kind = (MessageId::new("article-file-kind"), extensions);
                 (MessageId::new("import-title"), kind)
             }
             Goal::ImportLayout => {
@@ -93,7 +94,7 @@ impl ProjectFlow {
         };
         let purpose = match &goal {
             Goal::Open
-            | Goal::Import(_)
+            | Goal::Import
             | Goal::ImportLayout
             | Goal::ImportPrices(_)
             | Goal::ImportParts(_)
@@ -138,9 +139,8 @@ impl ProjectFlow {
                 self.desk.ask(ProjectRequest::SaveAs(file));
                 next.map_or(Step::Idle, Step::Saving)
             }
-            Goal::Import(importer) => {
-                let importer = importer.component.id;
-                self.desk.ask(ProjectRequest::PreviewImport(importer, file));
+            Goal::Import => {
+                self.desk.ask(ProjectRequest::PreviewImport(file));
                 Step::Opening
             }
             Goal::ImportLayout => {

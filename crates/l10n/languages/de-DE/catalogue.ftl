@@ -9,6 +9,7 @@ import-xtrackcad-name = XTrackCAD
 import-xtrackcad-description = Liest die Gleise aus den Parameterdateien von XTrackCAD.
 import-csv-name = CSV
 import-csv-description = Liest Listen von Artikeln aus CSV-Dateien.
+article-file-kind = Dateien mit Artikeln
 file-type-xtp = XTrackCAD-Parameterdatei
 
 ## The dialog with the data sets that were imported from other programs
@@ -54,12 +55,32 @@ import-other-entries = { $count ->
 import-list = Einträge
 import-entry = Eintrag
 import-number = Nummer
+import-track-or-reason = Gleis oder Grund
 import-result = Ergebnis
-import-taken = Wird importiert
-import-no-scale = Maßstab unbekannt (Zeile { $line })
-import-unreadable-entry = Nicht lesbar (Zeile { $line })
-import-no-shape = Gleis hat Lücken (Zeile { $line })
-import-other-file = Andere Datei, importiere sie ebenfalls (Zeile { $line })
+track-straight = Gerade, { $length }
+track-curve = Bogen, { $radius }, { $angle }
+track-other = { $ends ->
+    [one] Gleis mit { $ends } Ende, { $length }
+   *[other] Gleis mit { $ends } Enden, { $length }
+}
+import-no-scale = { $place ->
+    [line] Maßstab unbekannt (Zeile { $line })
+   *[none] Maßstab unbekannt
+}
+import-unreadable-entry = { $place ->
+    [line] Nicht lesbar (Zeile { $line })
+   *[none] Nicht lesbar
+}
+import-no-shape = { $place ->
+    [line] Gleis hat Lücken (Zeile { $line })
+   *[none] Gleis hat Lücken
+}
+import-other-shapes = Verschiedene Formen mit dieser Nummer
+import-flexible = Flexgleis, hat keine feste Form
+import-other-file = { $place ->
+    [line] Andere Datei, importiere sie ebenfalls (Zeile { $line })
+   *[none] Andere Datei, importiere sie ebenfalls
+}
 import-action = { $count ->
     [one] { $count } Artikel importieren
    *[other] { $count } Artikel importieren
@@ -71,7 +92,7 @@ import-done = { $name } ist importiert.
 import-failed-title = Datei nicht importiert
 import-missing = Es gibt keine Datei { $file }. Vielleicht wurde sie verschoben oder umbenannt.
 import-denied = { $file } ist geschützt und kann nicht gelesen werden.
-import-other-kind = { $file } ist eine Datei anderer Art. Wähle eine Parameterdatei.
+import-foreign-file = { $file } enthält keine Artikel, die Spurwerk importieren kann. Es liest Parameterdateien von XTrackCAD.
 import-unread-version = { $file } hat die Version { $version } ihres Formats, die Spurwerk nicht liest.
 import-damaged = { $file } ist beschädigt und kann nicht importiert werden.
 import-too-large = { $file } ist größer, als eine solche Datei sein kann. Sie wird nicht importiert.

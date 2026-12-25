@@ -28,6 +28,10 @@ pub enum SkipReason {
     Unreadable,
     /// No way leads through the track, or its parts do not join.
     Shape,
+    /// The file holds pieces of different shapes with its number.
+    OtherShapes,
+    /// It is flexible track, which has no shape of its own.
+    Flexible,
     /// It names another file, whose articles have to be imported from there.
     OtherFile,
 }
@@ -37,8 +41,8 @@ pub enum SkipReason {
 pub struct SkippedEntry {
     /// What the file calls it.
     pub name: String,
-    /// The number of its first line, from 1.
-    pub line: usize,
+    /// The number of its first line, from 1, in a file that consists of lines.
+    pub line: Option<usize>,
     /// Why it is left out.
     pub reason: SkipReason,
 }

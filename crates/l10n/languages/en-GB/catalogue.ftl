@@ -14,6 +14,8 @@ import-xtrackcad-description = Reads the track from the parameter files of XTrac
 import-csv-name = CSV
 # Hint below the name of that importer.
 import-csv-description = Reads lists of articles from CSV files.
+# Type of file in the platform's dialog: every file from which articles can be imported.
+article-file-kind = Files with articles
 # Type of file in the platform's dialog: files with the extension "xtp".
 file-type-xtp = XTrackCAD parameter file
 
@@ -83,18 +85,43 @@ import-list = Entries
 import-entry = Entry
 # Title of the column with the maker's number of the article.
 import-number = Number
+# Title of the column that says what kind of track an entry is, with its measures, or why the entry is left out.
+import-track-or-reason = Track or reason
+# In that column: a straight. $length is its length with the unit.
+track-straight = Straight, { $length }
+# In that column: a curve. $radius is its radius with the unit, $angle how far it turns with the degree sign.
+track-curve = Curve, { $radius }, { $angle }
+# In that column: any other track, such as a turnout. $ends is the number of its ends, $length the length of its longest way with the unit.
+track-other = { $ends ->
+    [one] Track with { $ends } end, { $length }
+   *[other] Track with { $ends } ends, { $length }
+}
 # Title of the column that says what becomes of the entry.
 import-result = Result
-# In that column: the entry becomes an article.
-import-taken = Is imported
-# In that column, for an entry that is left out: it names no scale or an unknown one. $line is the line of the file where it begins.
-import-no-scale = Scale not known (line { $line })
-# In that column: a line of the entry breaks the format. $line as above.
-import-unreadable-entry = Not readable (line { $line })
-# In that column: the parts of the track do not join. $line as above.
-import-no-shape = Track has gaps (line { $line })
-# In that column: the entry only names another file, whose articles the user can import from there. $line as above.
-import-other-file = Another file, import it as well (line { $line })
+# In the column "Track or reason", for an entry that is left out: it names no scale or an unknown one. $place is "line" if the file consists of lines, and $line is the line where the entry begins.
+import-no-scale = { $place ->
+    [line] Scale not known (line { $line })
+   *[none] Scale not known
+}
+# In that column: the entry breaks the format. $place and $line as above.
+import-unreadable-entry = { $place ->
+    [line] Not readable (line { $line })
+   *[none] Not readable
+}
+# In that column: the parts of the track do not join. $place and $line as above.
+import-no-shape = { $place ->
+    [line] Track has gaps (line { $line })
+   *[none] Track has gaps
+}
+# In that column: the file holds several pieces of track with this number, and their shapes differ, for example because one was cut.
+import-other-shapes = Different shapes with this number
+# In that column: the entry is flexible track, which the user bends and cuts.
+import-flexible = Flexible track, has no fixed shape
+# In that column: the entry only names another file, whose articles the user can import from there. $place and $line as above.
+import-other-file = { $place ->
+    [line] Another file, import it as well (line { $line })
+   *[none] Another file, import it as well
+}
 # Button that imports the articles. $count is their number.
 import-action = { $count ->
     [one] Import { $count } article
@@ -111,8 +138,8 @@ import-failed-title = File not imported
 import-missing = There is no file { $file }. It may have been moved or renamed.
 # The user may not read the file. $file as above.
 import-denied = { $file } is protected and cannot be read.
-# The content is not what the ending of the name promises. $file as above.
-import-other-kind = { $file } is a file of another kind. Choose a parameter file.
+# The file is of a kind that no importer of articles reads, or its content is not what the ending of its name promises. $file as above. "Parameter files" is XTrackCAD's own word.
+import-foreign-file = { $file } holds no articles that Spurwerk can import. It reads parameter files of XTrackCAD.
 # Another version of the other program wrote the file. $file as above, $version is the version of the format.
 import-unread-version = { $file } has version { $version } of its format, which Spurwerk does not read.
 # The content contradicts itself. $file as above.

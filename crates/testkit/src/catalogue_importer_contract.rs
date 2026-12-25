@@ -19,8 +19,9 @@ pub struct ImportSample<'a> {
     pub file: &'a [u8],
     /// The number of articles in it.
     pub articles: usize,
-    /// The lines on which entries begin that cannot be imported.
-    pub skipped: &'a [usize],
+    /// The lines on which entries begin that cannot be imported; `None` for each one in a file
+    /// without lines.
+    pub skipped: &'a [Option<usize>],
 }
 
 /// Checks the rules of the import port with files of the format.

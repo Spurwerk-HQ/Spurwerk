@@ -8,15 +8,13 @@ use spwk_import_wintrack::api::WintrackImporter;
 use spwk_import_xtrackcad::api::XtrackcadImporter;
 use spwk_import_xtrackcad::api::XtrackcadLayoutImporter;
 use spwk_interchange_omrif::api::OmrifImporter;
-use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
+use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_platform::api::FileLocation;
-
-use crate::file_problem::FileProblem;
 
 /// The importers in the order in which the user sees them.
 #[derive(Debug)]
@@ -49,12 +47,14 @@ impl Importers {
         self.layouts.iter().map(|one| one.descriptor()).collect()
     }
 
-    /// The importer of articles with this ID.
-    pub(crate) fn find(&self, id: ComponentId) -> Result<&dyn CatalogueImporter, FileProblem> {
+    /// The importer of articles for the extension of `file`.
+    pub(crate) fn for_articles(
+        &self,
+        file: &FileLocation,
+    ) -> Result<&dyn CatalogueImporter, ImportError> {
         let mut all = self.articles.iter();
-        let found = all.find(|one| one.descriptor().component.id == id);
-        let missing = FileProblem::NoComponent(id.as_str());
-        found.map(|one| &**one).ok_or(missing)
+        let found = all.find(|one| is_of_type(file, one.descriptor().file));
+        found.map(|one| &**one).ok_or(ImportError::OtherKind)
     }
 
     /// The importer of layouts for the extension of `file`.
@@ -62,12 +62,17 @@ impl Importers {
         &self,
         file: &FileLocation,
     ) -> Result<&dyn LayoutImporter, ImportError> {
-        let extension = file.as_path().extension().ok_or(ImportError::OtherKind)?;
         let mut all = self.layouts.iter();
         let found = all.find(|one| {
             let mut files = one.descriptor().files.iter();
-            files.any(|kind| extension.eq_ignore_ascii_case(kind.extension))
+            files.any(|kind| is_of_type(file, *kind))
         });
         found.map(|one| &**one).ok_or(ImportError::OtherKind)
     }
+}
+
+/// Whether the extension of `file` is that of `kind`, whatever the case of its letters.
+fn is_of_type(file: &FileLocation, kind: FileType) -> bool {
+    let extension = file.as_path().extension();
+    extension.is_some_and(|extension| extension.eq_ignore_ascii_case(kind.extension))
 }

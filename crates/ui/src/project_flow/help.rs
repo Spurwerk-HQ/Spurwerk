@@ -75,7 +75,7 @@ impl Goal {
         match self {
             Self::Open | Self::Save(_) => GuideTopic::Project,
             Self::Export(_) => GuideTopic::Export,
-            Self::Import(_) => GuideTopic::Imports,
+            Self::Import => GuideTopic::Imports,
             Self::ImportLayout => GuideTopic::ImportedLayouts,
             Self::ImportPrices(_) => GuideTopic::Prices,
             Self::ImportParts(_) => GuideTopic::PartsFile,

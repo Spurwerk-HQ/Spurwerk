@@ -42,20 +42,39 @@ use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::SaveProblem;
 
-pub(super) const IMPORTER: CatalogueImporterDescriptor = CatalogueImporterDescriptor {
-    component: ComponentDescriptor {
-        id: ComponentId::new("import-xtrackcad"),
-        name: MessageId::new("import-xtrackcad-name"),
-        description: MessageId::new("import-xtrackcad-description"),
-        extension_point: ExtensionPoint::Importer,
-        origin: ComponentOrigin::BuiltIn,
-    },
-    file: FileType {
-        name: MessageId::new("file-type-xtp"),
-        extension: "xtp",
-        media_type: "text/plain",
-    },
-};
+const fn importer(
+    id: &'static str,
+    name: &'static str,
+    (kind, extension): (&'static str, &'static str),
+) -> CatalogueImporterDescriptor {
+    CatalogueImporterDescriptor {
+        component: ComponentDescriptor {
+            id: ComponentId::new(id),
+            name: MessageId::new(name),
+            description: MessageId::new("import-xtrackcad-description"),
+            extension_point: ExtensionPoint::Importer,
+            origin: ComponentOrigin::BuiltIn,
+        },
+        file: FileType {
+            name: MessageId::new(kind),
+            extension,
+            media_type: "application/octet-stream",
+        },
+    }
+}
+
+pub(super) const IMPORTERS: [CatalogueImporterDescriptor; 2] = [
+    importer(
+        "import-xtrackcad",
+        "import-xtrackcad-name",
+        ("file-type-xtp", "xtp"),
+    ),
+    importer(
+        "import-anyrail",
+        "import-anyrail-name",
+        ("file-type-any", "any"),
+    ),
+];
 
 fn source(collection: &str, version: &str) -> ThirdPartySource {
     ThirdPartySource {
@@ -97,7 +116,7 @@ pub(super) fn set(collection: &str, version: &str) -> Arc<ImportedSet> {
 fn preview(skipped: usize) -> Arc<ImportPreview> {
     let entry = |line| SkippedEntry {
         name: format!("Crossover {line}"),
-        line,
+        line: Some(line),
         reason: SkipReason::Shape,
     };
     Arc::new(ImportPreview {
@@ -165,10 +184,10 @@ fn the_keyboard_alone_imports_after_a_preview() {
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
         assert_eq!(question.purpose, FilePurpose::Open);
-        assert_eq!(question.kind.extensions, ["xtp"]);
+        assert_eq!(question.kind.extensions, ["xtp", "any"]);
     });
     window.harness.run();
-    let read = "import-xtrackcad reads example.xtp";
+    let read = "read articles in example.xtp";
     assert_eq!(window.files.requests(), [read]);
 
     window.tell(ProjectMessage::Preview(preview(1)));
@@ -179,6 +198,7 @@ fn the_keyboard_alone_imports_after_a_preview() {
         "2 entries are no track",
         "Track has gaps (line 10)",
         "Straight S1",
+        "Straight, 100\u{a0}mm",
     ] {
         assert!(window.shows(text), "{text}");
     }

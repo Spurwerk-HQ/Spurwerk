@@ -90,7 +90,7 @@ impl CatalogueImporter for XtrackcadImporter {
         let mut articles = Vec::new();
         let unread = included.into_iter().map(|(line, name)| SkippedEntry {
             name,
-            line,
+            line: Some(line),
             reason: SkipReason::OtherFile,
         });
         let mut skipped: Vec<_> = unread.collect();
@@ -106,7 +106,7 @@ impl CatalogueImporter for XtrackcadImporter {
                     .join(" ")
                     .trim()
                     .to_owned(),
-                    line: entry.line,
+                    line: Some(entry.line),
                     reason,
                 }),
             }

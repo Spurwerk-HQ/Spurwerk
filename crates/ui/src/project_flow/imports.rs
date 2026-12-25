@@ -26,7 +26,8 @@ use crate::project_flow::Step;
 impl ProjectFlow {
     /// What the user wants with a file of another program, if this build can read one.
     pub(super) fn import_goal(&self) -> Option<Goal> {
-        self.components.importers.first().copied().map(Goal::Import)
+        let importers = &self.components.importers;
+        (!importers.is_empty()).then_some(Goal::Import)
     }
 
     pub(super) fn data_set_dialog(
@@ -88,10 +89,10 @@ impl ProjectFlow {
         &mut self,
         ui: &Ui,
         kit: &Kit,
-        translator: &Translator,
+        language: (&Translator, LengthUnit),
         mut dialog: ImportDialog,
     ) -> Step {
-        match dialog.show(ui, kit, translator) {
+        match dialog.show(ui, kit, language) {
             DialogOutcome::Open => Step::Importing(dialog),
             DialogOutcome::Cancelled => Step::Idle,
             DialogOutcome::Chosen(set) => {

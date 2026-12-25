@@ -9,7 +9,6 @@ use spwk_catalogue::api::CatalogueEdit;
 use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::PublishedSet;
 use spwk_geometry::api::Placement;
-use spwk_ports_component::api::ComponentId;
 use spwk_shared_kernel::api::Angle;
 use spwk_store_catalogue::api::write_published;
 use spwk_testkit::api::sample_published_parts;
@@ -20,8 +19,6 @@ use spwk_ui::api::MissingCollection;
 use spwk_ui::api::UnreadSets;
 
 use super::*;
-
-const XTRACKCAD: ComponentId = ComponentId::new("import-xtrackcad");
 
 /// An invented parameter file with one straight.
 const FILE: &str = "CONTENTS Example track\nTURNOUT N \"Example\tStraight\tS4\"\n\
@@ -53,7 +50,7 @@ impl Computer {
 }
 
 fn preview(desk: &mut ModelThread, file: &FileLocation) -> Arc<ImportPreview> {
-    ask(desk, ProjectRequest::PreviewImport(XTRACKCAD, file.clone()));
+    ask(desk, ProjectRequest::PreviewImport(file.clone()));
     match desk.take_message() {
         Some(ProjectMessage::Preview(preview)) => preview,
         other => panic!("{other:?}"),
@@ -209,9 +206,10 @@ fn files_that_cannot_be_imported_are_told() {
         for (file, failure) in [
             (wrong, ImportFailure::OtherKind),
             (folder.location("Missing.xtp"), ImportFailure::Missing),
+            (folder.location("Example.txt"), ImportFailure::OtherKind),
         ] {
             let name = file.name();
-            ask(desk, ProjectRequest::PreviewImport(XTRACKCAD, file));
+            ask(desk, ProjectRequest::PreviewImport(file));
             let notice = ProjectNotice::NotImported(name, failure);
             assert_eq!(desk.take_message(), Some(notice.into()));
         }

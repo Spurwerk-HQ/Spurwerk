@@ -53,7 +53,7 @@ pub(crate) fn not_imported(file: &str, failure: &ImportFailure, translator: &Tra
     let id = match failure {
         ImportFailure::Missing => MessageId::new("import-missing"),
         ImportFailure::Denied => MessageId::new("import-denied"),
-        ImportFailure::OtherKind => MessageId::new("import-other-kind"),
+        ImportFailure::OtherKind => MessageId::new("import-foreign-file"),
         ImportFailure::OtherVersion(version) => {
             arguments = arguments.text("version", version);
             MessageId::new("import-unread-version")
