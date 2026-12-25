@@ -38,7 +38,7 @@ exist yet is written down as "not yet built" with its milestone, never ticked.
 | ☐ | The version stands in the workspace manifest and `Cargo.lock` | `cargo run --locked --package spwk-app --bin spurwerk-headless` prints it | M0b |
 | ☐ | The fragments are folded into `CHANGELOG.md` with `cargo xtask changelog <version>`; the link references follow O-70 | `changelog.d/` holds only its README; every link of the new section opens | M0b |
 | ☐ | Benchmarks of every performance target built so far run on the reference hardware in the [reference profile](reference-profile.md), three runs each | Every run meets its target, and no median is more than 10 % worse than the last recorded result, unless @greluc accepts it with the result | M0b |
-| ☐ | The emergency-stop suite runs on the reference hardware | Every scenario stays within 50 ms (R-SAFE-11, O-45); the result is recorded | M0c |
+| ☐ | The emergency-stop suite runs on the reference hardware | Every scenario stays within 50 ms (R-SAFE-11, O-45); the result is recorded | M4 |
 | ☐ | Every new parser and network service has its [security review](security-review.md) | A record in `docs/security-reviews/` names it; no vulnerability is open | M0b |
 | ☐ | The minimum versions are re-checked at the vendors (O-40) | The dates in 03 §4.17 are of this release; a version without security updates is raised | M0b |
 | ☐ | The user guide covers the new workflows in English and German | The guide's checks pass and no German entry is missing or fuzzy | M1a |
