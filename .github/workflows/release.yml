@@ -1213,8 +1213,8 @@ jobs:
           printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
           cat > list-files.sh <<'END'
           # Lists every file and folder of the user but those of the runner.
-          find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path ~/actions-runner \) -prune \
-            -o -print | LC_ALL=C sort --unique
+          find ~ \( -path "$(dirname "$RUNNER_WORKSPACE")" -o -path ~/actions-runner \
+            -o -path ~/extracted \) -prune -o -print | LC_ALL=C sort --unique
           END
           bash list-files.sh > files-before.txt
       - name: Fetch the package
