@@ -28,6 +28,8 @@ use crate::session_end::WindowsEnd;
 use crate::stop_path::StopOutcome;
 use crate::system_clock::SystemClock;
 
+mod stalled;
+
 const PATIENCE: Duration = Duration::from_secs(10);
 
 /// Runs `test` with the operation of `station`, whose track gets `power` first.
@@ -36,33 +38,41 @@ fn operate(
     power: TrackPower,
     test: impl FnOnce(&mut Operation<SystemClock>),
 ) {
-    thread::scope(|scope| {
-        let clock = SystemClock::new();
-        let plug = Plug {
-            id: ConnectionId::new(1),
-            name: "Station".to_owned(),
-            stop_key: StopKey::default(),
-            connect: Box::new(|sinks| {
-                let support = TrackPowerSupport::Switched;
-                let (backend, lane) =
-                    FakeBackend::connect(station.clone(), support, Box::new(clock), sinks);
-                (Box::new(backend), Box::new(lane))
-            }),
-        };
-        let mut operation = start(scope, clock, vec![plug]).unwrap();
-        wait_for(&mut operation, LayoutPower::Off);
-        let end = Instant::now() + PATIENCE;
-        while operation.runtime.layout().state() != LayoutState::Off {
-            assert!(Instant::now() < end, "the runtime is not at rest");
-            thread::sleep(Duration::from_millis(1));
-        }
-        if power == TrackPower::On {
-            let on = Request::SwitchTrackPower(TrackPower::On);
-            assert_eq!(operation.runtime.ask(on), Ok(()));
-            wait_for(&mut operation, LayoutPower::On);
-        }
+    let clock = SystemClock::new();
+    run(clock, vec![plug(station, clock)], |_, mut operation| {
+        set_power(&mut operation, power);
         test(&mut operation);
-    });
+    })
+    .unwrap();
+}
+
+/// Waits until the runtime is at rest and gives the track `power`.
+fn set_power(operation: &mut Operation<SystemClock>, power: TrackPower) {
+    wait_for(operation, LayoutPower::Off);
+    let end = Instant::now() + PATIENCE;
+    while operation.runtime.layout().state() != LayoutState::Off {
+        assert!(Instant::now() < end, "the runtime is not at rest");
+        thread::sleep(Duration::from_millis(1));
+    }
+    if power == TrackPower::On {
+        let on = Request::SwitchTrackPower(TrackPower::On);
+        assert_eq!(operation.runtime.ask(on), Ok(()));
+        wait_for(operation, LayoutPower::On);
+    }
+}
+
+fn plug(station: &FakeStation, clock: SystemClock) -> Plug<'_> {
+    Plug {
+        id: ConnectionId::new(1),
+        name: "Station".to_owned(),
+        stop_key: StopKey::default(),
+        connect: Box::new(move |sinks| {
+            let support = TrackPowerSupport::Switched;
+            let (backend, lane) =
+                FakeBackend::connect(station.clone(), support, Box::new(clock), sinks);
+            (Box::new(backend), Box::new(lane))
+        }),
+    }
 }
 
 fn wait_for(operation: &mut Operation<SystemClock>, power: LayoutPower) {

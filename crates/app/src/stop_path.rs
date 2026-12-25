@@ -76,6 +76,12 @@ struct LatchAlarms(Arc<AlarmSlots>);
 #[derive(Debug)]
 pub(crate) struct PathEnd(Arc<Slots>);
 
+/// Ends the watch over the runtime and the windows once it is dropped.
+///
+/// Threads that end in good order drop it after they have ended; one that crashes counts as silent.
+#[derive(Debug)]
+pub(crate) struct WatchEnd(Arc<Slots>);
+
 /// Ends the other threads with the latch, however that ends.
 #[derive(Debug)]
 struct LatchEnd<'a>(&'a Slots);
@@ -95,6 +101,7 @@ pub(crate) struct StartedPath<C> {
     pub(crate) hearts: Hearts<C>,
     /// Why threads run at normal priority, where the platform allows no more.
     pub(crate) refused: Vec<thread_priority::Error>,
+    pub(crate) watch_end: WatchEnd,
     pub(crate) end: PathEnd,
 }
 
@@ -225,12 +232,14 @@ impl StopPath {
             runtime: heart(Watched::Runtime),
             windows: heart(Watched::Windows),
         };
+        let watch_end = WatchEnd(Arc::clone(&slots));
         let trigger = Trigger { slots, clock };
         Ok(StartedPath {
             path,
             trigger,
             hearts,
             refused,
+            watch_end,
             end,
         })
     }
@@ -263,6 +272,12 @@ impl AlarmSink for LatchAlarms {
 impl Drop for PathEnd {
     fn drop(&mut self) {
         self.0.begin_end();
+    }
+}
+
+impl Drop for WatchEnd {
+    fn drop(&mut self) {
+        self.0.end_watch();
     }
 }
 

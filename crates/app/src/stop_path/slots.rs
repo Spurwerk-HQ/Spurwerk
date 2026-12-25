@@ -41,6 +41,8 @@ pub(super) struct Slots {
     /// When the timer wakes the latch.
     alarm: TimeSlot,
     pub(super) lanes: Vec<LaneSlot>,
+    /// Whether the watched threads have ended in good order.
+    is_watch_over: AtomicBool,
     /// Whether the latch may end once no lane has anything left to do.
     is_ending: AtomicBool,
     is_ended: AtomicBool,
@@ -63,6 +65,7 @@ impl Slots {
             timer: Waker::default(),
             alarm: TimeSlot::default(),
             lanes: lanes.into_iter().map(lane).collect(),
+            is_watch_over: AtomicBool::new(false),
             is_ending: AtomicBool::new(false),
             is_ended: AtomicBool::new(false),
         }
@@ -95,10 +98,16 @@ impl Slots {
     }
 
     /// Takes what is known of `thread`. Without a command station nobody is watched, because there
-    /// is nothing to stop.
+    /// is nothing to stop, and neither is a thread that has ended in good order.
     pub(super) fn take_life(&self, thread: Watched) -> Option<Life> {
-        let slot = self.life(thread).filter(|_| !self.lanes.is_empty());
+        let is_watched = !self.lanes.is_empty() && !self.is_watch_over.load(Ordering::SeqCst);
+        let slot = self.life(thread).filter(|_| is_watched);
         slot?.take()
+    }
+
+    /// Lets the watched threads be silent from now on.
+    pub(super) fn end_watch(&self) {
+        self.is_watch_over.store(true, Ordering::SeqCst);
     }
 
     fn life(&self, thread: Watched) -> Option<&LifeSlot> {

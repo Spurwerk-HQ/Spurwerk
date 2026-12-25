@@ -217,10 +217,12 @@ stop triggered at Z21." (ADR-0032), and a stop by quitting "Quitting triggered t
   layout: all locomotives stop and track power goes off.", with "Stop and disconnect" and
   "Cancel", keyboard and focus as [13](13-patterns.md) §3 says. The confirmation triggers the
   emergency stop at once; the window then shows the notice band until every backend has confirmed
-  or counts as lost. While the emergency stop is already active, or without track power, no
-  dialog appears. A logoff or shutdown of the operating system stops the layout without asking,
-  and on macOS so does a quit from the Dock, where winit gives the app no chance to ask (ADR-0056
-  rule 6).
+  or counts as lost. The question comes before the one about unsaved changes
+  ([13](13-patterns.md) §6) and does not wait for a file that is being written; "Cancel" at the
+  later question keeps the window open and the layout stopped (added 2026-12-25). While the
+  emergency stop is already active, or without track power, no dialog appears. A logoff or
+  shutdown of the operating system stops the layout without asking, and on macOS so does a quit
+  from the Dock, where winit gives the app no chance to ask (ADR-0056 rule 6).
 - Safety events never use system notifications, which focus modes hold back (part 02 §8 item 18).
 
 ## 9. What no theme, pack or setting changes

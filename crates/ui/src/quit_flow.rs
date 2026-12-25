@@ -16,6 +16,7 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 
 use crate::project_flow::Closing;
+use crate::project_flow::ProjectFlow;
 use crate::safety::SafetyView;
 use crate::safety::StopNeed;
 
@@ -26,6 +27,8 @@ pub(crate) enum QuitFlow {
     Idle,
     /// Asks whether the layout may be stopped.
     Asking,
+    /// The layout is stopped or stands, and the Project is put away.
+    Settling,
     /// Waits until every command station has confirmed the stop or counts as lost.
     Stopping,
     /// The window may close.
@@ -43,38 +46,49 @@ pub(crate) enum QuitChoice {
 impl QuitFlow {
     /// Whether the window waits for the user or for the stop.
     pub(crate) const fn is_modal(self) -> bool {
-        matches!(self, Self::Asking | Self::Stopping)
+        !matches!(self, Self::Idle | Self::Leaving)
     }
 
-    /// Keeps the window open while closing it would leave a layout running.
-    pub(crate) fn guard(&mut self, context: &Context, closing: Closing, safety: &SafetyView) {
-        match closing {
-            Closing::None => {}
-            Closing::Held => *self = Self::Idle,
-            Closing::Free if *self == Self::Leaving => return,
-            Closing::Free => {
-                let next = match safety.need_before_quitting() {
-                    StopNeed::None => return,
-                    StopNeed::Trigger => Self::Asking,
-                    StopNeed::Await => Self::Stopping,
-                };
-                if !self.is_modal() {
-                    *self = next;
-                }
-                context.send_viewport_cmd(ViewportCommand::CancelClose);
-                context.request_repaint();
-            }
+    /// Keeps the window open while closing it would leave a layout running or lose something.
+    ///
+    /// The layout comes first: neither a file that hangs nor a question about the Project holds the
+    /// stop up.
+    pub(crate) fn guard(
+        &mut self,
+        context: &Context,
+        project: &mut ProjectFlow,
+        safety: &SafetyView,
+    ) {
+        let need = safety.need_before_quitting();
+        let is_closing = context.input(|input| input.viewport().close_requested());
+        if is_closing && *self != Self::Leaving {
+            *self = if need == StopNeed::Trigger {
+                Self::Asking
+            } else {
+                Self::Settling
+            };
+        }
+        if *self == Self::Settling {
+            *self = match project.prepare_to_close(context) {
+                // The Project closes the window again once it is ready.
+                Closing::Held => Self::Idle,
+                Closing::Free => Self::Stopping,
+            };
         }
         if *self == Self::Stopping {
-            match safety.need_before_quitting() {
+            match need {
                 StopNeed::Await => {}
                 // The user has released the stop before it was in effect everywhere.
                 StopNeed::Trigger => *self = Self::Asking,
-                StopNeed::None => {
-                    *self = Self::Leaving;
-                    context.send_viewport_cmd(ViewportCommand::Close);
-                }
+                StopNeed::None => *self = Self::Leaving,
             }
+            if *self == Self::Leaving && !is_closing {
+                context.send_viewport_cmd(ViewportCommand::Close);
+            }
+        }
+        if is_closing && *self != Self::Leaving {
+            context.send_viewport_cmd(ViewportCommand::CancelClose);
+            context.request_repaint();
         }
     }
 
@@ -106,7 +120,7 @@ impl QuitFlow {
             }
             DialogOutcome::Chosen(()) => {
                 safety.trigger(StopInput::Quit);
-                *self = Self::Stopping;
+                *self = Self::Settling;
                 ui.request_repaint();
                 QuitChoice::Unchanged
             }

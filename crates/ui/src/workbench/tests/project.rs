@@ -40,7 +40,7 @@ pub(super) struct Files(Rc<RefCell<Content>>);
 
 #[derive(Debug)]
 pub(super) struct Content {
-    state: ProjectState,
+    pub(super) state: ProjectState,
     messages: VecDeque<ProjectMessage>,
     requests: Vec<String>,
     pub(super) questions: Vec<FileQuestion>,

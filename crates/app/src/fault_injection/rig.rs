@@ -76,19 +76,18 @@ pub(super) fn measure<F: Peer>(
         clock,
         hang: &hang,
     };
-    thread::scope(|scope| {
-        if scene.cause == Cause::Quit {
-            for peer in peers {
-                peer.hang();
-            }
+    if scene.cause == Cause::Quit {
+        for peer in peers {
+            peer.hang();
         }
-        let plugs = vec![
-            plug(1, |sinks| {
-                scene.sabotage.wire(&hang, connect(peers[0], sinks, clock))
-            }),
-            plug(2, |sinks| connect(peers[1], sinks, clock)),
-        ];
-        let mut operation = operation::start(scope, clock, plugs).unwrap();
+    }
+    let plugs = vec![
+        plug(1, |sinks| {
+            scene.sabotage.wire(&hang, connect(peers[0], sinks, clock))
+        }),
+        plug(2, |sinks| connect(peers[1], sinks, clock)),
+    ];
+    let outcome = operation::run(clock, plugs, |scope, mut operation| {
         let injection = rig.prepare(scene.cause, &mut operation).map(|()| {
             Injection::start(scope, scene.fault, peers[0], &hang, &mut operation.runtime)
         });
@@ -107,7 +106,8 @@ pub(super) fn measure<F: Peer>(
             }
         }
         latency
-    })
+    });
+    outcome.unwrap()
 }
 
 impl<F: Peer> Rig<'_, F> {

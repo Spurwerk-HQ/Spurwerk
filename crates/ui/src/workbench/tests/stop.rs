@@ -31,6 +31,8 @@ use spwk_testkit::api::FakeLane;
 use super::messages::Messages;
 use super::operation::operate;
 use super::*;
+use crate::project_desk::Changes;
+use crate::project_desk::Work;
 use crate::stop_desk::LastStop;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
@@ -419,6 +421,42 @@ fn quitting_with_track_power_asks_once_stops_the_layout_and_then_quits() {
     assert_eq!(station.track_power(), TrackPower::Off);
     assert!(!window.close().contains(&ViewportCommand::CancelClose));
     assert!(!window.is_asking());
+    assert!(window.is_stopped("emergency-stop-cause-quitting"));
+}
+
+#[test]
+fn a_save_that_hangs_holds_up_neither_the_question_nor_the_stop() {
+    let (station, mut window) = powered();
+    window.files.change(|files| files.state.work = Work::Busy);
+    assert!(window.close().contains(&ViewportCommand::CancelClose));
+    assert!(window.is_asking());
+    window.harness.get_by_label("Stop and quit").click();
+    window.settle();
+    assert_eq!(station.track_power(), TrackPower::Off);
+    assert!(!closes_itself(&mut window), "the save still runs");
+
+    window.files.change(|files| files.state.work = Work::Done);
+    assert!(closes_itself(&mut window));
+    assert!(!window.close().contains(&ViewportCommand::CancelClose));
+}
+
+#[test]
+fn the_layout_stops_before_the_question_about_unsaved_changes() {
+    let (station, mut window) = powered();
+    window
+        .files
+        .change(|files| files.state.changes = Changes::Unsaved);
+    window.close();
+    assert!(window.is_asking());
+    window.harness.get_by_label("Stop and quit").click();
+    window.settle();
+    assert_eq!(station.track_power(), TrackPower::Off);
+    assert!(!closes_itself(&mut window));
+    // Whoever stays after all has a layout that stands.
+    window.harness.get_by_label("Cancel").click();
+    window.settle();
+    assert!(!window.has_dialog());
+    assert!(!closes_itself(&mut window));
     assert!(window.is_stopped("emergency-stop-cause-quitting"));
 }
 

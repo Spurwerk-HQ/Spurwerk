@@ -5,7 +5,6 @@
 
 use std::sync::Arc;
 use std::sync::mpsc;
-use std::thread;
 
 use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::FileDialogs;
@@ -57,7 +56,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let guide = spwk_platform_native::api::locate_guide();
     let guide = GuideOpener::new(guide, &NativeFileOpener);
     let documents = spwk_platform_native::api::locate_documents();
-    thread::scope(|scope| {
+    operation::run(SystemClock::new(), Vec::new(), |scope, operation| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let records = RecordWriter::start(scope, &NativeFileService, &session.log)?;
         let storage = Box::new(ProjectFile::new(VERSION_NAME));
@@ -65,7 +64,6 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
-        let operation = operation::start(scope, SystemClock::new(), Vec::new())?;
         for refusal in &operation.refused {
             session.log.record(stop_priority_refused(refusal));
         }
@@ -102,7 +100,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         });
         drop(operation.end);
         Ok(outcome?)
-    })
+    })?
 }
 
 /// The emergency stop runs then at normal priority, like the rest of the program.

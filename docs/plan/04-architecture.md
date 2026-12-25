@@ -530,6 +530,12 @@ flowchart LR
   a release in between. Nothing resumes driving on its own. An end that asked nothing, such as a quit
   from the Dock, stops the layout before the program ends. So does a sign-out or shutdown of the
   operating system, recognised by the session-end thread (§5.4, ADR-0066).
+- **Order of the end** (added 2026-12-25): the stop question comes before any question about the
+  Project, and a file that is still being written holds up neither the question nor the stop. Then
+  `app` ends in this order: the windows; the runtime, after a last trigger for a layout that may
+  run on; the watch over both, so that their silence counts no more; the threads that write files,
+  however long the disk takes; and last the latch and the lanes, which still bring the stop to a
+  command station that answers again meanwhile.
 - **Confirmation by feedback:** automation treats a command as done only when feedback confirms
   it, or after a timeout as a fault (R-SAFE-4).
 - **Timing from feedback:** a `hal` event carries the time from `Clock` at which its backend

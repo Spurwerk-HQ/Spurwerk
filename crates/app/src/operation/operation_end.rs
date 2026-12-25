@@ -11,19 +11,19 @@ use spwk_ui::api::StopTrigger as _;
 
 use crate::runtime_thread::LayoutState;
 use crate::runtime_thread::LayoutWatch;
-use crate::stop_path::PathEnd;
 use crate::stop_path::Trigger;
+use crate::stop_path::WatchEnd;
 
 /// Stops a layout that may run on when it is dropped, and waits for the end of the runtime.
 ///
-/// The emergency stop ends after that, once every command station has confirmed the stop or counts
-/// as lost.
+/// Nobody is watched after that. The emergency stop itself goes on until the rest of the program has
+/// ended.
 #[derive(Debug)]
 pub(crate) struct OperationEnd<C: Clock> {
     layout: LayoutWatch,
     runtime: Receiver<LayoutState>,
     trigger: Trigger<C>,
-    _path: PathEnd,
+    _watch: WatchEnd,
 }
 
 impl<C: Clock> OperationEnd<C> {
@@ -31,13 +31,13 @@ impl<C: Clock> OperationEnd<C> {
         layout: LayoutWatch,
         runtime: Receiver<LayoutState>,
         trigger: Trigger<C>,
-        path: PathEnd,
+        watch: WatchEnd,
     ) -> Self {
         Self {
             layout,
             runtime,
             trigger,
-            _path: path,
+            _watch: watch,
         }
     }
 }

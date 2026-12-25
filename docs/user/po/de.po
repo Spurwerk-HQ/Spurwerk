@@ -608,8 +608,8 @@ msgid "someone stops the layout with the stop key of a command station"
 msgstr "jemand die Anlage mit der Stopptaste einer Zentrale anhält"
 
 #: src/workbench.md
-msgid "you quit Spurwerk while the track power is on. Spurwerk asks you first. If you quit it from the Dock of macOS, it does not ask."
-msgstr "du Spurwerk beendest, während die Gleisspannung eingeschaltet ist. Spurwerk fragt dich vorher. Beendest du es unter macOS über das Dock, fragt es nicht."
+msgid "you quit Spurwerk while the track power is on. Spurwerk asks you first, and only after that whether to save your changes. If you quit it from the Dock of macOS, it does not ask."
+msgstr "du Spurwerk beendest, während die Gleisspannung eingeschaltet ist. Spurwerk fragt dich vorher und erst danach, ob es deine Änderungen speichern soll. Beendest du es unter macOS über das Dock, fragt es nicht."
 
 #: src/workbench.md
 msgid "you sign out or shut the computer down while the track power is on. Spurwerk does not ask then, and the computer waits only a few seconds. Better stop the layout yourself before that."

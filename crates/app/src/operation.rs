@@ -8,6 +8,7 @@ use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::io;
 use std::sync::Arc;
+use std::thread;
 use std::thread::Scope;
 
 use spwk_hal::api::Backend;
@@ -25,6 +26,7 @@ use crate::runtime_thread::RuntimeInbox;
 use crate::runtime_thread::RuntimeThread;
 use crate::stop_path::AlarmInbox;
 use crate::stop_path::Lane;
+use crate::stop_path::PathEnd;
 use crate::stop_path::StartedPath;
 use crate::stop_path::StopPath;
 use crate::stop_path::Trigger;
@@ -73,14 +75,39 @@ impl Debug for Plug<'_> {
     }
 }
 
+/// Connects `plugs` and runs `program` with the operation.
+///
+/// The program starts its other threads in the scope that it gets. When it returns, a layout that
+/// may run on is stopped at once. Then those threads finish their work, however long that takes, and
+/// the emergency stop ends last (ADR-0011 rule 11).
+///
+/// # Errors
+///
+/// Returns the platform's error when a thread of the operation cannot start.
+pub(crate) fn run<'env, C, T>(
+    clock: C,
+    plugs: Vec<Plug<'_>>,
+    program: impl for<'scope> FnOnce(&'scope Scope<'scope, 'env>, Operation<C>) -> T,
+) -> io::Result<T>
+where
+    C: Clock + Clone + 'static,
+{
+    thread::scope(|scope| {
+        let (operation, path_end) = start(scope, clock, plugs)?;
+        let outcome = thread::scope(|scope| program(scope, operation));
+        drop(path_end);
+        Ok(outcome)
+    })
+}
+
 /// Connects `plugs` and starts the operation with them.
 ///
 /// The emergency stop is ready before the runtime sends its first command.
-pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
+fn start<'scope, C: Clock + Clone + 'scope>(
     scope: &'scope Scope<'scope, '_>,
     clock: C,
     plugs: Vec<Plug<'_>>,
-) -> io::Result<Operation<C>> {
+) -> io::Result<(Operation<C>, PathEnd)> {
     let turns = Arc::<Turns>::default();
     let inbox = RuntimeInbox::new(Arc::clone(&turns));
     let alarm_inbox = AlarmInbox::new(turns);
@@ -118,7 +145,8 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
         trigger,
         hearts,
         refused,
-        end,
+        watch_end,
+        end: path_end,
     } = StopPath::start(scope, clock.clone(), alarm_inbox, lanes)?;
     let stations = if connections.is_empty() {
         Stations::None
@@ -128,8 +156,8 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
     let windows = WindowSupervision::start(scope, hearts.windows, stations)?;
     let (runtime, runtime_end) =
         RuntimeThread::start(scope, (clock, hearts.runtime), inbox, connections)?;
-    let end = OperationEnd::new(runtime.layout(), runtime_end, trigger.clone(), end);
-    Ok(Operation {
+    let end = OperationEnd::new(runtime.layout(), runtime_end, trigger.clone(), watch_end);
+    let operation = Operation {
         runtime,
         messages,
         stop,
@@ -137,7 +165,8 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
         windows,
         refused,
         end,
-    })
+    };
+    Ok((operation, path_end))
 }
 
 #[cfg(test)]

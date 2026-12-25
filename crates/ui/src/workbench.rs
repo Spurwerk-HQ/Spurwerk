@@ -205,7 +205,6 @@ impl Workbench {
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         self.update_title(ui);
-        let closing = self.project.guard_closing(ui);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
         if self.platform_menus.is_some() {
@@ -224,7 +223,7 @@ impl Workbench {
             command = self.menu_bar(ui).or(command);
         }
         let safety = self.safety.follow(ui);
-        self.quit.guard(ui, closing, &safety);
+        self.quit.guard(ui, &mut self.project, &safety);
         let dialogs = self.safety.platform_dialogs();
         self.project.files().set_platform_dialogs(dialogs);
         let action = safety.show(ui, &self.kit, &self.translator);

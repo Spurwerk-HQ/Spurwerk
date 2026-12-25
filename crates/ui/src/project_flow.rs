@@ -82,14 +82,12 @@ enum Notice {
     Project(ProjectMessage),
 }
 
-/// Whether the window is about to close.
+/// Whether the Project lets the window close.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Closing {
-    /// Nobody closes it.
-    None,
-    /// It stays open for now, because the Project needs an answer first.
+    /// The Project waits for a file or an answer first. It closes the window itself after that,
+    /// unless the user stays.
     Held,
-    /// The Project lets it close.
     Free,
 }
 
@@ -156,12 +154,8 @@ impl ProjectFlow {
         context.request_repaint();
     }
 
-    /// Keeps the window open while closing it would lose something, and asks first.
-    pub(crate) fn guard_closing(&mut self, context: &Context) -> Closing {
-        let is_closing = context.input(|input| input.viewport().close_requested());
-        if !is_closing {
-            return Closing::None;
-        }
+    /// Begins to put the Project away for good and tells whether the window may close already.
+    pub(crate) fn prepare_to_close(&mut self, context: &Context) -> Closing {
         if self.is_leaving {
             return Closing::Free;
         }
@@ -170,7 +164,6 @@ impl ProjectFlow {
         if is_settled && self.step == Step::Idle {
             return Closing::Free;
         }
-        context.send_viewport_cmd(ViewportCommand::CancelClose);
         if self.step == Step::Idle {
             self.step = Step::Settling(Next::Quit);
         }
