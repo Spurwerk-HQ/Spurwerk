@@ -26,6 +26,11 @@ inventory comparisons use a separate locked Cargo project
 with the current inventory schema and the [projected examples](exchange-checks.md).
 A service digest alone cannot establish client agreement.
 
+Corrected 2026-12-25. Repeat the joint run in a clean checkout. The
+[custom grant cases](../0.1.0-draft.2/wire-check/tests/record_values/custom_grants/)
+belong to the `record_values` tree. Copy that tree once. The test must
+work without an empty `tests/custom_grants` directory at the top level.
+
 ```powershell
 function Assert-Samples {
     if ($inputs.Count -ne 11) { throw 'Incomplete model inputs' }
@@ -199,7 +204,7 @@ function New-InventoryTrial {
     foreach ($name in 'basic_fields','receipt_targets','record_values','stock_grants','technical','warranty') {
         Copy-Item -LiteralPath (Join-Path $source "tests/$name.rs") -Destination $tests
     }
-    foreach ($name in 'custom_grants','record_retry','record_values') {
+    foreach ($name in 'record_retry','record_values') {
         Copy-Item -LiteralPath (Join-Path $source "tests/$name") -Destination $tests -Recurse
     }
     $values = Join-Path $tests 'record_values.rs'
