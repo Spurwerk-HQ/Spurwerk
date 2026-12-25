@@ -54,7 +54,7 @@ of the research.
 | States | Idle: fill `safety.stop-fill`, symbol and label `safety.stop-on-fill`. Hover: a 1 dip inner line in `safety.stop-on-fill`. Focused: the focus ring outside the control. Triggered: label "Emergency stop active" and a 3 dip inner outline in `safety.stop-on-fill`; the control stays red and operable. It is never disabled or busy, also when no command station is connected |
 | Component tokens | `component.stop.fill-rest` → `safety.stop-fill`; `component.stop.label-rest` → `safety.stop-on-fill`; `component.stop.outline-hover` and `component.stop.outline-triggered` → `safety.stop-on-fill` |
 | Keyboard | The shortcut of §5 from anywhere in the app. With focus on the control, Space or Enter triggers on key down |
-| Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing |
+| Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing. A press counts also when its release comes in the same frame, and every finger counts on its own |
 | Accessibility | Role `Button`; name "Emergency stop", then "Emergency stop active" while triggered; its shortcuts as the keyboard-shortcut property; action `Click` triggers it |
 | Announcements | Assertive on trigger: "Emergency stop. All locomotives stopped, track power off."; assertive for every backend that does not confirm (§6) |
 | Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |

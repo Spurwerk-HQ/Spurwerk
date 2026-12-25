@@ -3,11 +3,15 @@
 
 //! The control that triggers the emergency stop (design system 16 §3).
 
+use eframe::egui::Event;
 use eframe::egui::Id;
+use eframe::egui::PointerButton;
+use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Stroke;
 use eframe::egui::StrokeKind;
+use eframe::egui::TouchPhase;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
@@ -83,8 +87,7 @@ impl<'a> EmergencyStopControl<'a> {
         let size = vec2(self.width(ui, kit), kit.length(LengthToken::SizeSafetyMin));
         let (_, rect) = ui.allocate_space(size);
         let response = ui.interact(rect, id(ui), Sense::click());
-        let is_pressed =
-            response.is_pointer_button_down_on() && ui.input(|input| input.pointer.any_pressed());
+        let is_pressed = is_pressed_in(ui, rect);
         let is_released = ui.input(|input| input.pointer.any_released());
         let is_activated = response.clicked() && !is_released;
         if is_pressed || is_activated {
@@ -136,6 +139,16 @@ impl<'a> EmergencyStopControl<'a> {
     }
 }
 
+/// Whether a pointer or a finger went down inside `rect` since the last frame, wherever it is now.
+/// Nothing is ever drawn above the control.
+fn is_pressed_in(ui: &Ui, rect: Rect) -> bool {
+    let rect = rect.intersect(ui.clip_rect());
+    let is_press = |event: &Event| {
+        matches!(event, Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, .. }
+            | Event::Touch { pos, phase: TouchPhase::Start, .. } if rect.contains(*pos))
+    };
+    ui.input(|input| input.events.iter().any(is_press))
+}
 /// The control of the window that `ui` belongs to.
 pub(crate) fn id(ui: &Ui) -> Id {
     Id::unique(("emergency-stop", ui.viewport_id()))
@@ -144,6 +157,9 @@ pub(crate) fn id(ui: &Ui) -> Id {
 #[cfg(test)]
 mod tests {
     use eframe::egui::Key;
+    use eframe::egui::Modifiers;
+    use eframe::egui::TouchDeviceId;
+    use eframe::egui::TouchId;
     use egui_kittest::Harness;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;
@@ -178,6 +194,43 @@ mod tests {
         harness.drop_at(place);
         harness.run();
         assert_eq!(*harness.state(), 1);
+    }
+
+    #[test]
+    fn triggers_when_the_press_and_the_release_come_in_one_frame() {
+        let mut harness = open(StopState::Ready);
+        harness.run();
+        let pos = harness.get_by_label("Stop").rect().center();
+        for pressed in [true, false] {
+            harness.input_mut().events.push(Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+        }
+        harness.input_mut().events.push(Event::PointerGone);
+        harness.step();
+        assert_eq!(*harness.state(), 1);
+    }
+
+    #[test]
+    fn triggers_for_every_finger_and_not_beside_the_control() {
+        let mut harness = open(StopState::Ready);
+        harness.run();
+        let rect = harness.get_by_label("Stop").rect();
+        let below = rect.center_bottom() + vec2(0.0, rect.height());
+        for (pos, expected) in [(below, 0), (rect.center(), 1)] {
+            harness.input_mut().events.push(Event::Touch {
+                device_id: TouchDeviceId(0),
+                id: TouchId(2),
+                phase: TouchPhase::Start,
+                pos,
+                force: None,
+            });
+            harness.step();
+            assert_eq!(*harness.state(), expected);
+        }
     }
 
     #[test]
