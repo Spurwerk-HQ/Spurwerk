@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-24.
+> accepted on 2026-12-20). Last reviewed: 2026-12-25.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -1694,8 +1694,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   and removes it on Debian 13 and Ubuntu 26.04. `cargo xtask package appimage` lays out the same files
   without the headless program, and the release workflow packs them with `appimagetool` and the
   pinned runtime, whose digest and signature it checks. It then starts the AppImage without FUSE,
-  mounted and as the portable version, and opens the user guide out of it. What the packages hold
-  besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  mounted and as the portable version, and opens the user guide out of it. `cargo xtask package rpm`
+  collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
+  Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
+  under X11 and Wayland, updates and removes it. `rpmlint` waits for O-98, the AppStream file for
+  O-97. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
+  read on 2026-12-25. What the packages hold besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,

@@ -10,6 +10,7 @@ mod import_table;
 mod linux;
 mod notices;
 mod portable;
+mod rpm;
 mod shared_library;
 mod tree;
 mod trial;
@@ -37,6 +38,7 @@ pub(crate) use crate::package::archive::Archive;
 pub(crate) use crate::package::deb::build as build_deb;
 pub(crate) use crate::package::portable::build as build_portable;
 pub(crate) use crate::package::portable::check as try_portable;
+pub(crate) use crate::package::rpm::build as build_rpm;
 
 /// Where packages are written; Git ignores it.
 const PACKAGE_FOLDER: &str = "out/package";

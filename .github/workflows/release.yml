@@ -205,7 +205,7 @@ jobs:
           cd "$FOLDER"
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Build what the DEB package and the AppImage hold
+      - name: Build what the packages for Linux hold
         run: |
           cd "$FOLDER"
           if [ "$BUILD" = second ]; then
@@ -214,11 +214,13 @@ jobs:
           fi
           cargo xtask package deb
           cargo xtask package appimage
+          cargo xtask package rpm
           git log -1 --format=%ct > out/source-date-epoch
           tar --create --file "$RUNNER_TEMP/deb.tar" --directory out \
             deb deb-libraries.txt source-date-epoch
           tar --create --file "$RUNNER_TEMP/appimage.tar" --directory out \
             appimage appimage-name source-date-epoch
+          tar --create --file "$RUNNER_TEMP/rpm.tar" --directory out rpm source-date-epoch
       - name: Hand the content of the DEB package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -231,6 +233,13 @@ jobs:
         with:
           name: ${{ matrix.build }}-content-appimage-${{ matrix.architecture }}
           path: ${{ runner.temp }}/appimage.tar
+          if-no-files-found: error
+          retention-days: 1
+      - name: Hand the content of the RPM package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-content-rpm-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/rpm.tar
           if-no-files-found: error
           retention-days: 1
 
@@ -524,9 +533,166 @@ jobs:
           test ! -s elsewhere.txt
           test "$(find drive -mindepth 1 -maxdepth 1 | wc --lines)" -eq 3
 
+  rpm:
+    name: RPM package for ${{ matrix.architecture }}, ${{ matrix.build }} build
+    needs: linux-programs
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [first, second]
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 15
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install what packing needs
+        run: |
+          dnf --assumeyes --quiet install \
+            desktop-file-utils gzip redhat-rpm-config rpm-build tar
+      - name: Fetch the content
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.build }}-content-rpm-${{ matrix.architecture }}
+          path: content
+      - name: Pack it and a newer one for the check of the update
+        run: |
+          tar --extract --preserve-permissions --file content/rpm.tar --directory content
+          SOURCE_DATE_EPOCH="$(cat content/source-date-epoch)"
+          export SOURCE_DATE_EPOCH
+          cd content/rpm
+          source="$(echo spurwerk-*)"
+          tar --create --gzip --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="@$SOURCE_DATE_EPOCH" --file "$source.tar.gz" "$source"
+          pack() {
+            touch --date="@$SOURCE_DATE_EPOCH" ./*.spec ./*.tar.gz
+            rpmbuild "$1" --define "_topdir $PWD/$2" --define "_sourcedir $PWD" \
+              --define '_buildhost localhost' --define 'use_source_date_epoch_as_buildtime 1' \
+              --define 'clamp_mtime_to_source_date_epoch 1' spurwerk.spec
+          }
+          pack -ba package
+          sed --in-place 's/^\(Release: *\)1/\12/' spurwerk.spec
+          pack -bb newer
+      - name: Hand the package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-package-rpm-${{ matrix.architecture }}
+          path: content/rpm/package/RPMS/*/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Hand the newer package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-newer-rpm-${{ matrix.architecture }}
+          path: content/rpm/newer/RPMS/*/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  try-rocky:
+    name: RPM package and AppImage for ${{ matrix.architecture }} on Rocky Linux 10
+    needs: [appimage, rpm]
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 30
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-rpm-${{ matrix.architecture }}
+          path: package
+      - name: Install it without a desktop and start the program without a window
+        run: |
+          dnf --assumeyes --setopt=install_weak_deps=False install ./package/*.rpm
+          spurwerk-headless
+          dnf --assumeyes remove spurwerk
+      - name: Install it with its recommended packages
+        run: dnf --assumeyes install ./package/*.rpm
+      - name: Fetch the content of the DEB package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-content-deb-${{ matrix.architecture }}
+          path: content
+      - name: Check that the programs are those of the DEB package
+        run: |
+          tar --extract --file content/deb.tar --directory content
+          for program in spurwerk spurwerk-headless; do
+            cmp "/usr/bin/$program" "content/deb/usr/bin/$program"
+          done
+      - name: Check that every library of the window is installed
+        run: |
+          ldconfig --print-cache > libraries.txt
+          test -s content/deb-libraries.txt
+          while read -r library; do
+            grep --fixed-strings --quiet "$library " libraries.txt || {
+              echo "$library is not installed"
+              exit 1
+            }
+          done < content/deb-libraries.txt
+      - name: Open the window under X11 and under Wayland
+        run: |
+          dnf --assumeyes --quiet install mutter xwayland-run
+          XDG_RUNTIME_DIR="$(mktemp --directory)"
+          export XDG_RUNTIME_DIR
+          # `timeout` ends with 124 when the program still ran.
+          cat > open.sh <<'END'
+          status=0
+          timeout 20 "$@" || status=$?
+          test "$status" -eq 124 && touch opened
+          END
+          for desktop in xwfb-run wlheadless-run; do
+            rm --force opened
+            "$desktop" -c mutter -- bash open.sh spurwerk
+            test -f opened
+          done
+      - name: Fetch the newer package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-newer-rpm-${{ matrix.architecture }}
+          path: newer
+      - name: Update it and keep the data
+        run: |
+          data="$HOME/.local/share/spurwerk"
+          find "$data" -type f -exec sha256sum {} + > before.txt
+          test -s before.txt
+          dnf --assumeyes install ./newer/*.rpm
+          rpm --query --queryformat '%{RELEASE}' spurwerk | grep '^2'
+          sha256sum --check before.txt
+      - name: Remove it and look for leftovers
+        run: |
+          dnf --assumeyes remove spurwerk
+          find / -xdev \( -path /proc -o -path "$HOME/.local/share/spurwerk" -o -path "$PWD" \
+            -o -path /var/cache -o -path /var/lib/dnf \) \
+            -prune -o -iname '*spurwerk*' -print | tee leftovers.txt
+          test ! -s leftovers.txt
+      - name: Fetch the AppImage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-appimage-${{ matrix.architecture }}
+          path: appimage
+      - name: Open the window of the AppImage
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp --directory)"
+          export XDG_RUNTIME_DIR
+          chmod +x appimage/*.AppImage
+          rm opened
+          wlheadless-run -c mutter -- \
+            bash open.sh appimage/*.AppImage --appimage-extract-and-run
+          test -f opened
+
   compare:
     name: Compare both builds
-    needs: [appimage, deb, windows-portable]
+    needs: [appimage, deb, rpm, windows-portable]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -559,7 +725,7 @@ jobs:
 
   assemble:
     name: Assemble the release
-    needs: [compare, try-appimage, try-deb]
+    needs: [compare, try-appimage, try-deb, try-rocky]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -575,6 +741,7 @@ jobs:
           for architecture in x86_64 aarch64; do
             ls release/Spurwerk-*-"$architecture"-portable.zip
             ls release/Spurwerk-*-"$architecture".AppImage
+            ls release/spurwerk-*."$architecture".rpm
           done
           for architecture in amd64 arm64; do
             ls release/spurwerk_*_"$architecture".deb

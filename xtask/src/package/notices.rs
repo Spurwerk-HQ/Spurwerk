@@ -159,6 +159,19 @@ impl Dependencies {
         foreign
     }
 
+    /// The names and versions of the crates of others in the programs, sorted.
+    pub(crate) fn crates(&self) -> impl Iterator<Item = (&str, &str)> {
+        let foreign = self.foreign().into_iter();
+        foreign.map(|package| (package.name.as_str(), package.version.as_str()))
+    }
+
+    /// The licence expressions of these crates, each once.
+    pub(crate) fn licences(&self) -> Result<Vec<String>, NoticeError> {
+        let foreign = self.foreign().into_iter();
+        let licences: Result<BTreeSet<_>, _> = foreign.map(Package::licence).collect();
+        Ok(licences?.into_iter().map(str::to_owned).collect())
+    }
+
     /// One text with the licence of every crate and the notices that its package holds.
     pub(crate) fn notices(&self) -> Result<String, NoticeError> {
         let mut parts = vec!["The programs contain these Rust crates.".to_owned()];
@@ -170,10 +183,14 @@ impl Dependencies {
 }
 
 impl Package {
+    fn licence(&self) -> Result<&str, NoticeError> {
+        let licence = self.license.as_deref();
+        licence.ok_or_else(|| NoticeError::NoLicence(self.name.clone()))
+    }
+
     fn notice(&self) -> Result<String, NoticeError> {
         let Self { name, version, .. } = self;
-        let licence = self.license.as_deref();
-        let licence = licence.ok_or_else(|| NoticeError::NoLicence(name.clone()))?;
+        let licence = self.licence()?;
         let mut head = format!("{name} {version}\nLicence: {licence}");
         if !self.authors.is_empty() {
             head.push_str("\nAuthors: ");

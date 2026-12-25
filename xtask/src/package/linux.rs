@@ -6,6 +6,7 @@
 use crate::folder;
 use crate::guide;
 use crate::package::FONT_LICENCE;
+use crate::package::LICENCE;
 use crate::package::PackageError;
 use crate::package::Program;
 use crate::package::notices;
@@ -160,9 +161,40 @@ fn resources(programs: &[Program]) -> Vec<(String, String, FileKind)> {
     resources
 }
 
+/// The version for `dpkg` and `rpm`, which sort `1.0.0~beta.2` before `1.0.0`.
+pub(super) fn package_version(version: &str) -> Result<String, PackageError> {
+    let allowed = |byte: u8| byte.is_ascii_alphanumeric() || b".-".contains(&byte);
+    let (release, pre_release) = version.split_once('-').unwrap_or((version, ""));
+    if !version.bytes().all(allowed) || pre_release.contains('-') {
+        return Err(PackageError::Version(version.to_owned()));
+    }
+    Ok(if pre_release.is_empty() {
+        release.to_owned()
+    } else {
+        format!("{release}~{pre_release}")
+    })
+}
+
+/// The full text of Spurwerk's licence, which Debian brings itself.
+pub(super) fn licence(repository: &Repository) -> Result<InstalledFile, PackageError> {
+    let path = format!("{DOCUMENTS}/{LICENCE}");
+    let content = read(&repository.root().join(LICENCE))?;
+    Ok(InstalledFile::new(path, FileKind::Data, content))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pre_release_comes_before_its_release() {
+        let version = |text| package_version(text).unwrap();
+        assert_eq!(version("1.0.0"), "1.0.0");
+        assert_eq!(version("1.0.0-beta.2"), "1.0.0~beta.2");
+        for wrong in ["1.0.0-a-b", "1.0.0+build", "1.0 0"] {
+            assert!(package_version(wrong).is_err(), "{wrong}");
+        }
+    }
 
     #[test]
     fn every_resource_is_in_the_repository() {

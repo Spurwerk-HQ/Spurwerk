@@ -120,8 +120,8 @@ msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat En
 msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
 
 #: src/install.md
-msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, on the same processors. Installing it needs administrator rights. Installers for Windows, macOS and other Linux distributions are not available yet."
-msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04 auf denselben Prozessoren. Die Installation braucht Administratorrechte. Installationsprogramme für Windows, macOS und andere Linux-Distributionen gibt es noch nicht."
+msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights. Installers for Windows and macOS are not available yet."
+msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Die Installation braucht Administratorrechte. Installationsprogramme für Windows und macOS gibt es noch nicht."
 
 #: src/install.md
 msgid "Use the portable version on Windows"
@@ -246,6 +246,22 @@ msgstr "Das DEB-Paket entfernen"
 #: src/install.md
 msgid "This leaves the data folder of every user, because a package cannot know whether you still need it. Delete it yourself if you do not; [Your data](data.md#where) says where it is."
 msgstr "Dabei bleibt der Datenordner jedes Benutzers erhalten, weil ein Paket nicht wissen kann, ob du ihn noch brauchst. Lösche ihn selbst, wenn du ihn nicht mehr brauchst; [Deine Daten](data.md#where) sagt, wo er liegt."
+
+#: src/install.md
+msgid "Install the RPM package on Red Hat Enterprise Linux and Rocky Linux"
+msgstr "Das RPM-Paket unter Red Hat Enterprise Linux und Rocky Linux installieren"
+
+#: src/install.md
+msgid "Download the package for your processor: `x86_64` for most computers, `aarch64` for computers with an Arm processor."
+msgstr "Lade das Paket für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Computer mit Arm-Prozessor."
+
+#: src/install.md
+msgid "On a computer without a desktop, add `--setopt=install_weak_deps=False` to the command. There you use `spurwerk-headless`, the program without a window."
+msgstr "Auf einem Computer ohne Desktop ergänzt du den Befehl um `--setopt=install_weak_deps=False`. Dort verwendest du `spurwerk-headless`, das Programm ohne Fenster."
+
+#: src/install.md
+msgid "To remove the package, use `sudo dnf remove spurwerk`. This leaves the data folder of every user, as with the DEB package."
+msgstr "Zum Entfernen des Pakets verwendest du `sudo dnf remove spurwerk`. Der Datenordner jedes Benutzers bleibt dabei erhalten, wie beim DEB-Paket."
 
 #: src/install.md
 msgid "What Spurwerk cannot remove"

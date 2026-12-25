@@ -73,6 +73,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                          gzip and what `guide build` needs
   package portable       build the portable version for the architecture of this computer; needs
                          Windows and what `guide build` needs
+  package rpm            build what the RPM package holds, for `rpmbuild`; needs what
+                         `package deb` needs
   package try <file>     unpack a portable version, start its programs and check what they write
   release-tag <tag>      check that the tag matches the version of the workspace";
 
@@ -106,6 +108,7 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
         ["package", "appimage"] => Ok(package::build_appimage(&repository, out)?),
         ["package", "deb"] => Ok(package::build_deb(&repository, out)?),
         ["package", "portable"] => Ok(package::build_portable(&repository, out)?),
+        ["package", "rpm"] => Ok(package::build_rpm(&repository, out)?),
         ["package", "try", file] => Ok(package::try_portable(file, out)?),
         ["release-tag", tag] => Ok(release_tag::check(tag, out)?),
         _ => {

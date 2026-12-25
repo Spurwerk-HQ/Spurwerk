@@ -23,4 +23,5 @@ License: GPL-3.0-or-later
  version.
  .
  On Debian systems, the full text of the GNU General Public License version 3 is
- in /usr/share/common-licenses/GPL-3.
+ in /usr/share/common-licenses/GPL-3. Elsewhere it is in LICENSE.md beside this
+ file.

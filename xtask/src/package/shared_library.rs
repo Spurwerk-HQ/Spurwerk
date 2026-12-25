@@ -140,12 +140,14 @@ pub(super) fn debian_window_packages() -> impl Iterator<Item = &'static str> {
     WINDOW_LIBRARIES.iter().map(|library| library.debian)
 }
 
-/// The libraries that only the window loads, one per line.
+/// The libraries that only the window loads.
+pub(super) fn window_libraries() -> impl Iterator<Item = &'static str> {
+    WINDOW_LIBRARIES.iter().map(|library| library.file)
+}
+
+/// These libraries, one per line.
 pub(super) fn window_library_list() -> String {
-    let lines = WINDOW_LIBRARIES.iter();
-    lines
-        .map(|library| library.file)
-        .fold(String::new(), |list, file| list + file + "\n")
+    window_libraries().fold(String::new(), |list, file| list + file + "\n")
 }
 
 /// Whether `library` belongs to the C library or to the run-time library of the compiler.

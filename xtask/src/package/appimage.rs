@@ -43,6 +43,7 @@ pub(crate) fn build(
     for file in &installation.files {
         tree.write(file)?;
     }
+    tree.write(&linux::licence(repository)?)?;
     tree.link(ENTRY_POINT, &linux::program_path(Program::Window))?;
     // `appimagetool` looks for the launcher entry and its icon in the root.
     for path in [linux::launcher_path(), linux::icon_path()] {

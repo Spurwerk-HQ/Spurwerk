@@ -8,9 +8,9 @@ administrator rights.
 The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky
 Linux 10, on the same processors. It needs no installation and no administrator rights.
 
-The DEB package runs on Debian 13 and Ubuntu 26.04, on the same processors. Installing it
-needs administrator rights. Installers for Windows, macOS and other Linux distributions are not
-available yet.
+The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10
+and Rocky Linux 10, on the same processors. Installing them needs administrator rights. Installers
+for Windows and macOS are not available yet.
 
 ## Use the portable version on Windows {#portable}
 
@@ -102,6 +102,25 @@ sudo apt remove spurwerk
 
 This leaves the data folder of every user, because a package cannot know whether you still need it.
 Delete it yourself if you do not; [Your data](data.md#where) says where it is.
+
+## Install the RPM package on Red Hat Enterprise Linux and Rocky Linux {#rpm}
+
+1. Download the package for your processor: `x86_64` for most computers, `aarch64` for computers with
+   an Arm processor.
+2. Open a terminal in the folder with the package and install it. With a newer version, the same
+   command updates Spurwerk:
+
+   ```text
+   sudo dnf install ./spurwerk-*.rpm
+   ```
+
+3. Start Spurwerk from the menu of your desktop, or with `spurwerk` in a terminal.
+
+On a computer without a desktop, add `--setopt=install_weak_deps=False` to the command. There you use
+`spurwerk-headless`, the program without a window.
+
+To remove the package, use `sudo dnf remove spurwerk`. This leaves the data folder of every user, as
+with the DEB package.
 
 ## What Spurwerk cannot remove {#leftovers}
 

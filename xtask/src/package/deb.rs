@@ -72,7 +72,7 @@ fn control(
     version: &str,
     architecture: &str,
 ) -> Result<String, PackageError> {
-    let version = debian_version(version)?;
+    let version = linux::package_version(version)?;
     let architecture = match architecture {
         "x86_64" => "amd64",
         "aarch64" => "arm64",
@@ -109,20 +109,6 @@ Description: plan, simulate, build and operate a model railway
     ))
 }
 
-/// The version for `dpkg`, which sorts `1.0.0~beta.2` before `1.0.0`.
-fn debian_version(version: &str) -> Result<String, PackageError> {
-    let allowed = |byte: u8| byte.is_ascii_alphanumeric() || b".-".contains(&byte);
-    let (release, pre_release) = version.split_once('-').unwrap_or((version, ""));
-    if !version.bytes().all(allowed) || pre_release.contains('-') {
-        return Err(PackageError::Version(version.to_owned()));
-    }
-    Ok(if pre_release.is_empty() {
-        release.to_owned()
-    } else {
-        format!("{release}~{pre_release}")
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use crate::package::shared_library::Version;
@@ -135,16 +121,6 @@ mod tests {
         Installation {
             files: vec![file("usr/bin/a", BLOCK + 1), file("usr/share/b", 1)],
             c_library: Version::OLDEST,
-        }
-    }
-
-    #[test]
-    fn a_pre_release_comes_before_its_release() {
-        let version = |text| debian_version(text).unwrap();
-        assert_eq!(version("1.0.0"), "1.0.0");
-        assert_eq!(version("1.0.0-beta.2"), "1.0.0~beta.2");
-        for wrong in ["1.0.0-a-b", "1.0.0+build", "1.0 0"] {
-            assert!(debian_version(wrong).is_err(), "{wrong}");
         }
     }
 
