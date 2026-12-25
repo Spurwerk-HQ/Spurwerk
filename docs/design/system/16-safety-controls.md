@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -33,7 +33,8 @@ of the research.
   track power is as wide as its longest state label.
 - Both are drawn in a layer above every dialog, menu, popover and tooltip (ADR-0011 rule 6). A
   modal dialog blocks the rest of the window, never these two controls; a menu or popover that
-  would overlap them opens beside them.
+  would overlap them opens beside them. The one exception is an open menu of the macOS menu bar,
+  which AppKit draws above every window (ADR-0056 rule 5).
 - They never scroll away, collapse into an overflow menu or hide. In a narrow window the other
   tools overflow first; below the width both need, track power shows its symbol and the state word
   only, and the emergency stop keeps its full size.
@@ -107,6 +108,10 @@ count as such inputs
   during a drag. The app reads the shortcut before any widget sees the key (ADR-0011 rule 6).
   Key down triggers; auto-repeat is ignored. Escape alone keeps its meaning ([13](13-patterns.md)
   §3) and Shift+Escape never cancels anything first.
+- **Limit on macOS** (ADR-0056 rule 5): while a menu of the menu bar is open, AppKit most probably
+  keeps the keys, so ⇧⎋ may first only close the menu, and the next press triggers the stop. Menus
+  drawn by egui, context menus among them, are not affected. No menu item ever carries a key of
+  the emergency stop. Checked once a Mac is available (O-74).
 - **Changed, never unassigned** (R-UI-3, R-SAFE-10): the shortcut editor refuses to remove the
   last binding, a character key without a modifier (WCAG 2.2 SC 2.1.4), a key that part 02 §7.2
   lists as reserved, and a key the app already uses.
@@ -177,7 +182,9 @@ layout was stopped.", R-SAFE-13).
   "Cancel", keyboard and focus as [13](13-patterns.md) §3 says. The confirmation triggers the
   emergency stop at once; the window then shows the notice band until every backend has confirmed
   or counts as lost. While the emergency stop is already active, or without track power, no
-  dialog appears. A logoff or shutdown of the operating system stops the layout without asking.
+  dialog appears. A logoff or shutdown of the operating system stops the layout without asking,
+  and on macOS so does a quit from the Dock, where winit gives the app no chance to ask (ADR-0056
+  rule 6).
 - Safety events never use system notifications, which focus modes hold back (part 02 §8 item 18).
 
 ## 9. What no theme, pack or setting changes

@@ -1,9 +1,9 @@
 # ADR-0039 — Vehicle articles of the starter set: own layouts and the track makers' starter packs
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-20.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-23.
 
 - **Status:** Accepted on 2026-12-20 by @greluc; supersedes ADR-0028 rule 2 for vehicle and set
-  articles in the two points of rule 6
+  articles in the two points of rule 6; the delivery status of its rule 8 dropped by ADR-0055
 - **Date:** 2026-12-20
 - **Deciders:** @greluc
 - **Related:** O-23, O-27 · R-LIB-7, R-LIB-9, R-COL-7, R-COL-10, R-DEC-9 · ADR-0028 rules 1 to 6 ·

@@ -149,15 +149,18 @@ exists, code and documents move together in the same commit.
   data under GPL-2.0-only (JMRI) never enter the repository. Data files of other tools
   (XTrackCAD parameter files, JMRI decoder definitions, signal systems) are never committed; the app
   reads them from the user's own installation or a download the user starts at the original source.
-  The program and the project's releases never contain them, and a Project only references them; a
-  package of them is listed only in the project's package index, never in this repository, under
+  The program and the project's releases never contain them, and a Project only references them,
+  except the geometry of track and buildings in an imported layout where no article matches
+  (ADR-0061); a package of them is listed only in the project's package index, never in this
+  repository, under
   ADR-0020 rule 2 (O-23), JMRI's GPL-2.0-only files only with an ADR of their own (O-60). Commercial
   tools (LiveRail, SCARM, AnyRail, TrainController, iTrain and others) are studied only through
   their public documentation; never decompile them, and reverse-engineer an undocumented file format
-  only after the legal review (O-21) and an accepted ADR, and not before 1.0. Trackplanner.io is not
-  evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
+  only after the legal review (O-21) and an accepted ADR, and not before 1.0; the one exception is
+  the WinTrack plan format, read from plan files only and imported from M1a on (ADR-0060, ADR-0062).
+  Trackplanner.io is not evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
   in the repository describes its functions, uses its data or rests on it. Details: ADR-0004,
-  ADR-0020 and ADR-0021.
+  ADR-0020, ADR-0021 and ADR-0061.
 - **Specifications and rule sources.** A protocol is implemented only where the terms of its
   specification, as read, carry it without legal counsel (ADR-0021 rule 1, O-21): the Z21 and BiDiB
   backends, and LocoNet, Märklin and ECoS after a further review. Before 1.0 Spurwerk drives
@@ -262,7 +265,8 @@ Exported files carry no user names, host names or absolute local paths.
   released (planned for 2026-12-24, O-76).
 - **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`) and cannot
   change them; the set is in [04](docs/plan/04-architecture.md) §12. They are set to `warn`,
-  `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. An exception is a
+  `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. The one crate that
+  loads the bundled interpreter's bytecode has a table of its own (ADR-0058 rule 3). An exception is a
   lint suppression at the code it concerns ("Code comments"). Tests may unwrap, expect, panic and
   index (`clippy.toml`).
 - **Types:** newtypes for IDs and units (length, angle, scale, voltage, current, DCC address);
@@ -302,7 +306,8 @@ Details and the crate map: [`04-architecture.md`](docs/plan/04-architecture.md).
   descriptor, passes the contract suite and is composed explicitly in `app`; nothing else names
   it. Every crate declares its layer and kind in `[package.metadata.spwk]`.
 - **Code from outside the app only as a sandboxed extension or a companion program** (ADR-0008,
-  ADR-0009, 08): capabilities the user granted, edits as command batches the domain checks,
+  ADR-0009, ADR-0057, 08): each extension in a process of its own whose messages the app treats as
+  untrusted input, capabilities the user granted, edits as command batches the domain checks,
   operation only through the runtime and the interlocking, no own UI, never on the UI or runtime
   thread. Emergency stop, interlocking logic, track power, safety limits, the Project format and
   the sandbox stay closed to them. Packages of data hold no code, and a Project never contains
@@ -325,7 +330,8 @@ Details and the crate map: [`04-architecture.md`](docs/plan/04-architecture.md).
   automation, extension, companion program, network client, setting, theme or language pack. Every
   change to the path, its crates or a backend's priority lane passes the fault-injection suite
   within the latency budget and is reviewed by @greluc. Where this conflicts with anything else,
-  the emergency stop wins.
+  the emergency stop wins. The one accepted limit, an open menu of the macOS menu bar, is
+  ADR-0056 rule 5; nothing widens it.
 - **Safety first in operation:** automation never assumes a command took effect without feedback;
   on connection loss the system enters the configured safe state; safety limits can only be made
   stricter by settings.

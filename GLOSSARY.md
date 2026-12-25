@@ -37,6 +37,16 @@ The Catalogue entries that are kept and left out together: those of one company 
 brands, the user's own, or those of one imported source.
 _Avoid_: library, record (alone)
 
+**Source register** [Quellenregister]:
+The public list of the sources released for each company's articles, and of whether its data set
+takes contributions.
+_Avoid_: manufacturer list, whitelist
+
+**Value report** [Wertmeldung]:
+A hint that a value of the article database is wrong or missing. It is not a contribution: the
+maintainer reads the value at a source before it changes.
+_Avoid_: correction, contribution
+
 **Collection** [Bestand]:
 What the user owns, with wish list and sales records: vehicles, decoders, spare articles, with
 photos, prices, maintenance records and CV snapshots. One per data root, shared by every Project.
@@ -569,6 +579,26 @@ Code from outside the app, delivered as a package, that implements an extension 
 or object kinds, and runs in a sandbox with the capabilities the user granted; what other tools
 call a plug-in or add-on.
 _Avoid_: plugin, add-on, script (alone; a user script is one kind of extension)
+
+**Extension interface** [Erweiterungsschnittstelle]:
+The versioned set of functions and types through which an extension and the app talk to each other
+(ADR-0059).
+_Avoid_: plugin API, SDK, integration API (that is for companion programs)
+
+**User script** [Skript]:
+A procedure written by a user that drives trains and switches the layout or answers a condition of
+an event rule; it runs in the sandbox through a script language (R-AUT-9).
+_Avoid_: macro, program, automation (that is the app's own)
+
+**Script language** [Skriptsprache]:
+An extension that runs user scripts written in one language. The one shipped with the app is a
+subset of Python 3.
+_Avoid_: interpreter (that is the program inside it), scripting engine
+
+**Extension process** [Erweiterungsprozess]:
+The separate process in which the app runs one active extension, or one user script with its
+interpreter, inside the sandbox; when it crashes or hangs, only that extension ends (ADR-0057).
+_Avoid_: companion program (that is the user's own program), helper, plugin host
 
 **Companion program** [Begleitprogramm]:
 A separate program in any language that connects to a running Spurwerk through the integration API

@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+/// The extension interface of Spurwerk. The README beside this folder holds the rules that these
+/// files cannot express.
+package spurwerk:extension@1.0.0-draft.1;
+
+/// Types that every other interface uses.
+///
+/// Lengths are millimetres on the layout. Angles are degrees, counter-clockwise from the x axis,
+/// which points right on the plan; the y axis points up.
+interface types {
+  /// Names one object of the Project for its whole life. Compare it only for equality.
+  type object-id = string;
+
+  /// Names one article of the Catalogue. Compare it only for equality.
+  type article-id = string;
+
+  record point {
+    x-mm: f64,
+    y-mm: f64,
+  }
+
+  /// A rectangle parallel to the axes.
+  record area {
+    lowest: point,
+    highest: point,
+  }
+
+  /// A single value of a parameter, a setting, a facet field or a text argument.
+  variant item {
+    /// In the unit the field declares; a length in millimetres, an angle in degrees.
+    number(f64),
+    whole(s64),
+    truth(bool),
+    text(string),
+    /// The name of one of the declared choices.
+    choice(string),
+    /// A calendar date as `YYYY-MM-DD`.
+    date(string),
+    /// An object of the Project.
+    object(object-id),
+  }
+
+  variant value {
+    one(item),
+    many(list<item>),
+  }
+
+  record named-value {
+    name: string,
+    value: value,
+  }
+
+  /// A text for the user: a message of the extension's own Fluent catalogue with its arguments.
+  record text {
+    message: string,
+    arguments: list<named-value>,
+  }
+
+  /// Why the app did not do what a call asked for.
+  ///
+  /// fallback: unavailable
+  enum refusal {
+    /// The capability is missing.
+    not-granted,
+    /// The call is not possible in this kind of work, such as a command from a condition.
+    not-now,
+    /// The emergency stop is triggered.
+    stopped,
+    /// Too many calls or commands in a short time.
+    rate-limited,
+    /// More than a limit allows.
+    too-large,
+    /// No object with this ID, or one of another kind.
+    unknown-object,
+    /// The caller has not taken this train over, or no longer holds it.
+    not-held,
+    /// Track that is occupied.
+    occupied,
+    /// Locked by a route.
+    locked,
+    /// The arguments contradict each other or their declaration.
+    invalid,
+    /// Anything else.
+    unavailable,
+  }
+
+  /// Why the extension could not do its work, shown to the user.
+  record failure {
+    reason: text,
+  }
+}
