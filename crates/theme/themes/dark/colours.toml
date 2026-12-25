@@ -255,3 +255,15 @@ fill = "surface.panel"
 header-fill = "surface.window"
 # The line between two docked panels.
 separator = "border.hairline"
+
+[component.table]
+# The row below the pointer.
+row-hover = "surface.hover"
+# A selected row.
+row-selected = "selection.fill"
+# Text in a selected row.
+text-selected = "selection.on-fill"
+# The bar at the start of a selected row.
+indicator = "selection.indicator"
+# The titles of the columns.
+header = "text.secondary"

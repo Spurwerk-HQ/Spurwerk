@@ -261,6 +261,16 @@ tokens! {
         PanelHeaderFill panel_header_fill = "component.panel.header-fill",
         /// The line between two docked panels.
         PanelSeparator panel_separator = "component.panel.separator",
+        /// The row of a table below the pointer.
+        TableRowHover table_row_hover = "component.table.row-hover",
+        /// A selected row of a table.
+        TableRowSelected table_row_selected = "component.table.row-selected",
+        /// Text in a selected row of a table.
+        TableTextSelected table_text_selected = "component.table.text-selected",
+        /// The bar at the start of a selected row of a table.
+        TableIndicator table_indicator = "component.table.indicator",
+        /// The titles of the columns of a table.
+        TableHeader table_header = "component.table.header",
     }
 }
 

@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The line of a field that text is typed into (design system 11 §1 and §2).
+
+use eframe::egui::Align2;
+use eframe::egui::EventFilter;
+use eframe::egui::Frame;
+use eframe::egui::Id;
+use eframe::egui::Margin;
+use eframe::egui::Response;
+use eframe::egui::RichText;
+use eframe::egui::Stroke;
+use eframe::egui::TextBuffer;
+use eframe::egui::TextEdit;
+use eframe::egui::Ui;
+use eframe::egui::vec2;
+use spwk_theme::api::ColourToken;
+use spwk_theme::api::LengthToken;
+use spwk_theme::api::TextToken;
+
+use crate::field;
+use crate::focus;
+use crate::kit::Kit;
+use crate::mark;
+use crate::mark::Mark;
+use crate::text_field::FieldAccess;
+
+/// The keys that act on the text and not on the focus.
+const TYPING_KEYS: EventFilter = EventFilter {
+    tab: false,
+    horizontal_arrows: true,
+    vertical_arrows: true,
+    escape: true,
+};
+
+/// A framed line of text.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TextLine<'a> {
+    pub(crate) access: FieldAccess,
+    pub(crate) error: Option<&'a str>,
+    /// Shown while the line holds no text.
+    pub(crate) placeholder: &'a str,
+    /// Shown before the text.
+    pub(crate) mark: Option<Mark>,
+    /// The width that stays free after the text for something else.
+    pub(crate) space_at_end: f32,
+}
+
+impl TextLine<'_> {
+    /// Adds the line with the text of `buffer` to `ui` over its whole width.
+    pub(crate) fn show(
+        self,
+        ui: &mut Ui,
+        kit: &Kit,
+        id: Id,
+        buffer: &mut dyn TextBuffer,
+    ) -> Response {
+        let border = border(ui, kit, id, self.access, self.error);
+        let padding = kit.length(LengthToken::Space2) - border.width;
+        let mut margin = Margin::from(vec2(padding, 0.0));
+        if self.space_at_end > 0.0 {
+            margin.right = Margin::from(vec2(self.space_at_end, 0.0)).right;
+        }
+        let icon = kit.length(LengthToken::SizeIconSmall);
+        if self.mark.is_some() {
+            let start = padding + icon + kit.length(LengthToken::Space1);
+            margin.left = Margin::from(vec2(start, 0.0)).left;
+        }
+        let frame = Frame::NONE
+            .fill(kit.colour(ColourToken::FieldFillRest))
+            .stroke(border)
+            .corner_radius(kit.radius(LengthToken::RadiusControl))
+            .inner_margin(margin);
+        let content = if ui.is_enabled() {
+            ColourToken::FieldText
+        } else {
+            ColourToken::TextDisabled
+        };
+        let hint = RichText::new(self.placeholder)
+            .font(kit.font(TextToken::Body))
+            .color(kit.colour(ColourToken::FieldHint));
+        let response = TextEdit::singleline(buffer)
+            .id(id)
+            .font(kit.font(TextToken::Body))
+            .text_color(kit.colour(content))
+            .hint_text(hint)
+            .frame(frame)
+            .min_size(vec2(0.0, kit.length(LengthToken::SizeControl)))
+            .desired_width(f32::INFINITY)
+            .align(Align2::LEFT_CENTER)
+            .event_filter(TYPING_KEYS)
+            .return_key(None)
+            .show(ui)
+            .response
+            .response;
+        if let Some(mark) = self.mark {
+            let mut place = response.rect;
+            place.min.x += border.width + padding;
+            place.max.x = place.min.x + icon;
+            let colour = kit.colour(ColourToken::FieldHint);
+            mark::paint(ui.painter(), kit, place, mark, colour);
+        }
+        if response.has_focus() || kit.shows_focus(ui, &response) {
+            focus::paint_ring(ui, kit, response.rect);
+        }
+        response
+    }
+}
+
+/// The border of the frame around the text of the field `id`.
+fn border(ui: &Ui, kit: &Kit, id: Id, access: FieldAccess, error: Option<&str>) -> Stroke {
+    match access {
+        FieldAccess::ReadOnly => Stroke {
+            color: kit.colour(ColourToken::FieldFillRest),
+            ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
+        },
+        FieldAccess::Editable => {
+            let hovered = ui
+                .read_response(id)
+                .is_some_and(|last| kit.shows_hover(&last));
+            let border = field::border(ui, error, hovered);
+            kit.stroke(LengthToken::StrokeControl, border)
+        }
+    }
+}

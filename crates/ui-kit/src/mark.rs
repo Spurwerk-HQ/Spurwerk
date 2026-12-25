@@ -12,6 +12,7 @@ use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Stroke;
 use eframe::egui::Vec2;
+use eframe::egui::emath::Rot2;
 use eframe::egui::pos2;
 use spwk_theme::api::LengthToken;
 
@@ -34,14 +35,30 @@ pub(crate) enum Mark {
     More,
     /// An answer is awaited.
     Busy,
+    /// Text filters a list.
+    Search,
+    /// Something is taken away.
+    Close,
 }
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
 pub(crate) fn paint(painter: &Painter, kit: &Kit, rect: Rect, mark: Mark, colour: Color32) {
-    let size = kit.length(LengthToken::SizeIconSmall);
-    let scale = size / GRID;
-    let origin = rect.center() - Vec2::splat(size / 2.0);
-    let at = |x: f32, y: f32| origin + pos2(x, y).to_vec2() * scale;
+    paint_turned(painter, kit, rect, mark, colour, 0.0);
+}
+
+/// Draws `mark` as [`paint`] does, turned clockwise by `turn` in radians.
+pub(crate) fn paint_turned(
+    painter: &Painter,
+    kit: &Kit,
+    rect: Rect,
+    mark: Mark,
+    colour: Color32,
+    turn: f32,
+) {
+    let scale = kit.length(LengthToken::SizeIconSmall) / GRID;
+    let turn = Rot2::from_angle(turn);
+    let middle = Vec2::splat(GRID / 2.0);
+    let at = |x: f32, y: f32| rect.center() + turn * (pos2(x, y).to_vec2() - middle) * scale;
     let stroke = Stroke::new(kit.length(LengthToken::StrokeIcon), colour);
     let line = |points: Vec<Pos2>| {
         painter.add(Shape::line(points, stroke));
@@ -62,6 +79,14 @@ pub(crate) fn paint(painter: &Painter, kit: &Kit, rect: Rect, mark: Mark, colour
             for x in [5.0, 12.0, 19.0] {
                 painter.circle_filled(at(x, 12.0), stroke.width, colour);
             }
+        }
+        Mark::Search => {
+            painter.circle_stroke(at(10.5, 10.5), GRID / 4.0 * scale, stroke);
+            line(vec![at(15.0, 15.0), at(20.0, 20.0)]);
+        }
+        Mark::Close => {
+            line(vec![at(7.0, 7.0), at(17.0, 17.0)]);
+            line(vec![at(17.0, 7.0), at(7.0, 17.0)]);
         }
         Mark::More => {
             for y in [5.0, 12.0, 19.0] {

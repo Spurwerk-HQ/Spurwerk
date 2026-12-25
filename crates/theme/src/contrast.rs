@@ -179,6 +179,10 @@ const PAIRS: &[Pairs] = &[
     non_text(&[C::TabBarSelected], PANEL_OR_DIALOG),
     text(&[C::TextPrimary], &[C::DialogFill]),
     non_text(&[C::DialogBorder], PANEL),
+    text(&[C::TextPrimary], &[C::TableRowHover]),
+    text(&[C::TableTextSelected], &[C::TableRowSelected]),
+    text(&[C::TableHeader], PANEL_OR_DIALOG),
+    non_text(&[C::TableIndicator], PANEL),
 ];
 
 /// The colours of the emergency stop, track power, errors, occupied track, short circuits and
