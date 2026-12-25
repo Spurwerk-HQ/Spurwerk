@@ -988,8 +988,8 @@ msgid "Open a layout of another program"
 msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`, and a layout that XTrackCAD saved by itself `.bkp` or `.ckp`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet die Anlagen von XTrackCAD und WinTrack und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc` oder mit ihren Anhängen `.xtce`. Ein Teil einer Anlage hat die Endung `.xti`, eine Anlage, die XTrackCAD von selbst gesichert hat, `.bkp` oder `.ckp`. Importiere zuerst die Parameterdateien mit den Gleisen, die du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
@@ -1920,8 +1920,8 @@ msgid "Import articles from XTrackCAD"
 msgstr "Artikel aus XTrackCAD importieren"
 
 #: src/articles.md
-msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD."
-msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD."
+msgid "XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer, Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD. Articles that you made in XTrackCAD yourself are in a file with the ending `.cus`; Spurwerk reads that one, too."
+msgstr "XTrackCAD bringt Parameterdateien mit den Gleisen vieler Hersteller mit. Ist es auf deinem Computer installiert, kann Spurwerk sie lesen. Die Dateien haben die Endung `.xtp` und liegen im Ordner `params` von XTrackCAD. Artikel, die du in XTrackCAD selbst angelegt hast, stehen in einer Datei mit der Endung `.cus`; auch die liest Spurwerk."
 
 #: src/articles.md
 msgid "Choose _File > Imported articles…_, then _Import…_, and choose a file."

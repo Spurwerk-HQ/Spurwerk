@@ -15,8 +15,8 @@ use crate::exporter::FileType;
 pub struct CatalogueImporterDescriptor {
     /// What every component says; its name tells the program whose files it reads.
     pub component: ComponentDescriptor,
-    /// What it reads.
-    pub file: FileType,
+    /// The types of files that it reads, the usual one first.
+    pub files: &'static [FileType],
 }
 
 /// Why an entry of a file does not become an article.

@@ -13,6 +13,8 @@ file-type-xtc = XTrackCAD layout
 file-type-xtce = XTrackCAD layout with attachments
 # Type of file: files with the extension "xti", to which XTrackCAD exports a part of a layout.
 file-type-xti = XTrackCAD part of a layout
+# Type of file: files with the extension "bkp" or "ckp", in which XTrackCAD saves a layout by itself.
+file-type-xtc-backup = XTrackCAD backup of a layout
 
 # Name of the component that reads the plans of WinTrack, a program for planning track. "WinTrack" is its name.
 import-wintrack-name = WinTrack plans

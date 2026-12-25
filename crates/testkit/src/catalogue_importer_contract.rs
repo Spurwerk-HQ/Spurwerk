@@ -38,7 +38,14 @@ pub fn check_catalogue_importer(
         &descriptor.component.extension_point,
         &ExtensionPoint::Importer,
     )?;
-    check_extension(descriptor.file)?;
+    expect(
+        "an importer reads a type of file",
+        &descriptor.files.is_empty(),
+        &false,
+    )?;
+    for file in descriptor.files {
+        check_extension(*file)?;
+    }
     expect(
         "an empty file is refused",
         &importer.read(&[]).err(),

@@ -35,7 +35,7 @@ replaces a file.
 
 Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of
 XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending
-`.xti`. Import the parameter files with the track that you use first; see
+`.xti`, and a layout that XTrackCAD saved by itself `.bkp` or `.ckp`. Import the parameter files with the track that you use first; see
 [Import articles from XTrackCAD](articles.md#import).
 
 1. Choose *File > Import layout…* and choose the file.

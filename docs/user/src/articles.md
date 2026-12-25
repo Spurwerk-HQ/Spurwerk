@@ -7,6 +7,7 @@ the articles you can plan with. It belongs to this computer and serves all your 
 
 XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer,
 Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD.
+Articles that you made in XTrackCAD yourself are in a file with the ending `.cus`; Spurwerk reads that one, too.
 
 1. Choose *File > Imported articles…*, then *Import…*, and choose a file.
 2. Look at the list. It shows every article that comes in. Entries that are left out stand first, with

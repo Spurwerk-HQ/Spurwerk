@@ -8,6 +8,7 @@ import-xtrackcad-layout-description = Öffnet Anlagen aus XTrackCAD als Projekte
 file-type-xtc = XTrackCAD-Anlage
 file-type-xtce = XTrackCAD-Anlage mit Anhängen
 file-type-xti = XTrackCAD-Teilanlage
+file-type-xtc-backup = XTrackCAD-Sicherung einer Anlage
 import-wintrack-name = WinTrack-Pläne
 import-wintrack-description = Öffnet Pläne aus WinTrack als Projekte.
 file-type-tra = WinTrack-Plan

@@ -76,7 +76,9 @@ version 12; the source repository defines version 13):
 | `.xtc` | Layout as line-oriented records (`STRAIGHT`, `CURVE`, `BEZIER`, `CORNU`, `TURNOUT`, `TURNTABLE`, `STRUCTURE`, `DRAW`, `TEXT`, `NOTE`, `CAR`, `BLOCK`, `SWITCHMOTOR`, `SIGNAL`, `SENSOR`, `CONTROL`, …) with end markers |
 | `.xtce` | ZIP with a JSON manifest, the `.xtc` and the background image |
 | `.xtp` | Parameter library: `CONTENTS` header, `TURNOUT`, `STRUCTURE`, `CARPROTO`, `CARPART` objects of segments (paths, endpoints, straights, curves, drawing segments); inches with six decimals, angles in degrees clockwise from north |
-| `.xtq` | Scale definitions |
+| `.cus` | The user's own articles, laid out like `.xtp` |
+| `.xtq` | Scale definitions and basic articles, laid out like `.xtp` |
+| `.bkp`, `.ckp` | Copies that the program makes by itself, laid out like `.xtc` |
 | `.xti`, `.xtm` | Partial and module export |
 | CSV | Car inventory |
 

@@ -45,6 +45,23 @@ pub struct XtrackcadImporter;
 
 impl CatalogueImporter for XtrackcadImporter {
     fn descriptor(&self) -> CatalogueImporterDescriptor {
+        const FILES: &[FileType] = &[
+            FileType {
+                name: MessageId::new("file-type-xtp"),
+                extension: "xtp",
+                media_type: "text/plain",
+            },
+            FileType {
+                name: MessageId::new("file-type-cus"),
+                extension: "cus",
+                media_type: "text/plain",
+            },
+            FileType {
+                name: MessageId::new("file-type-xtq"),
+                extension: "xtq",
+                media_type: "text/plain",
+            },
+        ];
         CatalogueImporterDescriptor {
             component: ComponentDescriptor {
                 id: ComponentId::new("import-xtrackcad"),
@@ -53,11 +70,7 @@ impl CatalogueImporter for XtrackcadImporter {
                 extension_point: ExtensionPoint::Importer,
                 origin: Origin::BuiltIn,
             },
-            file: FileType {
-                name: MessageId::new("file-type-xtp"),
-                extension: "xtp",
-                media_type: "text/plain",
-            },
+            files: FILES,
         }
     }
 

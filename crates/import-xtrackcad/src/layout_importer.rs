@@ -44,6 +44,16 @@ impl LayoutImporter for XtrackcadLayoutImporter {
                 extension: "xti",
                 media_type: "text/plain",
             },
+            FileType {
+                name: MessageId::new("file-type-xtc-backup"),
+                extension: "bkp",
+                media_type: "text/plain",
+            },
+            FileType {
+                name: MessageId::new("file-type-xtc-backup"),
+                extension: "ckp",
+                media_type: "text/plain",
+            },
         ];
         LayoutImporterDescriptor {
             component: ComponentDescriptor {

@@ -367,7 +367,7 @@ it, gets a parts list and exports it as OMRIF.
   with the 19 track systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
   answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
   import.
-- XTrackCAD layout import (`.xtc`, `.xtce`, `.xti`; R-IO-2) of the format versions 1 to 13: track with
+- XTrackCAD layout import (`.xtc`, `.xtce`, `.xti`, `.bkp`, `.ckp`; R-IO-2) of the format versions 1 to 13: track with
   its connections and the gaps in its rails, layers, drawings, labels and notes. A track piece without a matching article is embedded as free track with all its
   paths (R-IO-17, ADR-0061). The Project keeps the heights
   that the layout sets, buildings as drawings of their outline, roadbed, bridges, hidden track, table

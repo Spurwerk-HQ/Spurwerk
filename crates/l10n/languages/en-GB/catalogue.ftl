@@ -16,6 +16,10 @@ import-csv-name = CSV
 import-csv-description = Reads lists of articles from CSV files.
 # Type of file in the platform's dialog: files with the extension "xtp".
 file-type-xtp = XTrackCAD parameter file
+# Type of file: files with the extension "cus", in which XTrackCAD keeps the articles that its user made.
+file-type-cus = Own articles of XTrackCAD
+# Type of file: files with the extension "xtq", in which XTrackCAD keeps its scales and basic articles.
+file-type-xtq = Basic data of XTrackCAD
 
 ## The dialog with the data sets that were imported from other programs
 

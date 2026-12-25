@@ -56,7 +56,7 @@ fn real_layouts_are_read_whole_and_stay_connected() {
         return tell("real layouts: skipped, because SPWK_REAL_LAYOUTS is not set");
     };
     let folder = Path::new(&folder);
-    let sets = files(folder, &["xtp"]).into_iter().filter_map(|path| {
+    let sets = files(folder, &["xtp", "xtq"]).into_iter().filter_map(|path| {
         let read = XtrackcadImporter.read(&fs::read(path).unwrap()).ok()?;
         Some(Arc::new(read.set))
     });
@@ -145,7 +145,7 @@ fn real_parameter_files_are_read() {
         return tell("real parameter files: skipped, because SPWK_REAL_LAYOUTS is not set");
     };
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-    for path in files(Path::new(&folder), &["xtp"]) {
+    for path in files(Path::new(&folder), &["xtp", "xtq"]) {
         let name = path.display().to_string();
         let read = XtrackcadImporter.read(&fs::read(path).unwrap());
         let read = read.unwrap_or_else(|error| panic!("{name}: {error}"));

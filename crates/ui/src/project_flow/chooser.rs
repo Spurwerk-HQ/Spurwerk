@@ -62,8 +62,8 @@ impl ProjectFlow {
                 (MessageId::new("export-title"), kind)
             }
             Goal::Import(importer) => {
-                let file = importer.file;
-                let kind = (file.name, vec![file.extension]);
+                let extensions = importer.files.iter().map(|file| file.extension);
+                let kind = (importer.component.name, extensions.collect());
                 (MessageId::new("import-title"), kind)
             }
             Goal::ImportLayout => {
