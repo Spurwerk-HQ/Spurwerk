@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-25.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -8,21 +8,20 @@ milestone from M0b on ends in something a user can do, and M0a ends in the decis
 design system that the code depends on. Requirements are in [03](03-requirements.md), the
 architecture in [04](04-architecture.md), open decisions in the [register](../open-points.md).
 Milestones have no dates. Their order of acceptance is binding, and their scope moves only by a
-change to this document. Three milestones have parts (M0a to M0c, M1a and M1b, M8a to M8c); a
-name without a letter means all its parts, so "in M0" means by the end of M0c.
+change to this document. Three milestones have parts (M0a and M0b, M1a and M1b, M8a to M8c); a
+name without a letter means all its parts, so "in M0" means by the end of M0b.
 
 ## 1. Overview
 
 ```mermaid
 flowchart LR
     M0a["M0a<br/>decisions, spikes,<br/>design system"] ==> M0b["M0b<br/>walking skeleton"]
-    M0b ==> M0c["M0c<br/>drive through a Z21<br/>and JMRI"]
-    M0c ==> M1a["M1a<br/>plan a layout"]
+    M0b ==> M1a["M1a<br/>plan a layout"]
     M1a --> M1b["M1b<br/>themes, translations,<br/>backups"]
     M1a ==> M2["M2<br/>heights, checks, build<br/>documents, Depot links"]
     M2 ==> M3["M3<br/>electrical design"]
     M3 ==> M4["M4<br/>control and<br/>Virtual layout"]
-    M4 ==> M5["M5<br/>real hardware through<br/>Spurwerk Link"]
+    M4 ==> M5["M5<br/>real hardware: Z21, JMRI,<br/>Spurwerk Link"]
     M5 --> M6["M6<br/>Collection, decoders,<br/>two-way Depot exchange"]
     M5 ==> M7["M7<br/>automation,<br/>operations"]
     M2 --> M8a["M8a<br/>3D, benchwork, CAD"]
@@ -35,14 +34,18 @@ flowchart LR
     M8a --> M9
 ```
 
-The thick arrows are the critical path: M0a, M0b, M0c, M1a, M2, M3, M4, M5, M7, M8c and M9. It
+The thick arrows are the critical path: M0a, M0b, M1a, M2, M3, M4, M5, M7, M8c and M9. It
 carries the risks that decide whether the product works: the canvas and the PDF path (the M0a
-spikes, M1a), the emergency-stop path, the operation runtime and the first real hardware (the M0a
-spike, M0c), the electrical analysis (M3), the virtual layout (M4), the devices of Spurwerk Link
-(M5) and code from outside the app that drives trains (M8c). M0c comes before the planning
-functions because @greluc drives a Z21 as early as possible (ADR-0031). The other milestones
-depend on it only where the arrows show: their work may start once those milestones
-are accepted, and their acceptance keeps the order of §3.
+spikes, M1a), the emergency-stop path (the M0a spike, M4), the electrical analysis (M3), the
+operation runtime and the virtual layout (M4), the first real hardware (M5) and code from outside
+the app that drives trains (M8c). The other milestones depend on it only where the arrows show:
+their work may start once those milestones are accepted, and their acceptance keeps the order of §3.
+
+**The foundation of operation is built ahead.** The operation runtime, the emergency-stop path with
+its fault-injection suite, throttles, accessories, the feedback list and the protocol monitor belong
+to M4, but are built right after M0b, on a fake backend, and accepted with M4
+([ADR-0067](../adr/0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md)). Until a
+backend exists, the app connects to no hardware.
 
 **Pre-releases.** The build of every milestone before M9 is a pre-release (03 §2): signed, with an
 SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional data formats; its
@@ -87,8 +90,9 @@ of release. The general integration API (O-33) and distribution of the full oper
   changes first where it lacks something (ADR-0012), and every new `ui-kit` component appears in
   the gallery; every new command is reachable by keyboard and readable by a screen reader, and the
   accessibility-tree tests pass; no state is shown by colour alone (R-UI-5).
-- From M0c, every change passes the emergency-stop fault-injection suite in CI against its CI
-  bound, the run on the reference hardware checks the latency budget before every pre-release and
+- As soon as the emergency-stop path is on `main` (ADR-0067), every change passes its
+  fault-injection suite in CI against its CI bound, the run on the reference hardware
+  checks the latency budget before every pre-release and
   release (R-SAFE-11, ADR-0011, O-45), and every change to the path, its crates or a backend's
   priority lane is reviewed by @greluc.
 - A new network destination, a new data category sent to one, or a dependency that opens
@@ -347,81 +351,6 @@ colour literal in view code; the logs hold no user name or path; the workbench i
 keyboard alone, and its accessibility-tree tests pass (manual screen-reader checks: O-74); the cold
 and the warm start meet R-NF-3 on the reference hardware, recorded as the first benchmark run.
 
-### M0c — Drive through a Z21 and JMRI
-
-**Usable result:** the user connects Spurwerk to a Z21 on the LAN, switches track power on and off,
-drives locomotives by their DCC address with software throttles and stops everything with the
-emergency stop; then does the same through JMRI and the command station JMRI is connected to
-([ADR-0031](../adr/0031-z21-and-jmri-backends-before-1-0.md)).
-
-- Before the backends: the M0c equipment of O-69 named in the runbook (the Z21 START newGen, the
-  black Z21 once @greluc has it, a JMRI instance connected to a Z21); recorded traffic captured on
-  it by @greluc or with his yes per capture, kept as test data without host names or addresses of
-  his network; the crates for UDP and WebSocket verified at the source (04 §10); the Z21 protocol
-  PDF kept outside the repository under the decision of O-21.
-- `hal` with capability descriptors (R-HW-1) and its first ports: track power, driving and
-  functions, accessories by address, feedback states and the RailCom addresses a command station
-  reports, and the emergency stop; the `hal` contract suite in `testkit`.
-- Operation runtime core on a thread of its own: commands from the UI as messages, events back,
-  time through the `Clock`; no track power at startup (R-SAFE-2); the emergency stop when
-  supervision ends: quitting and disconnecting with a confirmation, a logoff or shutdown of the
-  operating system, and a connection lost after 3 s without an answer, with the stop sent again
-  when the link returns (R-SAFE-3, R-SAFE-13); the poll rate of each backend whose protocol has no
-  heartbeat of its own fixed here.
-- Emergency stop on its own path (ADR-0011), built from the M0a spike: the latch on its own thread
-  with a channel per input and its deadlines on a high-resolution timer; for every backend a lane
-  thread that takes the connection from its queue writer at the next frame boundary, at most 20 ms
-  of frames below the app, and a hand-off that never waits on one lane; the latch and lane threads
-  above normal priority, with the way to raise them without privileges checked on Windows, in the
-  Linux virtual machine and on macOS once a Mac is there (O-74); the stop to the locomotives before
-  track power off (O-38); queued drive and track-power commands dropped until the release; the
-  latch state published to the runtime and the UI; the on-screen control, the keyboard shortcut
-  and the notice shown while no input outside the UI thread is enabled; the UI and runtime
-  watchdogs; the command station's own connection watchdog where the Z21 or JMRI offers one; the
-  fault-injection suite in CI against its CI bound and the budget confirmed on the reference
-  hardware (R-SAFE-8 to R-SAFE-11, O-45). On macOS no menu item carries a key of the stop, and a
-  quit from the Dock triggers it without asking (ADR-0056 rules 4 to 6).
-- Stops the hardware reports (ADR-0032): each backend's stop-report reader recognises a stop that
-  the Z21 or the command station behind JMRI holds and Spurwerk did not send (its stop key, the
-  stop of a handheld throttle plugged into it, a short circuit it holds, a track-power-off by
-  another JMRI client) and triggers the emergency stop on a channel of its own; in the connection
-  settings the user confirms that a stop key of the command station is within reach, and only then
-  does it count as a stop input outside the UI thread (R-SAFE-10).
-- `transport` with UDP and WebSocket, each with its priority write path; `backend-z21` (R-HW-4),
-  then `backend-jmri` (R-HW-3) with power, throttles, turnouts and sensors; each with limits and a
-  fuzz target for every message it parses (R-SEC-2), its protocol monitor (R-HW-20) and a component
-  descriptor (R-EXT-1, R-EXT-2); the peer of each emulated in `testkit` from recorded traffic, so
-  that the contract and fault-injection suites run in CI. One connection at a time; several at
-  once follow with the object-to-backend map in M5 (R-HW-12).
-- Connection dialog with the host and port the user enters, without discovery, on the trusted LAN
-  segment of A5 (R-HW-15); software throttles with function keys, several at once, operated by
-  keyboard and screen reader (R-CTL-2, R-UI-24); a feedback list with every reported input and its
-  state.
-- Hardware compatibility list with each tested command station, JMRI version and backend
-  capability (R-DOC-4); the safety statement in the user guide with the limits of the emergency
-  stop, the part of the JMRI path outside Spurwerk's control and the need for a physical stop
-  within reach, such as the Z21's own stop key (R-SAFE-6, R-SAFE-11).
-
-**Acceptance:** `backend-z21` and `backend-jmri` pass the `hal` contract suite against their
-emulated peers and the recorded traffic; the emergency stop reaches each emulated peer within the
-budget under each of these faults: blocked UI thread, hung runtime, full command queues, high load
-and a peer slower than the commands sent to it, the stop to the locomotives goes out before track
-power off, and after it no queued drive or track-power command reaches the wire until the release;
-the budget is met on the reference hardware (O-45, O-52); with the UI thread blocked for 3 s or the
-runtime for 1 s, the watchdog triggers the stop; with the UI thread blocked and a full command
-queue, a stop that the emulated Z21 or JMRI reports reaches the latch within the budget, while the
-stop Spurwerk sent and the peer confirms triggers nothing new (ADR-0032); the app starts without
-track power; with track power on, a confirmed quit, a confirmed disconnect and a logoff of the
-operating system each bring the emergency stop to the emulated peer within the budget before the
-connection closes, a connection silent for 3 s triggers the stop within the budget, the cut peer
-receives it when its link returns, and no train resumes on its own (R-SAFE-13); every parser
-refuses input beyond its limits; the architecture test fails on a crate outside a backend that
-names a Z21 or JMRI message; the throttles, the connection dialog and the stop control pass the
-accessibility-tree tests; opt-in hardware tests pass on the Z21 START newGen and through JMRI
-connected to a Z21, with @greluc's yes per run, and on the black Z21 once he has it. If a Z21 does
-not accept the protocol from a computer, the compatibility list says so and the test runs on a Z21
-that does.
-
 ### M1a — Plan a layout
 
 **Usable result:** a user plans a layout from a manufacturer's track library or their XTrackCAD
@@ -550,8 +479,8 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
 - @greluc decided the Depot design under O-87 on 2026-12-20 (ADR-0029, the
   [contract](../spec/depot/0.1.0-draft.2/README.md) and 04 §9.3 D7), and accepted ADR-0029 on
-  2026-12-21; O-14 and O-54 were decided the same day (R-SEC-4, ADR-0046), and the JMRI backend of M0c uses TLS where JMRI offers it from the first build with
-  that provider (ADR-0031). Review the
+  2026-12-21; O-14 and O-54 were decided the same day (R-SEC-4, ADR-0046), and the JMRI backend
+  of M5 uses TLS where JMRI offers it from the first build with that provider (ADR-0031). Review the
   [draft checks and release-pair evidence](../spec/depot/0.1.0-draft.2/checks.md), and measure
   the contract's starting limits against the real service (ADR-0029 rule 12). Bind the credentials
   to a key per pairing with DPoP ([ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md),
@@ -662,9 +591,38 @@ bridging a gap between districts trips the simulated booster.
   DXF writer in M8a).
 - The value of R-NF-20 was decided by @greluc on 2026-12-19 (O-52). The effect of the emergency
   stop (O-38), its latency budget and its watchdog limits (O-45) were set by @greluc on 2026-12-10.
-- The operation runtime and `hal` of M0c extended by the ports of the control configuration; the
-  virtual layout with vehicle dynamics
-  from the speed profiles of M2 and the electrical simulation; fault injection on the Virtual
+- The foundation of operation, built ahead of the milestone (§1, ADR-0067):
+  - `hal` with capability descriptors (R-HW-1) and its first ports: track power, driving and
+    functions, accessories by address, feedback states and the RailCom addresses a command station
+    reports (R-HW-14), and the emergency stop; the `hal` contract suite in `testkit`, passed by a
+    fake backend.
+  - The operation runtime core on a thread of its own: commands from the UI as messages, events
+    back, time through the `Clock`; no track power at startup (R-SAFE-2); the emergency stop when
+    supervision ends: quitting and disconnecting with a confirmation, a logoff or shutdown of the
+    operating system, and a connection lost after 3 s without an answer, with the stop sent again
+    when the link returns (R-SAFE-3, R-SAFE-13).
+  - The emergency stop on its own path (ADR-0011), built from the M0a spike: the latch on its own
+    thread with a channel per input and its deadlines on a high-resolution timer; for every backend
+    a lane thread that takes the connection from its queue writer at the next frame boundary, at
+    most 20 ms of frames below the app, and a hand-off that never waits on one lane; the latch and
+    lane threads above normal priority, with the way to raise them without privileges checked on
+    Windows, in the Linux virtual machine and on macOS once a Mac is there (O-74); the stop to the
+    locomotives before track power off (O-38); queued drive and track-power commands dropped until
+    the release; the latch state published to the runtime and the UI; the on-screen control, the
+    keyboard shortcut and the notice shown while no input outside the UI thread is enabled; the UI
+    and runtime watchdogs, and the port for a command station's own connection watchdog; a stop
+    that a backend reports triggers the emergency stop on a channel of its own (ADR-0032); the
+    fault-injection suite in CI against its CI bound (R-SAFE-8 to R-SAFE-11, O-45). On macOS no
+    menu item carries a key of the stop, and a quit from the Dock triggers it without asking
+    (ADR-0056 rules 4 to 6).
+  - Software throttles with function keys, several at once, operated by keyboard and screen reader
+    (R-CTL-2, R-UI-24); accessories by address; a feedback list with every reported input and its
+    state; the protocol monitor, which shows what any backend sends and receives (R-HW-20).
+  - The safety statement in the user guide with the limits of the emergency stop and the need for a
+    physical stop within reach (R-SAFE-6, R-SAFE-11).
+- The operation runtime and `hal` extended by the ports of the control configuration; the virtual
+  layout with vehicle dynamics from the speed profiles of M2 and the electrical simulation; fault
+  injection on the Virtual
   layout (R-SIM-10); trains on the 2D plan; collision and derailment detection; the test drive in
   the Plan workspace without control configuration (R-SIM-16).
 - Feedback on the virtual layout: every vehicle with a decoder identified per feedback section,
@@ -672,11 +630,9 @@ bridging a gap between districts trips the simulated booster.
   the order of a train's vehicles taken from its composition and checked against the
   identification (R-HW-25); every signal reporting its shown aspect and failed lamps, with a
   mismatch handled as a fault (R-HW-24).
-- Emergency stop on the virtual layout: the path of M0c (ADR-0011) with the virtual layout as a
+- Emergency stop on the virtual layout: the path above (ADR-0011) with the virtual layout as a
   backend of its own; the fault-injection suite extended by the virtual layout, including a
   simulation model that misses its deadline (04 §5.3) (R-SAFE-8 to R-SAFE-11).
-- The JMRI backend extended by signal masts, reporters and memories, with the objects of the
-  control configuration (R-HW-3).
 - Accessible control panel: focusable panel elements, announcements of occupancy, signal aspects
   and the emergency stop (R-UI-24, R-UI-25).
 - Spurwerk Link (ADR-0026, R-HW-22): the specification 0.1 in `docs/spec/link/` with its CDDL,
@@ -692,7 +648,17 @@ bridging a gap between districts trips the simulated booster.
 system the aspect table matches the interlocking states (R-CTL-8); a scripted train bridging a gap
 between power districts trips the simulated booster (R-SIM-2); the emergency stop reaches the
 Virtual layout within the budget under each of these faults: blocked UI thread, hung runtime, full
-command queues and high load, and after it no queued drive command reaches the virtual layout; with
+command queues and high load, and after it no queued drive command reaches the virtual layout; the
+stop also reaches the fake backend within the budget under each of these faults and with a peer
+slower than the commands sent to it, the stop to the locomotives goes out before track power off,
+and after it no queued drive or track-power command reaches the wire until the release; the budget
+is met on the reference hardware (O-45, O-52); with the UI thread blocked for 3 s or the runtime for
+1 s, the watchdog triggers the stop; a stop that the backend reports reaches the latch within the
+budget, while the confirmation of our own stop triggers nothing new (ADR-0032); the app starts
+without track power; with track power on, a confirmed quit and a logoff of the operating system each
+bring the stop to the backend within the budget before the connection closes, a connection silent
+for 3 s triggers it, the cut peer receives it when its link returns, and no train resumes on its own
+(R-SAFE-13); the throttles and the stop control pass the accessibility-tree tests; with
 lost feedback, a stuck turnout and a decoder that ignores a command, the runtime reports a fault
 instead of a confirmed command (R-SAFE-4); with a failed signal lamp or a reported aspect that
 differs from the commanded one, the interlocking treats the signal as showing its most restrictive
@@ -708,11 +674,35 @@ the Noise handshake interoperates with the independent implementation.
 
 ### M5 — Real hardware
 
-**Usable result:** the same control panel and throttles drive a real layout through Spurwerk Link
-devices over USB or the LAN, several of them at once, and together with a Z21 or JMRI of M0c
-(ADR-0026, ADR-0031).
+**Usable result:** the user connects Spurwerk to a Z21 on the LAN, switches track power, drives
+locomotives and stops everything with the emergency stop, then does the same through JMRI and the
+command station JMRI is connected to; and the same control panel and throttles drive a real layout
+through Spurwerk Link devices over USB or the LAN, several of them at once and together with a Z21
+or JMRI (ADR-0026, ADR-0031, ADR-0067).
 
-- Before the backend: the native-code rows of 04 §11 for `nusb` and the stop-device crates
+- Before the Z21 and JMRI backends: their equipment of O-69 named in the runbook (the Z21 START
+  newGen, the black Z21 once @greluc has it, a JMRI instance connected to a Z21); recorded traffic
+  captured on it by @greluc or with his yes per capture, kept as test data without host names or
+  addresses of his network; the crates for UDP and WebSocket verified at the source (04 §10); the
+  Z21 protocol PDF kept outside the repository under the decision of O-21.
+- `transport` with UDP and WebSocket, each with its priority write path; `backend-z21` (R-HW-4),
+  then `backend-jmri` (R-HW-3) with power, throttles, turnouts and sensors, and with signal masts,
+  reporters and memories as objects of the control configuration; each with limits and a fuzz target
+  for every message it parses (R-SEC-2), its messages decoded in the protocol monitor (R-HW-20) and
+  a component descriptor (R-EXT-1, R-EXT-2); the peer of each emulated in `testkit` from recorded
+  traffic, so that the contract and fault-injection suites run in CI; the poll rate of a backend
+  whose protocol has no heartbeat of its own fixed here; the command station's own connection
+  watchdog where the Z21 or JMRI offers one.
+- Stops the hardware reports (ADR-0032): each backend's stop-report reader recognises a stop that
+  the Z21 or the command station behind JMRI holds and Spurwerk did not send (its stop key, the
+  stop of a handheld throttle plugged into it, a short circuit it holds, a track-power-off by
+  another JMRI client); in the connection settings the user confirms that a stop key of the command
+  station is within reach, and only then does it count as a stop input outside the UI thread
+  (R-SAFE-10).
+- Connection dialog with the host and port the user enters, without discovery, on the trusted LAN
+  segment of A5 (R-HW-15), with a link to the safety statement.
+- Before the Spurwerk Link backend: the native-code rows of 04 §11 for `nusb` and the
+  stop-device crates
   approved; recorded traffic
   captured, by @greluc or with his yes per capture, on the Spurwerk Link equipment of O-69 named
   in the runbook: a test bench with a command station and one section node with a RailCom
@@ -731,8 +721,10 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
 - The end of supervision for Spurwerk Link devices: quitting, disconnecting and a lost connection
   trigger the emergency stop (R-SAFE-3, R-SAFE-13); simulated hardware with the capabilities of a
   chosen device; mixed real and simulated hardware; commissioning assistant.
-- Hardware compatibility list; the safety statement in the documentation with the limits of the
-  emergency stop and the need for a physical stop within reach (R-SAFE-6, R-SAFE-11).
+- Hardware compatibility list with each tested command station, device, JMRI version and backend
+  capability (R-DOC-4); the safety statement extended by the part of the JMRI path outside
+  Spurwerk's control and by the physical stops of the supported devices, such as the Z21's own
+  stop key (R-SAFE-6, R-SAFE-11).
 - Emergency stop on real hardware: the stop lane of Spurwerk Link, proven by the contract suite and
   the conformance suite; the device's connection watchdog with the heartbeat of O-45; the stops a
   device holds and reports, read by the stop-report reader of `backend-link`, and the stop inputs
@@ -754,7 +746,18 @@ devices over USB or the LAN, several of them at once, and together with a Z21 or
   with their metadata, length and free-space limits and the notice about people (ADR-0048); video
   on threads of its own, apart from the stop path and the operation runtime (ADR-0011).
 
-**Acceptance:** `backend-link` passes the shared contract tests and the conformance suite against
+**Acceptance:** `backend-z21` and `backend-jmri` pass the `hal` contract suite and the
+fault-injection suite against their emulated peers and the recorded traffic, within the budget on
+the reference hardware (O-45, O-52); a stop that the emulated Z21 or JMRI reports reaches the latch
+within the budget with the UI thread blocked and a full command queue, while the stop Spurwerk sent
+and the peer confirms triggers nothing new (ADR-0032); a confirmed disconnect brings the stop to the
+emulated peer before the connection closes (R-SAFE-13); every parser refuses input beyond its
+limits; the architecture test fails on a crate outside a backend that names a Z21 or JMRI message;
+the connection dialog passes the accessibility-tree tests; opt-in hardware tests pass on the Z21
+START newGen and through JMRI connected to a Z21, with @greluc's yes per run, and on the black Z21
+once he has it; if a Z21 does not accept the protocol from a computer, the compatibility list says
+so and the test runs on a Z21 that does; `backend-link` passes the shared contract tests and the
+conformance suite against
 recorded traffic and `link-device-sim`, the emergency stop ahead of a full queue included; two
 devices run at once with the object-to-backend map (R-HW-12); against recorded traffic a wagon
 with a decoder is identified in its section and a signal's reported aspect and lamp fault reach the
@@ -1058,29 +1061,34 @@ table already said and the text of M1a did not: the user's prices, kept in the d
 of the backup from M1b, and a parts list of the user's own. The shopping list (R-BLD-14) stays in
 M2.
 
-| Area | M0a | M0b | M0c | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R-TRK | | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
-| R-LIB | | | | 1–3, 6, 9 (data sets) | | 5, 7, 9 (open to contributions), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
-| R-CHK | | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | |
-| R-ELC | | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
-| R-SIM | | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
-| R-BLD | | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
-| R-SCN | | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
-| R-COL | | | | | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
-| R-DEC | | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
-| R-HW | | | 1 (first ports), 3 (power, throttles, turnouts, sensors), 4, 14, 15, 20 (Z21 and JMRI) | | | | | 1 (ports of the control configuration), 2, 3 (signal masts, reporters, memories), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 12, 14, 15, 20 (Spurwerk Link), 22 (backend), 23–25 (real hardware), 26–28 | | | | 13 | | | 5–10, 16–19, 21, 29 |
-| R-CTL | | | 2 (without consists) | | | | | 1, 2 (consists, touch), 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
-| R-AUT | | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
-| R-OPS | | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
-| R-IO | | 14 (Project file) | | 1, 2 (track, layers, drawings), 5, 7, 8a (without heights), 12 (first documents, then each with its milestone), 13, 17 | | 2 (heights, buildings, vehicles), 8a (heights) | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 9, 10, 11 (undocumented formats), 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
-| R-L10N | | 1–3, 5 (data root), 6 | | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | | 1, 2, 6–8 | 17 (settings, Catalogue, prices, packages, Projects) | 17 (Collection store) | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
-| R-SEC | | 1, 2, 6, 12 | | 3 | | 4 (Depot, JMRI) | | | 4 (Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
-| R-SAFE | | | 2, 3, 6, 8–11, 13 (Z21 and JMRI) | | | | | 4 (runtime confirmation by feedback), 5, 8–11 (virtual layout) | 3, 6, 8–11, 13 (Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
-| R-DOC | | 1 (the chapters of each milestone from here on) | 4 (Z21 and JMRI) | 3, 9 | 6, 8 | | | | 4 (Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |
-| R-EXT | | 1, 2, 3 (build) | | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
+Changed 2026-12-25 (@greluc, ADR-0067): the column M0c removed. The first `hal` ports, the operation
+runtime core, the emergency-stop path, throttles, accessories, feedback and the protocol monitor are
+in M4, built ahead of it; the Z21 and JMRI backends with their connection dialog, all of R-HW-3
+included, are in M5.
+
+| Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
+| R-LIB | | | 1–3, 6, 9 (data sets) | | 5, 7, 9 (open to contributions), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
+| R-CHK | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | |
+| R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
+| R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
+| R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
+| R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
+| R-COL | | | | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
+| R-DEC | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
+| R-HW | | | | | | | 1, 2, 14 (list of the reported inputs), 20 (panel), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 3, 4, 12, 14, 15, 20 (Z21, JMRI, Spurwerk Link), 22 (backend), 23–25 (real hardware), 26–28 | | | | 13 | | | 5–10, 16–19, 21, 29 |
+| R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
+| R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
+| R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
+| R-IO | | 14 (Project file) | 1, 2 (track, layers, drawings), 5, 7, 8a (without heights), 12 (first documents, then each with its milestone), 13, 17 | | 2 (heights, buildings, vehicles), 8a (heights) | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 9, 10, 11 (undocumented formats), 16 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
+| R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
+| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, prices, packages, Projects) | 17 (Collection store) | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-SEC | | 1, 2, 6, 12 | 3 | | 4 (Depot) | | | 4 (JMRI, Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
+| R-SAFE | | | | | | | 2, 3, 4 (runtime confirmation by feedback), 5, 6, 8–11, 13 (fake backend, virtual layout) | 3, 6, 8–11, 13 (Z21, JMRI, Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
+| R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 (Z21, JMRI, Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |
+| R-EXT | | 1, 2, 3 (build) | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
 
 Requirements met from their milestone onwards stay binding for every later one (for example
 R-UI-3, R-UI-5, R-UI-21 to R-UI-24, R-L10N-1, R-SEC-2, R-EXT-1, R-EXT-2 and R-SAFE-*). The hard
@@ -1108,3 +1116,7 @@ Changed 2026-12-18 by @greluc
 ([ADR-0031](../adr/0031-z21-and-jmri-backends-before-1-0.md)): the Z21 first and JMRI second, both
 in M0c and part of 1.0; Spurwerk Link in M5. After 1.0, optional: DCC-EX, BiDiB, then LCC and the
 further systems, reachable through the JMRI backend until then.
+
+Changed 2026-12-25 by @greluc
+([ADR-0067](../adr/0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md)): the Z21
+first and JMRI second stay part of 1.0, but come in M5 together with Spurwerk Link.

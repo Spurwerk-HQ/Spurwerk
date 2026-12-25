@@ -44,7 +44,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted; its rule 2 superseded in one point by ADR-0030, and in two points for vehicle and set articles by ADR-0039; its rule 6 made specific by ADR-0039; its rule 4 superseded in one point each by ADR-0052 and ADR-0053; the delivery status of its rule 5 dropped by ADR-0055 | – |
 | [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Accepted | – |
 | [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted; its rule 5 superseded in one point and its rule 6 made specific by ADR-0053 | O-23 |
-| [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032 | O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
+| [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032, rule 2 and the milestone of rule 5 by ADR-0067 | O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 superseded and its rule 6 added to by ADR-0040 | O-7, O-89 |
 | [0034](0034-a-pdf-writer-of-our-own-checked-by-verapdf.md) | A PDF writer of our own on `pdf-writer`, checked by veraPDF | Accepted, together with ADR-0013 | – |
@@ -79,6 +79,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0063](0063-help-opens-the-guide-through-pages-that-lead-on.md) | The help command opens the guide through pages that lead on | Proposed; completes ADR-0019 rule 4 | O-74 (check on a Mac) |
 | [0065](0065-the-appstream-file-under-mit.md) | The AppStream file of the Linux packages is licensed under MIT | Accepted; supersedes ADR-0004 rule 12 in part | O-41 (a screenshot for Flathub) |
 | [0066](0066-the-end-of-the-session-stops-the-layout.md) | The end of the session stops the layout, on Windows through session-end-guard | Accepted | O-74 (check on a Mac) |
+| [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the
