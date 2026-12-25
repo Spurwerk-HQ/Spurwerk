@@ -146,52 +146,61 @@ fn a_note_leads_to_a_page_of_the_web_or_nowhere() {
     assert_eq!(*window.opened.borrow(), page.map(Page::Web).as_slice());
 }
 
-#[test]
-fn a_line_becomes_benchwork_of_a_size() {
-    let line = || Edit::Annotate {
+/// A line that the inspector has made into benchwork with a flat timber of 44 mm.
+fn with_timber(language: &'static str) -> Window {
+    let mut editor = Editor::new(Project::default());
+    let line = Edit::Annotate {
         shape: Figure::Line.shape(DVec2::ZERO, DVec2::X * 100.0),
         layer: Project::default().track().layers()[0].id,
     };
+    editor.execute(line).unwrap();
+    let mut window = Start {
+        project: ProjectState {
+            project: Arc::new(editor.project().clone()),
+            ..ProjectState::default()
+        },
+        preferences: in_language(language),
+        ..Start::default()
+    }
+    .open();
+    window.files.change(|content| content.editor = Some(editor));
+    window.press(Modifiers::COMMAND, Key::A);
+    let purpose = |window: &mut Window| {
+        let state = window.harness.state_mut().project.state();
+        let mut drawings = state.project.track().drawings();
+        drawings.next().unwrap().purpose
+    };
+    let stands_for = window.text("inspector-stands-for");
+    let benchwork = window.text("purpose-benchwork");
+    window.pick_text(&stands_for, &benchwork);
+    assert_eq!(purpose(&mut window), Purpose::Benchwork(None));
+    let label = window.text("inspector-timber-height");
+    let shown = window.value(Role::SpinButton, &label);
+    assert_eq!(shown, Some(window.text("value-not-set")));
+    window.enter_number(&label, "44");
+    let (laid, flat) = (window.text("inspector-laid"), window.text("laid-flat"));
+    window.pick_text(&laid, &flat);
+    let Purpose::Benchwork(Some(timber)) = purpose(&mut window) else {
+        panic!("no timber");
+    };
+    assert_eq!(timber.laid, Laid::Flat);
+    assert!((timber.height.millimetres() - 44.0).abs() < 1e-9);
+    window
+}
+
+#[test]
+fn a_line_becomes_benchwork_of_a_size() {
     for language in LANGUAGES {
-        let mut editor = Editor::new(Project::default());
-        editor.execute(line()).unwrap();
-        let mut window = Start {
-            project: ProjectState {
-                project: Arc::new(editor.project().clone()),
-                ..ProjectState::default()
-            },
-            preferences: in_language(language),
-            ..Start::default()
-        }
-        .open();
-        window.files.change(|content| content.editor = Some(editor));
-        window.press(Modifiers::COMMAND, Key::A);
-        let purpose = |window: &mut Window| {
-            let state = window.harness.state_mut().project.state();
-            let mut drawings = state.project.track().drawings();
-            drawings.next().unwrap().purpose
-        };
-        let stands_for = window.text("inspector-stands-for");
-        let benchwork = window.text("purpose-benchwork");
-        window.pick_text(&stands_for, &benchwork);
-        assert_eq!(purpose(&mut window), Purpose::Benchwork(None));
-        let label = window.text("inspector-timber-height");
-        let shown = window.value(Role::SpinButton, &label);
-        assert_eq!(shown, Some(window.text("value-not-set")));
-        window.enter_number(&label, "44");
-        let (laid, flat) = (window.text("inspector-laid"), window.text("laid-flat"));
-        window.pick_text(&laid, &flat);
-        let Purpose::Benchwork(Some(timber)) = purpose(&mut window) else {
-            panic!("no timber");
-        };
-        assert_eq!(timber.laid, Laid::Flat);
-        assert!((timber.height.millimetres() - 44.0).abs() < 1e-9);
-        if language == "en-GB" {
-            draw_alone(|| window.harness.snapshot("benchwork"));
-        }
+        with_timber(language);
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn benchwork_looks() {
+    let mut window = with_timber("en-GB");
+    draw_alone(|| window.harness.snapshot("benchwork"));
+}
 #[test]
 fn the_inspector_changes_a_drawing_object_and_follows_an_undo() {
     let mut window = with("Rectangle", None);
