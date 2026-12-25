@@ -30,6 +30,15 @@ use crate::tabs::Tabs;
 use crate::test_kit::harness;
 use crate::text_field::FieldAccess;
 use crate::text_field::TextField;
+use crate::throttle::Throttle;
+use crate::throttle::ThrottleNotice;
+use crate::throttle::ThrottleNoticeKind;
+use crate::throttle::ThrottleTexts;
+use crate::throttle::driving::ThrottleControl;
+use crate::throttle::driving::ThrottleDirection;
+use crate::throttle::driving::ThrottleFunction;
+use crate::throttle::driving::ThrottleState;
+use crate::throttle::show_throttles;
 
 fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
     MenuItem {
@@ -74,6 +83,50 @@ fn controls() {
         harness.run();
     }
     draw_alone(|| harness.snapshot("controls"));
+}
+
+#[test]
+fn throttle() {
+    let texts = ThrottleTexts {
+        name: "Locomotive 3",
+        speed: "Speed",
+        readout: "40 %",
+        step: "Step 50 of 126",
+        speed_value: "40 %, step 50 of 126",
+        direction: "Direction",
+        directions: ["Reverse", "Forward"],
+        stop: "Stop",
+        functions: "Functions",
+        let_go: "Let go",
+        let_go_hint: Some("Bring it to a stop first."),
+        announcement: "",
+    };
+    let state = ThrottleState {
+        control: ThrottleControl::Full,
+        speed: 50,
+        last_speed: 126,
+        direction: Some(ThrottleDirection::Forward),
+    };
+    let functions: Vec<_> = (0..13)
+        .map(|number| ThrottleFunction {
+            label: format!("F{number}"),
+            state: Some(if number == 0 { Marked::Yes } else { Marked::No }),
+        })
+        .collect();
+    let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
+        let notice = ThrottleNotice {
+            text: "Track power is off.",
+            kind: ThrottleNoticeKind::Warning,
+        };
+        show_throttles(ui, kit, 1, |ui, _| {
+            let throttle = Throttle::new("throttle", texts, state, &functions);
+            throttle.notice(Some(notice)).show(ui, kit);
+        });
+    });
+    harness.set_size(eframe::egui::vec2(480.0, 520.0));
+    harness.key_press(Key::Tab);
+    harness.run();
+    draw_alone(|| harness.snapshot("throttle"));
 }
 
 #[test]

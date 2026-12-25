@@ -83,6 +83,13 @@ impl<'a> TextField<'a> {
         self
     }
 
+    /// Whether the user presses Enter in the field, which [`show`](Self::show) adds to `ui` next.
+    #[must_use]
+    pub fn is_entered(&self, ui: &Ui) -> bool {
+        let id = ui.make_persistent_id(self.key);
+        ui.memory(|memory| memory.has_focus(id)) && keys::is_pressed(ui, Key::Enter)
+    }
+
     /// Adds the field to `ui` over its whole width.
     ///
     /// Returns the new value once the user commits a change, with Enter or by leaving the field.

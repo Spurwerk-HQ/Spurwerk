@@ -219,6 +219,32 @@ tokens! {
         CheckFillChecked check_fill_checked = "component.check.fill-checked",
         /// The mark in a check box that is on.
         CheckMark check_mark = "component.check.mark",
+        /// The inside of a toggle button that is on.
+        ToggleFillOn toggle_fill_on = "component.toggle.fill-on",
+        /// The label of a toggle button that is on.
+        ToggleLabelOn toggle_label_on = "component.toggle.label-on",
+        /// The outline and the bar of a toggle button that is on.
+        ToggleBorderOn toggle_border_on = "component.toggle.border-on",
+        /// The circle of an option.
+        RadioCircleRest radio_circle_rest = "component.radio.circle-rest",
+        /// The dot in the circle of the selected option.
+        RadioDot radio_dot = "component.radio.dot",
+        /// The part of a slider that is not filled.
+        SliderTrack slider_track = "component.slider.track",
+        /// The filled part of a slider.
+        SliderFill slider_fill = "component.slider.fill",
+        /// The thumb of a slider.
+        SliderThumb slider_thumb = "component.slider.thumb",
+        /// The outline of a slider.
+        SliderBorder slider_border = "component.slider.border",
+        /// The part of a speed control above the speed.
+        ThrottleTrackRest throttle_track_rest = "component.throttle.track-rest",
+        /// The part of a speed control up to the speed.
+        ThrottleValueRest throttle_value_rest = "component.throttle.value-rest",
+        /// The thumb of a speed control.
+        ThrottleThumbRest throttle_thumb_rest = "component.throttle.thumb-rest",
+        /// The speed of a locomotive in numbers.
+        ThrottleReadout throttle_readout = "component.throttle.readout",
         /// The label of a tab.
         TabLabelRest tab_label_rest = "component.tab.label-rest",
         /// The label of the selected tab.
