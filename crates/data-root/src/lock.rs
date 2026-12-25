@@ -42,7 +42,35 @@ impl Lock {
     /// Deletes the lock file and gives the lock up.
     pub(crate) fn remove(self, folder: &FileLocation) -> Result<(), DataRootError> {
         let removed = fs::remove_file(folder.join(LOCK_FILE).as_path());
-        drop(self.file);
+        drop(self);
         removed.map_err(|error| DataRootError::new(folder, error))
+    }
+}
+
+impl Drop for Lock {
+    /// Gives the lock up at once. Closing the file alone would leave it to a process that is being
+    /// started and still has a copy of the handle.
+    fn drop(&mut self) {
+        // Closing the file releases the lock as well, only later.
+        let _released = self.file.unlock();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_testkit::api::TestFolder;
+
+    use super::*;
+
+    #[test]
+    fn a_copy_of_the_handle_does_not_keep_the_lock() {
+        let folder = TestFolder::new();
+        let folder = folder.location("");
+        let lock = Lock::acquire(&folder).unwrap();
+        // A process that is being started has such a copy until it runs its program.
+        let copy = lock.file.try_clone().unwrap();
+        drop(lock);
+        Lock::acquire(&folder).unwrap();
+        drop(copy);
     }
 }
