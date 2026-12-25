@@ -338,6 +338,8 @@ pub enum ProjectMessage {
     Refused(CommandError),
     /// These articles are in the Catalogue now.
     Imported(Arc<ImportedSet>),
+    /// This version of the Collection took the place of its damaged file, or an empty one did.
+    CollectionRecovered(Option<KeptVersion>),
     /// Something that the user has to read.
     Notice(ProjectNotice),
 }

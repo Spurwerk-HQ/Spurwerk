@@ -29,6 +29,7 @@ use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
 use crate::collection_desk::CollectionAccess;
+use crate::collection_desk::CollectionFault;
 use crate::collection_text;
 use crate::layout_views::ViewContext;
 use crate::situation::Ability;
@@ -47,6 +48,8 @@ pub(crate) enum VehicleRequest {
     Import,
     /// Takes these vehicles out of the Collection.
     Remove(BTreeSet<ObjectId>),
+    /// Replaces the damaged file of the Collection.
+    Recover,
 }
 
 /// The list as the user sees it, kept from frame to frame.
@@ -91,8 +94,14 @@ impl VehicleList {
         let (kit, translator) = (context.kit, context.translator);
         let state = &context.state.collection;
         if let CollectionAccess::ReadOnly(fault) = state.access {
-            let reason = translator.text(collection_text::read_only(fault));
+            let reason = collection_text::read_only(fault, &state.versions, translator);
             Paragraph::new("read-only", &reason).show(ui, kit);
+            if fault == CollectionFault::Damaged {
+                let label = translator.text(collection_text::recover_label(&state.versions));
+                if Button::new("recover", &label).show(ui, kit).clicked() {
+                    return Some(VehicleRequest::Recover);
+                }
+            }
         }
         let rows = self.rows.take();
         let rows = rows.filter(|rows| Arc::ptr_eq(&rows.collection, &state.collection));

@@ -187,6 +187,9 @@ impl Workbench {
                     let request = CollectionRequest::Execute(edit);
                     self.project.ask(ui, ProjectRequest::Collection(request));
                 }
+                ViewRequest::Vehicles(VehicleRequest::Recover) => {
+                    self.project.recover_collection(ui);
+                }
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;
                     self.project.run(ui, command, &self.translator);

@@ -192,6 +192,7 @@ impl Model {
             CollectionResult::Kept(state, result) => self.collection.kept(state, result),
             CollectionResult::VersionRead(version, read) => self.collection.restore(&version, read),
             CollectionResult::Noted => None,
+            CollectionResult::Recovered(result) => return Some(self.collection.recovered(result)),
         };
         notice.map(told)
     }

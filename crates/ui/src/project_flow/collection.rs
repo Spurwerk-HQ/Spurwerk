@@ -39,6 +39,13 @@ impl ProjectFlow {
         self.desk.ask(ProjectRequest::Collection(request));
     }
 
+    /// Replaces the damaged file of the Collection, which takes the window until it is done.
+    pub(crate) fn recover_collection(&mut self, context: &Context) {
+        self.ask_collection(CollectionRequest::Recover);
+        self.step = Step::Opening;
+        context.request_repaint();
+    }
+
     /// Asks what happens with the changes of the Collection that the end of the program would lose.
     pub(super) fn unsaved_collection_dialog(
         &mut self,

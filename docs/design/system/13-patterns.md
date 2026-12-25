@@ -513,5 +513,12 @@ are not saved and an undo history of its own.
   Project. "Earlier versions of the Collection…" in the menu "File" lists its versions. A version takes
   the place of the whole Collection as an edit that undo takes back, and nothing is saved by it.
 - A file that is damaged, that another version of the program wrote or that cannot be read is never
-  replaced. A dialog after the start says so with what helps, and so does the panel. The list and the
-  form, which then has only "Close", can still be read.
+  replaced on its own. A dialog after the start says so with what helps, and so does the panel. The
+  list and the form, which then has only "Close", can still be read.
+- For a damaged file, that dialog and the panel have a button that restores the newest version that
+  can be read. The text says how old the newest one is. Without a version, the button begins with an
+  empty Collection, and the text and the label say so. The damaged file stays beside the new one under
+  another name, and no damaged file kept before is written over. The restored Collection is saved at
+  once, so undo does not bring the damaged state back, and a toast names what was restored. If it
+  fails, the damaged file stays in its place, and a dialog says why and has the button again
+  (decided 2026-12-25, @greluc).

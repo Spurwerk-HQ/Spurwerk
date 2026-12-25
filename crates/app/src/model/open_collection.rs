@@ -17,6 +17,7 @@ use spwk_ui::api::CollectionNotice;
 use spwk_ui::api::CollectionRequest;
 use spwk_ui::api::CollectionState;
 use spwk_ui::api::KeptVersion;
+use spwk_ui::api::ProjectMessage;
 use spwk_ui::api::ProjectNotice;
 use spwk_ui::api::VersionKey;
 
@@ -24,6 +25,7 @@ use super::Reaction;
 use super::problems::save_problem;
 use crate::collection_keeper::CollectionJob;
 use crate::collection_keeper::FoundCollection;
+use crate::collection_keeper::RecoveredCollection;
 use crate::file_problem::FileProblem;
 use crate::project_files::FileJob;
 
@@ -81,9 +83,15 @@ impl OpenCollection {
         }
     }
 
-    /// Does what the window asks for, as long as the Collection can be changed.
+    /// Does what the window asks for, as far as the file allows it.
     pub(super) fn request(&mut self, request: CollectionRequest) -> Reaction {
-        if self.access != CollectionAccess::Editable {
+        let is_recovery = matches!(request, CollectionRequest::Recover);
+        let is_possible = match self.access {
+            CollectionAccess::Editable => !is_recovery,
+            CollectionAccess::ReadOnly(CollectionFault::Damaged) => is_recovery,
+            CollectionAccess::ReadOnly(_) => false,
+        };
+        if !is_possible {
             return Reaction::default();
         }
         let mut refused = None;
@@ -106,6 +114,7 @@ impl OpenCollection {
                 version.map(|version| FileJob::Collection(CollectionJob::ReadVersion(version)))
             }
             CollectionRequest::GiveUp(key) => Some(FileJob::Collection(CollectionJob::GiveUp(key))),
+            CollectionRequest::Recover => Some(FileJob::Collection(CollectionJob::Recover)),
         };
         self.refresh();
         Reaction {
@@ -190,6 +199,22 @@ impl OpenCollection {
         refused
     }
 
+    /// Takes over what replaced the damaged file; returns what the user has to know.
+    pub(super) fn recovered(
+        &mut self,
+        result: Result<RecoveredCollection, FileProblem>,
+    ) -> ProjectMessage {
+        match result {
+            Ok(recovered) => {
+                self.editor = CollectionEditor::new(recovered.collection);
+                self.access = CollectionAccess::Editable;
+                self.refresh();
+                ProjectMessage::CollectionRecovered(recovered.version)
+            }
+            Err(problem) => told(CollectionNotice::NotRecovered(save_problem(&problem))),
+        }
+    }
+
     fn execute(&mut self, command: CollectionCommand) -> Option<CollectionNotice> {
         let refused = self.editor.execute(command).err();
         refused.map(CollectionNotice::Refused)
@@ -209,6 +234,6 @@ impl OpenCollection {
 }
 
 /// Tells the user about the Collection.
-pub(super) fn told(notice: CollectionNotice) -> spwk_ui::api::ProjectMessage {
+pub(super) fn told(notice: CollectionNotice) -> ProjectMessage {
     ProjectNotice::Collection(notice).into()
 }

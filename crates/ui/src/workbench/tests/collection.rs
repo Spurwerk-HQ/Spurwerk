@@ -19,6 +19,7 @@ use crate::collection_desk::CollectionRequest;
 use crate::collection_desk::CollectionState;
 use crate::project_desk::Changes;
 use crate::project_desk::KeptVersion;
+use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectNotice;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::VersionKey;
@@ -29,6 +30,7 @@ pub(super) fn request(request: &CollectionRequest) -> String {
         CollectionRequest::Undo => return "undo in the Collection".to_owned(),
         CollectionRequest::Redo => return "redo in the Collection".to_owned(),
         CollectionRequest::Save => return "save the Collection".to_owned(),
+        CollectionRequest::Recover => return "replace the damaged file".to_owned(),
         CollectionRequest::OpenVersion(key) => {
             return format!("restore version {} of the Collection", key.number);
         }
@@ -237,6 +239,90 @@ fn a_collection_that_can_only_be_read_is_not_saved() {
     assert_eq!(window.files.requests(), Vec::<String>::new());
 }
 
+/// A damaged Collection of which these versions are kept.
+fn damaged(versions: &[KeptVersion]) -> ProjectState {
+    ProjectState {
+        collection: CollectionState {
+            access: CollectionAccess::ReadOnly(CollectionFault::Damaged),
+            versions: versions.into(),
+            ..CollectionState::default()
+        },
+        ..ProjectState::default()
+    }
+}
+
+impl Window {
+    fn tell_collection(&mut self, notice: CollectionNotice) {
+        self.files.change(|content| {
+            let notice = ProjectNotice::Collection(notice);
+            content.messages.push_back(notice.into());
+        });
+        self.harness.run();
+    }
+}
+
+#[test]
+fn a_damaged_collection_is_replaced_from_its_dialog_and_its_panel() {
+    const REQUEST: &str = "replace the damaged file";
+    for (versions, label) in [
+        (&[version(2), version(1)][..], "collection-recover"),
+        (&[], "collection-recover-empty"),
+    ] {
+        let mut window = open("en-GB", damaged(versions));
+        let label = window.text(label);
+        window.tell_collection(CollectionNotice::ReadOnly(CollectionFault::Damaged));
+        window.click(&label);
+        assert!(!window.has_dialog());
+        assert_eq!(window.files.requests(), [REQUEST]);
+
+        let failed = CollectionNotice::NotRecovered(SaveProblem::NoSpace);
+        window.tell_collection(failed);
+        window.click(&label);
+        assert_eq!(window.files.requests(), [REQUEST; 2]);
+
+        window.press(Modifiers::COMMAND, Key::Num4);
+        window.click(&label);
+        assert_eq!(window.files.requests(), [REQUEST; 3]);
+    }
+}
+
+#[test]
+fn only_a_damaged_collection_offers_to_be_replaced() {
+    for fault in [CollectionFault::Unreachable, CollectionFault::OtherVersion] {
+        let mut project = damaged(&[version(1)]);
+        project.collection.access = CollectionAccess::ReadOnly(fault);
+        let mut window = open("en-GB", project);
+        let label = window.text("collection-recover");
+        window.tell_collection(CollectionNotice::ReadOnly(fault));
+        assert!(window.has_dialog());
+        assert!(window.harness.query_by_label(&label).is_none());
+        window.press(Modifiers::NONE, Key::Escape);
+        window.press(Modifiers::COMMAND, Key::Num4);
+        assert!(window.harness.query_by_label(&label).is_none());
+    }
+}
+
+#[test]
+fn a_toast_says_what_took_the_place_of_the_damaged_file() {
+    for (recovered, text) in [
+        (
+            Some(version(1)),
+            "Restored the version of the Collection kept 5 minutes ago.",
+        ),
+        (
+            None,
+            "The Collection is empty now. The damaged file is still in the folder of your data.",
+        ),
+    ] {
+        let mut window = open("en-GB", ProjectState::default());
+        window.files.change(|content| {
+            let message = ProjectMessage::CollectionRecovered(recovered);
+            content.messages.push_back(message);
+        });
+        window.harness.run_steps(2);
+        assert!(window.tells(text), "{text}");
+    }
+}
 /// Compares the dialogs with reference images, as the tests of `ui-kit` do.
 #[cfg(windows)]
 #[test]
@@ -247,4 +333,21 @@ fn collection_dialogs_look() {
     let command = window.text("command-collection-versions");
     window.start_from("menu-file", &command);
     draw_alone(|| window.harness.snapshot("collection-versions"));
+}
+
+/// Compares the panel and the dialog in the smallest window with reference images.
+#[cfg(windows)]
+#[test]
+fn a_damaged_collection_looks() {
+    let mut window = Start {
+        project: damaged(&[version(2), version(1)]),
+        preferences: in_language("de-DE"),
+        size: smallest(1.0),
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::Num4);
+    draw_alone(|| window.harness.snapshot("collection-damaged-panel"));
+    window.tell_collection(CollectionNotice::ReadOnly(CollectionFault::Damaged));
+    draw_alone(|| window.harness.snapshot("collection-damaged-dialog"));
 }

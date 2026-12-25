@@ -18,6 +18,8 @@ use spwk_ports_storage::api::WriteError;
 use crate::collection_file::CollectionFile;
 
 const FILE: &str = "collection.zip";
+/// Keeps a damaged file after another one took its place; further ones have a number.
+const UNUSED_FILE: &str = "collection.unused.zip";
 
 /// Why the Collection can only be read; the text names no path (R-NF-22).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -52,10 +54,11 @@ pub enum CollectionStoreError {
 /// Where the Collection is kept.
 #[derive(Debug)]
 pub struct CollectionStore {
+    folder: FileLocation,
     location: FileLocation,
     file: CollectionFile,
-    /// Whether the present file was not read completely, so that a save would lose something.
-    is_protected: bool,
+    /// Why the present file was not read completely, so that a save would lose something.
+    problem: Option<CollectionProblem>,
 }
 
 /// What the program finds when it starts.
@@ -94,9 +97,10 @@ impl CollectionStore {
         };
         OpenedCollection {
             store: Self {
+                folder: folder.clone(),
                 location,
                 file,
-                is_protected: problem.is_some(),
+                problem,
             },
             collection,
             problem,
@@ -119,7 +123,7 @@ impl CollectionStore {
         files: &dyn FileService,
         collection: &Collection,
     ) -> Result<Option<Vec<u8>>, CollectionStoreError> {
-        if self.is_protected {
+        if self.problem.is_some() {
             return Err(CollectionStoreError::Protected);
         }
         let content = self.file.write(collection)?;
@@ -127,6 +131,52 @@ impl CollectionStore {
         let replaced = files.read(&self.location, self.limit()).ok();
         files.save(&self.location, &mut |out| out.write_all(&content))?;
         Ok(replaced.filter(|replaced| *replaced != content))
+    }
+
+    /// Puts `collection` in the place of the damaged file, which stays beside it under another name.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error, and leaves the damaged file in its place, if the file is not damaged, no
+    /// copy of it can be kept or it cannot be replaced.
+    pub fn replace_damaged(
+        &mut self,
+        files: &dyn FileService,
+        collection: &Collection,
+    ) -> Result<(), CollectionStoreError> {
+        if self.problem != Some(CollectionProblem::Damaged) {
+            return Err(CollectionStoreError::Protected);
+        }
+        match files.read(&self.location, self.limit()) {
+            Ok(damaged) => self.keep_unused(files, &damaged)?,
+            Err(FileError::NotFound) => {}
+            Err(error) => return Err(error.into()),
+        }
+        // Nothing of the damaged file goes into the new one.
+        let mut file = CollectionFile::new(self.file.app_version());
+        let content = file.write(collection)?;
+        files.save(&self.location, &mut |out| out.write_all(&content))?;
+        self.file = file;
+        self.problem = None;
+        Ok(())
+    }
+
+    /// Keeps `content` under the first name that is free or already holds the same.
+    fn keep_unused(&self, files: &dyn FileService, content: &[u8]) -> Result<(), FileError> {
+        let mut place = self.folder.join(UNUSED_FILE);
+        let mut number = 1_u32;
+        loop {
+            match files.read(&place, self.limit()) {
+                Ok(kept) if kept == content => return Ok(()),
+                Err(FileError::NotFound) => {
+                    return files.save(&place, &mut |out| out.write_all(content));
+                }
+                Ok(_) | Err(FileError::TooLarge) => {}
+                Err(error) => return Err(error),
+            }
+            number = number.saturating_add(1);
+            place = self.folder.join(&format!("collection.unused-{number}.zip"));
+        }
     }
 
     /// The content of a version of `collection` that is kept beside the file.

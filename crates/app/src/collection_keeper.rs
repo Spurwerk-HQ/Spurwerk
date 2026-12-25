@@ -41,6 +41,8 @@ pub(crate) enum CollectionJob {
     Undone,
     /// The unsaved changes of a version are not wanted.
     GiveUp(VersionKey),
+    /// Puts the newest version that can be read in the place of the damaged file.
+    Recover,
 }
 
 /// What became of a job.
@@ -54,6 +56,16 @@ pub(crate) enum CollectionResult {
     VersionRead(KeptVersion, Result<Collection, FileProblem>),
     /// The versions follow what was noted.
     Noted,
+    /// The damaged file was replaced or not.
+    Recovered(Result<RecoveredCollection, FileProblem>),
+}
+
+/// What took the place of a damaged file.
+#[derive(Debug, Default)]
+pub(crate) struct RecoveredCollection {
+    pub(crate) collection: Collection,
+    /// The version that held it, or `None` if none could be read.
+    pub(crate) version: Option<KeptVersion>,
 }
 
 /// What the thread finds when it begins.
@@ -160,7 +172,32 @@ impl<'a> CollectionKeeper<'a> {
                 self.versions.give_up(version);
                 CollectionResult::Noted
             }
+            CollectionJob::Recover => {
+                let recovered = self.recover();
+                self.note("damaged file not replaced", recovered.as_ref().err());
+                CollectionResult::Recovered(recovered)
+            }
         }
+    }
+
+    fn recover(&mut self) -> Result<RecoveredCollection, FileProblem> {
+        let versions = self.versions();
+        let mut readable = versions.iter().filter_map(|version| {
+            let read = self.read_version(version.key);
+            self.note("earlier version not opened", read.as_ref().err());
+            let version = Some(version.clone());
+            read.ok().map(|collection| RecoveredCollection {
+                collection,
+                version,
+            })
+        });
+        let recovered = readable.next().unwrap_or_default();
+        let store = self.store.as_mut().ok_or(FileError::NotFound)?;
+        store.replace_damaged(self.files, &recovered.collection)?;
+        // The damaged content is no version that anybody could open.
+        let place = (OPENING, store.location());
+        self.versions.saved(place, NAME, None);
+        Ok(recovered)
     }
 
     fn save(&mut self, collection: &Collection) -> Result<(), FileProblem> {

@@ -2588,12 +2588,12 @@ msgid "If the Collection cannot be changed"
 msgstr "Wenn sich der Bestand nicht ändern lässt"
 
 #: src/collection.md
-msgid "Spurwerk never replaces a file of the Collection that it cannot read. It says so after the start, and you cannot change the Collection until the cause is gone."
-msgstr "Spurwerk ersetzt nie eine Datei des Bestands, die es nicht lesen kann. Es sagt dir das nach dem Start, und du kannst den Bestand nicht ändern, bis die Ursache behoben ist."
+msgid "Spurwerk never replaces a file of the Collection on its own if it cannot read it. It says so after the start, and you cannot change the Collection until the cause is gone."
+msgstr "Spurwerk ersetzt eine Datei des Bestands nie von sich aus, wenn es sie nicht lesen kann. Es sagt das nach dem Start, und du kannst den Bestand nicht ändern, bis die Ursache behoben ist."
 
 #: src/collection.md
-msgid "**The file is damaged:** quit Spurwerk and move the file `collection.zip` out of the folder `collection` in your [data folder](data.md#where). After the next start the Collection is empty, and you can restore an earlier version."
-msgstr "**Die Datei ist beschädigt:** Beende Spurwerk und verschiebe die Datei `collection.zip` aus dem Ordner `collection` in deinem [Datenordner](data.md#where). Nach dem nächsten Start ist der Bestand leer, und du kannst eine frühere Version wiederherstellen."
+msgid "**The file is damaged:** choose _Restore newest version_ in the message or in the panel _Rolling stock_. If Spurwerk has no earlier version, the button is _Begin with an empty Collection_. The damaged file is not deleted: it stays as `collection.unused.zip` in the folder `collection` of your [data folder](data.md#where), and another one later gets a number."
+msgstr "**Die Datei ist beschädigt:** Wähle _Neueste Version wiederherstellen_ in der Meldung oder im Panel _Fahrzeuge_. Hat Spurwerk keine frühere Version, heißt der Knopf _Mit leerem Bestand beginnen_. Die beschädigte Datei wird nicht gelöscht: Sie bleibt als `collection.unused.zip` im Ordner `collection` deines [Datenordners](data.md#where), und eine weitere bekommt später eine Nummer."
 
 #: src/collection.md
 msgid "**Another version of Spurwerk saved the file:** use the newest version of Spurwerk."
