@@ -7,6 +7,7 @@ use spwk_hal::api::Capabilities;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::WatchdogState;
 
 /// The state of the layout at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -28,6 +29,8 @@ pub struct ConnectionState {
     pub track_power: Option<TrackPower>,
     /// What it was told and has not confirmed yet.
     pub switching_to: Option<TrackPower>,
+    /// Whether it says that it watches over the connection, or `None` while it is not known.
+    pub connection_watchdog: Option<WatchdogState>,
 }
 
 /// The track power of the whole layout.
@@ -101,6 +104,7 @@ mod tests {
             capabilities: Capabilities::default().with_track_power(support),
             track_power: *track_power,
             switching_to: *switching_to,
+            connection_watchdog: None,
         };
         Snapshot {
             connections: states.iter().map(state).collect(),

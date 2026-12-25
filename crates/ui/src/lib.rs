@@ -5,6 +5,7 @@
 
 pub mod api;
 mod command;
+mod connection_status;
 #[cfg(any(target_os = "linux", test))]
 mod display;
 pub(crate) mod docking;
@@ -26,5 +27,6 @@ mod shortcut_text;
 mod stop_desk;
 mod stop_keys;
 mod stop_view;
+mod supervision;
 mod workbench;
 mod workspace;

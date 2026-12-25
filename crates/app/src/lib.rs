@@ -38,6 +38,8 @@ mod stop_path;
 mod system_clock;
 mod user_packs;
 #[cfg(feature = "desktop")]
+mod window_supervision;
+#[cfg(feature = "desktop")]
 mod workspaces;
 #[cfg(all(feature = "desktop", target_os = "linux"))]
 mod x11_check;

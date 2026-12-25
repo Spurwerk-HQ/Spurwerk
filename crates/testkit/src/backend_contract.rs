@@ -12,6 +12,7 @@ use std::time::Instant;
 
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
+use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::Refusal;
@@ -19,6 +20,7 @@ use spwk_hal::api::Report;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::WatchdogState;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -101,6 +103,7 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
         &backend.capabilities().track_power,
         &support,
     )?;
+    check_connection_watchdog(&create())?;
     check_hanging_peer(&create())?;
     check_stop(&create())?;
     check_stop_of_hanging_peer(&create())
@@ -162,6 +165,43 @@ fn expect_report(
         }
     }
     expect(rule, &last, &Some(Report::TrackPower(power)))
+}
+
+/// The watchdog of the peer is on once it says so, and a heartbeat leaves the queue alone.
+fn check_connection_watchdog<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
+    let (events, heard) = mpsc::channel();
+    let (mut backend, mut lane) = fixture.connect(Box::new(Collector(events)));
+    let watchdog = backend.capabilities().connection_watchdog;
+    let switched = backend.send(Command::SwitchOnConnectionWatchdog);
+    if watchdog == ConnectionWatchdog::None {
+        return expect(
+            "a watchdog that is not offered is refused",
+            &switched,
+            &Err(Refusal::Unsupported),
+        );
+    }
+    expect("the watchdog can be switched on", &switched, &Ok(()))?;
+    let on = Report::ConnectionWatchdog(WatchdogState::On);
+    let is_on = wait_until(|| heard.try_iter().any(|event| event.report == on));
+    expect("the peer says that its watchdog is on", &is_on, &true)?;
+    if watchdog == ConnectionWatchdog::OfTheStation {
+        return Ok(());
+    }
+    fixture.set_queue(QueueFlow::Blocked);
+    let asked = backend.send(Command::ReportState);
+    expect("a command waits", &asked, &Ok(()))?;
+    let beaten = lane.write_heartbeat();
+    expect("the lane writes a heartbeat", &beaten, &Ok(()))?;
+    let is_last = |frame| fixture.frames().last() == Some(&frame);
+    let has_arrived = wait_until(|| is_last(PeerFrame::Heartbeat));
+    expect("a heartbeat goes ahead of the queue", &has_arrived, &true)?;
+    fixture.set_queue(QueueFlow::Free);
+    let asked = backend.send(Command::ReportState);
+    expect("a heartbeat leaves the queue open", &asked, &Ok(()))?;
+    let is_report = |frame: &&PeerFrame| **frame == PeerFrame::Command(Command::ReportState);
+    let reports = || fixture.frames().iter().filter(is_report).count();
+    let is_through = wait_until(|| reports() == 2);
+    expect("a heartbeat voids no command", &is_through, &true)
 }
 
 /// The stop overtakes what waits, voids it, and lets nothing through until the release.

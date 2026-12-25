@@ -29,9 +29,14 @@ use spwk_ui::api::OperationDesk;
 use crate::latest_value::Latest;
 use crate::latest_value::Publisher;
 use crate::latest_value::latest_value;
+use crate::stop_path::Heart;
 
 /// How many requests and events can wait for the runtime.
 const INBOX_SIZE: usize = 1024;
+
+/// How long the runtime waits at most before it gives a sign of life, while it has a command
+/// station: often enough that one late sign does not reach the limit of its watchdog.
+const LIFE_PAUSE: Duration = Duration::from_millis(250);
 
 #[derive(Debug)]
 enum Message {
@@ -85,9 +90,9 @@ impl RuntimeInbox {
 
 impl RuntimeThread {
     /// Starts the runtime with `connections`, which report into `inbox`.
-    pub(crate) fn start<'scope>(
+    pub(crate) fn start<'scope, C: Clock + 'scope>(
         scope: &'scope Scope<'scope, '_>,
-        clock: impl Clock + 'scope,
+        (clock, heart): (C, Heart<C>),
         inbox: RuntimeInbox,
         connections: Vec<Connection>,
     ) -> io::Result<Self> {
@@ -101,8 +106,12 @@ impl RuntimeThread {
         thread::Builder::new()
             .name("runtime".to_owned())
             .spawn_scoped(scope, move || {
+                let life = Life {
+                    pause: (!connections.is_empty()).then_some(LIFE_PAUSE),
+                    heart,
+                };
                 let runtime = Runtime::new(connections, clock.now());
-                run(runtime, &clock, &waiting, &seen, publisher);
+                run(runtime, (&clock, &life), &waiting, &seen, publisher);
             })?;
         Ok(Self {
             inbox: messages,
@@ -148,18 +157,27 @@ impl EventSink for ConnectionSink {
     }
 }
 
+/// The signs of life of the thread.
+#[derive(Debug)]
+struct Life<C> {
+    heart: Heart<C>,
+    /// How long the thread may wait between two of them.
+    pause: Option<Duration>,
+}
+
 /// Handles messages in their order and the time between them.
-fn run(
+fn run<C: Clock>(
     mut runtime: Runtime,
-    clock: &impl Clock,
+    (clock, life): (&C, &Life<C>),
     waiting: &Receiver<Message>,
     flags: &Flags,
     mut publisher: Publisher<Snapshot>,
 ) {
     while !flags.is_ended.load(Ordering::SeqCst) {
+        life.heart.beat();
         let offer = publisher.offer(&runtime.snapshot());
         let deadline = runtime.deadline().map(|end| end.since(clock.now()));
-        let wait = offer.into_iter().chain(deadline).min();
+        let wait = offer.into_iter().chain(deadline).chain(life.pause).min();
         match waiting.recv_timeout(wait.unwrap_or(Duration::MAX)) {
             Ok(Message::Request(request)) => runtime.request(request, clock.now()),
             Ok(Message::Event(connection, event)) => runtime.hear(connection, event),

@@ -60,6 +60,8 @@ pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
 pub use crate::stop_desk::StopDesk;
 pub use crate::stop_desk::StopTrigger;
+pub use crate::supervision::Supervision;
+pub use crate::supervision::WindowWaker;
 pub use crate::workspace::Workspace;
 
 /// Why the main window could not run.

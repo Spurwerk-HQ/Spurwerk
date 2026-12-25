@@ -12,5 +12,8 @@ pub use crate::latch::LatchState;
 pub use crate::stop::LaneProgress;
 pub use crate::stop::LaneState;
 pub use crate::stop::Stop;
+pub use crate::stop::StopCause;
 pub use crate::stop::StopInput;
 pub use crate::stop::StopNumber;
+pub use crate::stop::Watched;
+pub use crate::watchdog::Watchdogs;

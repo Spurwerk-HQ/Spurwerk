@@ -8,9 +8,11 @@ use std::sync::mpsc::Sender;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::WatchdogState;
 
 use super::*;
 use crate::snapshot::LayoutPower;
@@ -22,14 +24,14 @@ const ON: Command = Command::SwitchTrackPower(TrackPower::On);
 /// Notes what it is told and never answers by itself.
 #[derive(Debug)]
 struct Recorder {
-    support: TrackPowerSupport,
+    capabilities: Capabilities,
     commands: Sender<Command>,
     answer: Result<(), Refusal>,
 }
 
 impl Backend for Recorder {
     fn capabilities(&self) -> Capabilities {
-        Capabilities::default().with_track_power(self.support)
+        self.capabilities
     }
 
     fn send(&mut self, command: Command) -> Result<(), Refusal> {
@@ -39,12 +41,19 @@ impl Backend for Recorder {
 }
 
 fn start(support: TrackPowerSupport, answer: Result<(), Refusal>) -> (Runtime, Receiver<Command>) {
+    start_with(Capabilities::default().with_track_power(support), answer)
+}
+
+fn start_with(
+    capabilities: Capabilities,
+    answer: Result<(), Refusal>,
+) -> (Runtime, Receiver<Command>) {
     let (commands, sent) = mpsc::channel();
     let connection = Connection {
         id: ID,
         name: "Test".to_owned(),
         backend: Box::new(Recorder {
-            support,
+            capabilities,
             commands,
             answer,
         }),
@@ -161,4 +170,23 @@ fn lost_events_are_asked_for_again() {
     runtime.recover(at(1));
     assert_eq!(power(&runtime), LayoutPower::Unknown);
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
+}
+
+#[test]
+fn a_watchdog_over_the_connection_is_switched_on_and_counts_once_it_is_reported() {
+    let watched = |runtime: &Runtime| runtime.snapshot().connections[0].connection_watchdog;
+    let offer = ConnectionWatchdog::OfTheStation;
+    let capabilities = Capabilities::default().with_connection_watchdog(offer);
+    let (mut runtime, sent) = start_with(capabilities, Ok(()));
+    let expected = [Command::SwitchOnConnectionWatchdog, Command::ReportState];
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
+    assert_eq!(watched(&runtime), None);
+    for state in [WatchdogState::On, WatchdogState::Off] {
+        let report = Report::ConnectionWatchdog(state);
+        runtime.hear(ID, Event { at: at(0), report });
+        assert_eq!(watched(&runtime), Some(state));
+    }
+    runtime.recover(at(1));
+    assert_eq!(watched(&runtime), None);
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
 }

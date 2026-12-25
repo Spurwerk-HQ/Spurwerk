@@ -6,10 +6,12 @@
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::runtime::CONFIRMATION_LIMIT;
@@ -39,6 +41,7 @@ pub(crate) struct Peer {
     connection: Connection,
     reported: Option<TrackPower>,
     pending: Option<Pending>,
+    watchdog: Option<WatchdogState>,
     /// When it is asked again for its state, because it could not be asked before.
     asks_at: Option<Timestamp>,
 }
@@ -49,6 +52,7 @@ impl Peer {
             connection,
             reported: None,
             pending: None,
+            watchdog: None,
             asks_at: None,
         }
     }
@@ -64,6 +68,7 @@ impl Peer {
             capabilities: self.connection.backend.capabilities(),
             track_power: self.reported,
             switching_to: self.pending.map(|pending| pending.power),
+            connection_watchdog: self.watchdog,
         }
     }
 
@@ -91,6 +96,7 @@ impl Peer {
                 self.reported = Some(power);
                 self.pending.take_if(|pending| pending.power == power);
             }
+            Report::ConnectionWatchdog(state) => self.watchdog = Some(state),
             Report::Stopped => {
                 self.reported = Some(TrackPower::Off);
                 self.pending = None;
@@ -112,10 +118,16 @@ impl Peer {
         }
     }
 
-    /// Forgets what was reported and asks the peer for it.
+    /// Forgets what was reported and asks the peer for it, with its watchdog on where it has one.
     pub(crate) fn ask_again(&mut self, now: Timestamp) {
         self.reported = None;
-        let asked = self.connection.backend.send(Command::ReportState);
+        self.watchdog = None;
+        let backend = &mut self.connection.backend;
+        if backend.capabilities().connection_watchdog != ConnectionWatchdog::None {
+            // What becomes of it shows in the report that follows.
+            let _is_taken = backend.send(Command::SwitchOnConnectionWatchdog).is_ok();
+        }
+        let asked = backend.send(Command::ReportState);
         let is_worth_repeating = asked.is_err_and(|refusal| refusal != Refusal::Unsupported);
         self.asks_at = is_worth_repeating.then(|| now.after(CONFIRMATION_LIMIT));
     }

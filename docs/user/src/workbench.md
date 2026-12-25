@@ -35,6 +35,21 @@ says *lost* for one of them, use the stop on the device itself.
 Choose *Release emergency stop* in the band when the layout is safe again. The track power stays off
 and no train moves until you switch the power on and drive.
 
+### If Spurwerk stops responding {#watchdog}
+
+While a command station is connected, Spurwerk watches over itself. It triggers the emergency stop when
+its windows do not respond for three seconds, or when the operation of the layout does not respond for
+one second. On Windows, a system menu that stays open for three seconds has the same effect.
+
+Some command stations also stop the layout by themselves when Spurwerk is gone. The bar at the bottom
+of the window says for each of them:
+
+- *connection watchdog on*: it stops the layout by itself.
+- *connection watchdog not on*: it could, but does not say that it will.
+- *no connection watchdog*: the trains go on when Spurwerk or the connection fails.
+
+A computer that goes to sleep watches over nothing. Stop the layout before that.
+
 The emergency stop works only while your computer, Spurwerk and the connection to the command station
 work. Keep the stop key of the command station within reach.
 

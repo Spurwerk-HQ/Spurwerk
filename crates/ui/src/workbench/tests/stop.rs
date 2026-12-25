@@ -10,8 +10,10 @@ use spwk_emergency_stop::api::LaneDuty;
 use spwk_emergency_stop::api::LaneStep;
 use spwk_emergency_stop::api::Latch;
 use spwk_emergency_stop::api::LatchState;
+use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
+use spwk_emergency_stop::api::Watched;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
@@ -31,6 +33,8 @@ pub(super) struct Desk {
     latch: Latch,
     lanes: Vec<(ConnectionId, FakeLane, LaneDuty)>,
     inputs: (Sender<StopInput>, Receiver<StopInput>),
+    /// A thread that is silent.
+    silent: Option<Watched>,
     clock: FakeClock,
 }
 
@@ -53,6 +57,7 @@ impl Desk {
             latch,
             lanes: lanes.into_iter().map(lane).collect(),
             inputs: mpsc::channel(),
+            silent: None,
             clock,
         }
     }
@@ -65,7 +70,12 @@ impl Desk {
 impl StopDesk for Desk {
     fn state(&mut self) -> &LatchState {
         for input in self.inputs.1.try_iter() {
-            self.latch.trigger(input, self.clock.now());
+            self.latch
+                .trigger(StopCause::Input(input), self.clock.now());
+        }
+        if let Some(silent) = self.silent.take() {
+            self.latch
+                .trigger(StopCause::Silence(silent), self.clock.now());
         }
         for (id, lane, duty) in &mut self.lanes {
             loop {
@@ -270,4 +280,23 @@ fn emergency_stop_look() {
     window.press(Modifiers::NONE, Key::Pause);
     window.settle();
     draw_alone(|| window.harness.snapshot("emergency_stop"));
+}
+
+#[test]
+fn the_band_says_which_watchdog_stopped_the_layout() {
+    for (silent, title) in [
+        (Watched::Windows, "emergency-stop-by-window-watchdog"),
+        (Watched::Runtime, "emergency-stop-by-runtime-watchdog"),
+    ] {
+        let (station, mut window) = powered();
+        let support = TrackPowerSupport::Switched;
+        let (operation, mut stop) = operation::Desk::new(Some((station.clone(), support)));
+        stop.silent = Some(silent);
+        let trigger = stop.trigger();
+        let safety = Safety::new(Box::new(operation), Box::new(stop), trigger);
+        window.harness.state_mut().safety = safety;
+        window.settle();
+        assert!(window.is_stopped(title), "{silent:?}");
+        assert_eq!(station.track_power(), TrackPower::Off);
+    }
 }

@@ -8,6 +8,7 @@ use std::fmt::Debug;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::capabilities::Capabilities;
+use crate::connection_watchdog::WatchdogState;
 use crate::track_power::TrackPower;
 
 /// A connection to a command station, or to something that stands for one.
@@ -35,6 +36,8 @@ pub enum Command {
     ReportState,
     /// Switches the power of the track.
     SwitchTrackPower(TrackPower),
+    /// Switches on the watchdog with which the peer stops the layout when it loses the program.
+    SwitchOnConnectionWatchdog,
 }
 
 /// Why a backend did not take a command.
@@ -67,6 +70,8 @@ pub struct Event {
 pub enum Report {
     /// The power of the track, also when the peer or someone else switched it.
     TrackPower(TrackPower),
+    /// Whether the peer watches over the connection.
+    ConnectionWatchdog(WatchdogState),
     /// The emergency stop is in effect: no locomotive drives, no track has power, and what was
     /// asked for before is void.
     Stopped,

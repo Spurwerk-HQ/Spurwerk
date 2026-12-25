@@ -43,6 +43,10 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
             LaneStep::Release => lane.release(),
             LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => {}
         }
+        if slot.take_heartbeat() {
+            // A command station that misses it stops the layout itself.
+            let _is_written = lane.write_heartbeat().is_ok();
+        }
         if slot.report(duty.progress()) {
             slots.latch.wake();
         }

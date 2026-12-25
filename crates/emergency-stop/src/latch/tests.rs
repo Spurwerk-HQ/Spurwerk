@@ -4,6 +4,8 @@
 use std::time::Duration;
 
 use super::*;
+use crate::stop::StopInput;
+use crate::stop::Watched;
 
 const FIRST: ConnectionId = ConnectionId::new(1);
 const SECOND: ConnectionId = ConnectionId::new(2);
@@ -13,7 +15,7 @@ const DEPTH: usize = 6;
 
 #[derive(Clone, Copy, Debug)]
 enum Action {
-    Trigger(StopInput),
+    Trigger(StopCause),
     /// Releases the present stop.
     Release,
     /// Releases the stop before the present one.
@@ -24,8 +26,8 @@ enum Action {
 }
 
 const ACTIONS: [Action; 8] = [
-    Action::Trigger(StopInput::Control),
-    Action::Trigger(StopInput::Shortcut),
+    Action::Trigger(StopCause::Input(StopInput::Control)),
+    Action::Trigger(StopCause::Silence(Watched::Runtime)),
     Action::Release,
     Action::ReleaseOld,
     Action::Follow(FIRST, LaneProgress::Sent),
@@ -51,7 +53,7 @@ fn run(latch: &mut Latch, action: Action, step: usize) {
     let present = latch.stop().unwrap_or(latch.next);
     let old = (present > StopNumber::FIRST).then(|| before(present));
     match action {
-        Action::Trigger(input) => latch.trigger(input, at(step)),
+        Action::Trigger(cause) => latch.trigger(cause, at(step)),
         Action::Release => latch.release(present),
         Action::ReleaseOld => {
             if let Some(old) = old {
@@ -74,9 +76,9 @@ fn check(before: &Latch, action: Action, step: usize) -> Latch {
     let was = before.state();
     let is = latch.state();
     match (action, was.stop) {
-        (Action::Trigger(input), None) => {
+        (Action::Trigger(cause), None) => {
             let begun = is.stop.unwrap();
-            assert_eq!((begun.input, begun.at), (input, at(step)));
+            assert_eq!((begun.cause, begun.at), (cause, at(step)));
             let is_new = |lane: &LaneState| lane.progress == LaneProgress::Sending;
             assert!(is.lanes.iter().all(is_new));
         }

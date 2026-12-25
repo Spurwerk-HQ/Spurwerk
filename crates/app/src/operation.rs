@@ -17,6 +17,9 @@ use crate::runtime_thread::RuntimeThread;
 use crate::stop_path::Lane;
 use crate::stop_path::StartedPath;
 use crate::stop_path::StopPath;
+use crate::stop_path::Trigger;
+use crate::window_supervision::Stations;
+use crate::window_supervision::WindowSupervision;
 
 /// Gives a connection the way for its events.
 pub(crate) type EventSinks<'a> = &'a dyn Fn(ConnectionId) -> Box<dyn EventSink>;
@@ -28,7 +31,12 @@ pub(crate) type WiredConnection = (Connection, Box<dyn StopLane>);
 #[derive(Debug)]
 pub(crate) struct Operation<C> {
     pub(crate) runtime: RuntimeThread,
-    pub(crate) stop: StartedPath<C>,
+    pub(crate) stop: StopPath,
+    pub(crate) trigger: Trigger<C>,
+    /// Watches over the windows.
+    pub(crate) windows: WindowSupervision<C>,
+    /// Why threads of the emergency stop run at normal priority.
+    pub(crate) refused: Vec<thread_priority::Error>,
 }
 
 /// Starts the operation with what `connect` connects to the inbox of the runtime.
@@ -44,15 +52,33 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
         let lane = Lane {
             id: connection.id,
             name: connection.name.clone(),
+            watchdog: connection.backend.capabilities().connection_watchdog,
             writer: lane,
         };
         (connection, lane)
     };
-    let (connections, lanes) = connect(&|connection| inbox.sink(connection))
+    let (connections, lanes): (Vec<_>, _) = connect(&|connection| inbox.sink(connection))
         .into_iter()
         .map(wire)
         .unzip();
-    let stop = StopPath::start(scope, clock.clone(), lanes)?;
-    let runtime = RuntimeThread::start(scope, clock, inbox, connections)?;
-    Ok(Operation { runtime, stop })
+    let StartedPath {
+        path: stop,
+        trigger,
+        hearts,
+        refused,
+    } = StopPath::start(scope, clock.clone(), lanes)?;
+    let stations = if connections.is_empty() {
+        Stations::None
+    } else {
+        Stations::Connected
+    };
+    let windows = WindowSupervision::start(scope, hearts.windows, stations)?;
+    let runtime = RuntimeThread::start(scope, (clock, hearts.runtime), inbox, connections)?;
+    Ok(Operation {
+        runtime,
+        stop,
+        trigger,
+        windows,
+        refused,
+    })
 }

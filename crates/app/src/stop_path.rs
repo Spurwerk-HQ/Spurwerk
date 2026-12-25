@@ -17,7 +17,9 @@ use spwk_emergency_stop::api::Latch;
 use spwk_emergency_stop::api::LatchState;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
+use spwk_emergency_stop::api::Watched;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::StopLane;
 use spwk_shared_kernel::api::Clock;
 use spwk_ui::api::StopDesk;
@@ -31,6 +33,7 @@ mod lane_thread;
 mod latch_thread;
 mod priority;
 mod slots;
+mod timer_thread;
 
 /// The priority lane of one connection.
 #[derive(Debug)]
@@ -38,6 +41,8 @@ pub(crate) struct Lane {
     pub(crate) id: ConnectionId,
     /// The name that the user gave the connection.
     pub(crate) name: String,
+    /// What the command station offers as a watchdog over the connection.
+    pub(crate) watchdog: ConnectionWatchdog,
     pub(crate) writer: Box<dyn StopLane>,
 }
 
@@ -53,8 +58,24 @@ pub(crate) struct StopPath {
 pub(crate) struct StartedPath<C> {
     pub(crate) path: StopPath,
     pub(crate) trigger: Trigger<C>,
+    pub(crate) hearts: Hearts<C>,
     /// Why threads run at normal priority, where the platform allows no more.
     pub(crate) refused: Vec<thread_priority::Error>,
+}
+
+/// The hearts of the threads that are watched.
+#[derive(Debug)]
+pub(crate) struct Hearts<C> {
+    pub(crate) runtime: Heart<C>,
+    pub(crate) windows: Heart<C>,
+}
+
+/// Gives the signs of life of one thread, which is watched from the first one.
+#[derive(Debug)]
+pub(crate) struct Heart<C> {
+    slots: Arc<Slots>,
+    clock: C,
+    thread: Watched,
 }
 
 /// Triggers the stop from any thread.
@@ -73,7 +94,9 @@ impl StopPath {
     ) -> io::Result<StartedPath<C>> {
         let backends = lanes.iter().map(|lane| (lane.id, lane.name.clone()));
         let latch = Latch::new(backends);
-        let slots = Arc::new(Slots::new(lanes.iter().map(|lane| lane.id)));
+        let slots = Arc::new(Slots::new(
+            lanes.iter().map(|lane| (lane.id, lane.watchdog)),
+        ));
         let (publisher, state) = latest_value(latch.state().clone());
         // The path ends its threads also when one of them cannot start.
         let path = Self {
@@ -83,14 +106,27 @@ impl StopPath {
         let (started, ready) = mpsc::channel();
 
         let latch_slots = Arc::clone(&slots);
+        let latch_clock = clock.clone();
         let latch_started = started.clone();
         thread::Builder::new()
             .name("emergency-stop".to_owned())
             .spawn_scoped(scope, move || {
                 latch_slots.latch.register();
                 report_start(latch_started);
-                latch_thread::run(latch, &latch_slots, publisher);
+                latch_thread::run(latch, &latch_slots, &latch_clock, publisher);
             })?;
+        if timer_thread::IS_NEEDED {
+            let slots = Arc::clone(&slots);
+            let started = started.clone();
+            let clock = clock.clone();
+            thread::Builder::new()
+                .name("latch-timer".to_owned())
+                .spawn_scoped(scope, move || {
+                    slots.timer.register();
+                    report_start(started);
+                    timer_thread::run(&slots, &clock);
+                })?;
+        }
         for (index, lane) in lanes.into_iter().enumerate() {
             let slots = Arc::clone(&slots);
             let started = started.clone();
@@ -108,10 +144,20 @@ impl StopPath {
         }
         drop(started);
         let refused = ready.iter().filter_map(Result::err).collect();
+        let heart = |thread| Heart {
+            slots: Arc::clone(&slots),
+            clock: clock.clone(),
+            thread,
+        };
+        let hearts = Hearts {
+            runtime: heart(Watched::Runtime),
+            windows: heart(Watched::Windows),
+        };
         let trigger = Trigger { slots, clock };
         Ok(StartedPath {
             path,
             trigger,
+            hearts,
             refused,
         })
     }
@@ -144,6 +190,12 @@ impl Drop for StopPath {
 impl<C: Clock> StopTrigger for Trigger<C> {
     fn trigger(&self, input: StopInput) {
         self.slots.trigger(input, self.clock.now());
+    }
+}
+
+impl<C: Clock> Heart<C> {
+    pub(crate) fn beat(&self) {
+        self.slots.beat(self.thread, self.clock.now());
     }
 }
 

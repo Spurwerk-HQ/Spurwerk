@@ -160,8 +160,9 @@ Releasing:
 - After the release the band closes and a toast says "Emergency stop released. Track power is
   off." ([12](12-components-containers.md) §10).
 
-The same band, with its cause, reports a stop that the watchdog triggered ("The app stopped
-responding; the watchdog stopped the layout."), a stop after a lost connection ("Connection to
+The same band, with its cause, reports a stop that a watchdog triggered ("The app stopped
+responding. The watchdog stopped all locomotives and switched the track power off.", and the same
+for "The operation of the layout"), a stop after a lost connection ("Connection to
 Z21 lost; the layout was stopped.", R-SAFE-3) and a stop by disconnecting ("Z21 disconnected; the
 layout was stopped.", R-SAFE-13).
 
@@ -180,6 +181,11 @@ layout was stopped.", R-SAFE-13).
   status bar shows the error with its symbol, and the event is announced assertively with the
   booster's name.
 - **Connection loss:** the emergency stop with the notice band and its cause (§6, R-SAFE-3).
+- **Connection watchdog** (ADR-0011 rule 7): the status bar has a segment for every connected command
+  station. "Z21: connection watchdog on" means that it stops the layout by itself when the app is
+  gone; "Z21: connection watchdog not on", with the warning symbol, that it offers one and does not
+  report it as on; "Z21: no connection watchdog" that it goes on. The state is the reported one, never
+  the requested one.
 - **Quitting and disconnecting** while track power is on or unknown at a command station
   (R-SAFE-13, ADR-0011 rule 11): a modal dialog of [12](12-components-containers.md) asks once,
   "Quitting stops the whole layout: all locomotives stop and track power goes off.", with the

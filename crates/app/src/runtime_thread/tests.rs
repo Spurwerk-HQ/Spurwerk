@@ -12,6 +12,7 @@ use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
 
 use super::*;
+use crate::stop_path::StopPath;
 use crate::system_clock::SystemClock;
 
 const ID: ConnectionId = ConnectionId::new(1);
@@ -29,7 +30,9 @@ fn with_station(station: &FakeStation, test: impl FnOnce(&mut RuntimeThread)) {
             name: "Station".to_owned(),
             backend: Box::new(backend),
         };
-        let mut thread = RuntimeThread::start(scope, clock, inbox, vec![connection]).unwrap();
+        let path = StopPath::start(scope, clock, Vec::new()).unwrap();
+        let watch = (clock, path.hearts.runtime);
+        let mut thread = RuntimeThread::start(scope, watch, inbox, vec![connection]).unwrap();
         test(&mut thread);
     });
 }

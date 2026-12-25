@@ -4,6 +4,7 @@
 //! One emergency stop and what became of it.
 
 use std::num::NonZeroU64;
+use std::time::Duration;
 
 use spwk_hal::api::ConnectionId;
 use spwk_shared_kernel::api::Timestamp;
@@ -50,13 +51,46 @@ impl StopInput {
     pub const ALL: [Self; 2] = [Self::Control, Self::Shortcut];
 }
 
+/// A thread that the watchdogs listen to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Watched {
+    /// The operation runtime.
+    Runtime,
+    /// The thread that draws the windows and takes the input in them.
+    Windows,
+}
+
+impl Watched {
+    /// Every thread that is watched.
+    pub const ALL: [Self; 2] = [Self::Runtime, Self::Windows];
+
+    /// How long it may be silent before its watchdog stops the layout (O-45).
+    #[must_use]
+    pub const fn limit(self) -> Duration {
+        match self {
+            Self::Runtime => Duration::from_secs(1),
+            Self::Windows => Duration::from_secs(3),
+        }
+    }
+}
+
+/// Why the layout was stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum StopCause {
+    /// Someone asked for it.
+    Input(StopInput),
+    /// A part of the program gave no sign of life for longer than its limit.
+    Silence(Watched),
+}
+
 /// An emergency stop that is not released yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stop {
     /// Its number in this session.
     pub number: StopNumber,
     /// What triggered it first.
-    pub input: StopInput,
+    pub cause: StopCause,
     /// When it was triggered.
     pub at: Timestamp,
 }

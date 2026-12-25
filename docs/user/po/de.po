@@ -444,6 +444,34 @@ msgid "Choose _Release emergency stop_ in the band when the layout is safe again
 msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus und kein Zug fährt, bis du sie einschaltest und fährst."
 
 #: src/workbench.md
+msgid "If Spurwerk stops responding"
+msgstr "Wenn Spurwerk nicht mehr reagiert"
+
+#: src/workbench.md
+msgid "While a command station is connected, Spurwerk watches over itself. It triggers the emergency stop when its windows do not respond for three seconds, or when the operation of the layout does not respond for one second. On Windows, a system menu that stays open for three seconds has the same effect."
+msgstr "Solange eine Zentrale verbunden ist, überwacht sich Spurwerk selbst. Es löst den Nothalt aus, wenn seine Fenster drei Sekunden lang nicht reagieren oder der Betrieb der Anlage eine Sekunde lang nicht reagiert. Unter Windows wirkt ein Systemmenü, das drei Sekunden offen bleibt, genauso."
+
+#: src/workbench.md
+msgid "Some command stations also stop the layout by themselves when Spurwerk is gone. The bar at the bottom of the window says for each of them:"
+msgstr "Manche Zentralen halten die Anlage auch selbst an, wenn Spurwerk weg ist. Die Leiste am unteren Rand des Fensters sagt es für jede:"
+
+#: src/workbench.md
+msgid "_connection watchdog on_: it stops the layout by itself."
+msgstr "_Verbindungsüberwachung an_: Sie hält die Anlage selbst an."
+
+#: src/workbench.md
+msgid "_connection watchdog not on_: it could, but does not say that it will."
+msgstr "_Verbindungsüberwachung nicht an_: Sie könnte es, meldet aber nicht, dass sie es tut."
+
+#: src/workbench.md
+msgid "_no connection watchdog_: the trains go on when Spurwerk or the connection fails."
+msgstr "_ohne Verbindungsüberwachung_: Die Züge fahren weiter, wenn Spurwerk oder die Verbindung ausfällt."
+
+#: src/workbench.md
+msgid "A computer that goes to sleep watches over nothing. Stop the layout before that."
+msgstr "Ein Computer, der in den Ruhezustand geht, überwacht nichts. Halte die Anlage vorher an."
+
+#: src/workbench.md
 msgid "The emergency stop works only while your computer, Spurwerk and the connection to the command station work. Keep the stop key of the command station within reach."
 msgstr "Der Nothalt wirkt nur, solange dein Computer, Spurwerk und die Verbindung zur Zentrale funktionieren. Halte die Stopptaste der Zentrale in Reichweite."
 

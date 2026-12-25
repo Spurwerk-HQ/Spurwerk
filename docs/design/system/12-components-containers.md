@@ -153,9 +153,9 @@ window, and the choice stays until the user goes into or leaves full screen.
 
 | Field | Content |
 |---|---|
-| Purpose | Lasting states of the whole app: the backend label, warnings such as a missing external stop input, the last message, the pointer's coordinates |
-| Anatomy | Segments separated by hairlines |
-| Variants | One per window that has a toolbar |
+| Purpose | Lasting states of the whole app: the backend label, the connection watchdog of every command station ([16](16-safety-controls.md) §8), warnings such as a missing external stop input, the last message, the pointer's coordinates |
+| Anatomy | Segments separated by hairlines; what finds no room goes to a further row |
+| Variants | One per window that has a toolbar; no bar while it has nothing to say |
 | Sizes | Height `size.row-dense`; text `type.caption`, numbers `type.number-caption` |
 | States | A segment with a warning shows the warning symbol and text |
 | Component tokens | `component.status-bar.fill` → `surface.window`; `component.status-bar.text` → `text.secondary`; a warning segment's text → `text.primary` |

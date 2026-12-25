@@ -58,6 +58,8 @@ use crate::safety::Safety;
 use crate::safety::SafetyView;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
+use crate::supervision::Supervision;
+use crate::supervision::WindowWaker;
 use crate::workspace::Workspace;
 
 /// The name of the program, and the title of the main window until its first frame.
@@ -82,6 +84,7 @@ pub(crate) struct Workbench {
     help: Help,
     project: ProjectFlow,
     safety: Safety,
+    supervision: Box<dyn Supervision>,
     /// The title that the main window has.
     title: String,
     docks: Docks,
@@ -131,6 +134,7 @@ impl Workbench {
             help: Help::new(setup.guide),
             project: ProjectFlow::new(setup.desk, setup.chooser),
             safety: Safety::new(setup.operation, setup.stop, setup.stop_trigger),
+            supervision: setup.supervision,
             title: TITLE.to_owned(),
             docks,
             place: PlaceWatch::new(0.0),
@@ -149,6 +153,8 @@ impl Workbench {
     pub(crate) fn install(&self, context: &Context) {
         self.kit.install(context);
         context.add_plugin(self.safety.stop_keys());
+        self.supervision
+            .keep_awake(WindowWaker::new(context.clone()));
         context.options_mut(|options| options.zoom_with_keyboard = false);
         context.set_zoom_factor(self.zoom());
     }
@@ -198,6 +204,7 @@ impl Workbench {
             self.preferences.floating_notice = FloatingNotice::Unwanted;
             self.note_change(ui);
         }
+        self.safety.show_status(ui, &self.kit, &self.translator);
         let events = self.workspace_tabs(ui, monitors, &safety);
         if let Some(action) = action.or(events.safety) {
             self.act(action);
@@ -445,6 +452,11 @@ impl Workbench {
 }
 
 impl App for Workbench {
+    /// Runs also while the window is hidden, and then without a frame.
+    fn logic(&mut self, _context: &Context, _frame: &mut Frame) {
+        self.supervision.beat();
+    }
+
     fn ui(&mut self, ui: &mut Ui, frame: &mut Frame) {
         let window = frame.winit_window();
         let monitors = || window.map_or_else(Vec::new, |window| desktop::monitors(window));

@@ -5,10 +5,12 @@ use std::time::Duration;
 use std::time::Instant;
 
 use spwk_emergency_stop::api::LaneProgress;
+use spwk_emergency_stop::api::StopCause;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
+use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
@@ -45,6 +47,7 @@ fn with_path(
         let lane = Lane {
             id: ConnectionId::new(number),
             name: format!("Station {number}"),
+            watchdog: backend.capabilities().connection_watchdog,
             writer: Box::new(lane),
         };
         (backend, lane)
@@ -144,8 +147,77 @@ fn the_latch_works_without_a_command_station() {
         trigger.trigger(StopInput::Control);
         wait_for(&mut path, |state| state.stop.is_some());
         let stop = path.state().stop.unwrap();
-        assert_eq!(stop.input, StopInput::Control);
+        assert_eq!(stop.cause, StopCause::Input(StopInput::Control));
         path.release(stop.number);
         wait_for(&mut path, |state| state.stop.is_none());
+    });
+}
+
+/// How often a thread in a test gives a sign of life.
+const BEAT_PAUSE: Duration = Duration::from_millis(100);
+
+/// How late a stop may start in a test, on a computer that is busy with other tests.
+const LATENESS: Duration = Duration::from_millis(200);
+
+#[test]
+fn a_thread_that_falls_silent_stops_the_layout_at_its_limit() {
+    for silent in Watched::ALL {
+        let station = FakeStation::new(TrackPower::On);
+        with_path(&[&station], |started, _backends| {
+            let StartedPath {
+                mut path, hearts, ..
+            } = started;
+            let start = Instant::now();
+            hearts.runtime.beat();
+            hearts.windows.beat();
+            while path.state().stop.is_none() {
+                assert!(start.elapsed() < PATIENCE, "no stop");
+                if silent != Watched::Runtime {
+                    hearts.runtime.beat();
+                }
+                if silent != Watched::Windows {
+                    hearts.windows.beat();
+                }
+                thread::sleep(BEAT_PAUSE);
+            }
+            let elapsed = start.elapsed();
+            assert!(elapsed >= silent.limit(), "{silent:?} {elapsed:?}");
+            assert!(
+                elapsed < silent.limit() + BEAT_PAUSE + LATENESS,
+                "{elapsed:?}"
+            );
+            let stop = path.state().stop.unwrap();
+            assert_eq!(stop.cause, StopCause::Silence(silent));
+            wait_for(&mut path, is_confirmed);
+            assert_eq!(station.track_power(), TrackPower::Off);
+        });
+    }
+}
+
+#[test]
+fn nobody_is_watched_without_a_command_station() {
+    with_path(&[], |started, _backends| {
+        let StartedPath {
+            mut path, hearts, ..
+        } = started;
+        hearts.runtime.beat();
+        thread::sleep(Watched::Runtime.limit() + LATENESS);
+        assert_eq!(path.state().stop, None);
+    });
+}
+
+#[test]
+fn a_command_station_that_waits_for_signs_of_life_gets_them_until_the_path_ends() {
+    let station = FakeStation::new(TrackPower::On).with_watchdog(ConnectionWatchdog::WithHeartbeat);
+    with_path(&[&station], |started, mut backends| {
+        let on = Command::SwitchOnConnectionWatchdog;
+        assert_eq!(backends[0].send(on), Ok(()));
+        thread::sleep(2 * HEARTBEAT_LIMIT);
+        assert_eq!(station.track_power(), TrackPower::On);
+        let beats = |frame: &&PeerFrame| **frame == PeerFrame::Heartbeat;
+        assert!(station.frames().iter().filter(beats).count() > 4);
+        drop(started);
+        thread::sleep(HEARTBEAT_LIMIT + LATENESS);
+        assert_eq!(station.track_power(), TrackPower::Off);
     });
 }

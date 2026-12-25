@@ -14,9 +14,11 @@ use std::sync::atomic::Ordering;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::FrameGate;
+use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
@@ -24,7 +26,9 @@ use spwk_hal::api::StopLane;
 use spwk_hal::api::Ticket;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::WatchdogState;
 use spwk_shared_kernel::api::Clock;
+use spwk_shared_kernel::api::Timestamp;
 
 /// How many commands wait in the queue of a [`FakeBackend`].
 const QUEUE_SIZE: usize = 64;
@@ -58,6 +62,8 @@ pub enum PeerFrame {
     StopLocomotives,
     /// The end of the track power that follows the stop.
     StopTrackPower,
+    /// A sign of life for its watchdog.
+    Heartbeat,
 }
 
 /// The command station behind a [`FakeBackend`], as someone standing next to it sees it; its
@@ -73,7 +79,16 @@ struct Station {
     answers: Answers,
     queue: QueueFlow,
     frames: Vec<PeerFrame>,
+    watchdog: Watchdog,
     ways: Option<Ways>,
+}
+
+/// The watchdog over the connection.
+#[derive(Clone, Copy, Debug)]
+struct Watchdog {
+    offer: ConnectionWatchdog,
+    state: WatchdogState,
+    heard_at: Timestamp,
 }
 
 /// The ways of a command station back to the program.
@@ -94,9 +109,21 @@ impl FakeStation {
                 answers: Answers::default(),
                 queue: QueueFlow::default(),
                 frames: Vec::new(),
+                watchdog: Watchdog {
+                    offer: ConnectionWatchdog::default(),
+                    state: WatchdogState::Off,
+                    heard_at: Timestamp::default(),
+                },
                 ways: None,
             })),
         }
+    }
+
+    /// Sets which watchdog over the connection it offers to the backends that connect to it.
+    #[must_use]
+    pub fn with_watchdog(self, offer: ConnectionWatchdog) -> Self {
+        self.lock().watchdog.offer = offer;
+        self
     }
 
     /// Sets whether it answers from now on.
@@ -133,26 +160,57 @@ impl FakeStation {
     pub fn received(&self) -> Vec<Command> {
         let command = |frame: &PeerFrame| match frame {
             PeerFrame::Command(command) => Some(*command),
-            PeerFrame::StopLocomotives | PeerFrame::StopTrackPower => None,
+            PeerFrame::StopLocomotives | PeerFrame::StopTrackPower | PeerFrame::Heartbeat => None,
         };
         self.lock().frames.iter().filter_map(command).collect()
     }
 
     fn lock(&self) -> MutexGuard<'_, Station> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        let mut station = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        station.watch();
+        station
     }
 }
 
 impl Station {
+    /// Stops the layout when the heartbeats have ended.
+    fn watch(&mut self) {
+        let Watchdog {
+            offer,
+            state,
+            heard_at,
+        } = self.watchdog;
+        let is_waiting = offer == ConnectionWatchdog::WithHeartbeat && state == WatchdogState::On;
+        let silence = |ways: &Ways| ways.clock.now().since(heard_at);
+        let is_silent = self.ways.as_ref().map(silence) >= Some(HEARTBEAT_LIMIT);
+        if is_waiting && is_silent {
+            self.track_power = TrackPower::Off;
+        }
+    }
+
+    fn hear_heartbeat(&mut self) {
+        if let Some(ways) = &self.ways {
+            self.watchdog.heard_at = ways.clock.now();
+        }
+    }
+
     fn take(&mut self, command: Command) {
         self.frames.push(PeerFrame::Command(command));
         if self.answers == Answers::Never {
             return;
         }
-        if let Command::SwitchTrackPower(power) = command {
-            self.track_power = power;
+        match command {
+            Command::SwitchTrackPower(power) => self.track_power = power,
+            Command::SwitchOnConnectionWatchdog => {
+                self.hear_heartbeat();
+                self.watchdog.state = WatchdogState::On;
+            }
+            Command::ReportState | _ => {}
         }
         self.report_power();
+        if self.watchdog.offer != ConnectionWatchdog::None {
+            self.report(Report::ConnectionWatchdog(self.watchdog.state));
+        }
     }
 
     /// Returns whether it confirms the stop.
@@ -186,7 +244,7 @@ impl Station {
 #[derive(Debug)]
 pub struct FakeBackend {
     station: FakeStation,
-    support: TrackPowerSupport,
+    capabilities: Capabilities,
     gate: Arc<FrameGate>,
     queue: VecDeque<(Ticket, Command)>,
 }
@@ -200,11 +258,16 @@ impl FakeBackend {
         clock: Box<dyn Clock>,
         events: Box<dyn EventSink>,
     ) -> (Self, FakeLane) {
-        station.lock().ways = Some(Ways {
+        let mut state = station.lock();
+        state.ways = Some(Ways {
             support,
             clock,
             events,
         });
+        let capabilities = Capabilities::default()
+            .with_track_power(support)
+            .with_connection_watchdog(state.watchdog.offer);
+        drop(state);
         let gate = Arc::new(FrameGate::default());
         let lane = FakeLane {
             station: station.clone(),
@@ -213,7 +276,7 @@ impl FakeBackend {
         };
         let backend = Self {
             station,
-            support,
+            capabilities,
             gate,
             queue: VecDeque::new(),
         };
@@ -235,12 +298,20 @@ impl FakeBackend {
 
 impl Backend for FakeBackend {
     fn capabilities(&self) -> Capabilities {
-        Capabilities::default().with_track_power(self.support)
+        self.capabilities
     }
 
     fn send(&mut self, command: Command) -> Result<(), Refusal> {
-        let is_switch = matches!(command, Command::SwitchTrackPower(_));
-        if is_switch && self.support != TrackPowerSupport::Switched {
+        let is_offered = match command {
+            Command::SwitchTrackPower(_) => {
+                self.capabilities.track_power == TrackPowerSupport::Switched
+            }
+            Command::SwitchOnConnectionWatchdog => {
+                self.capabilities.connection_watchdog != ConnectionWatchdog::None
+            }
+            Command::ReportState | _ => true,
+        };
+        if !is_offered {
             return Err(Refusal::Unsupported);
         }
         let ticket = self.gate.ticket().ok_or(Refusal::Stopped)?;
@@ -282,6 +353,13 @@ impl StopLane for FakeLane {
 
     fn is_confirmed(&self) -> bool {
         self.is_confirmed.load(Ordering::SeqCst)
+    }
+
+    fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
+        let mut station = self.station.lock();
+        station.frames.push(PeerFrame::Heartbeat);
+        station.hear_heartbeat();
+        Ok(())
     }
 
     fn release(&mut self) {
@@ -345,6 +423,46 @@ mod tests {
                 };
                 assert_eq!(check_backend(create), Ok(()), "{support:?} {power:?}");
             }
+        }
+        for watchdog in [
+            ConnectionWatchdog::OfTheStation,
+            ConnectionWatchdog::WithHeartbeat,
+        ] {
+            let create = || Fixture {
+                station: FakeStation::new(TrackPower::On).with_watchdog(watchdog),
+                support: TrackPowerSupport::Switched,
+            };
+            assert_eq!(check_backend(create), Ok(()), "{watchdog:?}");
+        }
+    }
+
+    #[test]
+    fn a_station_that_waits_for_heartbeats_stops_without_them() {
+        let clock = FakeClock::default();
+        let station =
+            FakeStation::new(TrackPower::On).with_watchdog(ConnectionWatchdog::WithHeartbeat);
+        let (events, _heard) = std::sync::mpsc::channel();
+        let sink = Box::new(Sink(events));
+        let support = TrackPowerSupport::Switched;
+        let (mut backend, mut lane) =
+            FakeBackend::connect(station.clone(), support, Box::new(clock.clone()), sink);
+        clock.advance(HEARTBEAT_LIMIT);
+        assert_eq!(station.track_power(), TrackPower::On);
+        assert_eq!(backend.send(Command::SwitchOnConnectionWatchdog), Ok(()));
+        clock.advance(HEARTBEAT_LIMIT / 2);
+        assert_eq!(lane.write_heartbeat(), Ok(()));
+        clock.advance(HEARTBEAT_LIMIT / 2);
+        assert_eq!(station.track_power(), TrackPower::On);
+        clock.advance(HEARTBEAT_LIMIT / 2);
+        assert_eq!(station.track_power(), TrackPower::Off);
+    }
+
+    #[derive(Debug)]
+    struct Sink(std::sync::mpsc::Sender<Event>);
+
+    impl EventSink for Sink {
+        fn report(&self, event: Event) {
+            let _received = self.0.send(event);
         }
     }
 }

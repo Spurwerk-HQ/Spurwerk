@@ -9,7 +9,7 @@ use spwk_shared_kernel::api::Timestamp;
 use crate::stop::LaneProgress;
 use crate::stop::LaneState;
 use crate::stop::Stop;
-use crate::stop::StopInput;
+use crate::stop::StopCause;
 use crate::stop::StopNumber;
 
 /// What the latch tells everything outside the emergency-stop path.
@@ -47,13 +47,13 @@ impl Latch {
     }
 
     /// Stops the layout, unless it is stopped already.
-    pub fn trigger(&mut self, input: StopInput, at: Timestamp) {
+    pub fn trigger(&mut self, cause: StopCause, at: Timestamp) {
         if self.state.stop.is_some() {
             return;
         }
         let number = self.next;
         self.next = number.next();
-        self.state.stop = Some(Stop { number, input, at });
+        self.state.stop = Some(Stop { number, cause, at });
         for lane in &mut self.state.lanes {
             lane.progress = LaneProgress::Sending;
         }

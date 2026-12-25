@@ -609,6 +609,7 @@ connections of ADR-0058 rule 5.
 | Stop-report reader, one per backend | Reading the connection and recognising a stop the hardware holds (ADR-0032) and the loss of the connection after 3 s without an answer (R-SAFE-13) | Frames from the connection; for Spurwerk Link its stop lane | Stop triggers to the latch; everything else to the protocol on the I/O runtime |
 | Latch thread, above normal priority | `emergency-stop` | One channel per input; heartbeats; lane outcomes; its deadlines from a high-resolution timer | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Latch timer thread, where the platform's timed wait ends only at a tick of the system timer | Waking the latch at its next deadline with a high-resolution sleep | The latch's next deadline | A wake-up to the latch |
+| Window pulse thread, while a command station is connected | Waking the windows every 500 ms, because on Windows moving or resizing a window lets only messages through, no timer of the program | The windows, once they are open | A repaint request to the UI thread; it may wait for egui's lock, so it is no part of the stop path |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
 | Stop-device thread | `input-stop-devices` | Device events | Triggers to the latch |
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |
@@ -630,6 +631,16 @@ connections of ADR-0058 rule 5.
   other by unparking the thread, so nothing on the path waits for a lock or for room in a channel.
 - A command that a backend has not confirmed within 3 s leaves the state unknown, and the runtime
   asks the backend for it (R-SAFE-4).
+- The runtime and the windows are watched from their first heartbeat and only while a command station
+  is connected. The runtime gives one at least every 250 ms, the windows in every frame and, while
+  they are hidden, with every pulse. When the latch itself wakes more than 1 s after its deadline,
+  the whole computer stood still, asleep for example; every limit then starts anew and no watchdog
+  stops the layout. What stops it in that time is the watchdog of the command station.
+- A dialog of the platform never blocks the UI thread for longer than a frame, so an open file
+  dialog stops nothing. The system menu of a window on Windows does block it: kept open for 3 s, it
+  stops the layout. That errs on the safe side and is accepted as a limit. Measured on 2026-12-25 on
+  Windows 11 with egui 0.38.1: with the pulse, no gap over 0.7 s while a window was moved or resized
+  for 5 s, and a gap of 5 s with the system menu open for 5 s.
 - Nothing on the emergency-stop path (inputs, latch, lane writers) shares a thread, lock, queue or
   rate limit with other work (R-SAFE-9); this table is the evidence the fault-injection suite
   checks (R-SAFE-11).

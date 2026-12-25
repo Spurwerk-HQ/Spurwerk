@@ -47,6 +47,11 @@ emergency-stop-active = Emergency stop active
 emergency-stop-by-control = Emergency stop triggered by the control on the screen. All locomotives stopped, track power off.
 # Title of the band, read aloud at once: the user pressed the keyboard shortcut.
 emergency-stop-by-shortcut = Emergency stop triggered by the keyboard shortcut. All locomotives stopped, track power off.
+# Title of the band, read aloud at once: no window reacted for three seconds.
+emergency-stop-by-window-watchdog = The app stopped responding. The watchdog stopped all locomotives and switched the track power off.
+# Title of the band, read aloud at once: the part of the program that runs the layout did not react
+# for a second.
+emergency-stop-by-runtime-watchdog = The operation of the layout stopped responding. The watchdog stopped all locomotives and switched the track power off.
 # Line of the band: the stop is on its way. $name is the name that the user gave the connection to a
 # command station.
 emergency-stop-sending = { $name }: sending
@@ -63,3 +68,17 @@ emergency-stop-no-station = No command station is connected.
 emergency-stop-release = Release emergency stop
 # Short message at the lower corner of the window after the user has released the stop.
 emergency-stop-released = Emergency stop released. Track power is off.
+
+## Status bar: the row at the bottom of the main window while a command station is connected
+
+# Name of the bar. Read by assistive technology only.
+status-bar = Status
+# The command station stops the layout by itself when the program crashes or the connection breaks.
+# $name is the name that the user gave the connection.
+connection-watchdog-on = { $name }: connection watchdog on
+# The command station could stop the layout by itself, but does not say that it will. Shown with a
+# warning symbol. $name is the name of the connection.
+connection-watchdog-off = { $name }: connection watchdog not on
+# The command station goes on when the program crashes or the connection breaks. $name is the name of
+# the connection.
+connection-watchdog-none = { $name }: no connection watchdog

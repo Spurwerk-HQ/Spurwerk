@@ -7,6 +7,7 @@ use std::sync::mpsc::Sender;
 
 use spwk_hal::api::Command as HardwareCommand;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::TrackPower;
@@ -203,4 +204,59 @@ fn track_power_look() {
     let station = FakeStation::new(TrackPower::Off);
     let mut window = operate(&station, TrackPowerSupport::Switched, Start::default());
     draw_alone(|| window.harness.snapshot("track_power"));
+}
+
+#[test]
+fn the_status_bar_tells_whether_the_command_station_watches_over_the_connection() {
+    let support = TrackPowerSupport::Switched;
+    for (offer, answers, expected) in [
+        (
+            ConnectionWatchdog::None,
+            Answers::AtOnce,
+            "Station: no connection watchdog",
+        ),
+        (
+            ConnectionWatchdog::WithHeartbeat,
+            Answers::AtOnce,
+            "Station: connection watchdog on",
+        ),
+        (
+            ConnectionWatchdog::OfTheStation,
+            Answers::Never,
+            "Station: connection watchdog not on",
+        ),
+    ] {
+        let station = FakeStation::new(TrackPower::Off).with_watchdog(offer);
+        station.set_answers(answers);
+        let window = operate(&station, support, Start::default());
+        let bar = window.harness.get_by_role_and_label(Role::Status, "Status");
+        let text = plain(expected);
+        let state = window
+            .harness
+            .get_by(|node| plain_value(node) == Some(text.clone()));
+        assert!(bar.rect().contains_rect(state.rect()), "{expected}");
+    }
+    let window = Start::default().open();
+    assert!(window.harness.query_by_role(Role::Status).is_none());
+}
+
+/// The text without the marks around a name that Fluent adds.
+fn plain(text: &str) -> String {
+    text.replace(['\u{2068}', '\u{2069}'], "")
+}
+
+fn plain_value(node: &AccessKitNode<'_>) -> Option<String> {
+    node.value().map(|value| plain(&value))
+}
+
+#[test]
+fn a_window_gives_a_sign_of_life_also_without_a_frame() {
+    let mut window = Start::default().open();
+    let before = window.beats.get();
+    let context = window.harness.ctx.clone();
+    window
+        .harness
+        .state_mut()
+        .logic(&context, &mut Frame::_new_kittest());
+    assert_eq!(window.beats.get(), before + 1);
 }

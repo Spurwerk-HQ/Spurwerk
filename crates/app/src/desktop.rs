@@ -57,7 +57,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             desk.ask(ProjectRequest::Open(project));
         }
         let operation = operation::start(scope, SystemClock::new(), |_sinks| Vec::new())?;
-        for refusal in &operation.stop.refused {
+        for refusal in &operation.refused {
             session.log.record(stop_priority_refused(refusal));
         }
         Ok(spwk_ui::api::run(Setup {
@@ -69,8 +69,9 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             operation: Box::new(operation.runtime),
-            stop: Box::new(operation.stop.path),
-            stop_trigger: Arc::new(operation.stop.trigger),
+            stop: Box::new(operation.stop),
+            stop_trigger: Arc::new(operation.trigger),
+            supervision: Box::new(operation.windows),
             chooser: Box::new(NoFileChooser),
             guide: Box::new(guide),
             has_x11,

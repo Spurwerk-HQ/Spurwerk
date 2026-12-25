@@ -8,7 +8,9 @@ use spwk_emergency_stop::api::LaneProgress;
 use spwk_emergency_stop::api::LaneState;
 use spwk_emergency_stop::api::LatchState;
 use spwk_emergency_stop::api::Stop;
+use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::StopInput;
+use spwk_emergency_stop::api::Watched;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
@@ -49,7 +51,7 @@ pub(crate) fn show_band(
     focus: StopBandFocus,
 ) -> bool {
     let name = translator.text(MessageId::new("emergency-stop"));
-    let title = translator.text(cause(stop.input));
+    let title = translator.text(title(stop.cause));
     let release = translator.text(MessageId::new("emergency-stop-release"));
     let mut reports: Vec<_> = lanes.iter().map(|lane| line(lane, translator)).collect();
     if reports.is_empty() {
@@ -62,10 +64,14 @@ pub(crate) fn show_band(
     StopBand::new(&name, &title, &reports, &release).show(ui, kit, focus)
 }
 
-const fn cause(input: StopInput) -> MessageId {
-    match input {
-        StopInput::Shortcut => MessageId::new("emergency-stop-by-shortcut"),
-        StopInput::Control | _ => MessageId::new("emergency-stop-by-control"),
+const fn title(cause: StopCause) -> MessageId {
+    match cause {
+        StopCause::Input(StopInput::Shortcut) => MessageId::new("emergency-stop-by-shortcut"),
+        StopCause::Silence(Watched::Windows) => MessageId::new("emergency-stop-by-window-watchdog"),
+        StopCause::Silence(Watched::Runtime) => {
+            MessageId::new("emergency-stop-by-runtime-watchdog")
+        }
+        StopCause::Input(StopInput::Control | _) | _ => MessageId::new("emergency-stop-by-control"),
     }
 }
 

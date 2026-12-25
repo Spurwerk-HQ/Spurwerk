@@ -16,6 +16,7 @@ use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
+use crate::supervision::Supervision;
 use crate::workspace::Workspace;
 
 /// What the main window is given at the start.
@@ -41,6 +42,8 @@ pub struct Setup {
     pub stop: Box<dyn StopDesk>,
     /// Triggers the emergency stop.
     pub stop_trigger: Arc<dyn StopTrigger>,
+    /// Watches over the windows while something can run on the layout.
+    pub supervision: Box<dyn Supervision>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Opens the user guide.

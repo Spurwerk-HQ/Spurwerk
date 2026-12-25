@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -82,10 +83,23 @@ impl Guide for FakeGuide {
     }
 }
 
+#[derive(Debug)]
+struct FakeSupervision(Rc<Cell<u32>>);
+
+impl Supervision for FakeSupervision {
+    fn beat(&self) {
+        self.0.set(self.0.get() + 1);
+    }
+
+    fn keep_awake(&self, _windows: WindowWaker) {}
+}
+
 struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
     opened: Opened,
+    /// How many signs of life the window gave.
+    beats: Rc<Cell<u32>>,
     files: project::Files,
 }
 
@@ -142,6 +156,7 @@ impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
+        let beats = Rc::new(Cell::new(0));
         let files = project::Files::new(self.project);
         let (operation, stop) = operation::Desk::new(self.station);
         let stop_trigger = stop.trigger();
@@ -160,6 +175,7 @@ impl Start {
             operation: Box::new(operation),
             stop: Box::new(stop),
             stop_trigger,
+            supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
             chooser: files.chooser(),
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
@@ -196,6 +212,7 @@ impl Start {
             harness,
             saved,
             opened,
+            beats,
             files,
         }
     }

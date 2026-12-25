@@ -23,10 +23,12 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::PowerLabel;
 use spwk_ui_kit::api::PowerState;
 use spwk_ui_kit::api::SafetyPlaces;
+use spwk_ui_kit::api::StatusBar;
 use spwk_ui_kit::api::StopBandFocus;
 use spwk_ui_kit::api::TrackPowerControl;
 use spwk_ui_kit::api::Urgency;
 
+use crate::connection_status;
 use crate::operation_desk::OperationBusy;
 use crate::operation_desk::OperationDesk;
 use crate::stop_desk::StopDesk;
@@ -176,6 +178,19 @@ impl Safety {
             context.request_repaint_after(POLL);
         }
         self.view.clone()
+    }
+
+    /// Adds the bar with the watchdogs of the connected command stations to the bottom of `ui`.
+    pub(crate) fn show_status(&mut self, ui: &mut Ui, kit: &Kit, translator: &Translator) {
+        let connections = &self.desk.snapshot().connections;
+        let segments: Vec<_> = connections
+            .iter()
+            .map(|one| connection_status::watchdog(one, translator))
+            .collect();
+        if !segments.is_empty() {
+            let name = translator.text(MessageId::new("status-bar"));
+            StatusBar::new(&name, &segments).show(ui, kit);
+        }
     }
 
     /// Does what the user asked for.

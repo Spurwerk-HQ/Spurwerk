@@ -26,6 +26,8 @@ emergency-stop = Nothalt
 emergency-stop-active = Nothalt aktiv
 emergency-stop-by-control = Nothalt über das Bedienelement auf dem Bildschirm ausgelöst. Alle Lokomotiven angehalten, Gleisspannung aus.
 emergency-stop-by-shortcut = Nothalt über das Tastenkürzel ausgelöst. Alle Lokomotiven angehalten, Gleisspannung aus.
+emergency-stop-by-window-watchdog = Die App hat nicht mehr reagiert. Die Überwachung hat alle Lokomotiven angehalten und die Gleisspannung ausgeschaltet.
+emergency-stop-by-runtime-watchdog = Der Betrieb der Anlage hat nicht mehr reagiert. Die Überwachung hat alle Lokomotiven angehalten und die Gleisspannung ausgeschaltet.
 emergency-stop-sending = { $name }: wird gesendet
 emergency-stop-sent = { $name }: gesendet
 emergency-stop-confirmed = { $name }: bestätigt
@@ -33,3 +35,10 @@ emergency-stop-lost = { $name }: verloren. Keine Bestätigung. Nutze den Halt am
 emergency-stop-no-station = Es ist keine Zentrale verbunden.
 emergency-stop-release = Nothalt aufheben
 emergency-stop-released = Nothalt aufgehoben. Die Gleisspannung ist aus.
+
+## Status bar: the row at the bottom of the main window while a command station is connected
+
+status-bar = Status
+connection-watchdog-on = { $name }: Verbindungsüberwachung an
+connection-watchdog-off = { $name }: Verbindungsüberwachung nicht an
+connection-watchdog-none = { $name }: ohne Verbindungsüberwachung

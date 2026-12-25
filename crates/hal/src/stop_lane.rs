@@ -27,6 +27,16 @@ pub trait StopLane: Debug + Send {
     /// Whether the peer has confirmed a stop since [`hold`](Self::hold).
     fn is_confirmed(&self) -> bool;
 
+    /// Writes a sign of life between two frames of the queue, without voiding what waits there.
+    ///
+    /// The lane is asked for it only when the peer offers
+    /// [`WithHeartbeat`](crate::api::ConnectionWatchdog::WithHeartbeat).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NotWritten`] when the connection does not take it.
+    fn write_heartbeat(&mut self) -> Result<(), NotWritten>;
+
     /// Gives the connection back to the queue. Nothing that waited before is written.
     fn release(&mut self);
 }

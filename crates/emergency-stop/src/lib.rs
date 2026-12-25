@@ -10,3 +10,4 @@ pub mod api;
 mod lane_duty;
 mod latch;
 mod stop;
+mod watchdog;
