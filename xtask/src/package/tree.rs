@@ -11,11 +11,36 @@ use std::process::Command;
 
 use crate::package::PackageError;
 use crate::package::at;
-use crate::package::linux::FileKind;
-use crate::package::linux::InstalledFile;
 
 const PROGRAM_MODE: u32 = 0o755;
 const DATA_MODE: u32 = 0o644;
+
+/// How a file is installed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FileKind {
+    Program,
+    Data,
+    /// Data that `gzip` packs, which adds `.gz` to its name.
+    Packed,
+}
+
+/// A file with its path below the root of the package.
+#[derive(Debug)]
+pub(super) struct InstalledFile {
+    pub(super) path: String,
+    pub(super) content: Vec<u8>,
+    pub(super) kind: FileKind,
+}
+
+impl InstalledFile {
+    pub(super) const fn new(path: String, kind: FileKind, content: Vec<u8>) -> Self {
+        Self {
+            path,
+            content,
+            kind,
+        }
+    }
+}
 
 /// The files of a package below a folder that stands for the root of the system.
 #[derive(Debug)]

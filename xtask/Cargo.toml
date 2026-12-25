@@ -16,6 +16,8 @@ kind = "support"
 workspace = true
 
 [dependencies]
+png.workspace = true
+resvg.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 spwk-theme.workspace = true

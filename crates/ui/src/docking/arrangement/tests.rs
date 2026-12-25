@@ -207,6 +207,22 @@ fn wrong_shares_become_usual_ones() {
     }
 }
 
+#[test]
+fn a_nested_share_that_is_too_small_to_scale_becomes_a_usual_one() {
+    let part = |share, area| Part { share, area };
+    let inner = [
+        part(f32::MIN_POSITIVE, group(&[Panel::TrackPlan], 0)),
+        part(f32::MAX, group(&[Panel::Objects], 0)),
+    ];
+    let inner = Area::split(Direction::Row, inner.into()).unwrap();
+    let outer = [part(1.0, inner), part(1.0, group(&[Panel::Inspector], 0))];
+    let Some(Area::Split(split)) = Area::split(Direction::Row, outer.into()) else {
+        panic!("three parts are a split");
+    };
+    assert_eq!(split.parts().len(), 3);
+    assert!(split.parts().iter().all(|part| part.share > 0.0));
+}
+
 #[derive(Clone, Copy, Debug)]
 enum Step {
     Float(usize),

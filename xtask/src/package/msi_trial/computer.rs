@@ -18,6 +18,8 @@ use crate::package::msi_trial::TrialError;
 
 const ENVIRONMENT: &str = r"HKCU\Environment";
 const PATH: &str = "Path";
+/// `ERROR_INSTALL_PACKAGE_OPEN_FAILED`.
+const PACKAGE_NOT_OPENED: i32 = 1619;
 
 /// Types of the registry that a `PATH` may have.
 #[derive(Clone, Copy, Debug)]
@@ -36,13 +38,13 @@ pub(super) struct Computer {
 }
 
 impl Computer {
-    pub(super) fn new(work: PathBuf) -> Result<Self, TrialError> {
-        fs::create_dir_all(&work)?;
+    pub(super) fn new(work: &Path) -> Result<Self, TrialError> {
+        fs::create_dir_all(work)?;
         let data = PathBuf::from(variable("APPDATA")?);
         Ok(Self {
             local_data: variable("LOCALAPPDATA")?.into(),
             start_menu: data.join(r"Microsoft\Windows\Start Menu\Programs"),
-            work,
+            work: work.components().collect(),
         })
     }
 
@@ -71,21 +73,26 @@ impl Computer {
     ///
     /// # Errors
     ///
-    /// Windows Installer could not be started. That it refused the change is no error.
+    /// Windows Installer could not be started or could not open `file`. That it refused the change is no error.
     pub(super) fn change(
         &self,
         change: &str,
         file: &Path,
         properties: &[&str],
     ) -> Result<bool, TrialError> {
+        // Windows Installer opens no path with `/` in it.
+        let file: PathBuf = file.components().collect();
         let log = self.work.join("installer.log");
         let status = Command::new("msiexec")
             .arg(change)
-            .arg(file)
+            .arg(&file)
             .args(["/qn", "/norestart", "/l*v+"])
             .arg(log)
             .args(properties)
             .status()?;
+        if status.code() == Some(PACKAGE_NOT_OPENED) {
+            return Err(TrialError::Installer(file));
+        }
         Ok(status.success())
     }
 
