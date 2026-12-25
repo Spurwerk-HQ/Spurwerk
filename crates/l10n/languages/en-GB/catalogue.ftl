@@ -93,6 +93,8 @@ import-no-scale = Scale not known (line { $line })
 import-unreadable-entry = Not readable (line { $line })
 # In that column: the parts of the track do not join. $line as above.
 import-no-shape = Track has gaps (line { $line })
+# In that column: the entry only names another file, whose articles the user can import from there. $line as above.
+import-other-file = Another file, import it as well (line { $line })
 # Button that imports the articles. $count is their number.
 import-action = { $count ->
     [one] Import { $count } article

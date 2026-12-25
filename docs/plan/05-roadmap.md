@@ -366,8 +366,8 @@ installation, or opens an XTrackCAD layout or a WinTrack plan as a Project, prin
   with the 19 track systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
   answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
   import.
-- XTrackCAD layout import (`.xtc`, `.xtce`; R-IO-2): track with its connections, layers, drawings,
-  labels and notes. A track piece without a matching article is embedded as free track with all its
+- XTrackCAD layout import (`.xtc`, `.xtce`, `.xti`; R-IO-2) of the format versions 1 to 13: track with
+  its connections and the gaps in its rails, layers, drawings, labels and notes. A track piece without a matching article is embedded as free track with all its
   paths (R-IO-17, ADR-0061). Heights, buildings, roadbed, bridges, benchwork and vehicles are
   counted in the preview as left out until M2; the Project does not keep them, so a layout that
   needs them is imported again then. Both XTrackCAD imports start from the example crate

@@ -28,6 +28,8 @@ pub enum SkipReason {
     Unreadable,
     /// No way leads through the track, or its parts do not join.
     Shape,
+    /// It names another file, whose articles have to be imported from there.
+    OtherFile,
 }
 
 /// An entry of a file that does not become an article.

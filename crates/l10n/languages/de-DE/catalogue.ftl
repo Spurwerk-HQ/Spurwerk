@@ -59,6 +59,7 @@ import-taken = Wird importiert
 import-no-scale = Maßstab unbekannt (Zeile { $line })
 import-unreadable-entry = Nicht lesbar (Zeile { $line })
 import-no-shape = Gleis hat Lücken (Zeile { $line })
+import-other-file = Andere Datei, importiere sie ebenfalls (Zeile { $line })
 import-action = { $count ->
     [one] { $count } Artikel importieren
    *[other] { $count } Artikel importieren

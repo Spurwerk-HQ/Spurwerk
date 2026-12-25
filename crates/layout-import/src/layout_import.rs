@@ -13,6 +13,7 @@ use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
+use spwk_ports_interchange::api::ImportedJoint;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
@@ -339,7 +340,7 @@ fn place(
 
 /// The joints of the pieces that are in the plan.
 fn connections(
-    joints: &[[ImportedEnd; 2]],
+    joints: &[ImportedJoint],
     placed: &[Option<Placed>],
 ) -> Result<Vec<Connection>, Refusal> {
     let end = |ImportedEnd { piece, end }| {
@@ -353,10 +354,13 @@ fn connections(
             index: *index,
         }))
     };
-    let joints = joints.iter().filter_map(|[one, other]| {
-        let ends = end(*one).and_then(|one| Ok((one, end(*other)?)));
+    let joints = joints.iter().filter_map(|joint| {
+        let [one, other] = joint.ends;
+        let ends = end(one).and_then(|one| Ok((one, end(other)?)));
         match ends {
-            Ok((Some(one), Some(other))) => Some(Ok(Connection::new(one, other))),
+            Ok((Some(one), Some(other))) => {
+                Some(Ok(Connection::insulated(one, other, joint.insulation)))
+            }
             Ok(_) => None,
             Err(refusal) => Some(Err(refusal)),
         }

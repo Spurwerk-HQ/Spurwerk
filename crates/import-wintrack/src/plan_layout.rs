@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use spwk_geometry::api::Pose;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
+use spwk_ports_interchange::api::ImportedJoint;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
@@ -243,7 +244,8 @@ impl PlanLayout<'_> {
                 let gap = place(end).zip(place(partner));
                 let gap = gap.map(|(one, other)| one.position.distance(other.position));
                 let joint = number(end).zip(number(partner));
-                self.layout.joints.extend(joint.map(<[_; 2]>::from));
+                let joint = joint.map(|ends| ImportedJoint::new(ends.into()));
+                self.layout.joints.extend(joint);
                 if let Some(gap) = gap.filter(|gap| *gap > TOLD_GAP) {
                     let gap = Length::from_millimetres(gap);
                     self.tell(line, LayoutProblemKind::Gap(gap));

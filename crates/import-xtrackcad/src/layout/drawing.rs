@@ -3,23 +3,21 @@
 
 //! A drawing of a layout file, which holds several lines, areas and texts.
 
-use spwk_geometry::api::Placement;
 use spwk_ports_interchange::api::LeftOut;
-use spwk_shared_kernel::api::Angle;
 use spwk_track::api::LineType;
 use spwk_track::api::NewDrawing;
 
-use super::layer_line;
+use super::origin::origin;
 use super::record::Record;
 use super::segment;
 use super::segment::Segment;
 use crate::track_body;
+use crate::track_body::APPROXIMATION;
 use crate::words::Words;
 
 /// The keywords of drawings.
-pub(super) const KEYWORDS: [&str; 4] = ["DRAW", "BZRLIN", "TABLEEDGE", "TEXT"];
-/// The bits of the options that tell the pattern of the lines.
-const PATTERN: i64 = 0b111;
+pub(super) const KEYWORDS: [&str; 4] = ["DRAW", "BZRLIN", "TABLEEDGE", TEXT];
+const TEXT: &str = "TEXT";
 
 /// What a record draws.
 #[derive(Debug, Default)]
@@ -36,57 +34,64 @@ pub(super) struct DrawingRecord {
 impl DrawingRecord {
     /// Reads a record with one of the [`KEYWORDS`]; `None` if nothing of it can be read.
     pub(super) fn read(record: &Record<'_>) -> Option<Self> {
+        let version = record.version;
         let mut words = record.head;
-        let _number = words.index()?;
+        if version.has_layers() || record.keyword != TEXT {
+            let _number = words.index()?;
+        }
+        let layer = if version.has_layers() {
+            words.index()?
+        } else {
+            0
+        };
         let mut read = Self {
-            layer: words.index()?,
+            layer,
             is_damaged: !record.is_whole,
             ..Self::default()
         };
-        let mut options = words.flags()?;
         match record.keyword {
-            "DRAW" => {
-                let line = pattern(options)?;
-                options &= !PATTERN;
-                read.segments(&mut words, &record.body, line)?;
+            "DRAW" => read.segments(&mut words, record)?,
+            "BZRLIN" => {
+                if words.flags()? != 0 {
+                    read.left_out.push(LeftOut::View);
+                }
+                read.add(segment::single_bezier(&mut words)?);
             }
-            "TEXT" => {
-                let colour = layer_line::colour(words.index()?);
-                let _width = words.number()?;
-                read.add(segment::single_text(&mut words, colour)?);
+            TEXT => read.add(segment::single_text(&mut words, version)?),
+            _ => {
+                if version.has_layers() {
+                    let _unused: [f64; 3] = words.numbers()?;
+                }
+                let look = segment::plain_look(LineType::Solid);
+                let edge = segment::meaningful_line(&mut words, look, version.has_heights())?;
+                read.add(edge);
             }
-            keyword => {
-                let look = segment::look(&mut words, LineType::Solid)?;
-                read.add(if keyword == "BZRLIN" {
-                    let _scale = words.word()?;
-                    let _visibility = words.word()?;
-                    segment::bezier(&mut words, look)?
-                } else {
-                    segment::meaningful_line(&mut words, look, false)?
-                });
-            }
-        }
-        if options != 0 {
-            read.left_out.push(LeftOut::View);
         }
         Some(read)
     }
 
-    /// Reads `colour width x y [height] angle` and the segments, which lie about that origin.
-    fn segments(&mut self, words: &mut Words<'_>, body: &[&str], line: LineType) -> Option<()> {
-        // Every segment has a colour and a width of its own.
-        let _colour = words.word()?;
-        let _width = words.word()?;
-        let [x, y, mut clockwise] = words.numbers()?;
-        if !words.rest().is_empty() {
-            clockwise = words.number()?;
+    /// Reads the pattern, two numbers without a meaning, `x y [height] angle` and the segments,
+    /// which lie about that origin.
+    fn segments(&mut self, words: &mut Words<'_>, record: &Record<'_>) -> Option<()> {
+        let version = record.version;
+        let line = if version.has_heights() {
+            segment::pattern(words.index()?)?
+        } else {
+            LineType::Solid
+        };
+        if version.has_layers() {
+            let _unused: [f64; 2] = words.numbers()?;
         }
-        let turn = Angle::from_degrees(-clockwise);
-        let placement = Placement::new(track_body::point(x, y), turn);
-        let mut lines = body;
+        let placement = origin(words, version)?;
+        let mut lines = record.body.as_slice();
+        let mut is_approximation = false;
         while let Some((first, following)) = lines.split_first() {
             lines = following;
-            if segment::is_corner(first) {
+            if APPROXIMATION.contains(&first.trim()) {
+                is_approximation = !is_approximation;
+                continue;
+            }
+            if is_approximation || track_body::is_corner(first) {
                 continue;
             }
             match segment::read(first, following, line) {
@@ -107,18 +112,4 @@ impl DrawingRecord {
         self.drawings.extend(segment.drawing);
         self.left_out.extend(segment.left_out);
     }
-}
-
-/// The pattern that the lowest bits of the options tell.
-const fn pattern(options: i64) -> Option<LineType> {
-    Some(match options & PATTERN {
-        0 => LineType::Solid,
-        1 => LineType::Dashed,
-        2 => LineType::Dotted,
-        3 => LineType::DashDot,
-        4 => LineType::DashDotDot,
-        5 => LineType::Centre,
-        6 => LineType::Phantom,
-        _ => return None,
-    })
 }

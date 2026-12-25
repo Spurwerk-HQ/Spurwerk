@@ -226,7 +226,7 @@ fn a_damaged_part_leaves_the_rest_of_a_drawing() {
     let whole = read(DRAWINGS).drawings.len();
     for (from, to, lost) in [
         ("L3 255", "L3 blue", 1),
-        ("L3 255", "X3 255", 1),
+        ("L3 255", "K3 255", 1),
         ("4.000000 0.000000 1", "4.000000 0.000000 9", 1),
         (
             "F4 14712654 0.000000 4",

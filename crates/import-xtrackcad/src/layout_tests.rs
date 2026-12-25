@@ -11,12 +11,16 @@ use spwk_ports_interchange::api::LeftOut;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::LayoutSample;
 use spwk_testkit::api::check_layout_importer;
+use spwk_track::api::Insulation;
 
 use crate::api::XtrackcadLayoutImporter;
 
 const VERSION_7: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-7.xtc");
 const VERSION_10: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-10.xtc");
 const VERSION_12: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-12.xtc");
+const VERSION_2: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-2.xtc");
+const VERSION_8: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-8.xtc");
+const VERSION_13: &str = include_str!("../../../fuzz/corpus/xtrackcad-layout/version-13.xtc");
 const DRAWINGS: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad-layout/drawings.xtc");
 const ARCHIVE: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad-layout/version-12.xtce");
 
@@ -49,16 +53,24 @@ fn keeps_the_contract_of_importers() {
         sample(VERSION_10.as_bytes(), [5, 3, 6], &[]),
         sample(VERSION_12.as_bytes(), [3, 1, 4], &[33]),
         sample(ARCHIVE, [3, 1, 4], &[33]),
+        sample(VERSION_2.as_bytes(), [3, 2, 5], &[]),
+        sample(VERSION_8.as_bytes(), [3, 1, 3], &[]),
+        sample(VERSION_13.as_bytes(), [2, 1, 2], &[]),
     ];
     check_layout_importer(&XtrackcadLayoutImporter, &samples).unwrap();
 }
 
 #[test]
 fn every_joined_end_meets_its_neighbour() {
-    for file in [VERSION_7, VERSION_10, VERSION_12] {
+    let files = [
+        VERSION_2, VERSION_7, VERSION_8, VERSION_10, VERSION_12, VERSION_13,
+    ];
+    for file in files {
         let layout = read(file);
         for joint in &layout.joints {
-            let [one, other] = joint.map(|end| layout.pieces[end.piece].shape.ends()[end.end]);
+            let [one, other] = joint
+                .ends
+                .map(|end| layout.pieces[end.piece].shape.ends()[end.end]);
             assert!(one.position.distance(other.position) < 1e-3, "{joint:?}");
             let kink = (one.direction - other.reversed().direction).normalised();
             assert!(kink.abs().degrees() < 1e-3, "{joint:?}");
@@ -188,6 +200,31 @@ fn problems_are_told_with_their_lines() {
 }
 
 #[test]
+fn a_gap_in_a_rail_insulates_its_joint() {
+    // The first end is that of the crossing, whose neighbour begins with an old end.
+    let own = ("T 2 5.000000 1.000000 180.000000", "T 2 5 1 180 256 0 0");
+    let of_neighbour = (
+        "T 1 5.000000 1.000000 0.000000",
+        "T4 1 5 1 0 0 0 0 0 0 0 0 1 0",
+    );
+    for (changes, expected) in [
+        (&[][..], Insulation::None),
+        (&[own], Insulation::Right),
+        (&[of_neighbour], Insulation::Left),
+        (&[own, of_neighbour], Insulation::Both),
+    ] {
+        let mut file = VERSION_7.to_owned();
+        for (from, to) in changes {
+            assert!(file.contains(from), "{from}");
+            file = file.replace(from, to);
+        }
+        let layout = read(&file);
+        assert_eq!(layout.problems, []);
+        assert_eq!(layout.joints[0].insulation, expected);
+    }
+}
+
+#[test]
 fn the_width_of_a_gap_is_told() {
     let file = VERSION_7.replace("T 1 5.000000 1.0", "T 1 5.000000 0.5");
     let problems = read(&file).problems;
@@ -235,10 +272,9 @@ fn other_files_and_versions_are_refused() {
     for (file, expected) in [
         ("CONTENTS x", ImportError::OtherKind),
         ("VERSION", ImportError::OtherKind),
-        ("VERSION 6", ImportError::OtherVersion("6".to_owned())),
         (
-            "# x\nVERSION 13 6.0",
-            ImportError::OtherVersion("13".to_owned()),
+            "# x\nVERSION 14 6.0",
+            ImportError::OtherVersion("14".to_owned()),
         ),
         ("PK\u{3}\u{4}", ImportError::Damaged),
     ] {

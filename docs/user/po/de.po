@@ -984,8 +984,8 @@ msgid "Open a layout of another program"
 msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
@@ -1000,8 +1000,8 @@ msgid "Choose _Open as Project_. The layout opens as a new Project without a fil
 msgstr "Wähle _Als Projekt öffnen_. Die Anlage öffnet sich als neues Projekt ohne Datei. Speichere es, um es zu behalten. Die ursprüngliche Datei bleibt, wie sie ist."
 
 #: src/projects.md
-msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap."
-msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg."
+msgid "A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other piece becomes free track with the shape that it has in the file. The _Inspector_ shows under _Imported from_ what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD interrupts a rail, the joint is insulated."
+msgstr "Ein Stück wird zum Artikel, wenn der Katalog einen mit demselben Hersteller, derselben Nummer, Nenngröße und Form hat. Jedes andere Stück wird freies Gleis mit der Form, die es in der Datei hat. Die _Eigenschaften_ zeigen unter _Importiert aus_, wie das andere Programm es nannte. Verbundene Gleise bleiben verbunden, auch über eine kleine Lücke hinweg. Wo eine Anlage aus XTrackCAD eine Schiene unterbricht, ist die Verbindung isoliert."
 
 #: src/projects.md
 msgid "Plans from WinTrack"
@@ -1872,8 +1872,8 @@ msgid "Choose _File > Imported articles…_, then _Import…_, and choose a file
 msgstr "Wähle _Datei > Importierte Artikel…_, dann _Importieren…_, und wähle eine Datei."
 
 #: src/articles.md
-msgid "Look at the list. It shows every article that comes in. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported."
-msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert."
+msgid "Look at the list. It shows every article that comes in. Entries that are left out stand first, with the reason and their line in the file. Buildings and vehicles are not imported. If the file names another one, import that file as well."
+msgstr "Sieh dir die Liste an. Sie zeigt jeden Artikel, der hereinkommt. Einträge, die ausgelassen werden, stehen am Anfang, mit dem Grund und ihrer Zeile in der Datei. Gebäude und Fahrzeuge werden nicht importiert. Nennt die Datei eine andere, importiere auch diese."
 
 #: src/articles.md
 msgid "Choose _Import_. Until then nothing has changed."

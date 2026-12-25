@@ -13,6 +13,7 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Colour;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Insulation;
 use spwk_track::api::NewDrawing;
 
 /// A layout as a file describes it. Points are in millimetres on the layout.
@@ -33,7 +34,7 @@ pub struct ImportedLayout {
     /// The drawings, texts and notes, the lowest first.
     pub drawings: Vec<ImportedDrawing>,
     /// The ends that are joined, each in one joint at most.
-    pub joints: Vec<[ImportedEnd; 2]>,
+    pub joints: Vec<ImportedJoint>,
     /// What the user has to know, in the order of the file.
     pub problems: Vec<LayoutProblem>,
     /// How often the file has something that is left out.
@@ -130,6 +131,26 @@ pub struct ImportedEnd {
     pub end: usize,
 }
 
+/// Two ends that are joined.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImportedJoint {
+    /// The ends.
+    pub ends: [ImportedEnd; 2],
+    /// The rails that it interrupts, seen from the first end looking away from its piece.
+    pub insulation: Insulation,
+}
+
+impl ImportedJoint {
+    /// A joint that conducts.
+    #[must_use]
+    pub const fn new(ends: [ImportedEnd; 2]) -> Self {
+        Self {
+            ends,
+            insulation: Insulation::None,
+        }
+    }
+}
+
 /// Something in the file that the user has to know.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutProblem {
@@ -192,6 +213,8 @@ pub enum LeftOut {
     TrackLook,
     /// Links between layers and settings of a layer.
     LayerSettings,
+    /// Pictures and documents that the file holds beside the layout.
+    Attachments,
     /// The size of the room.
     Room,
     /// How the other program shows the plan.

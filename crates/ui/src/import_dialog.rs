@@ -71,6 +71,7 @@ impl Rows<'_> {
             SkipReason::Scale => MessageId::new("import-no-scale"),
             SkipReason::Unreadable => MessageId::new("import-unreadable-entry"),
             SkipReason::Shape => MessageId::new("import-no-shape"),
+            SkipReason::OtherFile => MessageId::new("import-other-file"),
         };
         let arguments = Arguments::new().number("line", Number::whole(entry.line));
         self.translator.text_with(id, &arguments)

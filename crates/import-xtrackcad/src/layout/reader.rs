@@ -5,7 +5,6 @@
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
-use std::ops::RangeInclusive;
 
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedDrawing;
@@ -28,10 +27,10 @@ use super::record::Record;
 use super::record::Records;
 use super::track_object;
 use super::track_object::TrackObject;
+use crate::format_version::FormatVersion;
+use crate::format_version::shown;
 use crate::scales;
 
-/// The versions of the format that are known.
-const VERSIONS: RangeInclusive<u32> = 7..=12;
 /// The most objects of a file.
 const MOST_OBJECTS: usize = 500_000;
 /// The most curves that the paths of all turnouts name, since a path may repeat them.
@@ -85,7 +84,7 @@ pub(crate) fn read(text: &str) -> Result<ImportedLayout, ImportError> {
     Ok(reader.finish(is_closed))
 }
 
-fn version(first: Option<Record<'_>>) -> Result<u32, ImportError> {
+fn version(first: Option<Record<'_>>) -> Result<FormatVersion, ImportError> {
     let first = first.filter(|record| record.keyword == "VERSION");
     let version = first.and_then(|record| {
         let mut head = record.head;
@@ -94,14 +93,8 @@ fn version(first: Option<Record<'_>>) -> Result<u32, ImportError> {
     let version = version.ok_or(ImportError::OtherKind)?;
     let number = version.parse().ok();
     number
-        .filter(|number| VERSIONS.contains(number))
+        .and_then(FormatVersion::new)
         .ok_or_else(|| ImportError::OtherVersion(shown(version)))
-}
-
-/// As much of a word as a message shows of a file that may hold anything.
-fn shown(word: &str) -> String {
-    const LONGEST: usize = 20;
-    word.chars().take(LONGEST).collect()
 }
 
 impl Reader {
@@ -113,9 +106,13 @@ impl Reader {
                     .extend((!title.is_empty()).then(|| title.to_owned()));
             }
             "SCALE" => record.head.rest().clone_into(&mut self.scale),
-            "MAPSCALE" => self.leave_out(LeftOut::View),
+            "MAPSCALE" | "MANAGENOTES" => self.leave_out(LeftOut::View),
             "ROOMSIZE" => self.leave_out(LeftOut::Room),
-            "LAYERS" => match LayerLine::read(record.head) {
+            "LAYERGROUP" => self.leave_out(LeftOut::LayerSettings),
+            "LAYERS" if !record.version.describes_layers() => {
+                self.leave_out(LeftOut::LayerSettings);
+            }
+            "LAYERS" => match LayerLine::read(record.head, record.version) {
                 Some(LayerLine::Layer(number, layer, left_out)) => {
                     self.layers.insert(number, layer);
                     for what in left_out {

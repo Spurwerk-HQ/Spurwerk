@@ -34,8 +34,8 @@ replaces a file.
 ## Open a layout of another program {#import}
 
 Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of
-XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments. Import the parameter files with the
-track that you use first; see
+XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending
+`.xti`. Import the parameter files with the track that you use first; see
 [Import articles from XTrackCAD](articles.md#import).
 
 1. Choose *File > Import layout…* and choose the file.
@@ -47,7 +47,8 @@ track that you use first; see
 
 A piece becomes an article if the Catalogue has one of the same maker, number, size and shape. Every other
 piece becomes free track with the shape that it has in the file. The *Inspector* shows under *Imported from*
-what the other program called it. Joined track stays joined, even across a small gap.
+what the other program called it. Joined track stays joined, even across a small gap. Where a layout of XTrackCAD
+interrupts a rail, the joint is insulated.
 
 ### Plans from WinTrack
 

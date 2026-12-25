@@ -7,12 +7,12 @@ use std::iter::Peekable;
 use std::ops::RangeFrom;
 use std::str::Lines;
 
+use crate::format_version::FormatVersion;
 use crate::words::Words;
 
 /// The most lines of a record.
 const MOST_LINES: usize = 100_000;
-/// The first version that keeps the text of a note in one line with it.
-const FIRST_WITH_QUOTED_NOTES: u32 = 12;
+
 const COMMENT: char = '#';
 const NOTE: &str = "NOTE";
 const VEHICLE: &str = "CAR";
@@ -20,6 +20,8 @@ const VEHICLE: &str = "CAR";
 /// A line that is not indented, with the lines that belong to it.
 #[derive(Clone, Debug)]
 pub(super) struct Record<'a> {
+    /// The version of the file.
+    pub(super) version: FormatVersion,
     /// The number of its first line, from 1.
     pub(super) line: usize,
     pub(super) keyword: &'a str,
@@ -35,19 +37,19 @@ pub(super) struct Record<'a> {
 #[derive(Debug)]
 pub(super) struct Records<'a> {
     lines: Peekable<std::iter::Zip<Lines<'a>, RangeFrom<usize>>>,
-    version: u32,
+    version: FormatVersion,
 }
 
 impl<'a> Records<'a> {
     pub(super) fn new(text: &'a str) -> Self {
         Self {
             lines: text.lines().zip(1..).peekable(),
-            version: 0,
+            version: FormatVersion::NEWEST,
         }
     }
 
-    /// Tells the version, on which the form of notes depends.
-    pub(super) const fn set_version(&mut self, version: u32) {
+    /// Tells the version, on which the form of the records depends.
+    pub(super) const fn set_version(&mut self, version: FormatVersion) {
         self.version = version;
     }
 
@@ -96,6 +98,7 @@ impl<'a> Iterator for Records<'a> {
         let line = line.trim();
         let (keyword, head) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
         let mut record = Record {
+            version: self.version,
             line: number,
             keyword,
             head: Words::new(head),
@@ -105,7 +108,7 @@ impl<'a> Iterator for Records<'a> {
         if is_end(line) {
             return Some(record);
         }
-        let has_loose_notes = self.version < FIRST_WITH_QUOTED_NOTES;
+        let has_loose_notes = !self.version.has_quoted_notes();
         if has_loose_notes && keyword == NOTE {
             self.free_text(&mut record);
         } else {
@@ -155,7 +158,7 @@ mod tests {
     /// The line, the keyword and the number of the other lines of each record.
     fn records(text: &str, version: u32) -> Vec<(usize, &str, usize)> {
         let mut records = Records::new(text);
-        records.set_version(version);
+        records.set_version(FormatVersion::new(version).unwrap());
         records
             .map(|record| (record.line, record.keyword, record.body.len()))
             .collect()

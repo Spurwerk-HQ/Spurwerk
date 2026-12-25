@@ -11,6 +11,8 @@ import-xtrackcad-layout-description = Opens layouts of XTrackCAD as Projects.
 file-type-xtc = XTrackCAD layout
 # Type of file: files with the extension "xtce", which hold a layout with the pictures and documents that belong to it.
 file-type-xtce = XTrackCAD layout with attachments
+# Type of file: files with the extension "xti", to which XTrackCAD exports a part of a layout.
+file-type-xti = XTrackCAD part of a layout
 
 # Name of the component that reads the plans of WinTrack, a program for planning track. "WinTrack" is its name.
 import-wintrack-name = WinTrack plans
@@ -115,6 +117,8 @@ layout-text-look = Font and size of texts
 layout-track-look = Look of track
 # Settings of a layer beyond name, colour, visibility and lock.
 layout-layer-settings = Settings of layers
+# Pictures and documents that the file holds beside the layout.
+layout-attachments = Pictures and documents in the file
 # The size of the room or of the plan.
 layout-room = Size of the room
 # What part of the plan the other program shows.

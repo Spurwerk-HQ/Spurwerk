@@ -60,6 +60,21 @@ fn the_preview_tells_everything_that_the_file_holds() {
 }
 
 #[test]
+fn a_file_may_bring_its_own_scale_and_name_others() {
+    let track = "TURNOUT Own \"Example\tS\tS1\"\n\tP \"Normal\" 1\n\tE 0 0 270\n\tE 4 0 90\n\
+        \tS 0 0 0 0 4 0\n\tEND\n";
+    let read = read(&format!("SCALE Own, 50, 0.5\nINCLUDE more.xtp\n{track}"));
+    assert_eq!(read.set.source().collection, "XTrackCAD");
+    let article = article(&read, "S1");
+    assert!((article.track.gauge.millimetres() - 12.7).abs() < 1e-9);
+    let [skipped] = read.skipped.as_slice() else {
+        panic!("{:?}", read.skipped);
+    };
+    assert_eq!((skipped.line, &*skipped.name), (2, "more.xtp"));
+    assert_eq!(skipped.reason, SkipReason::OtherFile);
+}
+
+#[test]
 fn single_curves_have_measures() {
     let read = read(SAMPLE);
     let [straight, curve, turnout] = ["S4", "C10", "T1"].map(|number| article(&read, number));

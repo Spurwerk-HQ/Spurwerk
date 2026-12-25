@@ -8,6 +8,7 @@ mod drawing;
 mod joints;
 mod layer_line;
 mod note;
+mod origin;
 mod plain_track;
 mod reader;
 mod record;

@@ -10,7 +10,8 @@ Spurwerk can read them. The files have the ending `.xtp` and are in the folder `
 
 1. Choose *File > Imported articles…*, then *Import…*, and choose a file.
 2. Look at the list. It shows every article that comes in. Entries that are left out stand first, with
-   the reason and their line in the file. Buildings and vehicles are not imported.
+   the reason and their line in the file. Buildings and vehicles are not imported. If the file names another
+   one, import that file as well.
 3. Choose *Import*. Until then nothing has changed.
 
 This version asks for the path of the file; see [Projects](projects.md#files).

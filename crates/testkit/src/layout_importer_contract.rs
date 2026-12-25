@@ -130,12 +130,12 @@ fn check_layout(layout: &ImportedLayout, sample: &LayoutSample<'_>) -> Result<()
         &false,
     )?;
     let mut ends = BTreeSet::new();
-    let mut joined = layout.joints.iter().flatten();
+    let mut joined = layout.joints.iter().flat_map(|joint| joint.ends);
     expect(
         "an end belongs to one joint and to a piece",
         &joined.all(|end| {
             let piece = layout.pieces.get(end.piece);
-            piece.is_some_and(|piece| end.end < piece.shape.ends().len()) && ends.insert(*end)
+            piece.is_some_and(|piece| end.end < piece.shape.ends().len()) && ends.insert(end)
         }),
         &true,
     )

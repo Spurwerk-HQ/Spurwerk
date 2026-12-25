@@ -12,6 +12,7 @@ use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
+use spwk_ports_interchange::api::LeftOut;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::archive;
@@ -38,6 +39,11 @@ impl LayoutImporter for XtrackcadLayoutImporter {
                 extension: "xtce",
                 media_type: "application/zip",
             },
+            FileType {
+                name: MessageId::new("file-type-xti"),
+                extension: "xti",
+                media_type: "text/plain",
+            },
         ];
         LayoutImporterDescriptor {
             component: ComponentDescriptor {
@@ -61,7 +67,12 @@ impl LayoutImporter for XtrackcadLayoutImporter {
         }
         if archive::is_archive(file) {
             let unpacked = archive::layout(file, MOST_BYTES)?;
-            return layout::read(&decoding::text(&unpacked));
+            let mut layout = layout::read(&decoding::text(&unpacked.layout))?;
+            if unpacked.attachments > 0 {
+                let left_out = &mut layout.left_out;
+                left_out.insert(LeftOut::Attachments, unpacked.attachments);
+            }
+            return Ok(layout);
         }
         layout::read(&decoding::text(file))
     }

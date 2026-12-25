@@ -110,7 +110,7 @@ fn every_joint_is_kept_in_the_project() {
     let pairs: Vec<_> = layout
         .joints
         .iter()
-        .map(|joint| joint.map(|ImportedEnd { piece, end }| (piece, end)))
+        .map(|joint| joint.ends.map(|ImportedEnd { piece, end }| (piece, end)))
         .collect();
     assert_eq!(
         pairs,

@@ -119,3 +119,33 @@ fn real_layouts_are_read_whole_and_stay_connected() {
     }
     tell(&format!("real layouts: {counts:?}"));
 }
+
+#[test]
+fn real_parameter_files_are_read() {
+    let Some(folder) = std::env::var_os(FOLDER) else {
+        return tell("real parameter files: skipped, because SPWK_REAL_LAYOUTS is not set");
+    };
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for path in files(Path::new(&folder), &["xtp"]) {
+        let name = path.display().to_string();
+        let read = XtrackcadImporter.read(&fs::read(path).unwrap());
+        let read = read.unwrap_or_else(|error| panic!("{name}: {error}"));
+        for skipped in &read.skipped {
+            tell(&format!(
+                "{name}:{}: {:?}: {}",
+                skipped.line, skipped.reason, skipped.name
+            ));
+            *counts
+                .entry(format!("skipped: {:?}", skipped.reason))
+                .or_default() += 1;
+        }
+        for (what, count) in [
+            ("files", 1),
+            ("articles", read.set.articles().len()),
+            ("other entries", read.other_entries),
+        ] {
+            *counts.entry(what.to_owned()).or_default() += count;
+        }
+    }
+    tell(&format!("real parameter files: {counts:?}"));
+}

@@ -12,6 +12,7 @@ use spwk_catalogue::api::ThirdPartySource;
 use spwk_geometry::api::Placement;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
+use spwk_ports_interchange::api::ImportedJoint;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
@@ -21,9 +22,11 @@ use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::sample_track_articles;
+use spwk_track::api::Connection;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
+use spwk_track::api::Insulation;
 use spwk_track::api::LineType;
 use spwk_track::api::NewDrawing;
 use spwk_track::api::Note;
@@ -89,7 +92,10 @@ fn layout(numbers: [&str; 3]) -> ImportedLayout {
         let origin = spwk_geometry::api::Pose::default();
         Placement::aligning(origin, start.pose(turnout.endpoints()[end]))
     };
-    let joint = |end, piece| [(0, end), (piece, 0)].map(|(piece, end)| ImportedEnd { piece, end });
+    let joint = |end, piece| {
+        let ends = [(0, end), (piece, 0)].map(|(piece, end)| ImportedEnd { piece, end });
+        ImportedJoint::new(ends)
+    };
     let [first, second, third] = numbers;
     ImportedLayout {
         title: "Two\nlines".to_owned(),
@@ -194,6 +200,18 @@ fn ways_that_are_derived_are_told() {
 }
 
 #[test]
+fn a_joint_keeps_its_insulation() {
+    let mut layout = layout(["", "", ""]);
+    layout.joints[0].insulation = Insulation::Right;
+    let import = imported(&layout).unwrap();
+    let track = import.project().track();
+    let insulated: Vec<_> = track.connections().map(Connection::insulation).collect();
+    let seen = |insulation| insulated.iter().filter(|one| **one == insulation).count();
+    assert_eq!(seen(Insulation::None), 1);
+    assert_eq!(seen(Insulation::Left) + seen(Insulation::Right), 1);
+}
+
+#[test]
 fn a_piece_that_no_track_can_join_is_left_out_with_its_joints() {
     let mut layout = layout(["", "", ""]);
     let twice = layout.pieces[1].shape.ends()[0];
@@ -235,7 +253,7 @@ fn a_layout_that_contradicts_itself_is_refused() {
     let mut on_no_layer = layout(["", "", ""]);
     on_no_layer.pieces[0].layer = 3;
     let mut without_end = layout(["", "", ""]);
-    without_end.joints[0][0].end = 9;
+    without_end.joints[0].ends[0].end = 9;
     for layout in [on_no_layer, without_end] {
         let refused = imported(&layout).unwrap_err();
         assert!(matches!(refused, LayoutImportError::Track(_)), "{refused}");
@@ -328,7 +346,8 @@ fn a_piece_with_missing_ends_is_told_unless_its_article_has_them() {
         known: vec![ends[0], ends[2]],
         missing: 1,
     };
-    layout.joints = vec![[(0, 1), (2, 0)].map(|(piece, end)| ImportedEnd { piece, end })];
+    let ends = [(0, 1), (2, 0)].map(|(piece, end)| ImportedEnd { piece, end });
+    layout.joints = vec![ImportedJoint::new(ends)];
     let problems = |layout: &ImportedLayout| imported(layout).unwrap().problems().to_vec();
     assert_eq!(problems(&layout), []);
     layout.pieces[0].label = None;

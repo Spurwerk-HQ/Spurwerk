@@ -368,7 +368,7 @@ sizes and metadata rules of the photos and documents of R-COL-1 and R-COL-8.
 | ID | Requirement | P | Source |
 |---|---|---|---|
 | R-IO-1 | Import XTrackCAD parameter files from the user's installation into the Catalogue | M | XTC |
-| R-IO-2 | Import XTrackCAD layouts (`.xtc`, `.xtce`) into Projects | M | XTC, LR |
+| R-IO-2 | Import XTrackCAD layouts (`.xtc`, `.xtce`, and `.xti` for a part of one) of every format version up to 13 into Projects | M | XTC, LR |
 | R-IO-3 | OMRIF import and export | S | AR |
 | R-IO-4 | Import JMRI decoder definitions, roster entries and signal systems from the user's installation | M | JMRI |
 | R-IO-5 | Export plans as PDF (R-IO-12, R-IO-13), SVG and PNG; an SVG carries the title, the language and the alternative texts of its figures, and a PNG the title and the alternative text in text chunks with the language, as far as each format can hold them (ADR-0013 rule 12). Amended 2026-12-20 with @greluc's approval: the accessibility information of SVG and PNG | M | XTC, LR |
