@@ -19,6 +19,9 @@ settings-shortcuts = Tastenkürzel
 settings-language = Sprache
 settings-language-choice = { $name }, { $percent } %
 
+settings-pre-releases = Nach anderen Vorabversionen fragen
+settings-pre-releases-hint = Beim Start bietet Spurwerk an, die Daten nicht mehr benutzter Vorabversionen zu löschen.
+
 settings-follow-system = Dem Aussehen des Systems folgen
 settings-follow-system-hint = Hell oder Dunkel und hoher Kontrast wechseln mit dem System.
 settings-follow-system-scheme = Hell oder Dunkel wechselt mit dem System.

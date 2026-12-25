@@ -7,6 +7,7 @@ pub mod api;
 mod data_root;
 mod error;
 mod exchange;
+mod kept_data;
 mod layout;
 mod lock;
 mod override_list;

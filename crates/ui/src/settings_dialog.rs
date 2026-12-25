@@ -38,6 +38,7 @@ use crate::key_map::KeyMap;
 use crate::look::LookPreferences;
 use crate::look_fields;
 use crate::preferences::DisplayPath;
+use crate::preferences::PreReleaseQuestion;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
@@ -96,6 +97,7 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) display: DisplayPath,
     pub(crate) wheel: Wheel,
     pub(crate) lengths: LengthUnit,
+    pub(crate) pre_release_question: PreReleaseQuestion,
     pub(crate) autosave: Autosave,
     pub(crate) key_map: &'a KeyMap,
     pub(crate) save: SaveState,
@@ -116,6 +118,8 @@ pub(crate) enum Change {
     Wheel(Wheel),
     /// Another unit for lengths.
     Lengths(LengthUnit),
+    /// Another start where other pre-releases have data.
+    PreReleases(PreReleaseQuestion),
     /// Another way to keep earlier versions.
     Autosave(Autosave),
     /// Other keys for a command, or none.
@@ -177,7 +181,7 @@ fn show_save_state(ui: &mut Ui, view: &SettingsView<'_>) {
     problem.show(ui, view.kit);
 }
 
-/// Language, lengths and the mouse wheel, and on Linux the way to the desktop.
+/// Language, lengths, the mouse wheel and the question at the start, and on Linux the way to the desktop.
 fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let translator = view.translator;
 
@@ -197,6 +201,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
 
     let lengths = length_choice(ui, view);
     let wheel = wheel_choice(ui, view);
+    let question = pre_release_choice(ui, view);
     let mut display = None;
     if view.kit.platform() == Platform::Linux {
         display = display_choice(ui, view);
@@ -206,6 +211,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         .map(|one| Change::Language(one.tag().to_owned()))
         .or(lengths)
         .or(wheel)
+        .or(question)
         .or(display)
 }
 
@@ -278,6 +284,26 @@ fn wheel_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         Marked::No => Wheel::Scrolls,
     };
     Some(Change::Wheel(wheel))
+}
+
+/// Whether a start offers to delete the data of other pre-releases.
+fn pre_release_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
+    let label = view
+        .translator
+        .text(MessageId::new("settings-pre-releases"));
+    let marked = match view.pre_release_question {
+        PreReleaseQuestion::Wanted => Marked::Yes,
+        PreReleaseQuestion::Unwanted => Marked::No,
+    };
+    let hint = view
+        .translator
+        .text(MessageId::new("settings-pre-releases-hint"));
+    let field = Switch::new("pre-releases", &label).hint(&hint);
+    let question = match field.show(ui, view.kit, marked)? {
+        Marked::Yes => PreReleaseQuestion::Wanted,
+        Marked::No => PreReleaseQuestion::Unwanted,
+    };
+    Some(Change::PreReleases(question))
 }
 
 /// Whether the program runs through `XWayland` in a Wayland session.

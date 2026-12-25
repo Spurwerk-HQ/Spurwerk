@@ -20,6 +20,7 @@ use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
+use crate::removal_desk::RemovalDesk;
 use crate::workspace::Workspace;
 
 /// What the main window is given at the start.
@@ -43,6 +44,8 @@ pub struct Setup {
     pub packs: Box<dyn PackDesk>,
     /// Backs up and restores the data of the user.
     pub backups: Box<dyn BackupDesk>,
+    /// Finds and deletes the data of other pre-releases.
+    pub removal: Box<dyn RemovalDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Tells what is on the disk, for the dialog that takes the place of the platform's.

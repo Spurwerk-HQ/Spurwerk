@@ -202,6 +202,7 @@ impl Workbench {
             display: self.preferences.display,
             wheel: self.preferences.wheel,
             lengths: self.preferences.lengths,
+            pre_release_question: self.preferences.pre_release_question,
             autosave: self.preferences.autosave,
             key_map: &self.key_map,
             save: self.store.state(),
@@ -234,6 +235,7 @@ impl Workbench {
             Change::Display(path) => self.preferences.display = path,
             Change::Wheel(wheel) => self.preferences.wheel = wheel,
             Change::Lengths(unit) => self.preferences.lengths = unit,
+            Change::PreReleases(question) => self.preferences.pre_release_question = question,
             Change::Autosave(autosave) => {
                 self.preferences.autosave = autosave;
                 self.project.ask(ui, ProjectRequest::Autosave(autosave));

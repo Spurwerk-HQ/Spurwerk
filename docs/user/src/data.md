@@ -90,6 +90,41 @@ folder at a time.
 A newer version takes over the data of an older one. An older version does not change data that a
 newer one wrote.
 
+## Delete your data {#remove}
+
+Delete your data before you remove Spurwerk from the computer, because removing the program does not
+always delete it:
+
+1. Choose *File > Remove all Spurwerk data…*. Spurwerk closes and opens a small window.
+2. Choose what is deleted. The data of this version is ticked. Data folders that you chose with
+   `--data-root` or `SPWK_DATA_ROOT` are listed too, but not ticked, because another computer may use them.
+3. Choose *Back up the chosen data first…* if you may need it again. Each folder becomes a file of its
+   own. If a backup fails, nothing is deleted.
+4. Choose *Delete*. Spurwerk then says what it deleted, and what it left and why.
+
+Project files outside these folders stay. The earlier versions of your Projects are deleted.
+
+What remains is the program itself:
+
+| Version | Last step |
+|---|---|
+| Portable version for Windows | Delete the folder with the program |
+| Flatpak | `flatpak uninstall --delete-data` with the name of the app |
+| AppImage | Delete the file |
+| DEB or RPM package | Remove the package; every user of the computer deletes their data first |
+
+In a script, `spurwerk --remove-data-unattended` deletes the data of this version without a question.
+It leaves the data folders that you chose and names them. It ends with an error if a folder is in use.
+
+## Data of other pre-releases {#pre-releases}
+
+Until version 1.0, each version of Spurwerk keeps its data in a folder of its own and does not take
+over that of another. If Spurwerk finds data of other versions when it starts, it offers to delete it.
+Nothing is ticked, and you can back the data up first.
+
+If you do not want to be asked, clear *Ask again at the next start*. You can turn the question on again
+in the settings, on the page *General*.
+
 ## If something cannot be read {#problems}
 
 If the settings or a pack cannot be read, Spurwerk starts anyway and lists the problems in a dialog.

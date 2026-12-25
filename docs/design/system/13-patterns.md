@@ -438,3 +438,28 @@ dialog after another, and "Cancel" leaves everything as it was.
 - **A finished backup** is a message with the name of its file. Files that were left out are named in it.
 
 The order of the steps and the limit of five names are our own.
+
+## 24. Deleting the data of the program
+
+Two dialogs offer it: one at a start that finds the data of other pre-releases, and one before an
+uninstall or by the command "Remove all Spurwerk data" in the File menu. Both are the same dialog.
+
+- **One check box per folder** names whose data it is and how much, with the path below. The data of
+  the running version is ticked before an uninstall; other pre-releases and data folders that the user
+  chose never are.
+- **What goes with it** stands below the check box: the data of a release names the pre-releases in it.
+- **A folder that cannot be deleted** has no check box. A sentence says why: another program uses it, or
+  it holds other files.
+- **"Delete"** is a destructive action (§7), not the default one, and is there only while something is
+  ticked. No second question follows, since the dialog is that question.
+- **"Back up the chosen data first…"** stands before it and leads through the dialogs of §23, one file
+  per folder. The question comes back afterwards and names the saved files. A backup that failed or was
+  called off leads back to it as well, so nothing is deleted before the user decides again.
+- **The result** lists every folder: deleted, or why it is still there.
+- **At a start** the dialog waits until no other one is open. "Keep all" closes it, and "Ask again at the
+  next start" can be turned off there and on again in the settings. A start that finds nothing shows
+  nothing.
+- **The command** ends the program first, because its data is in use until then, and asks in a window of
+  its own that closes once everything is said.
+
+One dialog for all folders and the order of its parts are our own.

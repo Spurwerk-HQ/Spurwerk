@@ -17,6 +17,7 @@ use spwk_ui::api::FloatingNotice;
 use spwk_ui::api::Following;
 use spwk_ui::api::LookPreferences;
 use spwk_ui::api::Motion;
+use spwk_ui::api::PreReleaseQuestion;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::RecentProjects;
 use spwk_ui::api::UiScale;
@@ -87,6 +88,10 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
             Some(false) => FloatingNotice::Unwanted,
             Some(true) | None => FloatingNotice::Wanted,
         },
+        pre_release_question: match settings.pre_release_question {
+            Some(false) => PreReleaseQuestion::Unwanted,
+            Some(true) | None => PreReleaseQuestion::Wanted,
+        },
         display: match settings.xwayland {
             Some(true) => DisplayPath::XWayland,
             Some(false) | None => DisplayPath::Native,
@@ -145,6 +150,10 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         floating_notice: match preferences.floating_notice {
             FloatingNotice::Wanted => None,
             FloatingNotice::Unwanted => Some(false),
+        },
+        pre_release_question: match preferences.pre_release_question {
+            PreReleaseQuestion::Wanted => None,
+            PreReleaseQuestion::Unwanted => Some(false),
         },
         xwayland: match preferences.display {
             DisplayPath::Native => None,
@@ -212,6 +221,7 @@ mod tests {
             }),
             arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
             floating_notice: Some(false),
+            pre_release_question: Some(false),
             xwayland: Some(true),
             wheel_zooms: Some(true),
             lengths: Some("in-fraction".to_owned()),

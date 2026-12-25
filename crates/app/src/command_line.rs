@@ -6,7 +6,21 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-const DATA_ROOT: &str = "--data-root";
+pub(crate) const DATA_ROOT: &str = "--data-root";
+pub(crate) const REMOVE_DATA: &str = "--remove-data";
+const REMOVE_DATA_UNATTENDED: &str = "--remove-data-unattended";
+
+/// What the program does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Task {
+    /// What it is there for.
+    #[default]
+    Run,
+    /// Asks which data of the program is deleted.
+    RemoveData,
+    /// Deletes the data of this version without a question.
+    RemoveDataUnattended,
+}
 
 /// The options given at the start.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -15,6 +29,7 @@ pub(crate) struct CommandLine {
     pub(crate) data_root: Option<PathBuf>,
     /// The file of the Project to open.
     pub(crate) project: Option<PathBuf>,
+    pub(crate) task: Task,
 }
 
 /// Why the options cannot be followed.
@@ -41,6 +56,10 @@ impl CommandLine {
                 let folder = arguments.next();
                 let folder = folder.ok_or(UsageError::MissingValue(DATA_ROOT))?;
                 options.data_root = Some(folder.into());
+            } else if argument == REMOVE_DATA {
+                options.task = Task::RemoveData;
+            } else if argument == REMOVE_DATA_UNATTENDED {
+                options.task = Task::RemoveDataUnattended;
             } else if argument.as_encoded_bytes().starts_with(b"-") {
                 let argument = argument.to_string_lossy().into_owned();
                 return Err(UsageError::Unknown(argument));
@@ -51,10 +70,12 @@ impl CommandLine {
         Ok(options)
     }
 
-    /// Refuses a file, for a program that opens none.
-    pub(crate) fn without_project(self) -> Result<Self, UsageError> {
+    /// Refuses what needs a window.
+    pub(crate) fn without_window(self) -> Result<Self, UsageError> {
         if self.project.is_some() {
             Err(UsageError::TooManyFiles)
+        } else if self.task == Task::RemoveData {
+            Err(UsageError::Unknown(REMOVE_DATA.to_owned()))
         } else {
             Ok(self)
         }
@@ -80,8 +101,19 @@ mod tests {
     fn takes_one_project() {
         let options = parse(&["My layout.spwk"]).unwrap();
         assert_eq!(options.project, Some("My layout.spwk".into()));
-        assert_eq!(options.without_project(), Err(UsageError::TooManyFiles));
+        assert_eq!(options.without_window(), Err(UsageError::TooManyFiles));
         assert_eq!(parse(&["a", "b"]), Err(UsageError::TooManyFiles));
+    }
+
+    #[test]
+    fn data_is_removed_with_questions_only_where_there_is_a_window() {
+        let options = parse(&["--remove-data", "--data-root", "x"]).unwrap();
+        assert_eq!(options.task, Task::RemoveData);
+        let error = UsageError::Unknown(REMOVE_DATA.to_owned());
+        assert_eq!(options.without_window(), Err(error));
+        let options = parse(&["--remove-data-unattended"]).unwrap();
+        assert_eq!(options.task, Task::RemoveDataUnattended);
+        assert!(options.without_window().is_ok());
     }
 
     #[test]

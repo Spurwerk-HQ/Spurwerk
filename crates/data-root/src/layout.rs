@@ -88,6 +88,14 @@ pub(crate) fn inspect(root: &FileLocation) -> Result<Content, DataRootError> {
     inspect_level(root, Level::Root)
 }
 
+/// Finds out what older is, which lies where a pre-release has its data; a link is foreign.
+pub(crate) fn inspect_pre_release(folder: &FileLocation) -> Result<Content, DataRootError> {
+    if folder.as_path().is_symlink() {
+        return Ok(Content::Foreign);
+    }
+    inspect_level(folder, Level::PreRelease)
+}
+
 fn inspect_level(folder: &FileLocation, level: Level) -> Result<Content, DataRootError> {
     let fail = |error: std::io::Error| DataRootError::new(folder, error);
     match fs::metadata(folder.as_path()) {

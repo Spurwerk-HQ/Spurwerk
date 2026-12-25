@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-use std::path::Path;
-
 use spwk_testkit::api::DiskFileService;
 use spwk_testkit::api::TestFolder;
 
@@ -155,24 +153,4 @@ fn a_damaged_order_changes_nothing() {
     write(&folder.location("root/restore.toml"), "sections = 1");
     assert_eq!(open(&folder).exchanged(), Exchanged::Failed);
     assert_eq!(contents(&folder), OLD);
-}
-
-#[test]
-fn a_place_in_the_data_root_is_recognised() {
-    let folder = TestFolder::new();
-    let version = ProgramVersion::new("0.1.0");
-    let place = folder.location("root");
-    let root = DataRoot::open(&DiskFileService, &place, version).unwrap();
-    let exchanges = root.exchanges();
-    let settings = root.section(Section::Settings).unwrap();
-    let detour = Path::new("..").join("root").join("a.zip");
-    for inside in [
-        place.join("a.zip"),
-        settings.join("a.zip"),
-        FileLocation::new(place.as_path().join(detour)),
-    ] {
-        assert_eq!(exchanges.contains(&inside), Ok(true));
-    }
-    assert_eq!(exchanges.contains(&folder.location("a.zip")), Ok(false));
-    assert!(exchanges.contains(&folder.location("no/a.zip")).is_err());
 }

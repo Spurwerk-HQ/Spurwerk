@@ -17,6 +17,7 @@ use spwk_backup::api::Progress;
 use spwk_data_root::api::DataRoot;
 use spwk_data_root::api::DataRootError;
 use spwk_data_root::api::Exchanges;
+use spwk_data_root::api::KeptData;
 use spwk_data_root::api::Problem;
 use spwk_data_root::api::Section;
 use spwk_platform_native::api::NativeFileService;
@@ -45,6 +46,7 @@ const PROJECT_EXTENSION: &str = "spwk";
 pub(crate) struct BackupPlaces {
     parts: Vec<(DataPart, StoredPart)>,
     exchanges: Exchanges,
+    kept: KeptData,
     application_version: &'static str,
 }
 
@@ -69,9 +71,20 @@ impl BackupPlaces {
         let places = Self {
             parts: parts.collect(),
             exchanges: data_root.exchanges(),
+            kept: data_root.kept_data(),
             application_version,
         };
         (places, problems)
+    }
+
+    /// Nothing but what `kept` names, for backups before it is deleted.
+    pub(crate) fn for_removal(kept: KeptData, application_version: &'static str) -> Self {
+        Self {
+            parts: Vec::new(),
+            exchanges: kept.exchanges(),
+            kept,
+            application_version,
+        }
     }
 
     /// Carries `request` out, for which `opened` is the backup that was opened last.
@@ -102,10 +115,11 @@ impl BackupPlaces {
     }
 
     fn save(&self, job: &BackupJob, progress: &Progress) -> Result<BackupAnswer, Failure> {
-        if self.exchanges.contains(&job.target)? {
+        if self.kept.contains(&NativeFileService, &job.target)? {
             return Err(Failure::Told(BackupFailure::InsideData));
         }
-        let parts = self.parts.iter();
+        let of_source = job.source.as_ref().map(|source| self.parts_in(source));
+        let parts = of_source.as_ref().unwrap_or(&self.parts).iter();
         let parts = parts.filter(|(part, _)| job.parts.contains(part));
         let parts: Vec<_> = parts.map(|(_, stored)| stored.clone()).collect();
         let since_epoch = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
@@ -121,6 +135,20 @@ impl BackupPlaces {
             file: job.target.name(),
             left_out,
         })
+    }
+
+    /// The parts in a folder that is about to be deleted.
+    fn parts_in(&self, folder: &FileLocation) -> Vec<(DataPart, StoredPart)> {
+        let parts = DataPart::ALL.into_iter().filter_map(|part| {
+            let (section, schema_version) = section_of(part)?;
+            let stored = StoredPart {
+                id: section.folder_name(),
+                schema_version,
+                folder: self.kept.section(folder, section)?,
+            };
+            Some((part, stored))
+        });
+        parts.collect()
     }
 
     fn open(

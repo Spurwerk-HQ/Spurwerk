@@ -26,7 +26,7 @@ use crate::user_packs;
 
 /// The version of both programs.
 pub(crate) const VERSION_NAME: &str = env!("CARGO_PKG_VERSION");
-const VERSION: ProgramVersion = ProgramVersion::new(VERSION_NAME);
+pub(crate) const VERSION: ProgramVersion = ProgramVersion::new(VERSION_NAME);
 
 /// The data root in use with everything read from it.
 ///

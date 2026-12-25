@@ -50,6 +50,11 @@ mod preference_map;
 mod price_keeper;
 #[cfg(feature = "desktop")]
 mod project_files;
+mod removal;
+#[cfg(feature = "desktop")]
+mod removal_keeper;
+#[cfg(feature = "desktop")]
+mod removal_window;
 mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;

@@ -4,6 +4,7 @@
 //! Choosing what goes into a backup (design system 13 §23).
 
 use eframe::egui::Ui;
+use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::Marked;
@@ -70,6 +71,7 @@ impl BackupDialog {
         ui: &Ui,
         kit: &Kit,
         translator: &Translator,
+        source: Option<&FileLocation>,
     ) -> DialogOutcome<BackupChoice> {
         let text = |id| translator.text(id);
         let title = text(MessageId::new("backup-title"));
@@ -82,6 +84,12 @@ impl BackupDialog {
         }
         let mut choice = None;
         let outcome = dialog.show(ui, kit, |ui| {
+            if let Some(source) = source {
+                let place = source.as_path().display().to_string();
+                let arguments = Arguments::new().text("folder", &place);
+                let text = translator.text_with(MessageId::new("backup-source"), &arguments);
+                Paragraph::new("source", &text).show(ui, kit);
+            }
             Section::new("data", &text(MessageId::new("backup-data"))).show(ui, kit, |ui| {
                 for (part, mark) in &mut self.parts {
                     let label = text(backup_text::part(*part));

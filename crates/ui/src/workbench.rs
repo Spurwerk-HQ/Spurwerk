@@ -3,6 +3,8 @@
 
 //! The content of the main window (design system 12 §1).
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use eframe::App;
@@ -25,6 +27,7 @@ use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 use spwk_ui_theme_tools::api::Gallery;
 
+use crate::api::Ending;
 use crate::article_dialog::ArticleDialog;
 use crate::backup_flow::BackupFlow;
 use crate::browser::PageFlow;
@@ -53,12 +56,15 @@ use crate::paste_dialog::PasteDialog;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
+use crate::preferences::PreReleaseQuestion;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_flow::Components;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::refit_dialog::RefitDialog;
+use crate::removal_dialog::RemovalPurpose;
+use crate::removal_flow::RemovalFlow;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::shape_dialog::ShapeDialog;
@@ -145,6 +151,9 @@ pub(crate) struct Workbench {
     pages: PageFlow,
     packs: PackFlow,
     backups: BackupFlow,
+    removal: RemovalFlow,
+    /// Tells whoever opened the window what comes after it.
+    ending: Rc<Cell<Ending>>,
     project: ProjectFlow,
     /// The title that the main window has.
     title: String,
@@ -184,6 +193,10 @@ impl Workbench {
         let docks = Docks::new(shown, preferences.arrangements.get(&shown));
         let screen = FullScreen::new(preferences.full_screen);
         let packs = PackFlow::new(setup.packs, &setup.languages);
+        let mut removal = RemovalFlow::new(setup.removal);
+        if preferences.pre_release_question == PreReleaseQuestion::Wanted {
+            removal.begin(RemovalPurpose::PreReleases);
+        }
         Ok(Self {
             languages: setup.languages,
             themes,
@@ -202,6 +215,8 @@ impl Workbench {
             pages: PageFlow::new(setup.browser),
             packs,
             backups: BackupFlow::new(setup.backups, setup.today),
+            removal,
+            ending: Rc::default(),
             project: ProjectFlow::new(
                 setup.desk,
                 FileRequest::new(setup.chooser, setup.places),
@@ -247,6 +262,11 @@ impl Workbench {
     /// Where the main window was last.
     pub(crate) const fn window_place(&self) -> Option<&WindowPlace> {
         self.preferences.window.as_ref()
+    }
+
+    /// Tells what the user wants, once the window is closed.
+    pub(crate) fn ending(&self) -> Rc<Cell<Ending>> {
+        Rc::clone(&self.ending)
     }
 
     /// How the user wants the program to reach the desktop.
@@ -328,6 +348,7 @@ impl Workbench {
             self.toasts.push(text);
         }
         self.show_packs(ui);
+        self.show_removal(ui);
         self.show_backups(ui);
         self.toasts.show(ui, &self.kit, &self.translator);
         self.pages.show(ui, &self.kit, &self.translator);
@@ -358,6 +379,7 @@ impl Workbench {
             || self.pages.has_dialog()
             || self.packs.has_dialog()
             || self.backups.has_dialog()
+            || self.removal.has_dialog()
             || self.project.is_modal()
     }
 
@@ -414,6 +436,7 @@ impl App for Workbench {
     }
 
     fn on_exit(&mut self) {
+        self.ending.set(self.project.ending());
         if self.changed_at.is_some() {
             self.save();
         }

@@ -117,6 +117,7 @@ impl Command {
             Self::Packs,
             Self::Backup(BackupCommand::Save),
             Self::Backup(BackupCommand::Restore),
+            Self::File(FileCommand::RemoveData),
             Self::Guide,
             Self::Quit,
         ];
@@ -149,6 +150,7 @@ impl Command {
             Self::File(FileCommand::Prices) => "prices",
             Self::File(FileCommand::Projects) => "projects",
             Self::File(FileCommand::Close) => "close",
+            Self::File(FileCommand::RemoveData) => "remove-data",
             Self::UpdateArticles => "update-articles",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
@@ -188,6 +190,7 @@ impl Command {
             Self::File(FileCommand::Prices) => MessageId::new("command-prices"),
             Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
             Self::File(FileCommand::Close) => MessageId::new("command-close"),
+            Self::File(FileCommand::RemoveData) => MessageId::new("command-remove-data"),
             Self::UpdateArticles => MessageId::new("command-update-articles"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
@@ -244,7 +247,8 @@ impl Command {
                 | FileCommand::Versions
                 | FileCommand::DataSets
                 | FileCommand::Prices
-                | FileCommand::Close,
+                | FileCommand::Close
+                | FileCommand::RemoveData,
             )
             | Self::ProjectSettings
             | Self::Show(_)
@@ -288,6 +292,7 @@ impl Command {
                     | FileCommand::ImportLayout
                     | FileCommand::DataSets
                     | FileCommand::ImportParts
+                    | FileCommand::RemoveData
                     | FileCommand::Prices,
                 )
                 | Self::UpdateArticles

@@ -97,6 +97,7 @@ fn opened(keeper: &mut BackupKeeper, file: &FileLocation) -> BackupContents {
 
 fn save(keeper: &mut BackupKeeper, target: &FileLocation, projects: Vec<FileLocation>) {
     let job = BackupJob {
+        source: None,
         target: target.clone(),
         parts: DataPart::ALL.into(),
         projects,
@@ -198,6 +199,7 @@ fn a_backup_never_lies_among_the_data() {
         .data_root
         .section(spwk_data_root::api::Section::Logs);
     let request = BackupRequest::Save(BackupJob {
+        source: None,
         target: target.unwrap().join("backup.zip"),
         parts: DataPart::ALL.into(),
         projects: Vec::new(),

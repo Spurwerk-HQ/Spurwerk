@@ -15,6 +15,7 @@ use spwk_platform_native::api::NativeFileService;
 use spwk_platform_native::api::NativeLook;
 use spwk_platform_native::api::NativeOpener;
 use spwk_theme::api::InstalledTheme;
+use spwk_ui::api::Ending;
 use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
@@ -33,6 +34,7 @@ use crate::pack_keeper::PackKeeper;
 use crate::pack_work::PackPlaces;
 use crate::platform_looks::LookFollower;
 use crate::preference_map;
+use crate::removal_keeper::RemovalKeeper;
 use crate::session::Session;
 use crate::session::Started;
 use crate::session::VERSION_NAME;
@@ -46,7 +48,7 @@ use crate::workspaces;
 use crate::x11_check::has_x11;
 
 /// Opens the main window as the user set it up and runs it until the user closes it.
-pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
+pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<Ending> {
     let Started {
         languages,
         store,
@@ -118,6 +120,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             desk: Box::new(desk),
             packs: Box::new(packs),
             backups: Box::new(BackupKeeper::new(backups)),
+            removal: Box::new(RemovalKeeper::new(session.data_root.kept_data())),
             chooser: Box::new(NoFileChooser),
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,
@@ -133,7 +136,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
 }
 
 /// The day in UTC, since the platform services tell no time zone.
-fn today() -> Option<Date> {
+pub(crate) fn today() -> Option<Date> {
     utc_time::date(SystemTime::now())
 }
 

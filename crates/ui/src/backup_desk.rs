@@ -72,6 +72,8 @@ pub enum BackupRequest {
 /// What goes into a backup.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BackupJob {
+    /// The folder with the data, unless it is that of the running program.
+    pub source: Option<FileLocation>,
     /// The file of the backup.
     pub target: FileLocation,
     /// The data of the program.

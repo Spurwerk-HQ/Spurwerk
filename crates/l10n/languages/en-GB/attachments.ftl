@@ -43,9 +43,9 @@ attachment-kind-document = Text document
 attachment-kind-spreadsheet = Spreadsheet
 # In the column "Kind": any other file.
 attachment-kind-other = File
-# In the column "Size". $size is a number of kilobytes.
+# The size of a file or a folder. $size is a number of kilobytes.
 attachment-kilobytes = { $size } kB
-# In the column "Size". $size is a number of megabytes.
+# The size of a file or a folder. $size is a number of megabytes.
 attachment-megabytes = { $size } MB
 # In the column "Description": the user has not said yet what the image shows.
 attachment-not-described = Missing

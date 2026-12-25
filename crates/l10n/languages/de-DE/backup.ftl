@@ -9,6 +9,7 @@ command-restore = Daten wiederherstellen …
 backup-title = Daten sichern
 backup-hint = Die Sicherung ist eine Datei, die du auf jedem Computer wiederherstellen kannst. Sie enthält Pfade deiner Projekte und Namen von Computern aus deinen Einstellungen, aber nie Passwörter.
 backup-save = Datei wählen und sichern …
+backup-source = Daten in { $folder }
 backup-data = Daten des Programms
 backup-projects = Projekte
 backup-projects-hint = Projekte kommen so in die Sicherung, wie du sie zuletzt gespeichert hast.

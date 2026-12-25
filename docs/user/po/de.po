@@ -2644,6 +2644,86 @@ msgid "A newer version takes over the data of an older one. An older version doe
 msgstr "Eine neuere Version übernimmt die Daten einer älteren. Eine ältere Version ändert keine Daten, die eine neuere geschrieben hat."
 
 #: src/data.md
+msgid "Delete your data"
+msgstr "Deine Daten löschen"
+
+#: src/data.md
+msgid "Delete your data before you remove Spurwerk from the computer, because removing the program does not always delete it:"
+msgstr "Lösche deine Daten, bevor du Spurwerk vom Computer entfernst. Beim Entfernen des Programms werden sie nicht immer gelöscht:"
+
+#: src/data.md
+msgid "Choose _File > Remove all Spurwerk data…_. Spurwerk closes and opens a small window."
+msgstr "Wähle _Datei > Alle Spurwerk-Daten entfernen …_. Spurwerk schließt sich und öffnet ein kleines Fenster."
+
+#: src/data.md
+msgid "Choose what is deleted. The data of this version is ticked. Data folders that you chose with `--data-root` or `SPWK_DATA_ROOT` are listed too, but not ticked, because another computer may use them."
+msgstr "Wähle aus, was gelöscht wird. Die Daten dieser Version sind angekreuzt. Datenordner, die du mit `--data-root` oder `SPWK_DATA_ROOT` gewählt hast, stehen auch in der Liste, sind aber nicht angekreuzt, weil ein anderer Computer sie benutzen könnte."
+
+#: src/data.md
+msgid "Choose _Back up the chosen data first…_ if you may need it again. Each folder becomes a file of its own. If a backup fails, nothing is deleted."
+msgstr "Wähle _Ausgewählte Daten vorher sichern …_, wenn du sie vielleicht noch brauchst. Jeder Ordner wird eine eigene Datei. Wenn eine Sicherung misslingt, wird nichts gelöscht."
+
+#: src/data.md
+msgid "Choose _Delete_. Spurwerk then says what it deleted, and what it left and why."
+msgstr "Wähle _Löschen_. Spurwerk sagt dann, was es gelöscht hat und was aus welchem Grund geblieben ist."
+
+#: src/data.md
+msgid "Project files outside these folders stay. The earlier versions of your Projects are deleted."
+msgstr "Projektdateien außerhalb dieser Ordner bleiben. Die früheren Versionen deiner Projekte werden gelöscht."
+
+#: src/data.md
+msgid "What remains is the program itself:"
+msgstr "Übrig bleibt das Programm selbst:"
+
+#: src/data.md
+msgid "Last step"
+msgstr "Letzter Schritt"
+
+#: src/data.md
+msgid "Delete the folder with the program"
+msgstr "Den Ordner mit dem Programm löschen"
+
+#: src/data.md
+msgid "Flatpak"
+msgstr "Flatpak"
+
+#: src/data.md
+msgid "`flatpak uninstall --delete-data` with the name of the app"
+msgstr "`flatpak uninstall --delete-data` mit dem Namen der App"
+
+#: src/data.md
+msgid "AppImage"
+msgstr "AppImage"
+
+#: src/data.md
+msgid "Delete the file"
+msgstr "Die Datei löschen"
+
+#: src/data.md
+msgid "DEB or RPM package"
+msgstr "DEB- oder RPM-Paket"
+
+#: src/data.md
+msgid "Remove the package; every user of the computer deletes their data first"
+msgstr "Das Paket entfernen; vorher löscht jeder Benutzer des Computers seine Daten"
+
+#: src/data.md
+msgid "In a script, `spurwerk --remove-data-unattended` deletes the data of this version without a question. It leaves the data folders that you chose and names them. It ends with an error if a folder is in use."
+msgstr "In einem Skript löscht `spurwerk --remove-data-unattended` die Daten dieser Version ohne Nachfrage. Von dir gewählte Datenordner bleiben und werden genannt. Wenn ein Ordner benutzt wird, endet der Befehl mit einem Fehler."
+
+#: src/data.md
+msgid "Data of other pre-releases"
+msgstr "Daten anderer Vorabversionen"
+
+#: src/data.md
+msgid "Until version 1.0, each version of Spurwerk keeps its data in a folder of its own and does not take over that of another. If Spurwerk finds data of other versions when it starts, it offers to delete it. Nothing is ticked, and you can back the data up first."
+msgstr "Bis Version 1.0 hat jede Version von Spurwerk ihre Daten in einem eigenen Ordner und übernimmt keine Daten einer anderen. Findet Spurwerk beim Start Daten anderer Versionen, bietet es an, sie zu löschen. Nichts ist angekreuzt, und du kannst die Daten vorher sichern."
+
+#: src/data.md
+msgid "If you do not want to be asked, clear _Ask again at the next start_. You can turn the question on again in the settings, on the page _General_."
+msgstr "Wenn du nicht gefragt werden willst, entferne das Häkchen bei _Beim nächsten Start wieder fragen_. In den Einstellungen kannst du die Frage auf der Seite _Allgemein_ wieder einschalten."
+
+#: src/data.md
 msgid "If something cannot be read"
 msgstr "Wenn sich etwas nicht lesen lässt"
 

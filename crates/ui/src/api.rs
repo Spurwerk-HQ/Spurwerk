@@ -16,6 +16,7 @@ use spwk_ui_kit::api::Platform;
 #[cfg(target_os = "linux")]
 use crate::display::Display;
 use crate::docking::desktop;
+use crate::removal_window::RemovalWindow;
 use crate::workbench::TITLE;
 use crate::workbench::Workbench;
 
@@ -82,6 +83,7 @@ pub use crate::pack_desk::PackState;
 pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
+pub use crate::preferences::PreReleaseQuestion;
 pub use crate::preferences::PreferenceStore;
 pub use crate::preferences::Preferences;
 pub use crate::preferences::SaveFailure;
@@ -106,6 +108,14 @@ pub use crate::project_desk::SaveProblem;
 pub use crate::project_desk::VersionKey;
 pub use crate::project_desk::Work;
 pub use crate::recent_projects::RecentProjects;
+pub use crate::removal_desk::RemovableFolder;
+pub use crate::removal_desk::RemovableKind;
+pub use crate::removal_desk::RemovalAnswer;
+pub use crate::removal_desk::RemovalDesk;
+pub use crate::removal_desk::RemovalObstacle;
+pub use crate::removal_desk::RemovalRequest;
+pub use crate::removal_desk::RemovedFolder;
+pub use crate::removal_window::RemovalSetup;
 pub use crate::setup::Setup;
 pub use crate::workspace::Workspace;
 pub use spwk_ui_canvas::api::Wheel;
@@ -122,6 +132,16 @@ pub enum WindowError {
     Language(#[from] LanguageError),
 }
 
+/// What the user wants once the main window is closed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ending {
+    /// Nothing more.
+    #[default]
+    Closed,
+    /// To choose which data of the program is deleted, which needs a program that uses none of it.
+    RemoveData,
+}
+
 /// Opens the main window with what `setup` gives it and runs it until the user closes it.
 ///
 /// Must be called on the main thread.
@@ -130,9 +150,10 @@ pub enum WindowError {
 ///
 /// Returns [`WindowError`] when the platform gives no window or no graphics device, or when the
 /// source language is not among the languages.
-pub fn run(setup: Setup) -> Result<(), WindowError> {
+pub fn run(setup: Setup) -> Result<Ending, WindowError> {
     let has_x11 = setup.has_x11;
     let mut workbench = Workbench::new(setup, Platform::current())?;
+    let ending = workbench.ending();
     let event_loop_builder = event_loop_builder(&mut workbench, has_x11);
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let mut viewport = ViewportBuilder::default()
@@ -160,6 +181,37 @@ pub fn run(setup: Setup) -> Result<(), WindowError> {
                 desktop::restore(window, place, workbench.zoom());
             }
             Ok(Box::new(workbench))
+        }),
+    )?;
+    Ok(ending.get())
+}
+
+/// Opens a window that only asks which data of the program is deleted, and runs it until that is
+/// decided and done.
+///
+/// Must be called on the main thread.
+///
+/// # Errors
+///
+/// Returns [`WindowError`] as [`run`] does.
+pub fn run_removal(setup: RemovalSetup) -> Result<(), WindowError> {
+    let mut window = RemovalWindow::new(setup, Platform::current())?;
+    let size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
+    let options = NativeOptions {
+        viewport: ViewportBuilder::default()
+            .with_title(window.title())
+            .with_inner_size(size)
+            .with_min_inner_size(size),
+        renderer: Renderer::Wgpu,
+        system_font_fallback: false,
+        ..NativeOptions::default()
+    };
+    eframe::run_native(
+        TITLE,
+        options,
+        Box::new(move |creation| {
+            window.install(&creation.egui_ctx);
+            Ok(Box::new(window))
         }),
     )?;
     Ok(())

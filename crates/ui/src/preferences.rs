@@ -40,6 +40,8 @@ pub struct Preferences {
     pub arrangements: Arrangements,
     /// Whether the notice about floating windows comes up.
     pub floating_notice: FloatingNotice,
+    /// Whether a start offers to delete the data of other pre-releases.
+    pub pre_release_question: PreReleaseQuestion,
     /// How the program reaches the desktop in a Wayland session.
     pub display: DisplayPath,
     /// What the mouse wheel does on plans.
@@ -59,6 +61,16 @@ pub enum FloatingNotice {
     #[default]
     Wanted,
     /// The user does not want to see it again.
+    Unwanted,
+}
+
+/// Whether a start offers to delete the data of other pre-releases.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PreReleaseQuestion {
+    /// It asks as long as there is such data.
+    #[default]
+    Wanted,
+    /// It does not ask.
     Unwanted,
 }
 

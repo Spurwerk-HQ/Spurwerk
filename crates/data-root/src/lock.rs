@@ -13,6 +13,14 @@ use crate::error::DataRootError;
 use crate::error::Problem;
 use crate::layout::LOCK_FILE;
 
+/// Whether a process holds the lock of `folder`; creates no lock file.
+pub(crate) fn is_held(folder: &FileLocation) -> bool {
+    let file = File::options()
+        .write(true)
+        .open(folder.join(LOCK_FILE).as_path());
+    file.is_ok_and(|file| matches!(file.try_lock(), Err(TryLockError::WouldBlock)))
+}
+
 /// The operating system's lock on a data root, released with the value or the process.
 #[derive(Debug)]
 pub(crate) struct Lock {

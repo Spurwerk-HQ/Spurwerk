@@ -24,8 +24,10 @@ use crate::backup_dialog::BackupDialog;
 use crate::backup_text;
 
 /// How far the user has come; every step keeps what is chosen.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(super) struct SaveStep {
+    /// The folder with the data, unless it is that of the running program.
+    source: Option<FileLocation>,
     dialog: BackupDialog,
     stage: Stage,
 }
@@ -43,8 +45,20 @@ enum Stage {
 }
 
 impl SaveStep {
+    pub(super) fn new(source: Option<FileLocation>) -> Self {
+        Self {
+            source,
+            dialog: BackupDialog::default(),
+            stage: Stage::default(),
+        }
+    }
+
     pub(super) fn show(self, tools: &mut Tools<'_>) -> Turn<Self> {
-        let Self { mut dialog, stage } = self;
+        let Self {
+            source,
+            mut dialog,
+            stage,
+        } = self;
         let turn = match stage {
             Stage::Finding => match tools.answer() {
                 None => Turn::Wait(Stage::Finding),
@@ -54,25 +68,28 @@ impl SaveStep {
                 }
                 Some(answer) => after(&answer, tools),
             },
-            Stage::Choosing => match dialog.show(tools.ui, tools.kit, tools.translator) {
-                DialogOutcome::Open => Turn::Wait(Stage::Choosing),
-                DialogOutcome::Cancelled => Turn::Done(None),
-                DialogOutcome::Chosen(BackupChoice::AddFolder) => {
-                    let title = tools.text(MessageId::new("backup-add-folder-title"));
-                    let purpose = FilePurpose::Folder;
-                    tools.files.ask(FileQuestion { purpose, title }, None);
-                    Turn::Next(Stage::PickingFolder)
+            Stage::Choosing => {
+                match dialog.show(tools.ui, tools.kit, tools.translator, source.as_ref()) {
+                    DialogOutcome::Open => Turn::Wait(Stage::Choosing),
+                    DialogOutcome::Cancelled => Turn::Done(None),
+                    DialogOutcome::Chosen(BackupChoice::AddFolder) => {
+                        let title = tools.text(MessageId::new("backup-add-folder-title"));
+                        let purpose = FilePurpose::Folder;
+                        tools.files.ask(FileQuestion { purpose, title }, None);
+                        Turn::Next(Stage::PickingFolder)
+                    }
+                    DialogOutcome::Chosen(BackupChoice::Save) => {
+                        ask_for_target(tools, source.as_ref());
+                        Turn::Next(Stage::PickingTarget)
+                    }
                 }
-                DialogOutcome::Chosen(BackupChoice::Save) => {
-                    ask_for_target(tools);
-                    Turn::Next(Stage::PickingTarget)
-                }
-            },
+            }
             Stage::PickingFolder => pick(tools, Stage::PickingFolder, |folder| {
                 (BackupRequest::FindProjects(vec![folder]), Stage::Finding)
             }),
             Stage::PickingTarget => pick(tools, Stage::PickingTarget, |target| {
                 let job = BackupJob {
+                    source: source.clone(),
                     target,
                     parts: dialog.chosen_parts(),
                     projects: dialog.chosen_projects(),
@@ -104,7 +121,11 @@ impl SaveStep {
                 }
             }
         };
-        turn.map(|stage| Self { dialog, stage })
+        turn.map(|stage| Self {
+            source,
+            dialog,
+            stage,
+        })
     }
 }
 
@@ -128,8 +149,8 @@ fn pick(
     }
 }
 
-fn ask_for_target(tools: &mut Tools<'_>) {
-    let suggested_name = match (tools.today)() {
+fn ask_for_target(tools: &mut Tools<'_>, source: Option<&FileLocation>) {
+    let mut suggested_name = match (tools.today)() {
         Some(date) => {
             // Names of files sort by this form in every language.
             let day = format!("{:04}-{:02}-{:02}", date.year, date.month, date.day);
@@ -139,6 +160,11 @@ fn ask_for_target(tools: &mut Tools<'_>) {
         }
         None => tools.text(MessageId::new("backup-file-name-undated")),
     };
+    if let Some(source) = source {
+        // Backups of several folders do not replace one another.
+        suggested_name.push(' ');
+        suggested_name.push_str(&source.name());
+    }
     let purpose = FilePurpose::Save {
         kind: tools.backups(),
         suggested_name,

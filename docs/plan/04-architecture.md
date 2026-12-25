@@ -619,6 +619,7 @@ connections of ADR-0058 rule 5.
 | File place thread, one per path the user enters, ended by the disk's answer | `FileService::find`: whether a path names a file, a folder or nothing, for the dialog of design system 13 §14; a network folder may take its time | The path | What is there, by channel |
 | Pack thread, one per request of the dialog of design system 13 §19 and one at the start | `user-packs` with `theme` and `l10n`: reads, checks, installs and removes themes and languages, writes templates, looks for fonts | The request and what the packs held when they could last be used | The packs, the findings and the fonts, by channel |
 | Backup thread, one per request of the dialogs of design system 13 §23 | `backup` with the folders of `data-root`: looks for Projects, saves, checks and restores backups | The request and the backup that is open; a sign to cancel | The answer, by channel; how far the work is, as a number that the UI reads |
+| Removal thread, one per request of the dialogs of design system 13 §24 | `data-root`: finds the folders with data of Spurwerk and deletes the chosen ones, each under its lock | The request | The answer, by channel |
 | Platform look thread | `LookSource` of `ports-platform`: the platform's settings for light or dark, contrast, motion, text scale and text cursor (§7.8); the program does not wait for it when it ends | Asks of the UI to read again, on focus gain; signals of the platform | Each change by channel, and a wake-up to the UI |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
@@ -1345,7 +1346,14 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   no answer preselected; it never deletes them unasked, and the user can turn the question off
   (O-43). Removing a pre-release deletes only its own folder, and the folder above it only if that
   is then empty; a release's removal deletes the whole data root with the folders of pre-releases
-  and names them first (ADR-0015 rule 6).
+  and names them first (ADR-0015 rule 6). A data root that the last pre-release leaves empty goes
+  as well.
+- **Removal command:** `spurwerk --remove-data` opens the window of design system 13 §24, and
+  `--remove-data-unattended`, which `spurwerk-headless` has too, deletes the data of the version
+  without a question, leaves the overrides, names every folder on the standard error output and
+  ends with a failure when its folder is in use or is no data root. Neither opens a session, so
+  neither holds a lock of its own or writes a log into the folder that it deletes. The command in
+  the File menu ends the program and starts it again with `--remove-data`.
 - **Outside the data root:** Project files and exports, where the user saves them (by default in the
   user's documents folder); camera snapshots and camera recordings, in the folders the user chose
   for them (ADR-0048); the installer's own entries (file types `.spwk` and `.spwkpkg`, launcher

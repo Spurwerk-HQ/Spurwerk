@@ -33,7 +33,7 @@ use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 23] = [
+const FILE_MENU: [Option<Command>; 24] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -55,6 +55,7 @@ const FILE_MENU: [Option<Command>; 23] = [
     None,
     Some(Command::Backup(BackupCommand::Save)),
     Some(Command::Backup(BackupCommand::Restore)),
+    Some(Command::File(FileCommand::RemoveData)),
     None,
     Some(Command::Quit),
 ];

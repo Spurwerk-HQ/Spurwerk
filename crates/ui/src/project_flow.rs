@@ -34,6 +34,7 @@ use spwk_ui_kit::api::Kit;
 
 use self::attachments::AttachmentCopy;
 use self::messages::Done;
+use crate::api::Ending;
 use crate::attachment_dialog::AttachmentDialog;
 use crate::attachment_form::AttachmentForm;
 use crate::data_set_dialog::DataSetDialog;
@@ -85,6 +86,8 @@ pub(crate) enum FileCommand {
     Projects,
     /// Puts the shown Project away.
     Close,
+    /// Ends the program to delete its data.
+    RemoveData,
 }
 
 /// What puts Projects away.
@@ -92,8 +95,8 @@ pub(crate) enum FileCommand {
 enum Next {
     /// Closes the shown one.
     Close,
-    /// Closes all of them with the window.
-    Quit,
+    /// Closes all of them with the window, for what comes after it.
+    Quit(Ending),
 }
 
 /// What a file is chosen for.
@@ -209,6 +212,7 @@ pub(crate) struct ProjectFlow {
     done: Vec<Done>,
     /// Whether the window may close without another question.
     is_leaving: bool,
+    ending: Ending,
     /// Whether the user has seen what is left from the time before this start.
     is_recovery_offered: bool,
 }
@@ -231,6 +235,7 @@ impl ProjectFlow {
             is_list_new: false,
             done: Vec::new(),
             is_leaving: false,
+            ending: Ending::Closed,
             is_recovery_offered: false,
         }
     }
@@ -277,6 +282,11 @@ impl ProjectFlow {
         context.request_repaint();
     }
 
+    /// What the user wants once the window is closed.
+    pub(crate) const fn ending(&self) -> Ending {
+        self.ending
+    }
+
     /// Whether the window has to wait for the user or a file.
     pub(crate) fn is_modal(&self) -> bool {
         !self.is_idle() || self.notice.is_some()
@@ -295,6 +305,9 @@ impl ProjectFlow {
             }
             FileCommand::Open => self.step = self.choose(Goal::Open, translator),
             FileCommand::Close => self.step = Step::Settling(Next::Close),
+            FileCommand::RemoveData => {
+                self.step = Step::Settling(Next::Quit(Ending::RemoveData));
+            }
             FileCommand::Projects => {
                 self.step = Step::Switching(ProjectListDialog::default());
             }
@@ -333,7 +346,7 @@ impl ProjectFlow {
         }
         context.send_viewport_cmd(ViewportCommand::CancelClose);
         if self.is_idle() {
-            self.step = Step::Settling(Next::Quit);
+            self.step = Step::Settling(Next::Quit(Ending::Closed));
         }
         context.request_repaint();
     }
@@ -434,7 +447,7 @@ impl ProjectFlow {
                 self.desk.ask(ProjectRequest::Close);
                 Step::Opening
             }
-            Next::Quit => {
+            Next::Quit(ending) => {
                 if let Some(other) = self.desk.state().other_unsaved() {
                     self.desk.ask(ProjectRequest::Show(other));
                     return Step::Settling(next);
@@ -442,6 +455,7 @@ impl ProjectFlow {
                 // Tells an end that the user wanted from a crash.
                 self.desk.ask(ProjectRequest::CloseAll);
                 self.is_leaving = true;
+                self.ending = ending;
                 context.send_viewport_cmd(ViewportCommand::Close);
                 Step::Idle
             }
@@ -454,7 +468,7 @@ impl ProjectFlow {
         self.desk.ask(ProjectRequest::Close);
         match next {
             Next::Close => Step::Opening,
-            Next::Quit => Step::Settling(next),
+            Next::Quit(_) => Step::Settling(next),
         }
     }
 }

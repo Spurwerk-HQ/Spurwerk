@@ -44,7 +44,7 @@ impl Backups {
         self.0.borrow_mut().answer = Some(answer);
     }
 
-    fn last_request(&self) -> Option<BackupRequest> {
+    pub(super) fn last_request(&self) -> Option<BackupRequest> {
         self.0.borrow().requests.last().cloned()
     }
 }
@@ -89,19 +89,19 @@ fn contents() -> BackupContents {
 }
 
 impl Window {
-    fn start_command(&mut self, id: &'static str) {
+    pub(super) fn start_command(&mut self, id: &'static str) {
         let (menu, command) = (self.text("menu-file"), self.text(id));
         self.go_to_item(&menu, &command);
         self.press(Modifiers::NONE, Key::Enter);
     }
 
     /// Answers the desk's last request.
-    fn answer(&mut self, answer: BackupAnswer) {
+    pub(super) fn answer(&mut self, answer: BackupAnswer) {
         self.backups.answer(answer);
         self.harness.run_steps(4);
     }
 
-    fn choose_place(&mut self, path: &str) {
+    pub(super) fn choose_place(&mut self, path: &str) {
         let place = file(path);
         self.files
             .change(|content| content.answer = FileAnswer::Chosen(place));
@@ -127,19 +127,19 @@ impl Window {
         self.answer(BackupAnswer::Opened(contents()));
     }
 
-    fn switch(&mut self, label: &str) {
+    pub(super) fn switch(&mut self, label: &str) {
         self.tab_to(label);
         self.press(Modifiers::NONE, Key::Space);
     }
 
-    fn activate_button(&mut self, id: &'static str) {
+    pub(super) fn activate_button(&mut self, id: &'static str) {
         let label = self.text(id);
         self.tab_to(&label);
         self.press(Modifiers::NONE, Key::Enter);
         self.harness.run_steps(3);
     }
 
-    fn tells(&self, text: &str) -> bool {
+    pub(super) fn tells(&self, text: &str) -> bool {
         self.harness.query_all_by_label_contains(text).count() > 0
             || self
                 .harness
@@ -180,6 +180,7 @@ fn the_keyboard_alone_saves_chosen_parts_and_projects() {
     window.activate_button("backup-save");
     window.choose_place("/backups/new.zip");
     let job = BackupJob {
+        source: None,
         target: file("/backups/new.zip"),
         parts: vec![
             DataPart::Settings,

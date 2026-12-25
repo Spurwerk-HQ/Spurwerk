@@ -121,10 +121,16 @@ impl BackupFlow {
         !matches!(self.step, Step::Idle)
     }
 
-    /// Lets the user choose what is backed up, `projects` among it as far as they exist.
-    pub(crate) fn save(&mut self, context: &Context, projects: Vec<FileLocation>) {
+    /// Lets the user choose what is backed up, `projects` among it as far as they exist. The data
+    /// is that of the running program, or that in `source`.
+    pub(crate) fn save(
+        &mut self,
+        context: &Context,
+        source: Option<FileLocation>,
+        projects: Vec<FileLocation>,
+    ) {
         self.desk.ask(BackupRequest::FindProjects(projects));
-        self.step = Step::Saving(SaveStep::default());
+        self.step = Step::Saving(SaveStep::new(source));
         context.request_repaint();
     }
 

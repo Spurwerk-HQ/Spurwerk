@@ -30,6 +30,11 @@ settings-language = Language
 # One language in the list of languages. $name is its name in itself, $percent a whole number from 0 to 100: how many of the texts it has; the others show in English.
 settings-language-choice = { $name }, { $percent } %
 
+# Switch: the program asks at the start about the data of other versions before 1.0, each of which keeps its own.
+settings-pre-releases = Ask about other pre-releases
+# Below the switch "Ask about other pre-releases".
+settings-pre-releases-hint = At the start, Spurwerk offers to delete the data of pre-releases that you no longer use.
+
 # Switch: the program takes light or dark and high contrast from the settings of the operating system.
 settings-follow-system = Follow the look of the system
 # Below the switch "Follow the look of the system", while the system says whether it is light or dark.

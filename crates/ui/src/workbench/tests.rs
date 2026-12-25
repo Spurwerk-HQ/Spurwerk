@@ -73,6 +73,7 @@ mod prices;
 mod project;
 mod project_settings;
 mod refitting;
+mod removal;
 mod settings_pages;
 mod themes;
 mod tools;
@@ -144,6 +145,7 @@ struct Window {
     looks: FakeLooks,
     packs: packs::Packs,
     backups: backups::Backups,
+    removals: removal::Removals,
 }
 
 /// What a test starts the window with.
@@ -219,9 +221,11 @@ impl Start {
         themes.extend(self.user_themes);
         let packs = packs::Packs::default();
         let backups = backups::Backups::default();
+        let removals = removal::Removals::default();
         let setup = Setup {
             packs: packs.desk(),
             backups: backups.desk(),
+            removal: removals.desk(),
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
             themes: (dark, themes),
             workspaces: (first, others.to_vec()),
@@ -277,6 +281,7 @@ impl Start {
             looks,
             packs,
             backups,
+            removals,
         }
     }
 }

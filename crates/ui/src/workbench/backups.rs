@@ -9,6 +9,8 @@ use eframe::egui::ViewportCommand;
 
 use super::Workbench;
 use crate::backup_flow::BackupOrder;
+use crate::preferences::PreReleaseQuestion;
+use crate::removal_flow::BackupTools;
 
 impl Workbench {
     /// Lets the user choose what is backed up, with the open and the recent Projects.
@@ -22,11 +24,31 @@ impl Workbench {
                 projects.push(recent.clone());
             }
         }
-        self.backups.save(context, projects);
+        self.backups.save(context, None, projects);
+    }
+
+    /// Offers to delete the data of other pre-releases, once nothing else is shown.
+    pub(super) fn show_removal(&mut self, ui: &Ui) {
+        if !self.removal.has_dialog() && self.has_dialog() {
+            return;
+        }
+        let tools = BackupTools {
+            backups: &mut self.backups,
+            files: self.project.files(),
+            projects: &[],
+        };
+        let next_start = self.removal.show(ui, &self.kit, &self.translator, tools);
+        if next_start == Some(PreReleaseQuestion::Unwanted) {
+            self.preferences.pre_release_question = PreReleaseQuestion::Unwanted;
+            self.note_change(ui);
+        }
     }
 
     /// Shows the dialogs about backups and does what the user wants in them.
     pub(super) fn show_backups(&mut self, ui: &Ui) {
+        if self.removal.is_backing_up() {
+            return;
+        }
         let files = self.project.files();
         match self.backups.show(ui, &self.kit, &self.translator, files) {
             None => {}

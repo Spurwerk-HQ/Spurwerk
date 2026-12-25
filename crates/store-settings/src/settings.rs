@@ -27,6 +27,7 @@ const SHORTCUTS: &str = "shortcuts";
 const WINDOW: &str = "window";
 const ARRANGEMENTS: &str = "arrangements";
 const FLOATING_NOTICE: &str = "floating-notice";
+const PRE_RELEASE_QUESTION: &str = "pre-release-question";
 const XWAYLAND: &str = "xwayland";
 const WHEEL_ZOOMS: &str = "wheel-zooms";
 const LENGTHS: &str = "lengths";
@@ -65,6 +66,8 @@ pub struct Settings {
     pub arrangements: BTreeMap<String, StoredArrangement>,
     /// Whether a floating window comes with the notice for screen-reader users.
     pub floating_notice: Option<bool>,
+    /// Whether a start offers to delete the data of other pre-releases.
+    pub pre_release_question: Option<bool>,
     /// Whether the program runs as an X11 client in a Wayland session.
     pub xwayland: Option<bool>,
     /// Whether the mouse wheel zooms plans instead of scrolling them.
@@ -98,6 +101,7 @@ impl Settings {
             full_screen: reader.value(FULL_SCREEN, StoredMonitor::read),
             arrangements: reader.entries(ARRANGEMENTS, StoredArrangement::read),
             floating_notice: reader.value(FLOATING_NOTICE, Value::as_bool),
+            pre_release_question: reader.value(PRE_RELEASE_QUESTION, Value::as_bool),
             xwayland: reader.value(XWAYLAND, Value::as_bool),
             wheel_zooms: reader.value(WHEEL_ZOOMS, Value::as_bool),
             lengths: reader.value(LENGTHS, text),
@@ -136,6 +140,10 @@ impl Settings {
             (FULL_SCREEN, self.full_screen.map(StoredMonitor::write)),
             (ARRANGEMENTS, unless_empty(arrangements)),
             (FLOATING_NOTICE, self.floating_notice.map(Value::Boolean)),
+            (
+                PRE_RELEASE_QUESTION,
+                self.pre_release_question.map(Value::Boolean),
+            ),
             (XWAYLAND, self.xwayland.map(Value::Boolean)),
             (WHEEL_ZOOMS, self.wheel_zooms.map(Value::Boolean)),
             (LENGTHS, self.lengths.clone().map(Value::String)),

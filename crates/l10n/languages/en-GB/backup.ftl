@@ -14,6 +14,8 @@ backup-title = Back up data
 backup-hint = The backup is one file that you can restore on any computer. It holds paths of your Projects and names of computers from your settings, but never passwords.
 # Button that asks for the file and then saves the backup.
 backup-save = Choose file and save…
+# In the dialog that asks what is backed up, when the data is about to be deleted. $folder is the path of the folder with it.
+backup-source = Data in { $folder }
 # Heading above the parts of the program's data, in the dialogs for saving and for restoring.
 backup-data = Data of the program
 # Heading above the Projects, in the dialogs for saving and for restoring.

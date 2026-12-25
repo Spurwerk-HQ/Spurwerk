@@ -54,7 +54,6 @@ pub enum Exchanged {
 #[derive(Clone, Debug)]
 pub struct Exchanges {
     folder: FileLocation,
-    root: FileLocation,
 }
 
 /// New sections that are not due yet. Without [`schedule`](Self::schedule) they never take effect.
@@ -76,24 +75,8 @@ struct Order {
 }
 
 impl Exchanges {
-    pub(crate) const fn new(folder: FileLocation, root: FileLocation) -> Self {
-        Self { folder, root }
-    }
-
-    /// Whether `place` lies in the data root or in that of another version below it, also through a
-    /// link.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DataRootError`] when the folder of `place` is missing or cannot be read.
-    pub fn contains(&self, place: &FileLocation) -> Result<bool, DataRootError> {
-        let whole = |folder: &FileLocation| {
-            let whole = fs::canonicalize(folder.as_path());
-            whole.map_err(|error| DataRootError::new(folder, error))
-        };
-        let parent = place.as_path().parent();
-        let parent = FileLocation::new(parent.unwrap_or(place.as_path()).to_owned());
-        Ok(whole(&parent)?.starts_with(whole(&self.root)?))
+    pub(crate) const fn new(folder: FileLocation) -> Self {
+        Self { folder }
     }
 
     /// Begins with new sections and gives up those of an exchange that is still due.
