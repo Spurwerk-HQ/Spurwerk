@@ -65,18 +65,19 @@ fn succeeds(command: &mut Command, patience: Duration) -> io::Result<bool> {
 mod tests {
     use super::*;
 
-    fn shell(script: &str) -> bool {
+    fn shell(script: &str, patience: Duration) -> bool {
         let mut command = Command::new("sh");
-        let command = command.args(["-c", script]);
-        succeeds(command, Duration::from_millis(500)).unwrap()
+        succeeds(command.args(["-c", script]), patience).unwrap()
     }
 
     #[test]
     fn only_a_process_that_succeeds_in_time_counts() {
-        assert!(shell("exit 0"));
-        assert!(!shell("exit 1"));
-        assert!(!shell("kill -9 $$"));
-        assert!(!shell("exec sleep 60"));
+        // Long enough for a busy computer; the first three end at once.
+        let long = Duration::from_secs(60);
+        assert!(shell("exit 0", long));
+        assert!(!shell("exit 1", long));
+        assert!(!shell("kill -9 $$", long));
+        assert!(!shell("exec sleep 600", Duration::from_millis(100)));
     }
 
     #[test]
