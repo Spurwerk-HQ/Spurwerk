@@ -1,6 +1,6 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
 and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
@@ -68,8 +68,10 @@ not the last one can be deleted, so no object disappears with its layer.
 | Touch (R-UI-29) | Drag pans or moves, a pinch zooms, a long press opens the context menu |
 
 - "Mouse wheel zooms" in the settings swaps the wheel and Ctrl+wheel for users of CAD programs.
-- **Tools are modes** with two indicators: the tool's button in `accent.fill` and the pointer
-  shape (part 03 §3.2). Escape drops the tool back to Select, then clears the selection.
+- **Tools are modes** with two indicators: the tool line below the plan
+  ([12](12-components-containers.md) §11) and the pointer shape (part 03 §3.2); the tool's button in
+  `accent.fill` joins them with the toolbar. The button "Done" of the line puts a tool or a piece
+  in hand away. Escape drops the tool back to Select, then clears the selection.
 - The tools and their pointers: *Select and move* (arrow), *Draw track* (crosshair), *Cut track*
   (cell). They are radio items of the menu "Track"; their buttons follow with the toolbar of the
   panel ([10](10-components-actions.md) §3), which needs the icons of

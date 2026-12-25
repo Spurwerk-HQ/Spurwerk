@@ -21,6 +21,7 @@ use crate::arrange_command::ArrangeCommand;
 use crate::command::Command;
 use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
+use crate::obstacle::obstacle;
 use crate::plan_command::PlanCommand;
 use crate::project_flow::FileCommand;
 use crate::project_text;
@@ -151,6 +152,7 @@ pub(crate) fn menu(
             ItemShortcuts::Hidden => None,
             ItemShortcuts::Shown(key_map) => key_map.shortcut(command),
         };
+        let obstacle = obstacle(command, &state);
         MenuEntry::Item(MenuItem {
             command: command.id(),
             label: label(command, translator, platform, state),
@@ -164,6 +166,7 @@ pub(crate) fn menu(
             } else {
                 Availability::Unavailable
             },
+            obstacle: obstacle.map(|id| translator.text(id).into_owned()),
         })
     };
     let entries = commands.iter().copied();

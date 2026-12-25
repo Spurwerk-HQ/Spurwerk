@@ -79,6 +79,25 @@ command-zoom-fit = Ganzen Plan zeigen
 command-show-grid = Raster anzeigen
 command-snap-to-grid = Am Raster fangen
 
+## The line below the plan, which names the tool in use, and the empty plan
+
+tool-place = Stück setzen
+tool-place-hint = Klicke dorthin, wo das Stück liegen soll. Ein Ring markiert das Gleis, an das es passt.
+tool-end = Fertig
+tool-select-hint = Klicken wählt aus. Ziehen verschiebt die Auswahl oder wählt mehrere Objekte aus.
+tool-select-only-hint = Klicken wählt aus. Ziehen wählt mehrere Objekte aus.
+tool-draw-hint = Zieh von einem Punkt zum anderen. Von einem freien Ende geht das Gleis ohne Knick weiter.
+tool-cut-hint = Klicke auf das Gleis, wo du es trennen willst.
+tool-line-hint = Zieh von einem Ende zum anderen.
+tool-area-hint = Zieh von einer Ecke zur gegenüberliegenden.
+tool-text-hint = Klicke dorthin, wo der Text beginnt.
+tool-note-hint = Klicke auf die Stelle, um die es in der Notiz geht.
+tool-ruler-hint = Klicke zwei Punkte an, oder zieh vom einen zum anderen.
+tool-protractor-hint = Klicke den Punkt zwischen den beiden Seiten an, dann einen Punkt auf jeder Seite.
+tool-track-way-hint = Klicke zwei Punkte auf Gleis an.
+plan-empty = Hier entsteht deine Anlage. Nimm Gleise aus dem Katalog, oder zeichne sie mit den Werkzeugen im Menü Gleis.
+plan-empty-catalogue = Zum Katalog
+
 ## The panel "Objects", a table of everything in the plan
 
 objects-empty = Der Plan ist leer.

@@ -472,6 +472,10 @@ msgid "The main window has a menu bar at the top, a tab for each workspace below
 msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs."
 
 #: src/workbench.md
+msgid "A command that cannot start now is grey in the menu. Rest the pointer on it, or go to it with the arrow keys, and Spurwerk tells you why."
+msgstr "Ein Befehl, der gerade nicht geht, ist im Menü grau. Lass den Zeiger darauf ruhen, oder geh mit den Pfeiltasten hin, und Spurwerk sagt dir, warum."
+
+#: src/workbench.md
 msgid "Workspaces"
 msgstr "Arbeitsbereiche"
 
@@ -934,6 +938,10 @@ msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren 
 #: src/plan.md
 msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. You can lay track of the makers from the Catalogue, and draw track that belongs to no maker."
 msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Du kannst Gleise der Hersteller aus dem Katalog verlegen und Gleise zeichnen, die zu keinem Hersteller gehören."
+
+#: src/plan.md
+msgid "The line below the plan names the tool that you use and says what the mouse does with it. _Done_ puts the tool away and takes you back to selecting."
+msgstr "Die Zeile unter dem Plan nennt das Werkzeug, das du benutzt, und sagt, was die Maus damit tut. _Fertig_ legt das Werkzeug weg und bringt dich zurück zum Auswählen."
 
 #: src/plan.md
 msgid "Move around"

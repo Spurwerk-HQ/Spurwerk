@@ -25,6 +25,7 @@ use spwk_ui_kit::api::Table;
 use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
+use crate::empty_view;
 use crate::layout_views::ViewContext;
 use crate::part_filter::PartFilter;
 use crate::part_filter::TakenPieces;
@@ -126,15 +127,24 @@ pub(crate) struct PartList {
     focused: Option<usize>,
 }
 
+/// What the user wants beyond the list.
+#[derive(Clone, Debug)]
+pub(crate) enum PartRequest {
+    /// Asks for the price of a part.
+    Price(PriceForm),
+    /// Goes to the plan to lay track.
+    ShowPlan,
+}
+
 impl PartList {
-    /// Fills `ui` with the list, which can be limited to a layer or to the `selection`; returns the
-    /// form for the price of the part that the user opens.
+    /// Fills `ui` with the list, which can be limited to a layer or to the `selection`; returns
+    /// what the user wants beyond it.
     pub(crate) fn show(
         &mut self,
         ui: &mut Ui,
         context: ViewContext<'_>,
         selection: &Selection,
-    ) -> Option<PriceForm> {
+    ) -> Option<PartRequest> {
         let ViewContext {
             kit,
             translator,
@@ -153,6 +163,11 @@ impl PartList {
         let Counted { parts, costs, .. } = self.counted.insert(counted);
         if parts.is_empty() {
             let text = translator.text(self.filter.reason_for_none(&state.project));
+            if self.filter == PartFilter::Whole {
+                let action = translator.text(MessageId::new("parts-show-plan"));
+                let is_chosen = empty_view::show(ui, kit, &text, &action);
+                return is_chosen.then_some(PartRequest::ShowPlan);
+            }
             Paragraph::new("empty", &text).show(ui, kit);
             return None;
         }
@@ -192,7 +207,8 @@ impl PartList {
             TableRequest::Open(row) => {
                 self.focused = Some(row);
                 let names = parts.get(row)?.kind.names();
-                PriceForm::new(&names, &state.prices, translator)
+                let form = PriceForm::new(&names, &state.prices, translator);
+                form.map(PartRequest::Price)
             }
             TableRequest::Extend { .. } | TableRequest::Remove | TableRequest::Sort(_) | _ => None,
         }

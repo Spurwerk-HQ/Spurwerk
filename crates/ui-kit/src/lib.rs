@@ -60,5 +60,6 @@ mod text_field;
 mod text_line;
 mod toast;
 mod toggle_button;
+mod tool_line;
 mod type_ahead;
 mod window;

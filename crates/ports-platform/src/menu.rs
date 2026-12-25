@@ -55,6 +55,8 @@ pub struct MenuItem {
     pub mark: ItemMark,
     /// Whether the command can start now; the item is shown either way.
     pub availability: Availability,
+    /// Why the command cannot start now, in the user's language.
+    pub obstacle: Option<String>,
 }
 
 /// A shortcut beside a menu item.

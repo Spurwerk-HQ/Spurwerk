@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -371,3 +371,48 @@ Guidelines on boxed lists and switches; KDE Human Interface Guidelines, "Simple 
 Norman Group, "Toggle-Switch Guidelines" (2018-07-29); W3C, Understanding WCAG 2.2, criterion 3.2.2
 (2026-06-28). Apple's page about settings could not be read, and none of the pages read says anything
 about restoring defaults or a search over settings; both rules above for shortcuts are our own.
+
+## 22. Surfaces for planning
+
+What the plan, its lists and the panels around them owe the user. The canvas itself is in
+[14](14-plan-canvas.md).
+
+- **The tool shows in two places:** in the pointer's shape and in the tool line below the plan
+  ([12](12-components-containers.md) §11), which also says what the pointer does and ends the tool. The
+  line is always there, so the plan keeps its place when the tool changes.
+- **No tool destroys.** Deleting is a command for a selection, never a mode in which a click deletes.
+- **Every edit can be undone,** so none asks first, apart from the cases of §6.
+- **The result shows before it happens:** an outline follows the pointer, a ring marks the end that
+  the piece joins, and a label names length, radius and angle.
+- **Every drag has two other ways:** a field for the exact value in the inspector or a dialog, and
+  keys. None needs more than one pointer or a path that has to be followed.
+- **Every command is in a menu.** The context menu brings those for the object at hand and the menu bar
+  shows the shortcut. Nothing is reachable only by a gesture, a shortcut or the context menu.
+- **An unavailable command says why** in its tooltip and in its description for assistive technology.
+  The most general reason comes first: the workspace, a Project that can only be looked at, an empty
+  clipboard, no layer for new objects, no selection, a locked selection, a missing article. Otherwise
+  the text says what to select. A command does not vanish from the menu bar.
+- **An empty view leads on** (§12). The empty plan offers the way to the Catalogue as long as no tool
+  is in use, and the empty parts list the way to the plan. The list of objects only says that the
+  plan is empty, because the plan stands beside it. While something is still being read, a view
+  never says that there is nothing.
+- **The plan has the middle.** What lists or changes its objects stands beside it, can be moved, and
+  gives way before the plan does.
+- **What is frequent is visible,** what is rare one step further: the inspector has the values of the
+  selection, dialogs have the rest.
+
+Sources, read 2026-12-24, in our own words:
+[Nielsen Norman Group on complex applications](https://www.nngroup.com/articles/complex-application-design/),
+[direct manipulation](https://www.nngroup.com/articles/direct-manipulation/),
+[modes](https://www.nngroup.com/articles/modes/),
+[drag and drop](https://www.nngroup.com/articles/drag-drop/),
+[progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) and
+[empty states](https://www.nngroup.com/articles/empty-state-interface-design/);
+[KiCad's guidelines for its user interface](https://dev-docs.kicad.org/en/rules-guidelines/ui/);
+[QGIS's human interface guidelines](https://docs.qgis.org/latest/en/docs/developers_guide/hig.html);
+[GNOME on utility panes](https://developer.gnome.org/hig/patterns/containers/utility-panes.html);
+[Microsoft on commanding](https://learn.microsoft.com/en-us/windows/apps/design/controls/commanding);
+W3C on the WCAG 2.2 criteria
+[2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) and
+[2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Blender's guidelines
+could not be read. The order of the reasons and the button that ends a tool are our own.

@@ -4,6 +4,7 @@
 ## The parts that a layout needs
 
 parts-empty = Auf dem Plan liegt kein Gleis, das Teile braucht.
+parts-show-plan = Zum Plan
 parts-of = Teile für
 parts-of-all = Alle Ebenen
 parts-of-selection = Auswahl

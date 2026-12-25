@@ -187,6 +187,7 @@ impl<'a> DropDown<'a> {
                 mark: (index == selected).then_some(Mark::Check),
                 shortcut: None,
                 availability: Availability::Available,
+                obstacle: None,
             })
             .collect();
         let width = rows

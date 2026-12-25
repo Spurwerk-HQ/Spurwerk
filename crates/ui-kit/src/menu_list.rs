@@ -134,6 +134,7 @@ fn row(id: Id, item: &MenuItem) -> Row<'_> {
         mark,
         shortcut: item.shortcut.as_ref().map(|keys| keys.text.as_str()),
         availability: item.availability,
+        obstacle: item.obstacle.as_deref(),
     }
 }
 

@@ -131,6 +131,8 @@ pub(crate) struct Row<'a> {
     pub(crate) mark: Option<Mark>,
     pub(crate) shortcut: Option<&'a str>,
     pub(crate) availability: Availability,
+    /// Why the row cannot be chosen now.
+    pub(crate) obstacle: Option<&'a str>,
 }
 
 impl Row<'_> {
@@ -184,7 +186,16 @@ impl Row<'_> {
             place.min.x = place.max.x - shortcut.size().x;
             text::paint_line(ui, place, shortcut, kit.colour(secondary));
         }
-        response
+        match self.obstacle {
+            Some(obstacle) => {
+                ui.accesskit_node_builder(self.id, |node| node.set_description(obstacle));
+                if response.has_focus() && focus::is_visible(ui) {
+                    response.show_tooltip_text(obstacle);
+                }
+                response.on_hover_text(obstacle)
+            }
+            None => response,
+        }
     }
 }
 

@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
+use eframe::egui::UiBuilder;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Curve;
@@ -39,6 +40,7 @@ use spwk_ui_canvas::api::Wheel;
 use spwk_ui_canvas::api::Zoom;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
+use spwk_ui_kit::api::ToolLineOutcome;
 
 use crate::catalogue_panel::CataloguePanel;
 use crate::catalogue_panel::CatalogueRequest;
@@ -46,14 +48,17 @@ use crate::command::Command;
 use crate::context_menu::PanelMenu;
 use crate::cut_dialog::CutDialog;
 use crate::docking::panel::Panel;
+use crate::empty_view;
 use crate::finding_list::FindingList;
 use crate::finding_list::FindingRequest;
 use crate::inspector::Inspector;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::part_list::PartList;
+use crate::part_list::PartRequest;
 use crate::parts_file::PartsFile;
 use crate::parts_file::PartsFileRequest;
+use crate::plan_foot;
 use crate::price_form::PriceForm;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
@@ -61,6 +66,7 @@ use crate::situation::HandState;
 use crate::situation::Situation;
 use crate::situation::Surroundings;
 use crate::way_between::WayBetween;
+use crate::workspace::Workspace;
 
 /// The views of the open Project, which share one selection.
 #[derive(Debug, Default)]
@@ -311,8 +317,11 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Parts {
-            let form = self.parts.show(ui, context, &self.selection);
-            self.requests.extend(form.map(ViewRequest::Price));
+            let request = self.parts.show(ui, context, &self.selection);
+            self.requests.extend(request.map(|request| match request {
+                PartRequest::Price(form) => ViewRequest::Price(form),
+                PartRequest::ShowPlan => ViewRequest::Run(Command::Show(Workspace::Plan)),
+            }));
             return;
         }
         if panel == Panel::PartsFile {
@@ -327,6 +336,42 @@ impl LayoutViews {
             });
             return;
         }
+        self.show_plan(ui, context);
+    }
+
+    /// Shows the plan with the line about the tool below it.
+    fn show_plan(&mut self, ui: &mut Ui, context: ViewContext<'_>) {
+        let (plan, foot) = plan_foot::split(ui.available_rect_before_wrap(), context.kit);
+        let above = UiBuilder::new().id_salt("plan").max_rect(plan);
+        ui.scope_builder(above, |ui| self.show_canvas(ui, context));
+        if self.has_nothing_to_show(context.state) {
+            let place = empty_view::middle(plan, context.kit);
+            let middle = UiBuilder::new().id_salt("empty-plan").max_rect(place);
+            let is_chosen = ui.scope_builder(middle, |ui| {
+                let text = context.translator.text(MessageId::new("plan-empty"));
+                let action = MessageId::new("plan-empty-catalogue");
+                let action = context.translator.text(action);
+                empty_view::show(ui, context.kit, &text, &action)
+            });
+            if is_chosen.inner {
+                self.requests.push(ViewRequest::Enter(Panel::Catalogue));
+            }
+        }
+        let tool = (self.tool(), self.hand());
+        if plan_foot::show(ui, context, tool, foot) == ToolLineOutcome::Ended {
+            self.set_tool(Tool::Select);
+        }
+    }
+
+    /// Whether the plan is empty and the user does nothing in it that would fill it.
+    fn has_nothing_to_show(&self, state: &ProjectState) -> bool {
+        state.access == ProjectAccess::Editable
+            && self.tool() == Tool::Select
+            && self.hand() == HandState::Empty
+            && state.project.track().objects().next().is_none()
+    }
+
+    fn show_canvas(&mut self, ui: &mut Ui, context: ViewContext<'_>) {
         let view = PlanView {
             kit: context.kit,
             translator: context.translator,
@@ -344,7 +389,7 @@ impl LayoutViews {
             preview: &self.preview,
         };
         let request = self.canvas.show(ui, view, &mut self.selection);
-        self.follow_request(request, panel, context.state);
+        self.follow_request(request, Panel::TrackPlan, context.state);
     }
 
     /// Does what the user wants in the plan or in the list of objects.

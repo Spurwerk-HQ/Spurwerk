@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -232,3 +232,24 @@ window, and the choice stays until the user goes into or leaves full screen.
 | egui | A widget of our own in `ui-kit`, at the trailing bottom corner of the window |
 | Tests | Standard, plus pausing and the message log entry |
 | Sources | Part 02 §8 item 18 |
+
+## 11. Tool line
+
+| Field | Content |
+|---|---|
+| Purpose | Names the tool in use below a canvas, says what the pointer does with it and ends it ([13](13-patterns.md) §22) |
+| Anatomy | Name, hint, and at the trailing end the button "Done" while there is a tool to end |
+| Variants | One |
+| Sizes | Height `size.control` plus `space.1` above and below, the same with every tool; name `type.body-strong`, hint `type.body` |
+| States | With and without the button; where the room is short, first the hint and then the name is cut with an ellipsis |
+| Component tokens | None of its own: `surface.panel`, `border.hairline`, `text.primary` for the name, `text.secondary` for the hint |
+| Keyboard | The button follows the canvas in the Tab order; Escape on the canvas does the same |
+| Pointer and touch | A cut text shows in full in the tooltip |
+| Accessibility | Role `Status`, named after the tool, with the hint as its description; a polite live node |
+| Announcements | Polite: another tool |
+| Platform profile | None |
+| Text | The hint says what to do with the pointer, the most important words first |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard, plus places too narrow for the text |
+| Sources | [13](13-patterns.md) §22 |

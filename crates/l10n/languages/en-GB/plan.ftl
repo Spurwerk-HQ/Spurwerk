@@ -122,6 +122,41 @@ command-show-grid = Show grid
 # Command with a check mark: while it is on, objects that are moved, placed or drawn go to the nearest dot of the grid on the plan.
 command-snap-to-grid = Snap to grid
 
+## The line below the plan, which names the tool in use, and the empty plan. Where the hint does not fit it is cut, so the most important words come first
+
+# Name of what the user does while a piece from the Catalogue hangs at the pointer, in the place of the name of a tool.
+tool-place = Place a piece
+# Hint beside "Place a piece". The ring appears at free ends of other track near the piece.
+tool-place-hint = Click where the piece belongs. A ring marks the track that it joins.
+# Button at the end of the line. It puts the tool or the piece away and goes back to selecting. Keep it short.
+tool-end = Done
+# Hint beside the tool "Select and move".
+tool-select-hint = Click to select. Drag to move the selection or to select several objects.
+# The same in a Project that can only be looked at.
+tool-select-only-hint = Click to select. Drag to select several objects.
+# Hint beside the tool "Draw track".
+tool-draw-hint = Drag from one point to another. From a free end, the track goes on without a kink.
+# Hint beside the tool "Cut track".
+tool-cut-hint = Click the track where you want to cut it.
+# Hint beside the tools "Line" and "Dimension line".
+tool-line-hint = Drag from one end to the other.
+# Hint beside the tools "Rectangle" and "Ellipse".
+tool-area-hint = Drag from one corner to the opposite one.
+# Hint beside the tool "Text".
+tool-text-hint = Click where the text begins.
+# Hint beside the tool "Note".
+tool-note-hint = Click the place that the note is about.
+# Hint beside the tool "Ruler".
+tool-ruler-hint = Click two points, or drag from one to the other.
+# Hint beside the tool "Protractor", which measures an angle.
+tool-protractor-hint = Click the point between the two sides, then a point on each side.
+# Hint beside the tool "Distance along the track".
+tool-track-way-hint = Click two points on track.
+# Shown in the middle of a plan that has nothing in it, above the button of the next message.
+plan-empty = Your layout goes here. Take track from the Catalogue, or draw it with the tools in the menu Track.
+# Button below that text; it goes to the panel "Catalogue".
+plan-empty-catalogue = Go to the Catalogue
+
 ## The panel "Objects", a table of everything in the plan
 
 # Shown instead of the table while the plan has nothing in it.

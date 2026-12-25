@@ -3,8 +3,10 @@
 The panel *Track plan* in the workspace *Plan* shows your layout from above. You can lay track of the
 makers from the Catalogue, and draw track that belongs to no maker.
 
-## Move around {#move}
+The line below the plan names the tool that you use and says what the mouse does with it. *Done* puts the
+tool away and takes you back to selecting.
 
+## Move around {#move}
 | What you want | Mouse and touchpad | Keys |
 |---|---|---|
 | Move the plan | Turn the wheel, with Shift sideways. Or drag with the middle button, or with the left one while you hold Space | |

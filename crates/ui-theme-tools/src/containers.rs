@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use eframe::egui::Ui;
+use eframe::egui::vec2;
 use spwk_ports_platform::api::Availability;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::ItemMark;
@@ -33,6 +34,7 @@ use spwk_ui_kit::api::Table;
 use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 use spwk_ui_kit::api::Tabs;
+use spwk_ui_kit::api::ToolLine;
 use spwk_ui_kit::api::paint_status;
 
 use crate::samples::Samples;
@@ -67,19 +69,23 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     });
     panels(ui, stage, (&names, &menu), samples);
     separators(ui, stage, samples);
+    tool_lines(ui, stage);
     table(ui, stage, samples);
     texts(ui, stage);
 }
 
 /// A menu with every kind of item.
 pub(crate) fn menu(stage: Stage<'_>) -> Menu {
+    let obstacle = stage.text(MessageId::new("gallery-obstacle"));
     let item = |label, mark, availability| {
+        let is_unavailable = availability == Availability::Unavailable;
         MenuEntry::Item(MenuItem {
             command: CommandId::new("gallery"),
             label: stage.text(label).into_owned(),
             shortcut: None,
             mark,
             availability,
+            obstacle: is_unavailable.then(|| obstacle.clone().into_owned()),
         })
     };
     let available = Availability::Available;
@@ -139,6 +145,19 @@ fn separators(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
         if let Some(share) = separator.show(ui, kit, gap) {
             samples.share = share.clamp(0.0, 1.0).into();
         }
+    });
+}
+
+fn tool_lines(ui: &mut Ui, stage: Stage<'_>) {
+    let hint = stage.text(MessageId::new("gallery-tool-hint"));
+    let end = stage.text(MessageId::new("tool-end"));
+    let after = stage.text(MessageId::new("command-tool-select"));
+    let title = MessageId::new("gallery-tool-line");
+    stage.poses(ui, title, |ui, kit, name| {
+        let size = vec2(ui.available_width(), ToolLine::height(kit));
+        let (_, place) = ui.allocate_space(size);
+        let line = ToolLine::new("tool-line", name, &hint).end(&end, &after);
+        line.show(ui, kit, place);
     });
 }
 

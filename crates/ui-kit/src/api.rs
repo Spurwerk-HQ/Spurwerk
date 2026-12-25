@@ -80,5 +80,7 @@ pub use crate::text_field::TextField;
 pub use crate::toast::Toast;
 pub use crate::toast::ToastState;
 pub use crate::toggle_button::ToggleButton;
+pub use crate::tool_line::ToolLine;
+pub use crate::tool_line::ToolLineOutcome;
 pub use crate::window::has_assistive_technology;
 pub use crate::window::name_window;

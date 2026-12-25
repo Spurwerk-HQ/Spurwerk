@@ -72,6 +72,7 @@ mod project_settings;
 mod refitting;
 mod settings_pages;
 mod themes;
+mod tools;
 mod track;
 mod track_dialogs;
 mod tutorial;
@@ -829,8 +830,8 @@ fn everything_fits_the_smallest_window_at_every_scale() {
     }
 }
 
-/// Checks that the focus is inside the window and that no text is cut but the title of a tab and
-/// the cell of a table, which show in full in their tooltips.
+/// Checks that the focus is inside the window and that no text is cut but the title of a tab, the
+/// cell of a table and the line about the tool, which show in full in their tooltips.
 fn assert_fits(window: &Window, case: &str) {
     assert_fits_in(window, window.harness.ctx.content_rect(), case);
 }
@@ -870,6 +871,14 @@ fn assert_fits_in(window: &Window, content: Rect, case: &str) {
         .filter_map(|clipped| text_beside_its_place(clipped, content))
         .collect();
     assert_eq!(beside, [""; 0], "{case}: these end beside their places");
+    let tool = harness.query_all_by_role(Role::Status);
+    let of_tool: Vec<_> = tool
+        .flat_map(|tool| {
+            let tool = tool.accesskit_node();
+            [tool.label(), tool.description()]
+        })
+        .flatten()
+        .collect();
     let cut: Vec<_> = shapes
         .filter(|clipped| content.contains_rect(clipped.shape.visual_bounding_rect()))
         .filter_map(|clipped| {
@@ -878,6 +887,7 @@ fn assert_fits_in(window: &Window, content: Rect, case: &str) {
             };
             text.galley.elided.then(|| text.galley.text().to_owned())
         })
+        .filter(|text| !of_tool.contains(text))
         .filter(|text| {
             let mut may_be_cut = [Role::Tab, Role::GridCell].into_iter();
             !may_be_cut.any(|role| {

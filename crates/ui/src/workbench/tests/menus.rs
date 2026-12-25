@@ -3,13 +3,19 @@
 
 //! The menus in the window.
 
+use spwk_ports_platform::api::Availability;
+use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::TextScale;
 
 use super::plan::open;
 use super::plan::two_straights;
 use super::*;
+use crate::docking::full_screen::ScreenState;
 use crate::menus;
 use crate::project_desk::ProjectAccess;
+use crate::situation::Abilities;
+use crate::situation::Ability;
+use crate::situation::Surroundings;
 
 #[test]
 fn every_menu_item_can_be_reached_in_the_smallest_window() {
@@ -147,6 +153,85 @@ fn a_menu_scrolls_only_when_the_window_is_too_low() {
         });
         assert_eq!(is_seen, is_whole, "{height}: {place:?}");
     }
+}
+
+/// The items of all menus that cannot start now, with the reasons that they give.
+fn obstacles(window: &mut Window) -> Vec<(String, Option<String>)> {
+    let workbench = window.harness.state_mut();
+    let state = workbench.project.state();
+    let surroundings = Surroundings {
+        shown: workbench.shown,
+        screen: ScreenState::Normal,
+        clipboard: &workbench.clipboard,
+        abilities: Abilities {
+            export: Ability::Missing,
+            layout_import: Ability::Missing,
+            list_import: Ability::Missing,
+        },
+    };
+    let situation = workbench.views.situation(state, surroundings);
+    let (translator, keys) = (&workbench.translator, &workbench.key_map);
+    let menus = menus::describe(translator, Platform::Windows, keys, situation);
+    let entries = menus.into_iter().flat_map(|menu| menu.entries);
+    let items = entries.filter_map(|entry| match entry {
+        MenuEntry::Item(item) => Some(item),
+        MenuEntry::Separator | _ => None,
+    });
+    let closed = items.filter(|item| item.availability == Availability::Unavailable);
+    closed.map(|item| (item.label, item.obstacle)).collect()
+}
+
+/// The reason that the item `label` gives.
+fn obstacle(window: &mut Window, label: &str) -> Option<String> {
+    let found = obstacles(window).into_iter();
+    found
+        .filter(|(item, _)| item == label)
+        .find_map(|(_, why)| why)
+}
+
+#[test]
+fn every_unavailable_command_says_why() {
+    let read_only = ProjectAccess::ReadOnly(Vec::new());
+    for access in [ProjectAccess::Editable, read_only] {
+        for project in [two_straights(), ProjectState::default()] {
+            let mut window = open(ProjectState {
+                access: access.clone(),
+                ..project
+            });
+            for keys in [None, Some(Key::A), Some(Key::Num3)] {
+                if let Some(key) = keys {
+                    window.press(Modifiers::COMMAND, key);
+                }
+                let obstacles = obstacles(&mut window);
+                assert_ne!(obstacles, []);
+                for (label, why) in obstacles {
+                    assert!(why.is_some(), "{label} after {keys:?}, {access:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn an_unavailable_command_names_what_stands_in_its_way_first() {
+    let mut window = open(two_straights());
+    let expect = |window: &mut Window, label: &str, id: &'static str| {
+        let expected = window.text(id);
+        assert_eq!(obstacle(window, label), Some(expected), "{label}");
+    };
+    expect(&mut window, "Delete", "obstacle-nothing-selected");
+    expect(&mut window, "Paste", "obstacle-nothing-copied");
+    window.press(Modifiers::COMMAND, Key::A);
+    expect(&mut window, "Cut in the middle", "obstacle-needs-one-way");
+    expect(&mut window, "Unlock", "obstacle-none-locked");
+    window.press(Modifiers::COMMAND, Key::Num3);
+    expect(&mut window, "Delete", "obstacle-other-workspace");
+    let mut window = open(ProjectState {
+        access: ProjectAccess::ReadOnly(Vec::new()),
+        ..two_straights()
+    });
+    expect(&mut window, "Delete", "obstacle-read-only");
+    expect(&mut window, "Copy", "obstacle-nothing-selected");
 }
 
 /// Compares pictures; only Windows machines of the CI have a graphics adapter.

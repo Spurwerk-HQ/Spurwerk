@@ -3,8 +3,10 @@
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window.
 
-## Workspaces {#workspaces}
+A command that cannot start now is grey in the menu. Rest the pointer on it, or go to it with the arrow
+keys, and Spurwerk tells you why.
 
+## Workspaces {#workspaces}
 A workspace holds the panels for one kind of work.
 
 | Workspace | What it is for | Keys on Windows and Linux |

@@ -101,6 +101,12 @@ gallery-keys = Ctrl+K
 gallery-menu-bar = Menu bar
 # Name of a menu without a meaning.
 gallery-menu = Menu
+# Heading above examples of the line below the plan that names the tool in use.
+gallery-tool-line = Tool line
+# Sample of the hint in that line.
+gallery-tool-hint = Here stands what the pointer does.
+# Tooltip at the unavailable item of that menu, where the program says why the command cannot start now.
+gallery-obstacle = Here stands why the command cannot start.
 # Name of the element that has a context menu as an example.
 gallery-context-menu = Context menu
 # Below that element; an ordinary click on it does nothing. The Menu key is the key with a menu on it beside the right Ctrl key.
