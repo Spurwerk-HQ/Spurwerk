@@ -252,9 +252,13 @@ jobs:
           $click = 0x00F5 # BM_CLICK
           # PowerShell 7 sees the buttons of Windows Installer without a pattern to press them.
           function Press-Button([string] $name) {
+            # The buttons of Windows Installer have a class, those of our own window a type.
             $button = [Windows.Automation.AndCondition]::new(
               [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name),
-              [Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Button'))
+              [Windows.Automation.OrCondition]::new(
+                [Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Button'),
+                [Windows.Automation.PropertyCondition]::new(
+                  $element::ControlTypeProperty, [Windows.Automation.ControlType]::Button)))
             $end = (Get-Date).AddMinutes(2)
             while ((Get-Date) -lt $end) {
               $windows = $element::RootElement.FindAll($scope::Children, $anything)
@@ -263,7 +267,12 @@ jobs:
                 $found = $window.FindFirst($scope::Descendants, $button)
                 if ($found -and $found.Current.IsEnabled) {
                   $handle = [IntPtr] $found.Current.NativeWindowHandle
-                  $null = [Win32.Message]::PostMessageW($handle, $click, 0, 0)
+                  if ($handle -ne [IntPtr]::Zero) {
+                    $null = [Win32.Message]::PostMessageW($handle, $click, 0, 0)
+                  } else {
+                    $press = [Windows.Automation.InvokePattern]::Pattern
+                    $found.GetCurrentPattern($press).Invoke()
+                  }
                   Start-Sleep -Seconds 2
                   return
                 }
@@ -271,7 +280,7 @@ jobs:
               Start-Sleep -Milliseconds 500
             }
             foreach ($window in $element::RootElement.FindAll($scope::Children, $anything)) {
-              if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+              if ($window.Current.Name -notlike '*Spurwerk*') { continue }
               foreach ($part in $window.FindAll($scope::Descendants, $anything)) {
                 Write-Host $part.Current.ClassName "'$($part.Current.Name)'"
               }
