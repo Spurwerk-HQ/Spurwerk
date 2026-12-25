@@ -15,6 +15,7 @@ pub(super) enum PackageKind {
     AppImage,
     Deb,
     Dmg,
+    Flatpak,
     Msi,
     Portable,
     Rpm,
@@ -47,11 +48,12 @@ pub(super) struct PackageFile {
 
 impl PackageKind {
     /// The end of the file name, with what stands between it and the architecture.
-    const ENDINGS: [(&str, Self); 6] = [
+    const ENDINGS: [(&str, Self); 7] = [
         ("-portable.zip", Self::Portable),
         (".AppImage", Self::AppImage),
         (".deb", Self::Deb),
         (".dmg", Self::Dmg),
+        (".flatpak", Self::Flatpak),
         (".msi", Self::Msi),
         (".rpm", Self::Rpm),
     ];
@@ -61,7 +63,7 @@ impl PackageKind {
         let both = Program::ALL.map(PackedProgram::Spurwerk);
         match self {
             Self::AppImage => vec![PackedProgram::Spurwerk(Program::Window)],
-            Self::Deb | Self::Dmg | Self::Portable | Self::Rpm => both.to_vec(),
+            Self::Deb | Self::Dmg | Self::Flatpak | Self::Portable | Self::Rpm => both.to_vec(),
             Self::Msi => {
                 let helper = PackedProgram::PathHelper(Product::of(version));
                 both.into_iter().chain([helper]).collect()
@@ -129,12 +131,14 @@ impl PackageFile {
             }
             (PackageKind::Dmg, Architecture::X86) => "x86_64-apple-darwin",
             (PackageKind::Dmg, Architecture::Arm) => "aarch64-apple-darwin",
-            (PackageKind::AppImage | PackageKind::Deb | PackageKind::Rpm, Architecture::X86) => {
-                "x86_64-unknown-linux-gnu"
-            }
-            (PackageKind::AppImage | PackageKind::Deb | PackageKind::Rpm, Architecture::Arm) => {
-                "aarch64-unknown-linux-gnu"
-            }
+            (
+                PackageKind::AppImage | PackageKind::Deb | PackageKind::Flatpak | PackageKind::Rpm,
+                Architecture::X86,
+            ) => "x86_64-unknown-linux-gnu",
+            (
+                PackageKind::AppImage | PackageKind::Deb | PackageKind::Flatpak | PackageKind::Rpm,
+                Architecture::Arm,
+            ) => "aarch64-unknown-linux-gnu",
         }
     }
 }
@@ -160,6 +164,11 @@ mod tests {
                 "Spurwerk-1.0.0-x86_64.AppImage",
                 PackageKind::AppImage,
                 "x86_64-unknown-linux-gnu",
+            ),
+            (
+                "Spurwerk-1.0.0-aarch64.flatpak",
+                PackageKind::Flatpak,
+                "aarch64-unknown-linux-gnu",
             ),
             (
                 "spurwerk_1.0.0~alpha.1_arm64.deb",

@@ -10,7 +10,8 @@ Spurwerk keeps everything it stores for you in one folder, the data folder.
 | AppImage with the file `spurwerk.portable` beside it | `spurwerk-data`, beside the AppImage |
 | Windows | `%LOCALAPPDATA%\Spurwerk` |
 | macOS | `~/Library/Application Support/org.spurwerk.spurwerk` |
-| Linux | `$XDG_DATA_HOME/spurwerk`, usually `~/.local/share/spurwerk` |
+| Flatpak | `~/.var/app/org.spurwerk.spurwerk/data/spurwerk` |
+| Linux, other packages | `$XDG_DATA_HOME/spurwerk`, usually `~/.local/share/spurwerk` |
 
 ## What is in the data folder {#content}
 
@@ -32,6 +33,9 @@ spurwerk --data-root D:\Railway\spurwerk-data
 Instead of the option you can set the environment variable `SPWK_DATA_ROOT`. The option goes before
 the variable. The folder must be missing, empty or a data folder of Spurwerk already, so that no
 other files are mixed with it.
+
+The Flatpak reaches such a folder only after you allow it, with
+`flatpak override --user --filesystem=<folder> org.spurwerk.spurwerk`.
 
 ## Move or save your data {#move}
 

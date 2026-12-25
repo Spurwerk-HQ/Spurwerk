@@ -1700,7 +1700,13 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   and removes it on Debian 13 and Ubuntu 26.04. `cargo xtask package appimage` lays out the same files
   without the headless program, and the release workflow packs them with `appimagetool` and the
   pinned runtime, whose digest and signature it checks. It then starts the AppImage without FUSE,
-  mounted and as the portable version, and opens the user guide out of it. `cargo xtask package rpm`
+  mounted and as the portable version, and opens the user guide out of it. `cargo xtask package
+  flatpak` lays out the Flatpak with both programs; `flatpak-builder` packs it. `OSTree` writes the
+  current time into the bundle (its source, read on 2026-12-25), so `cargo xtask package seal-flatpak`
+  replaces it with that of the source. Pre-releases have the branch `beta`, releases `stable`. The
+  release workflow checks the permissions, opens the window under X11 and Wayland, reads it through
+  the accessibility bus, opens the user guide in a browser on the host, saves a Project through the
+  portal, updates and removes it. `cargo xtask package rpm`
   collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
   Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
   under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it

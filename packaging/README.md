@@ -8,6 +8,7 @@ What the packages of the desktop variant hold besides the programs, the user gui
 | `linux/org.spurwerk.spurwerk.desktop` | The launcher entry of the Linux packages, in English and German |
 | `linux/spurwerk.1`, `linux/spurwerk-headless.1` | The manual pages of the programs |
 | `linux/spurwerk.spec` | The template of the spec file of the RPM package (ADR-0037) |
+| `linux/org.spurwerk.spurwerk.json` | The manifest of the Flatpak with its permissions (ADR-0014 rule 3) |
 | `linux/rpmlint.toml` | The messages of `rpmlint` that are accepted for that package, each with its reason |
 | `windows/spurwerk.wxs` | The installer for Windows as WiX source: folders, Start menu, dialogs and the `PATH` helper (ADR-0043) |
 | `components.json` | The parts of the packages that Cargo does not know, for their SBOMs (O-46) |
