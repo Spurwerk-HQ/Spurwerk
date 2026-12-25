@@ -258,7 +258,7 @@ impl<'a> Table<'a> {
         }
         shown.show_grid(ui);
         request = request.or(shown.show_header(ui, header, &mut kept));
-        let builder = UiBuilder::new().id_salt("rows").max_rect(body);
+        let builder = UiBuilder::new().id_salt((id, "rows")).max_rect(body);
         let mut ui = ui.new_child(builder);
         let area = ScrollArea::vertical().auto_shrink(false);
         let asked = area.show_viewport(&mut ui, |ui, viewport| {
