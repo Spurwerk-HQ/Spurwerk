@@ -19,6 +19,7 @@ use spwk_testkit::api::PeerFrame;
 use spwk_ui::api::LastStop as _;
 use spwk_ui::api::OperationDesk as _;
 use spwk_ui::api::StopDesk as _;
+use spwk_ui::api::StopTrigger as _;
 use spwk_ui::api::Supervision as _;
 
 use super::*;
@@ -177,4 +178,78 @@ fn a_command_station_that_falls_silent_stops_the_layout() {
         let lost = StopCause::LostConnection(ConnectionId::new(1));
         assert_eq!(stop.cause, lost);
     });
+}
+
+/// Someone switches the track on again at the command station itself, past the stop.
+#[test]
+fn a_stop_that_the_command_station_undid_is_written_again() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::On, |operation| {
+        operation.trigger.trigger(StopInput::Control);
+        wait_for_confirmation(operation);
+        for count in 2..4 {
+            station.switch_by_hand(TrackPower::On);
+            wait_until(|| stops(&station) == count);
+            assert_eq!(station.track_power(), TrackPower::Off);
+            wait_for_confirmation(operation);
+        }
+    });
+}
+
+#[test]
+fn a_stop_that_is_asked_for_again_reaches_the_command_station_again() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::On, |operation| {
+        operation.trigger.trigger(StopInput::Control);
+        wait_for_confirmation(operation);
+        let stop = operation.stop.state().stop;
+        operation.trigger.trigger(StopInput::Shortcut);
+        wait_until(|| stops(&station) == 2);
+        assert_eq!(operation.stop.state().stop, stop, "it is the same stop");
+    });
+}
+
+#[test]
+fn a_connection_that_is_lost_before_its_power_was_known_stops_the_layout() {
+    let [silent, other] = [(); 2].map(|()| FakeStation::new(TrackPower::Off));
+    silent.set_answers(Answers::Never);
+    let clock = SystemClock::new();
+    let second = Plug {
+        id: ConnectionId::new(2),
+        ..plug(&other, clock)
+    };
+    run(
+        clock,
+        vec![plug(&silent, clock), second],
+        |_, mut operation| {
+            let mut power_of_other = || {
+                let connections = &operation.runtime.snapshot().connections;
+                connections.get(1).and_then(|one| one.track_power)
+            };
+            // The runtime switches it off itself at the start.
+            wait_until(|| power_of_other() == Some(TrackPower::Off));
+            other.switch_by_hand(TrackPower::On);
+            wait_until(|| power_of_other() == Some(TrackPower::On));
+            silent.cut();
+            wait_until(|| stops(&other) > 0);
+            wait_until(|| other.track_power() == TrackPower::Off);
+        },
+    )
+    .unwrap();
+}
+
+fn wait_until(mut is_reached: impl FnMut() -> bool) {
+    let end = Instant::now() + PATIENCE;
+    while !is_reached() {
+        assert!(Instant::now() < end);
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
+fn wait_for_confirmation(operation: &mut Operation<SystemClock>) {
+    let end = Instant::now() + PATIENCE;
+    while !operation.stop.state().is_confirmed() {
+        assert!(Instant::now() < end, "{:?}", operation.stop.state());
+        thread::sleep(Duration::from_millis(1));
+    }
 }

@@ -37,6 +37,7 @@ use crate::stop_path::waker::Waker;
 
 mod alarm_slots;
 mod cause_slot;
+mod epochs;
 mod lane_slot;
 mod lane_thread;
 mod latch_thread;

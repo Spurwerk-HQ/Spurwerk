@@ -28,7 +28,7 @@ pub(crate) struct Accessory {
 #[derive(Clone, Copy, Debug)]
 struct Told {
     position: TurnoutPosition,
-    deadline: Timestamp,
+    at: Timestamp,
 }
 
 impl Accessory {
@@ -64,18 +64,17 @@ impl Accessory {
 
     pub(crate) fn set(&mut self, position: TurnoutPosition, line: &mut Line<'_>, now: Timestamp) {
         match self.send(line, AccessoryCommand::Set(position)) {
-            Ok(()) => {
-                let deadline = now.after(CONFIRMATION_LIMIT);
-                self.told = Some(Told { position, deadline });
-            }
+            Ok(()) => self.told = Some(Told { position, at: now }),
             // It stays as it is.
             Err(_) => self.told = None,
         }
     }
 
-    pub(crate) fn hear(&mut self, position: Option<TurnoutPosition>) {
+    /// Takes in what the command station said `at` this time.
+    pub(crate) fn hear(&mut self, position: Option<TurnoutPosition>, at: Timestamp) {
         self.reported = position;
-        self.told.take_if(|told| Some(told.position) == position);
+        self.told
+            .take_if(|told| Some(told.position) == position && told.at <= at);
     }
 
     /// An emergency stop came in between: what was asked for before is void.
@@ -83,8 +82,13 @@ impl Accessory {
         self.told = None;
     }
 
+    /// The emergency stop was in effect `at` this time: what was asked for until then is void.
+    pub(crate) fn void_before(&mut self, at: Timestamp) {
+        self.told.take_if(|told| told.at <= at);
+    }
+
     pub(crate) fn deadline(&self) -> Option<Timestamp> {
-        let told = self.told.map(|told| told.deadline);
+        let told = self.told.map(|told| told.at.after(CONFIRMATION_LIMIT));
         told.into_iter().chain(self.asks_at).min()
     }
 

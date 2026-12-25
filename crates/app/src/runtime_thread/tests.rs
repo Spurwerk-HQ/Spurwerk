@@ -153,6 +153,8 @@ fn a_full_inbox_refuses_requests_and_remembers_lost_events() {
         turns: Arc::default(),
         snapshot,
     };
+    assert!(!thread.snapshot().may_run_on(), "it is not told yet");
+    assert!(thread.may_run_on(), "a lost event may be about power");
     let off = Request::SwitchTrackPower(TrackPower::Off);
     assert_eq!(thread.ask(off), Err(OperationBusy));
 }

@@ -29,11 +29,11 @@ impl CauseSlot {
 
     /// Notes the trigger and makes everything void that was asked for before it.
     ///
-    /// The turn comes first: the latch begins it again for every trigger that it takes, so a turn
-    /// that began here always gets a stop that ends it.
+    /// The trigger comes first: a latch that knows the turn that begins here finds the trigger too,
+    /// unless it has taken it already.
     pub(super) fn trigger(&self, turns: &Turns, at: Timestamp) {
-        turns.begin_stop();
         self.triggered_at.fill(at);
+        turns.begin_stop();
     }
 
     pub(super) fn take(&self) -> Option<(StopCause, Timestamp)> {

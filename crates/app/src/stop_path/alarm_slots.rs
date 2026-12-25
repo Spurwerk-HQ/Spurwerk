@@ -4,18 +4,18 @@
 //! What a backend tells the latch.
 
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::Ordering;
 
 use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::cause_of_alarm;
 use spwk_hal::api::Alarm;
 use spwk_hal::api::AlarmKind;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::Turns;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::stop_path::cause_slot::CauseSlot;
+use crate::stop_path::epochs::Epochs;
 use crate::stop_path::waker::Waker;
 
 /// The alarms of one backend, which exist before the path does.
@@ -26,7 +26,7 @@ pub(crate) struct AlarmSlots {
     turns: Arc<Turns>,
     stop_held: CauseSlot,
     lost: CauseSlot,
-    is_link_changed: AtomicBool,
+    pub(super) epochs: Epochs,
 }
 
 impl AlarmSlots {
@@ -38,7 +38,7 @@ impl AlarmSlots {
             turns,
             stop_held: CauseSlot::new(StopCause::Station(connection)),
             lost: CauseSlot::new(StopCause::LostConnection(connection)),
-            is_link_changed: AtomicBool::new(false),
+            epochs: Epochs::default(),
         }
     }
 
@@ -48,28 +48,30 @@ impl AlarmSlots {
 
     /// Notes `alarm` and wakes the latch, without waiting for it.
     pub(super) fn raise(&self, alarm: Alarm) {
+        match alarm.kind {
+            AlarmKind::StopHeld => {}
+            AlarmKind::ConnectionLost { .. } => self.change_link(LinkState::Lost),
+            AlarmKind::ConnectionReturned => self.change_link(LinkState::Up),
+            AlarmKind::StopUndone => self.epochs.begin(),
+        }
         if let Some(cause) = cause_of_alarm(self.connection, alarm.kind) {
             let slots = [&self.stop_held, &self.lost];
             if let Some(slot) = slots.into_iter().find(|slot| slot.cause() == cause) {
                 slot.trigger(&self.turns, alarm.at);
             }
         }
-        match alarm.kind {
-            AlarmKind::StopHeld => {}
-            AlarmKind::ConnectionLost { .. } | AlarmKind::ConnectionReturned => {
-                self.is_link_changed.store(true, Ordering::SeqCst);
-            }
-        }
         self.latch.wake();
+    }
+
+    /// Voids what was asked for before the connection was lost or returned, also where that stops
+    /// nothing.
+    fn change_link(&self, link: LinkState) {
+        self.epochs.begin_with(link);
+        self.turns.void();
     }
 
     pub(super) fn take(&self) -> impl Iterator<Item = (StopCause, Timestamp)> {
         self.stop_held.take().into_iter().chain(self.lost.take())
-    }
-
-    /// Whether the connection was lost or returned since the last call.
-    pub(super) fn take_link_change(&self) -> bool {
-        self.is_link_changed.swap(false, Ordering::SeqCst)
     }
 }
 
@@ -97,14 +99,11 @@ mod tests {
         raise(1, AlarmKind::StopHeld);
         let triggers: Vec<_> = slots.take().collect();
         assert_eq!(triggers, [(StopCause::Station(ID), at(1))]);
-        assert!(!slots.take_link_change(), "the connection is as it was");
         raise(2, AlarmKind::ConnectionLost { track_power: None });
         let triggers: Vec<_> = slots.take().collect();
         assert_eq!(triggers, [(StopCause::LostConnection(ID), at(2))]);
         raise(3, AlarmKind::ConnectionReturned);
         assert_eq!(slots.take().count(), 0);
-        assert!(slots.take_link_change());
-        assert!(!slots.take_link_change());
     }
 
     #[test]
@@ -115,11 +114,28 @@ mod tests {
             (AlarmKind::ConnectionLost { track_power: None }, false),
             (AlarmKind::ConnectionLost { track_power: off }, true),
             (AlarmKind::ConnectionReturned, true),
+            (AlarmKind::StopUndone, true),
         ] {
             let turns = Arc::<Turns>::default();
             let slots = AlarmSlots::new(ID, Arc::default(), Arc::clone(&turns));
             slots.raise(Alarm { at: at(1), kind });
             assert_eq!(turns.now().is_free(), is_free, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn a_connection_that_is_lost_or_returns_voids_what_was_asked_for() {
+        let turns = Arc::<Turns>::default();
+        let slots = AlarmSlots::new(ID, Arc::default(), Arc::clone(&turns));
+        let track_power = Some(TrackPower::Off);
+        for (kind, link) in [
+            (AlarmKind::ConnectionLost { track_power }, LinkState::Lost),
+            (AlarmKind::ConnectionReturned, LinkState::Up),
+        ] {
+            let asked = turns.now();
+            slots.raise(Alarm { at: at(1), kind });
+            assert_ne!(turns.now(), asked, "{kind:?}");
+            assert_eq!(slots.epochs.now().link(), link);
         }
     }
 }

@@ -169,6 +169,10 @@ impl OperationDesk for RuntimeThread {
         self.snapshot.get()
     }
 
+    fn may_run_on(&self) -> bool {
+        self.layout().state() == LayoutState::MayRunOn
+    }
+
     fn ask(&mut self, request: Request) -> Result<(), OperationBusy> {
         // Whatever happens until the runtime gets to it belongs to a later turn.
         let work = Work::Request(request, self.turns.now());
@@ -241,12 +245,14 @@ fn run<C: Clock>(
             Err(RecvTimeoutError::Timeout) => None,
             Ok(Message::End) | Err(RecvTimeoutError::Disconnected) => return,
         };
+        // A thread that slept meanwhile, perhaps with the whole computer, commands nothing now.
+        life.heart.beat();
         let is_caught_up = work.is_none();
         flags.layout.begin_work();
         handled += u64::from(work.is_some());
         match work {
             Some(Work::Request(request, asked)) => runtime.request(request, asked, clock.now()),
-            Some(Work::Event(connection, event)) => runtime.hear(connection, event),
+            Some(Work::Event(connection, event)) => runtime.hear(connection, event, clock.now()),
             None => {}
         }
         // The answers need room in the inbox, or they get lost as well.

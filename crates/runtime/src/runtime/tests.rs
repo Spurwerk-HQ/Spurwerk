@@ -92,9 +92,13 @@ fn at(seconds: u64) -> Timestamp {
     Timestamp::from_start(Duration::from_secs(seconds))
 }
 
-fn report(runtime: &mut Runtime, power: TrackPower) {
-    let report = Report::TrackPower(power);
-    runtime.hear(ID, Event { at: at(0), report });
+fn hear(runtime: &mut Runtime, report: Report, seconds: u64) {
+    let now = at(seconds);
+    runtime.hear(ID, Event { at: now, report }, now);
+}
+
+fn report(runtime: &mut Runtime, power: TrackPower, seconds: u64) {
+    hear(runtime, Report::TrackPower(power), seconds);
 }
 
 fn power(runtime: &Runtime) -> LayoutPower {
@@ -106,9 +110,9 @@ fn starts_without_track_power_whatever_the_command_station_had() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
     let commands: Vec<_> = sent.try_iter().collect();
     assert_eq!(commands, [Command::ReportState, OFF]);
-    report(&mut runtime, TrackPower::On);
+    report(&mut runtime, TrackPower::On, 0);
     assert_eq!(power(&runtime), LayoutPower::SwitchingOff);
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     assert_eq!(power(&runtime), LayoutPower::Off);
     assert_eq!(runtime.deadline(), None);
     assert_eq!(sent.try_iter().count(), 0);
@@ -117,7 +121,7 @@ fn starts_without_track_power_whatever_the_command_station_had() {
 #[test]
 fn track_power_is_on_only_once_the_command_station_says_so() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     let _start: Vec<_> = sent.try_iter().collect();
     ask(
         &mut runtime,
@@ -126,9 +130,15 @@ fn track_power_is_on_only_once_the_command_station_says_so() {
     );
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [ON]);
     assert_eq!(power(&runtime), LayoutPower::SwitchingOn);
-    report(&mut runtime, TrackPower::On);
+    report(&mut runtime, TrackPower::On, 0);
+    assert_eq!(
+        power(&runtime),
+        LayoutPower::SwitchingOn,
+        "that was said before the command"
+    );
+    report(&mut runtime, TrackPower::On, 1);
     assert_eq!(power(&runtime), LayoutPower::On);
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 2);
     assert_eq!(
         power(&runtime),
         LayoutPower::Off,
@@ -139,7 +149,7 @@ fn track_power_is_on_only_once_the_command_station_says_so() {
 #[test]
 fn an_answer_that_does_not_come_leaves_the_state_unknown() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     ask(
         &mut runtime,
         Request::SwitchTrackPower(TrackPower::On),
@@ -152,7 +162,7 @@ fn an_answer_that_does_not_come_leaves_the_state_unknown() {
     runtime.pass_time(at(4));
     assert_eq!(power(&runtime), LayoutPower::Unknown);
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
-    report(&mut runtime, TrackPower::On);
+    report(&mut runtime, TrackPower::On, 0);
     assert_eq!(power(&runtime), LayoutPower::On);
 }
 
@@ -160,7 +170,7 @@ fn an_answer_that_does_not_come_leaves_the_state_unknown() {
 fn a_refused_command_leaves_the_state_unknown() {
     let (mut runtime, _sent) = start(TrackPowerSupport::Switched, Err(Refusal::Full));
     assert_eq!(power(&runtime), LayoutPower::Unknown);
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     ask(
         &mut runtime,
         Request::SwitchTrackPower(TrackPower::On),
@@ -183,14 +193,13 @@ fn a_state_that_could_not_be_asked_for_is_asked_for_again() {
 #[test]
 fn a_stop_voids_what_was_asked_for() {
     let (mut runtime, _sent) = start(TrackPowerSupport::Switched, Ok(()));
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     ask(
         &mut runtime,
         Request::SwitchTrackPower(TrackPower::On),
         at(1),
     );
-    let report = Report::Stopped;
-    runtime.hear(ID, Event { at: at(1), report });
+    hear(&mut runtime, Report::Stopped, 1);
     assert_eq!(power(&runtime), LayoutPower::Off);
     assert_eq!(runtime.deadline(), None);
 }
@@ -212,7 +221,7 @@ fn a_backend_is_never_told_what_it_does_not_offer() {
 #[test]
 fn lost_events_are_asked_for_again() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     let _before: Vec<_> = sent.try_iter().collect();
     runtime.recover(at(1));
     assert_eq!(power(&runtime), LayoutPower::Unknown);
@@ -229,8 +238,7 @@ fn a_watchdog_over_the_connection_is_switched_on_and_counts_once_it_is_reported(
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), expected);
     assert_eq!(watched(&runtime), None);
     for state in [WatchdogState::On, WatchdogState::Off] {
-        let report = Report::ConnectionWatchdog(state);
-        runtime.hear(ID, Event { at: at(0), report });
+        hear(&mut runtime, Report::ConnectionWatchdog(state), 0);
         assert_eq!(watched(&runtime), Some(state));
     }
     runtime.recover(at(1));
@@ -239,17 +247,13 @@ fn a_watchdog_over_the_connection_is_switched_on_and_counts_once_it_is_reported(
 }
 
 fn link(runtime: &mut Runtime, link: LinkState, seconds: u64) {
-    let event = Event {
-        at: at(seconds),
-        report: Report::Link(link),
-    };
-    runtime.hear(ID, event);
+    hear(runtime, Report::Link(link), seconds);
 }
 
 #[test]
 fn a_lost_command_station_is_unknown_and_told_nothing() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     let _start: Vec<_> = sent.try_iter().collect();
     link(&mut runtime, LinkState::Lost, 1);
     assert_eq!(power(&runtime), LayoutPower::Unknown);
@@ -267,20 +271,20 @@ fn a_lost_command_station_is_unknown_and_told_nothing() {
 #[test]
 fn a_command_station_that_returns_is_asked_for_its_state_and_not_switched_on() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     ask(
         &mut runtime,
         Request::SwitchTrackPower(TrackPower::On),
         at(1),
     );
-    report(&mut runtime, TrackPower::On);
+    report(&mut runtime, TrackPower::On, 0);
     let _start: Vec<_> = sent.try_iter().collect();
     link(&mut runtime, LinkState::Lost, 2);
     link(&mut runtime, LinkState::Up, 9);
     let commands: Vec<_> = sent.try_iter().collect();
     assert!(commands.contains(&Command::ReportState), "{commands:?}");
     assert!(!commands.contains(&ON), "nothing resumes by itself");
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     assert_eq!(power(&runtime), LayoutPower::Off);
 }
 
@@ -309,8 +313,7 @@ fn hear_speed(runtime: &mut Runtime, speed: SpeedStep) -> Motion {
         speed,
         ..Motion::default()
     };
-    let report = Report::Motion(LOCOMOTIVE, motion);
-    runtime.hear(ID, Event { at: at(0), report });
+    hear(runtime, Report::Motion(LOCOMOTIVE, motion), 0);
     motion
 }
 
@@ -420,21 +423,17 @@ fn turnout(runtime: &Runtime) -> (Option<TurnoutPosition>, Option<TurnoutPositio
     (state.position, state.switching_to)
 }
 
-fn hear(runtime: &mut Runtime, report: Report) {
-    runtime.hear(ID, Event { at: at(0), report });
-}
-
 #[test]
 fn a_turnout_shows_the_position_that_is_reported_and_not_the_one_it_was_told() {
     let (mut runtime, sent) = start_switching();
     assert_eq!(turnout(&runtime), (None, None));
     let [straight, diverging] = [TurnoutPosition::Straight, TurnoutPosition::Diverging].map(Some);
-    hear(&mut runtime, Report::Accessory(TURNOUT, straight));
+    hear(&mut runtime, Report::Accessory(TURNOUT, straight), 0);
     ask(&mut runtime, Request::Switch(TURNOUT, DIVERGE), at(0));
     assert_eq!(turnout(&runtime), (straight, diverging));
     let told = sent.try_iter().collect::<Vec<_>>();
     assert_eq!(told, [Command::Accessory(TURNOUT, DIVERGE)]);
-    hear(&mut runtime, Report::Accessory(TURNOUT, diverging));
+    hear(&mut runtime, Report::Accessory(TURNOUT, diverging), 0);
     assert_eq!(turnout(&runtime), (diverging, None));
     assert_eq!(runtime.deadline(), None);
 }
@@ -443,7 +442,7 @@ fn a_turnout_shows_the_position_that_is_reported_and_not_the_one_it_was_told() {
 fn a_turnout_that_does_not_answer_is_unknown_and_asked_for_again() {
     let (mut runtime, sent) = start_switching();
     let straight = Some(TurnoutPosition::Straight);
-    hear(&mut runtime, Report::Accessory(TURNOUT, straight));
+    hear(&mut runtime, Report::Accessory(TURNOUT, straight), 0);
     ask(&mut runtime, Request::Switch(TURNOUT, DIVERGE), at(0));
     let _told: Vec<_> = sent.try_iter().collect();
     assert_eq!(runtime.deadline(), Some(at(3)));
@@ -456,7 +455,7 @@ fn a_turnout_that_does_not_answer_is_unknown_and_asked_for_again() {
 fn a_stop_voids_what_a_turnout_was_told() {
     let (mut runtime, _sent) = start_switching();
     ask(&mut runtime, Request::Switch(TURNOUT, DIVERGE), at(0));
-    hear(&mut runtime, Report::Stopped);
+    hear(&mut runtime, Report::Stopped, 0);
     assert_eq!(turnout(&runtime), (None, None));
     assert_eq!(runtime.deadline(), None);
 }
@@ -503,9 +502,13 @@ fn an_input_is_unknown_until_it_is_reported_and_again_once_the_connection_is_los
         address: LOCOMOTIVE,
         input: Some(input(2, 3)),
     };
-    hear(&mut runtime, Report::RailCom(detection, Presence::Here));
+    hear(&mut runtime, Report::RailCom(detection, Presence::Here), 0);
     for (module, occupancy) in [(2, Occupancy::Occupied), (3, Occupancy::Free)] {
-        hear(&mut runtime, Report::Occupancy(input(module, 3), occupancy));
+        hear(
+            &mut runtime,
+            Report::Occupancy(input(module, 3), occupancy),
+            0,
+        );
     }
     assert_eq!(known(&runtime), [input(2, 3)]);
     assert_eq!(runtime.snapshot().connections[0].detected, [detection]);
@@ -518,12 +521,8 @@ fn an_input_is_unknown_until_it_is_reported_and_again_once_the_connection_is_los
 fn a_layout_that_was_told_to_switch_on_may_run_on_until_it_confirms_that_it_is_off() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
     let is_off = |runtime: &Runtime| !runtime.snapshot().may_run_on();
-    let told = |runtime: &mut Runtime, seconds, power| {
-        let report = Report::TrackPower(power);
-        let at = at(seconds);
-        runtime.hear(ID, Event { at, report });
-    };
-    report(&mut runtime, TrackPower::Off);
+
+    report(&mut runtime, TrackPower::Off, 0);
     assert!(is_off(&runtime));
     let _start: Vec<_> = sent.try_iter().collect();
     ask(
@@ -538,9 +537,9 @@ fn a_layout_that_was_told_to_switch_on_may_run_on_until_it_confirms_that_it_is_o
     );
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [ON, OFF]);
     assert!(!is_off(&runtime));
-    told(&mut runtime, 1, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 1);
     assert!(!is_off(&runtime), "that was said before the last command");
-    told(&mut runtime, 2, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 2);
     assert!(is_off(&runtime));
 }
 
@@ -552,7 +551,7 @@ fn events_that_were_lost_may_have_told_of_a_connection_that_returned() {
     runtime.recover(at(2));
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
     link(&mut runtime, LinkState::Up, 3);
-    report(&mut runtime, TrackPower::Off);
+    report(&mut runtime, TrackPower::Off, 0);
     assert_eq!(power(&runtime), LayoutPower::Off);
     let _state: Vec<_> = sent.try_iter().collect();
     link(&mut runtime, LinkState::Up, 4);
@@ -563,13 +562,13 @@ fn events_that_were_lost_may_have_told_of_a_connection_that_returned() {
 fn what_was_asked_for_before_a_stop_never_happens() {
     for is_released in [false, true] {
         let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
-        report(&mut runtime, TrackPower::Off);
+        report(&mut runtime, TrackPower::Off, 0);
         let _start: Vec<_> = sent.try_iter().collect();
         let turns = Arc::clone(runtime.clearance.turns());
         let asked = turns.now();
         turns.begin_stop();
         if is_released {
-            turns.end_stop();
+            turns.end_stop(turns.now());
         }
         let on = Request::SwitchTrackPower(TrackPower::On);
         runtime.request(on, asked, at(1));
@@ -590,7 +589,7 @@ fn a_stop_voids_the_speed_that_waits_also_when_it_was_released_at_once() {
     assert_eq!(sent.try_iter().count(), 1);
     let turns = Arc::clone(runtime.clearance.turns());
     turns.begin_stop();
-    turns.end_stop();
+    turns.end_stop(turns.now());
     let _drives = hear_speed(&mut runtime, SpeedStep::MAX);
     runtime.pass_time(at(2));
     assert_eq!(sent.try_iter().count(), 0);
@@ -618,7 +617,7 @@ impl Backend for Interrupted {
         self.turns.begin_stop();
         self.gate.hold();
         self.gate.release();
-        self.turns.end_stop();
+        self.turns.end_stop(self.turns.now());
         ticket
     }
 
@@ -646,4 +645,36 @@ fn a_stop_beside_a_command_voids_it() {
     let on = Request::SwitchTrackPower(TrackPower::On);
     runtime.request(on, turns.now(), at(1));
     assert_eq!(sent.try_iter().count(), 0);
+}
+
+/// The answer to the stop before the release may arrive late.
+#[test]
+fn a_late_report_of_a_stop_leaves_what_was_asked_for_since_unconfirmed() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off, 0);
+    let turns = Arc::clone(runtime.clearance.turns());
+    turns.begin_stop();
+    assert!(turns.end_stop(turns.now()));
+    let on = Request::SwitchTrackPower(TrackPower::On);
+    ask(&mut runtime, on, at(2));
+    assert_eq!(sent.try_iter().last(), Some(ON));
+    hear(&mut runtime, Report::Stopped, 1);
+    assert_eq!(power(&runtime), LayoutPower::SwitchingOn);
+    assert!(runtime.snapshot().may_run_on());
+    assert_eq!(runtime.deadline(), Some(at(5)));
+    hear(&mut runtime, Report::Stopped, 2);
+    assert_eq!(power(&runtime), LayoutPower::Off);
+    assert!(!runtime.snapshot().may_run_on());
+}
+
+#[test]
+fn a_late_report_leaves_a_turnout_switching() {
+    let (mut runtime, _sent) = start_switching();
+    let diverging = Some(TurnoutPosition::Diverging);
+    ask(&mut runtime, Request::Switch(TURNOUT, DIVERGE), at(2));
+    hear(&mut runtime, Report::Stopped, 1);
+    hear(&mut runtime, Report::Accessory(TURNOUT, diverging), 1);
+    assert_eq!(turnout(&runtime), (diverging, diverging));
+    hear(&mut runtime, Report::Accessory(TURNOUT, diverging), 2);
+    assert_eq!(turnout(&runtime), (diverging, None));
 }

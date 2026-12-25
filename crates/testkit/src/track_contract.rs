@@ -21,10 +21,10 @@ use spwk_hal::api::TurnoutPosition;
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::connect;
 use crate::backend_contract::send;
-use crate::backend_contract::take_connection;
 use crate::backend_contract::wait_for;
 use crate::contract::Violation;
 use crate::contract::expect;
+use crate::stop_contract::take_connection;
 
 const POSITIONS: [TurnoutPosition; 2] = [TurnoutPosition::Diverging, TurnoutPosition::Straight];
 

@@ -647,7 +647,19 @@ connections of ADR-0058 rule 5.
 - A stop voids everything that was asked for before it, also what still waits somewhere: every
   request carries the turn in which it was asked for, and every command to a backend a ticket. A
   trigger ends the turn before the latch wakes, the lane voids the tickets when it takes the
-  connection, and a lost connection voids them too. Turns and tickets are numbers in atomics.
+  connection, and a connection that is lost or returns ends the turn and voids the tickets too,
+  also where the loss stops nothing. Turns and tickets are numbers in atomics, and the release of a
+  stop ends only the turn that it has seen, so a trigger beside it wins.
+- A trigger during a stop makes every lane write the stop again, under the number of the stop that
+  stands. So does a command station that had confirmed the stop and then reports track power, or a
+  driving locomotive where it reports no power: the band takes the confirmation back until the
+  station confirms anew (added 2026-12-25).
+- A queue writer that does not finish its frame holds the stop up for 20 ms at most. The lane then
+  writes the stop beside the unfinished frame and, once that frame is out, writes it again, and only
+  an answer to that second stop counts as the confirmation. A backend therefore keeps the bytes of
+  the stop apart from those of the frame, or gives the unfinished frame up with its connection and
+  writes the stop on a new one; which of them its transport allows is settled with the backend (M5)
+  (added 2026-12-25).
 - A backend calls none of its sinks while it holds a lock or the mark of a frame. A sink that is
   slow or hangs then holds up neither the queue writer nor the lane.
 - The latch, a lane and the inputs hand each other numbers and flags through atomics and wake each
@@ -661,6 +673,13 @@ connections of ADR-0058 rule 5.
   latch excuses nobody, so a computer that was asleep while a command station was connected wakes to
   a stopped layout. While it sleeps, only the watchdog of the command station can stop the layout.
   Corrected 2026-12-25: a late latch used to start every limit anew.
+- A runtime that notices with its next heartbeat that it was late ends the turn itself before it
+  handles anything, so what waited while the computer slept is void also before the latch has woken.
+  The clock of the program counts the time asleep: the performance counter on Windows,
+  `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on macOS. The `Instant` of the standard library
+  does not on Linux and macOS (added 2026-12-25; read that day in the documentation of the standard
+  library 1.101.0, the kernel's timekeeping documentation and Microsoft's "Acquiring high-resolution
+  time stamps"; a real suspend has not been tried).
 - A dialog of the platform never blocks the UI thread for longer than a frame, so an open file
   dialog stops nothing. The system menu of a window on Windows does block it: kept open for 3 s, it
   stops the layout. That errs on the safe side and is accepted as a limit. Measured on 2026-12-25 on

@@ -91,17 +91,26 @@ impl Slots {
     }
 
     /// Notes a sign of life. The latch looks at most of them only when a limit is over.
+    ///
+    /// One that comes too late ends free operation at once, so that a thread that was held up or
+    /// asleep commands nothing before the latch has seen it.
     pub(super) fn beat(&self, thread: Watched, at: Timestamp) {
-        if self.life(thread).map(|slot| slot.beat(at)) == Some(News::Some) {
-            self.latch.wake();
+        match self.life(thread).map_or(News::None, |slot| slot.beat(at)) {
+            News::None => return,
+            News::Late if self.is_watched() => self.turns.begin_stop(),
+            News::Begun | News::Late => {}
         }
+        self.latch.wake();
+    }
+
+    fn is_watched(&self) -> bool {
+        !self.lanes.is_empty() && !self.is_watch_over.load(Ordering::SeqCst)
     }
 
     /// Takes what is known of `thread`. Without a command station nobody is watched, because there
     /// is nothing to stop, and neither is a thread that has ended in good order.
     pub(super) fn take_life(&self, thread: Watched) -> Option<Life> {
-        let is_watched = !self.lanes.is_empty() && !self.is_watch_over.load(Ordering::SeqCst);
-        let slot = self.life(thread).filter(|_| is_watched);
+        let slot = self.life(thread).filter(|_| self.is_watched());
         slot?.take()
     }
 
@@ -164,6 +173,8 @@ impl Slots {
 mod tests {
     use std::time::Duration;
 
+    use spwk_hal::api::ConnectionId;
+
     use super::*;
 
     fn at(seconds: u64) -> Timestamp {
@@ -183,6 +194,21 @@ mod tests {
         ];
         assert_eq!(slots.take_triggers().collect::<Vec<_>>(), expected);
         assert_eq!(slots.take_triggers().count(), 0);
+    }
+
+    #[test]
+    fn a_late_sign_of_life_ends_free_operation_only_while_a_command_station_is_connected() {
+        let alarms = || AlarmSlots::new(ConnectionId::new(1), Arc::default(), Arc::default());
+        for (lanes, is_free) in [
+            (vec![], true),
+            (vec![(ConnectionWatchdog::None, Arc::new(alarms()))], false),
+        ] {
+            let slots = Slots::new(Arc::default(), Arc::default(), lanes);
+            slots.beat(Watched::Runtime, at(0));
+            assert!(slots.turns.now().is_free());
+            slots.beat(Watched::Runtime, at(60));
+            assert_eq!(slots.turns.now().is_free(), is_free);
+        }
     }
 
     #[test]

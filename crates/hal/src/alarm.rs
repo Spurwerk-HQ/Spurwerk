@@ -56,5 +56,12 @@ pub enum AlarmKind {
         track_power: Option<TrackPower>,
     },
     /// The peer answers again.
+    ///
+    /// The backend hands this on before it lets a command through again, so that nothing starts
+    /// that was asked for while the connection was lost.
     ConnectionReturned,
+    /// The peer had confirmed the stop of the priority lane and reports power on its track again
+    /// while the lane still has the connection. A peer that does not report its track power
+    /// undoes the stop with a locomotive that moves.
+    StopUndone,
 }

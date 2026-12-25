@@ -13,6 +13,10 @@ pub trait OperationDesk: Debug {
     /// The newest state that the runtime told.
     fn snapshot(&mut self) -> &Snapshot;
 
+    /// Whether trains may go on without the program, also because of something that the runtime has
+    /// not dealt with yet, so that the snapshot does not show it.
+    fn may_run_on(&self) -> bool;
+
     /// Asks for something to be done after everything asked before.
     ///
     /// # Errors

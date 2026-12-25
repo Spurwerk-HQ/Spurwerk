@@ -123,11 +123,13 @@ impl Runtime {
         }
     }
 
-    /// Takes in what the backend of `connection` heard.
-    pub fn hear(&mut self, connection: ConnectionId, event: Event) {
+    /// Takes in at `now` what the backend of `connection` heard.
+    ///
+    /// It says nothing about what was sent after the backend heard it.
+    pub fn hear(&mut self, connection: ConnectionId, event: Event, now: Timestamp) {
         self.follow_turns();
         if let Some(peer) = self.peers.iter_mut().find(|peer| peer.id() == connection) {
-            peer.hear(event, &self.clearance);
+            peer.hear(event, &self.clearance, now);
         }
     }
 

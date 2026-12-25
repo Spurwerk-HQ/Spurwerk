@@ -33,11 +33,14 @@ use spwk_shared_kernel::api::Timestamp;
 use crate::fake_backend::Answers;
 use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
-use crate::fake_backend::station::Post;
+use crate::fake_backend::post::Post;
 use crate::fake_backend::station::Station;
 
 /// How long the sinks may take for what the command station said.
 const SETTLE_LIMIT: Duration = Duration::from_secs(10);
+
+/// How often a stalled writer looks whether it can go on.
+const STALL_POLL: Duration = Duration::from_micros(200);
 
 /// The command station behind a [`FakeBackend`], as someone standing next to it sees it; its
 /// clones are the same one.
@@ -217,6 +220,19 @@ impl FakeStation {
         self.lock().frames.iter().filter_map(command).collect()
     }
 
+    /// Whether the queue in front of it lets a command through.
+    pub(super) fn is_ready(&self) -> bool {
+        self.lock().is_ready()
+    }
+
+    /// Lets the writer of a frame wait as long as the queue is stalled, while nobody holds the
+    /// command station.
+    pub(super) fn await_flow(&self) {
+        while self.lock().queue == QueueFlow::Stalled {
+            thread::sleep(STALL_POLL);
+        }
+    }
+
     /// Takes what waits with `take` and hands it over one after another, while nobody holds the
     /// command station. `under_way` names the connection.
     pub(super) fn deliver<T>(
@@ -246,7 +262,7 @@ impl FakeStation {
     )]
     pub(super) fn lock(&self) -> MutexGuard<'_, Station> {
         let mut station = self.state.lock().expect("no thread panics with it");
-        station.watch();
+        station.catch_up();
         station
     }
 }

@@ -20,6 +20,7 @@ use spwk_emergency_stop::api::cause_of_alarm;
 use spwk_hal::api::Alarm;
 use spwk_hal::api::AlarmKind;
 use spwk_hal::api::ConnectionId;
+use spwk_hal::api::LinkState;
 use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::Turns;
@@ -31,6 +32,7 @@ use spwk_testkit::api::FakeLane;
 use super::messages::Messages;
 use super::operation::operate;
 use super::*;
+use crate::operation_desk::OperationDesk;
 use crate::project_desk::Changes;
 use crate::project_desk::Work;
 use crate::stop_desk::LastStop;
@@ -44,13 +46,57 @@ pub(super) struct Desk {
     turns: Arc<Turns>,
     /// The last stop.
     order: Option<StopOrder>,
-    lanes: Vec<(ConnectionId, FakeLane, LaneDuty)>,
+    lanes: Vec<Lane>,
     inputs: (Sender<StopInput>, Receiver<StopInput>),
     /// What the one command station raises.
     alarms: Receiver<Alarm>,
     /// A thread that is silent.
     silent: Option<Watched>,
     clock: FakeClock,
+}
+
+#[derive(Debug)]
+struct Lane {
+    id: ConnectionId,
+    station: FakeStation,
+    writer: FakeLane,
+    duty: LaneDuty,
+    link: LinkState,
+}
+
+impl Lane {
+    /// Takes in what `alarm` says about the connection.
+    fn hear(&mut self, alarm: AlarmKind) {
+        self.link = match alarm {
+            AlarmKind::StopHeld => return,
+            AlarmKind::ConnectionLost { .. } => LinkState::Lost,
+            AlarmKind::ConnectionReturned => LinkState::Up,
+            AlarmKind::StopUndone => self.link,
+        };
+        self.duty.note_change(self.link);
+    }
+
+    /// Does what `order` asks for until only the command station can go on.
+    fn work(&mut self, order: Option<StopOrder>, clock: &FakeClock) {
+        loop {
+            let heard = Heard {
+                confirmation: self.writer.confirmation(),
+                at: self.writer.heard_at(),
+                is_clear: self.writer.is_clear(),
+            };
+            match self.duty.next(order, heard, clock.now()) {
+                LaneStep::Hold => self.writer.hold(),
+                LaneStep::Write => {
+                    if self.writer.write_stop().is_ok() {
+                        self.duty.note_written();
+                    }
+                    self.station.settle();
+                }
+                LaneStep::Release => self.writer.release(),
+                LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => return,
+            }
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -75,14 +121,20 @@ impl StopTrigger for Trigger {
 
 impl Desk {
     pub(super) fn new(
-        lanes: Vec<(ConnectionId, String, FakeLane)>,
+        lanes: Vec<(String, FakeStation, FakeLane)>,
         alarms: Receiver<Alarm>,
         turns: Arc<Turns>,
         clock: FakeClock,
     ) -> Self {
-        let names = lanes.iter().map(|(id, name, _)| (*id, name.clone()));
+        let names = lanes.iter().map(|(name, ..)| (operation::ID, name.clone()));
         let latch = Latch::new(names);
-        let lane = |(id, _, lane)| (id, lane, LaneDuty::default());
+        let lane = |(_, station, writer)| Lane {
+            id: operation::ID,
+            station,
+            writer,
+            duty: LaneDuty::default(),
+            link: LinkState::Up,
+        };
         Self {
             latch,
             turns,
@@ -111,42 +163,25 @@ impl StopDesk for Desk {
                 .trigger(StopCause::Silence(silent), self.clock.now());
         }
         for alarm in self.alarms.try_iter() {
-            for (id, _, duty) in &mut self.lanes {
-                if let Some(cause) = cause_of_alarm(*id, alarm.kind) {
+            for lane in &mut self.lanes {
+                if let Some(cause) = cause_of_alarm(lane.id, alarm.kind) {
                     self.latch.trigger(cause, alarm.at);
                 }
-                if alarm.kind != AlarmKind::StopHeld {
-                    duty.renew();
-                }
+                lane.hear(alarm.kind);
             }
         }
         if let Some(number) = self.latch.stop() {
             self.turns.begin_stop();
             self.order = Some(StopOrder::Active(number));
         } else {
-            self.turns.end_stop();
+            self.turns.end_stop(self.turns.now());
             let released = |order: StopOrder| StopOrder::Released(order.number());
             self.order = self.order.map(released);
         }
-        for (id, lane, duty) in &mut self.lanes {
-            loop {
-                let heard = Heard {
-                    confirmation: lane.confirmation(),
-                    at: lane.heard_at(),
-                };
-                match duty.next(self.order, heard, self.clock.now()) {
-                    LaneStep::Hold => lane.hold(),
-                    LaneStep::Write => {
-                        if lane.write_stop().is_ok() {
-                            duty.note_written();
-                        }
-                    }
-                    LaneStep::Release => lane.release(),
-                    LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => break,
-                }
-            }
-            if let Some((number, progress)) = duty.progress() {
-                self.latch.follow(*id, number, progress);
+        for lane in &mut self.lanes {
+            lane.work(self.order, &self.clock);
+            if let Some((number, progress)) = lane.duty.progress() {
+                self.latch.follow(lane.id, number, progress);
             }
         }
         self.latch.state()
@@ -306,7 +341,9 @@ fn the_warning_about_a_station_outlasts_the_release_until_it_confirms() {
         .click();
     window.settle();
     assert!(window.is_stopped("emergency-stop-released-unconfirmed"));
-    window.harness.get_by_value("Station: sent");
+    window
+        .harness
+        .get_by_value("Station: lost. No confirmation. Use the stop on the device itself.");
     let released = "Emergency stop released.";
     window.harness.get_by_role_and_label(Role::Status, released);
 
@@ -495,6 +532,23 @@ fn quitting_asks_nothing_without_track_power_and_after_a_stop() {
     window.settle();
     assert!(!window.close().contains(&ViewportCommand::CancelClose));
     assert!(!window.is_asking());
+}
+
+/// What the windows know may be older than what the runtime still has to deal with.
+#[test]
+fn quitting_asks_while_the_runtime_has_not_dealt_with_what_came_in() {
+    let station = FakeStation::new(TrackPower::Off);
+    let mut window = operate(&station, TrackPowerSupport::Switched, on_linux());
+    let support = TrackPowerSupport::Switched;
+    let (mut operation, stop) =
+        operation::Desk::new(Some((station, support)), &Messages::default());
+    let busy = operation::BusyDesk(operation.snapshot().clone());
+    assert!(!busy.0.may_run_on());
+    let trigger = stop.trigger();
+    window.harness.state_mut().safety = Safety::new(Box::new(busy), Box::new(stop), trigger);
+    window.settle();
+    assert!(window.close().contains(&ViewportCommand::CancelClose));
+    assert!(window.is_asking());
 }
 
 #[test]

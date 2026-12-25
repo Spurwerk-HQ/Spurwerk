@@ -5,37 +5,35 @@
 
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::Ordering;
+use std::sync::mpsc;
 use std::time::Duration;
 
 use spwk_hal::api::AccessorySupport;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
-use spwk_hal::api::Confirmation;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::FrameGate;
-use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Sinks;
-use spwk_hal::api::StopLane;
 use spwk_hal::api::Ticket;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_shared_kernel::api::Clock;
 use spwk_shared_kernel::api::TimeSlot;
-use spwk_shared_kernel::api::Timestamp;
 
+use crate::fake_backend::fake_lane::FakeLane;
 use crate::fake_backend::fake_locomotives::Locomotives;
 use crate::fake_backend::fake_station::FakeStation;
-use crate::fake_backend::station::Post;
 use crate::fake_backend::station::Ways;
 
 mod courier;
+pub(crate) mod fake_lane;
 mod fake_locomotives;
 pub(crate) mod fake_station;
 mod fake_track;
+mod post;
 mod station;
+
 /// How many commands wait in the queue of a [`FakeBackend`].
 const QUEUE_SIZE: usize = 64;
 
@@ -61,6 +59,8 @@ pub enum QueueFlow {
     Blocked,
     /// One command goes out in each of these times, as to a slow command station.
     OnePer(Duration),
+    /// The writer stands still in the middle of the next frame, which goes out only once this ends.
+    Stalled,
 }
 
 /// What reaches a command station.
@@ -99,13 +99,26 @@ impl FakeBackend {
         heard_at.fill(clock.now());
         let under_way = Arc::default();
         let threads = courier::start(&station, &under_way, sinks);
+        let clock: Arc<dyn Clock> = Arc::from(clock);
+        let (frames, written) = mpsc::channel();
+        let confirmed = Arc::default();
+        let lane = FakeLane {
+            gate: Arc::clone(&gate),
+            clock: Arc::clone(&clock),
+            heard_at: Arc::clone(&heard_at),
+            frames,
+            couriers: threads.clone(),
+            confirmed: Arc::clone(&confirmed),
+            holds: 0,
+        };
         let mut state = station.lock();
-        state.post = Post::default();
-        state.ways = Some(Ways {
+        state.connect(Ways {
             support,
             clock,
             gate: Arc::clone(&gate),
-            heard_at: Arc::clone(&heard_at),
+            lane: written,
+            confirmed,
+            heard_at,
             threads,
             under_way,
         });
@@ -116,12 +129,6 @@ impl FakeBackend {
             .with_accessories(state.track.accessories)
             .with_feedback(state.track.feedback);
         drop(state);
-        let lane = FakeLane {
-            station: station.clone(),
-            gate: Arc::clone(&gate),
-            heard_at,
-            is_confirmed: AtomicBool::new(false),
-        };
         let backend = Self {
             station,
             capabilities,
@@ -133,12 +140,12 @@ impl FakeBackend {
 
     /// Writes what waits, as the queue writer of a real backend does on a thread of its own.
     fn write_queue(&mut self) {
-        let mut station = self.station.lock();
-        while station.is_ready()
+        while self.station.is_ready()
             && let Some((ticket, command)) = self.queue.pop_front()
         {
             if let Some(_frame) = self.gate.enter(ticket) {
-                station.take(command);
+                self.station.await_flow();
+                self.station.lock().take(command);
             }
         }
     }
@@ -184,59 +191,6 @@ impl Backend for FakeBackend {
         self.queue.push_back((ticket, command));
         self.write_queue();
         Ok(())
-    }
-}
-
-/// The priority lane of a [`FakeBackend`].
-#[derive(Debug)]
-pub struct FakeLane {
-    station: FakeStation,
-    gate: Arc<FrameGate>,
-    heard_at: Arc<TimeSlot>,
-    is_confirmed: AtomicBool,
-}
-
-impl StopLane for FakeLane {
-    fn hold(&mut self) {
-        self.gate.hold();
-        self.is_confirmed.store(false, Ordering::SeqCst);
-    }
-
-    fn is_clear(&self) -> bool {
-        self.gate.is_clear()
-    }
-
-    fn write_stop(&mut self) -> Result<(), NotWritten> {
-        if self.station.lock().stop() {
-            self.is_confirmed.store(true, Ordering::SeqCst);
-        }
-        Ok(())
-    }
-
-    fn confirmation(&self) -> Confirmation {
-        if self.is_confirmed.load(Ordering::SeqCst) {
-            Confirmation::Received
-        } else {
-            Confirmation::Missing
-        }
-    }
-
-    fn heard_at(&self) -> Timestamp {
-        self.heard_at.get().unwrap_or_default()
-    }
-
-    fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
-        let mut station = self.station.lock();
-        if !station.is_plugged_in() {
-            return Err(NotWritten);
-        }
-        station.frames.push(PeerFrame::Heartbeat);
-        station.hear_heartbeat();
-        Ok(())
-    }
-
-    fn release(&mut self) {
-        self.gate.release();
     }
 }
 

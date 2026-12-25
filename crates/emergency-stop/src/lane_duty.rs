@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use spwk_hal::api::CONNECTION_LIMIT;
 use spwk_hal::api::Confirmation;
+use spwk_hal::api::LinkState;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::stop::LaneProgress;
@@ -60,6 +61,8 @@ pub struct Heard {
     pub confirmation: Confirmation,
     /// When it last answered anything.
     pub at: Timestamp,
+    /// Whether the frame that the queue was writing when the lane took the connection is out.
+    pub is_clear: bool,
 }
 
 /// Follows the stop at one backend.
@@ -68,25 +71,34 @@ pub struct LaneDuty {
     held: Option<Held>,
     /// The last stop that the peer has confirmed and the user has released.
     done: Option<StopNumber>,
+    link: LinkState,
     is_renewed: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
 struct Held {
     number: StopNumber,
-    since: Timestamp,
-    writes_at: Timestamp,
     progress: LaneProgress,
+    /// When it is written again, or `None` before the first time.
+    writes_at: Option<Timestamp>,
+    /// Whether it was written beside an unfinished frame of the queue, which may go out after it.
+    is_beside_frame: bool,
 }
 
 impl Held {
-    const fn new(number: StopNumber, now: Timestamp) -> Self {
+    const fn new(number: StopNumber) -> Self {
         Self {
             number,
-            since: now,
-            writes_at: now,
             progress: LaneProgress::Sending,
+            writes_at: None,
+            is_beside_frame: false,
         }
+    }
+
+    fn write(&mut self, heard: Heard, now: Timestamp) -> LaneStep {
+        self.writes_at = Some(now.after(REPEAT_PAUSE));
+        self.is_beside_frame |= !heard.is_clear;
+        LaneStep::Write
     }
 }
 
@@ -100,23 +112,28 @@ impl LaneDuty {
             return LaneStep::Rest;
         };
         let number = order.number();
+        let ends_at = heard.at.after(CONNECTION_LIMIT);
+        let is_lost = self.link == LinkState::Lost || now >= ends_at;
+        let is_renewed = mem::take(&mut self.is_renewed);
         let held = match &mut self.held {
-            Some(held) if held.number == number => held,
-            _ => {
-                self.held = Some(Held::new(number, now));
+            Some(held) if held.number == number && !is_renewed => held,
+            held => {
+                *held = Some(Held::new(number));
                 return LaneStep::Hold;
             }
         };
-        let ends_at = held.since.max(heard.at).after(CONNECTION_LIMIT);
-        let has_come_back = held.progress == LaneProgress::Lost && now < ends_at;
-        if mem::take(&mut self.is_renewed) || has_come_back {
-            *held = Held::new(number, now);
+        let has_come_back = held.progress == LaneProgress::Lost && !is_lost;
+        let is_frame_out = held.is_beside_frame && heard.is_clear;
+        if has_come_back || is_frame_out {
+            *held = Held::new(number);
             return LaneStep::Hold;
         }
-        if heard.confirmation == Confirmation::Received && held.progress != LaneProgress::Sending {
+        let is_confirmed = heard.confirmation == Confirmation::Received
+            && held.progress != LaneProgress::Sending
+            && !held.is_beside_frame
+            && self.link == LinkState::Up;
+        if is_confirmed {
             held.progress = LaneProgress::Confirmed;
-        }
-        if held.progress == LaneProgress::Confirmed {
             if matches!(order, StopOrder::Active(_)) {
                 return LaneStep::Rest;
             }
@@ -124,15 +141,17 @@ impl LaneDuty {
             self.done = Some(number);
             return LaneStep::Release;
         }
-        if now >= ends_at {
+        let Some(writes_at) = held.writes_at else {
+            return held.write(heard, now);
+        };
+        if is_lost {
             held.progress = LaneProgress::Lost;
             return LaneStep::Await;
         }
-        if now >= held.writes_at {
-            held.writes_at = now.after(REPEAT_PAUSE);
-            return LaneStep::Write;
+        if now >= writes_at {
+            return held.write(heard, now);
         }
-        LaneStep::AwaitUntil(held.writes_at.min(ends_at))
+        LaneStep::AwaitUntil(writes_at.min(ends_at))
     }
 
     /// Notes that the connection took the stop.
@@ -144,9 +163,15 @@ impl LaneDuty {
         }
     }
 
-    /// Begins with the stop that the lane has again, because the connection was lost or returned.
-    pub const fn renew(&mut self) {
-        self.is_renewed = self.held.is_some();
+    /// Notes that what the peer has said about the stop no longer holds, with the present state of
+    /// the connection.
+    ///
+    /// Only a connection that is lost at this moment does not make the lane begin again: that waits
+    /// for its return.
+    pub fn note_change(&mut self, link: LinkState) {
+        let is_loss = self.link == LinkState::Up && link == LinkState::Lost;
+        self.is_renewed = self.held.is_some() && !is_loss;
+        self.link = link;
     }
 
     /// Whether the lane has a stop that the connection has not taken yet. Nothing else may be
@@ -166,154 +191,4 @@ impl LaneDuty {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const FIRST: StopNumber = StopNumber::FIRST;
-    const ACTIVE: Option<StopOrder> = Some(StopOrder::Active(FIRST));
-    const RELEASED: Option<StopOrder> = Some(StopOrder::Released(FIRST));
-
-    /// A peer that has not said anything since the start.
-    const SILENT: Heard = heard(Confirmation::Missing, 0);
-    const CONFIRMED: Heard = heard(Confirmation::Received, 0);
-
-    const fn heard(confirmation: Confirmation, milliseconds: u64) -> Heard {
-        let at = at(milliseconds);
-        Heard { confirmation, at }
-    }
-
-    const fn at(milliseconds: u64) -> Timestamp {
-        Timestamp::from_start(Duration::from_millis(milliseconds))
-    }
-
-    /// A lane that wrote the first stop at the start.
-    fn written() -> LaneDuty {
-        let mut duty = LaneDuty::default();
-        assert_eq!(duty.next(ACTIVE, SILENT, at(0)), LaneStep::Hold);
-        assert!(duty.is_unwritten());
-        assert_eq!(duty.next(ACTIVE, SILENT, at(0)), LaneStep::Write);
-        duty.note_written();
-        assert!(!duty.is_unwritten());
-        duty
-    }
-
-    #[test]
-    fn rests_until_there_is_a_stop() {
-        let mut duty = LaneDuty::default();
-        assert_eq!(duty.next(None, SILENT, at(0)), LaneStep::Rest);
-        assert_eq!(duty.progress(), None);
-    }
-
-    #[test]
-    fn repeats_the_stop_until_it_is_confirmed() {
-        let mut duty = written();
-        let next = duty.next(ACTIVE, SILENT, at(1));
-        assert_eq!(next, LaneStep::AwaitUntil(at(100)));
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Sent)));
-        assert_eq!(duty.next(ACTIVE, SILENT, at(100)), LaneStep::Write);
-        assert_eq!(duty.next(ACTIVE, CONFIRMED, at(120)), LaneStep::Rest);
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Confirmed)));
-        assert_eq!(duty.next(RELEASED, CONFIRMED, at(130)), LaneStep::Release);
-        assert_eq!(duty.next(RELEASED, CONFIRMED, at(140)), LaneStep::Rest);
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Confirmed)));
-    }
-
-    #[test]
-    fn a_stop_that_was_released_before_the_lane_saw_it_is_delivered_all_the_same() {
-        let mut duty = LaneDuty::default();
-        assert_eq!(duty.next(RELEASED, SILENT, at(0)), LaneStep::Hold);
-        assert_eq!(duty.next(RELEASED, SILENT, at(0)), LaneStep::Write);
-        duty.note_written();
-        assert_eq!(duty.next(RELEASED, CONFIRMED, at(1)), LaneStep::Release);
-        assert_eq!(duty.next(RELEASED, CONFIRMED, at(2)), LaneStep::Rest);
-    }
-
-    #[test]
-    fn a_connection_that_takes_nothing_is_tried_again_until_it_counts_as_lost() {
-        let mut duty = LaneDuty::default();
-        assert_eq!(duty.next(ACTIVE, CONFIRMED, at(0)), LaneStep::Hold);
-        let mut writes = 0;
-        for time in 0..3000 {
-            let step = duty.next(ACTIVE, CONFIRMED, at(time));
-            writes += u32::from(step == LaneStep::Write);
-            assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Sending)));
-        }
-        assert_eq!(writes, 30);
-    }
-
-    #[test]
-    fn a_silent_peer_counts_as_lost_and_can_still_confirm() {
-        let mut duty = written();
-        assert_eq!(duty.next(ACTIVE, SILENT, at(2950)), LaneStep::Write);
-        let next = duty.next(ACTIVE, SILENT, at(2951));
-        assert_eq!(next, LaneStep::AwaitUntil(at(3000)));
-        assert_eq!(duty.next(ACTIVE, SILENT, at(3000)), LaneStep::Await);
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Lost)));
-        assert_eq!(duty.next(ACTIVE, CONFIRMED, at(9000)), LaneStep::Rest);
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Confirmed)));
-    }
-
-    #[test]
-    fn a_peer_that_answers_without_confirming_is_told_again_and_does_not_count_as_lost() {
-        let mut duty = written();
-        let mut writes = 0;
-        for time in 0..10_000 {
-            let step = duty.next(ACTIVE, heard(Confirmation::Missing, time), at(time));
-            writes += u32::from(step == LaneStep::Write);
-        }
-        assert_eq!(writes, 99);
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Sent)));
-    }
-
-    #[test]
-    fn a_lost_peer_that_answers_again_gets_the_stop_again() {
-        let mut duty = written();
-        assert_eq!(duty.next(ACTIVE, SILENT, at(3000)), LaneStep::Await);
-        let answer = heard(Confirmation::Missing, 4000);
-        assert_eq!(duty.next(ACTIVE, answer, at(4001)), LaneStep::Hold);
-        assert_eq!(duty.next(ACTIVE, answer, at(4001)), LaneStep::Write);
-    }
-
-    #[test]
-    fn a_peer_that_never_confirmed_gets_the_stop_after_its_release_too() {
-        let mut duty = written();
-        assert_eq!(duty.next(ACTIVE, SILENT, at(3000)), LaneStep::Await);
-        assert_eq!(duty.next(RELEASED, SILENT, at(4000)), LaneStep::Await);
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Lost)));
-        duty.renew();
-        assert_eq!(duty.next(RELEASED, SILENT, at(5000)), LaneStep::Hold);
-        assert_eq!(duty.next(RELEASED, SILENT, at(5000)), LaneStep::Write);
-        duty.note_written();
-        assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Sent)));
-        assert_eq!(duty.next(RELEASED, CONFIRMED, at(5010)), LaneStep::Release);
-        assert_eq!(duty.next(RELEASED, CONFIRMED, at(5010)), LaneStep::Rest);
-    }
-
-    #[test]
-    fn a_confirmed_stop_is_written_again_when_the_connection_returns() {
-        let mut duty = written();
-        assert_eq!(duty.next(ACTIVE, CONFIRMED, at(10)), LaneStep::Rest);
-        duty.renew();
-        assert_eq!(duty.next(ACTIVE, CONFIRMED, at(20)), LaneStep::Hold);
-        assert!(duty.is_unwritten());
-        assert_eq!(duty.next(ACTIVE, SILENT, at(20)), LaneStep::Write);
-    }
-
-    #[test]
-    fn a_connection_that_changes_without_a_stop_writes_none() {
-        let mut duty = LaneDuty::default();
-        duty.renew();
-        assert_eq!(duty.next(None, SILENT, at(0)), LaneStep::Rest);
-    }
-
-    #[test]
-    fn a_new_stop_is_written_even_when_the_lane_missed_the_release() {
-        for order in [StopOrder::Active, StopOrder::Released] {
-            let mut duty = written();
-            assert_eq!(duty.next(ACTIVE, CONFIRMED, at(10)), LaneStep::Rest);
-            let second = Some(order(FIRST.next()));
-            assert_eq!(duty.next(second, SILENT, at(20)), LaneStep::Hold);
-            assert_eq!(duty.next(second, SILENT, at(20)), LaneStep::Write);
-        }
-    }
-}
+mod tests;

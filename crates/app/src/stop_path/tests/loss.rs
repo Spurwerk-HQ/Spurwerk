@@ -39,6 +39,7 @@ fn a_command_station_that_is_lost_without_track_power_stops_nothing() {
         FakeStation::new(TrackPower::On),
     );
     with_path(&[&lost, &other], |mut started, _backends| {
+        lost.switch_by_hand(TrackPower::Off);
         lost.cut();
         thread::sleep(LATENESS);
         assert_eq!(started.path.state().stop, None);
@@ -50,11 +51,13 @@ fn a_command_station_that_is_lost_without_track_power_stops_nothing() {
 fn a_command_that_waited_when_the_connection_was_lost_stays_void() {
     let station = FakeStation::new(TrackPower::Off);
     with_path(&[&station], |started, mut backends| {
+        station.switch_by_hand(TrackPower::Off);
         station.set_queue(QueueFlow::Blocked);
         assert_eq!(send(&mut backends[0], ON), Ok(()));
         station.cut();
         station.set_queue(QueueFlow::Free);
         station.restore();
+        station.settle();
         assert_eq!(send(&mut backends[0], Command::ReportState), Ok(()));
         assert_eq!(station.received(), [Command::ReportState]);
         assert_eq!(station.track_power(), TrackPower::Off);

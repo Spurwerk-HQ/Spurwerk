@@ -12,14 +12,15 @@ use spwk_emergency_stop::api::LaneStep;
 use spwk_hal::api::StopLane;
 use spwk_shared_kernel::api::Clock;
 
+use crate::stop_path::epochs::Epoch;
 use crate::stop_path::lane_slot::LaneSlot;
 use crate::stop_path::slots::Slots;
 
 /// How often the lane looks whether the frame of the queue is out.
 const FRAME_POLL: Duration = Duration::from_micros(200);
 
-/// How long a queue writer may take for one frame. After that it is broken, and the stop goes out
-/// all the same.
+/// How long a queue writer may take for one frame. After that the stop goes out all the same, and
+/// again once the frame is out.
 const FRAME_LIMIT: Duration = Duration::from_millis(20);
 
 /// How often the lane looks for a confirmation.
@@ -28,14 +29,19 @@ const CONFIRMATION_POLL: Duration = Duration::from_millis(5);
 /// Writes every stop that the latch hands over until the path ends.
 pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, clock: &impl Clock) {
     let mut duty = LaneDuty::default();
+    let mut epoch = Epoch::default();
     while !slots.is_ended() {
         let now = clock.now();
-        if slot.take_renewal() {
-            duty.renew();
+        // It comes first, so that the report counts only if nothing has happened since.
+        let present = slot.epoch();
+        if present != epoch {
+            epoch = present;
+            duty.note_change(epoch.link());
         }
         let heard = Heard {
             confirmation: lane.confirmation(),
             at: lane.heard_at(),
+            is_clear: lane.is_clear(),
         };
         let step = duty.next(slot.order(), heard, now);
         match step {
@@ -55,7 +61,7 @@ pub(super) fn run(mut lane: Box<dyn StopLane>, slot: &LaneSlot, slots: &Slots, c
             // A command station that misses it stops the layout itself.
             let _is_written = lane.write_heartbeat().is_ok();
         }
-        if slot.report(duty.progress()) {
+        if slot.report(duty.progress(), epoch) {
             slots.latch.wake();
         }
         match step {

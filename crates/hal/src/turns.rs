@@ -25,16 +25,20 @@ impl Turns {
         Turn(self.0.load(Ordering::SeqCst))
     }
 
-    /// Begins the turn of a stop, unless it is that already.
+    /// Begins the turn of a stop. During a stop this is another turn too, so that whoever ends the
+    /// one before notices.
     pub fn begin_stop(&self) {
+        self.void();
         self.0.fetch_or(1, Ordering::SeqCst);
     }
 
-    /// Ends the turn of a stop, if it is one. Only one thread ends stops.
-    pub fn end_stop(&self) {
-        if !self.now().is_free() {
-            self.0.fetch_add(1, Ordering::SeqCst);
-        }
+    /// Ends the stop that has the turn `stop`, and returns whether free operation has the turn now.
+    ///
+    /// A turn that has changed since stays as it is.
+    pub fn end_stop(&self, stop: Turn) -> bool {
+        let Turn(turn) = stop;
+        let (next, order) = (turn.wrapping_add(1), Ordering::SeqCst);
+        !stop.is_free() && self.0.compare_exchange(turn, next, order, order).is_ok()
     }
 
     /// Makes everything void that belongs to the present turn, without a change between a stop and
@@ -60,16 +64,24 @@ mod tests {
     fn free_operation_after_a_stop_is_another_turn() {
         let turns = Turns::default();
         let before = turns.now();
-        turns.end_stop();
-        assert_eq!(turns.now(), before, "there is no stop to end");
+        assert!(!turns.end_stop(before), "there is no stop to end");
+        assert_eq!(turns.now(), before);
         turns.begin_stop();
-        let stop = turns.now();
-        assert!(!stop.is_free());
-        turns.begin_stop();
-        assert_eq!(turns.now(), stop, "it is the same stop");
-        turns.end_stop();
+        assert!(!turns.now().is_free());
+        assert!(turns.end_stop(turns.now()));
         assert!(turns.now().is_free());
         assert_ne!(turns.now(), before);
+    }
+
+    #[test]
+    fn a_stop_that_begins_beside_the_end_of_another_keeps_the_turn() {
+        let turns = Turns::default();
+        turns.begin_stop();
+        let released = turns.now();
+        turns.begin_stop();
+        assert!(!turns.end_stop(released));
+        assert!(!turns.now().is_free());
+        assert!(turns.end_stop(turns.now()));
     }
 
     #[test]

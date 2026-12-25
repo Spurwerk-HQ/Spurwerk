@@ -6,24 +6,23 @@
 //! Nothing here calls a sink: whatever the program has to learn waits for the
 //! [couriers](crate::fake_backend::courier), so that nobody holds the station meanwhile.
 
-use std::mem;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
+use std::sync::mpsc::Receiver;
 use std::thread::Thread;
 
 use spwk_hal::api::Alarm;
 use spwk_hal::api::AlarmKind;
-use spwk_hal::api::CONNECTION_LIMIT;
 use spwk_hal::api::Command;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::FrameGate;
 use spwk_hal::api::HEARTBEAT_LIMIT;
-use spwk_hal::api::LinkState;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::MessageDirection;
 use spwk_hal::api::Report;
+use spwk_hal::api::SpeedStep;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_hal::api::WatchdogState;
@@ -34,12 +33,23 @@ use spwk_shared_kernel::api::Timestamp;
 use crate::fake_backend::Answers;
 use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
+use crate::fake_backend::fake_lane::ConfirmedStop;
+use crate::fake_backend::fake_lane::LaneFrame;
+use crate::fake_backend::fake_lane::LaneFrameKind;
 use crate::fake_backend::fake_locomotives::Locomotives;
 use crate::fake_backend::fake_track::Track;
+use crate::fake_backend::post::News;
+use crate::fake_backend::post::Post;
+use crate::fake_backend::station::link::Cable;
+use crate::fake_backend::station::link::Link;
+
+mod link;
 
 #[derive(Debug)]
 pub(super) struct Station {
     pub(super) track_power: TrackPower,
+    /// The track power that the backend heard of last, or `None` while it does not know it.
+    reported_power: Option<TrackPower>,
     pub(super) answers: Answers,
     pub(super) queue: QueueFlow,
     pub(super) frames: Vec<PeerFrame>,
@@ -51,8 +61,7 @@ pub(super) struct Station {
     pub(super) locomotives: Locomotives,
     pub(super) track: Track,
     cable: Cable,
-    /// Whether the backend counts the connection as lost.
-    link: LinkState,
+    link: Link,
     pub(super) ways: Option<Ways>,
     pub(super) post: Post,
 }
@@ -65,18 +74,16 @@ pub(super) struct Watchdog {
     heard_at: Timestamp,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Cable {
-    Plugged,
-    Cut,
-}
-
 /// The connection to the program.
 #[derive(Debug)]
 pub(super) struct Ways {
     pub(super) support: TrackPowerSupport,
-    pub(super) clock: Box<dyn Clock>,
+    pub(super) clock: Arc<dyn Clock>,
     pub(super) gate: Arc<FrameGate>,
+    /// What the priority lane writes.
+    pub(super) lane: Receiver<LaneFrame>,
+    /// What the priority lane learns of it.
+    pub(super) confirmed: Arc<ConfirmedStop>,
     /// When the command station last answered.
     pub(super) heard_at: Arc<TimeSlot>,
     /// The couriers.
@@ -85,34 +92,11 @@ pub(super) struct Ways {
     pub(super) under_way: Arc<AtomicUsize>,
 }
 
-/// What waits for the couriers.
-#[derive(Debug, Default)]
-pub(super) struct Post {
-    alarms: Vec<Alarm>,
-    news: Vec<News>,
-}
-
-/// What the program learns beside the alarms, in its order.
-#[derive(Debug)]
-pub(super) enum News {
-    Event(Event),
-    Message(Timestamp, MessageDirection, String),
-}
-
-impl Post {
-    pub(super) fn take_alarms(&mut self) -> Vec<Alarm> {
-        mem::take(&mut self.alarms)
-    }
-
-    pub(super) fn take_news(&mut self) -> Vec<News> {
-        mem::take(&mut self.news)
-    }
-}
-
 impl Station {
     pub(super) fn new(track_power: TrackPower) -> Self {
         Self {
             track_power,
+            reported_power: None,
             answers: Answers::default(),
             queue: QueueFlow::default(),
             frames: Vec::new(),
@@ -126,14 +110,47 @@ impl Station {
             locomotives: Locomotives::default(),
             track: Track::default(),
             cable: Cable::Plugged,
-            link: LinkState::Up,
+            link: Link::Up,
             ways: None,
             post: Post::default(),
         }
     }
 
-    /// Stops the layout when the heartbeats have ended.
-    pub(super) fn watch(&mut self) {
+    /// Begins a connection, about which nothing is known yet.
+    pub(super) fn connect(&mut self, ways: Ways) {
+        self.post = Post::default();
+        self.reported_power = None;
+        self.ways = Some(ways);
+    }
+
+    /// Takes in what the priority lane has written and stops the layout when the heartbeats have
+    /// ended.
+    pub(super) fn catch_up(&mut self) {
+        while self.link != Link::Returning
+            && let Some(frame) = self
+                .ways
+                .as_ref()
+                .and_then(|ways| ways.lane.try_recv().ok())
+        {
+            self.take_lane_frame(frame);
+        }
+        self.watch();
+    }
+
+    fn take_lane_frame(&mut self, LaneFrame { at, kind }: LaneFrame) {
+        if self.cable == Cable::Cut {
+            return;
+        }
+        match kind {
+            LaneFrameKind::Stop(hold) => self.stop(hold, at),
+            LaneFrameKind::Heartbeat => {
+                self.frames.push(PeerFrame::Heartbeat);
+                self.watchdog.heard_at = at;
+            }
+        }
+    }
+
+    fn watch(&mut self) {
         let Watchdog {
             offer,
             state,
@@ -147,91 +164,12 @@ impl Station {
         }
     }
 
-    /// Asks the command station for a sign of life, as a backend does whose peer has nothing to
-    /// say, and notices when it has been silent for too long and when it answers again.
-    pub(super) fn poll(&mut self) {
-        let Some(ways) = &self.ways else {
-            return;
-        };
-        let now = ways.clock.now();
-        let silence = now.since(ways.heard_at.get().unwrap_or_default());
-        if self.is_answering() {
-            self.hear();
-            self.regain();
-        } else if silence >= CONNECTION_LIMIT {
-            self.lose();
-        }
-    }
-
-    fn is_answering(&self) -> bool {
-        self.cable == Cable::Plugged && self.answers != Answers::Never
-    }
-
-    /// Notes that it answered.
-    fn hear(&self) {
-        if let Some(ways) = &self.ways {
-            ways.heard_at.replace(Some(ways.clock.now()));
-        }
-    }
-
-    /// Cuts the cable, which the backend notices at once.
-    pub(super) fn cut(&mut self) {
-        self.lose();
-        self.cable = Cable::Cut;
-    }
-
-    pub(super) fn plug_in(&mut self) {
-        self.cable = Cable::Plugged;
-        self.poll();
-    }
-
-    /// Whether a frame reaches it.
-    pub(super) fn is_plugged_in(&self) -> bool {
-        self.cable == Cable::Plugged
-    }
-
-    /// The backend gives the connection up; nothing that waits goes out any more.
-    fn lose(&mut self) {
-        if self.link == LinkState::Lost {
-            return;
-        }
-        self.link = LinkState::Lost;
-        self.void_tickets();
-        let support = self.ways.as_ref().map(|ways| ways.support);
-        let is_known = support.is_some_and(|support| support != TrackPowerSupport::None);
-        let track_power = is_known.then_some(self.track_power);
-        self.raise(AlarmKind::ConnectionLost { track_power });
-        self.report_link();
-    }
-
-    /// The backend takes the connection up again.
-    fn regain(&mut self) {
-        if self.link == LinkState::Up {
-            return;
-        }
-        self.link = LinkState::Up;
-        self.void_tickets();
-        self.raise(AlarmKind::ConnectionReturned);
-        self.report_link();
-    }
-
-    fn void_tickets(&self) {
-        if let Some(ways) = &self.ways {
-            ways.gate.void_tickets();
-        }
-    }
-
-    pub(super) fn hear_heartbeat(&mut self) {
-        if let Some(ways) = &self.ways {
-            self.watchdog.heard_at = ways.clock.now();
-        }
-    }
-
     /// Whether the program has heard everything that it said.
     pub(super) fn is_heard(&self) -> bool {
         let is_under_way = |ways: &Ways| ways.under_way.load(Ordering::SeqCst) > 0;
-        let is_empty = self.post.alarms.is_empty() && self.post.news.is_empty();
-        is_empty && !self.ways.as_ref().is_some_and(is_under_way)
+        self.link != Link::Returning
+            && self.post.is_empty()
+            && !self.ways.as_ref().is_some_and(is_under_way)
     }
 
     /// Whether `under_way` belongs to the present connection.
@@ -247,7 +185,7 @@ impl Station {
     /// Whether the queue in front of it lets a command through.
     pub(super) fn is_ready(&self) -> bool {
         match self.queue {
-            QueueFlow::Free => true,
+            QueueFlow::Free | QueueFlow::Stalled => true,
             QueueFlow::Blocked => false,
             QueueFlow::OnePer(pause) => match (self.now(), self.taken_at) {
                 (Some(now), Some(taken_at)) => now.since(taken_at) >= pause,
@@ -257,7 +195,8 @@ impl Station {
     }
 
     pub(super) fn take(&mut self, command: Command) {
-        if self.link == LinkState::Lost || !self.is_plugged_in() {
+        self.expire();
+        if self.link != Link::Up || self.cable == Cable::Cut {
             return;
         }
         self.taken_at = self.now();
@@ -270,7 +209,7 @@ impl Station {
         match command {
             Command::SwitchTrackPower(power) => self.track_power = power,
             Command::SwitchOnConnectionWatchdog => {
-                self.hear_heartbeat();
+                self.watchdog.heard_at = self.now().unwrap_or_default();
                 self.watchdog.state = WatchdogState::On;
             }
             Command::Locomotive(address, command) => {
@@ -295,29 +234,29 @@ impl Station {
         }
     }
 
-    /// Returns whether it confirms the stop.
-    pub(super) fn stop(&mut self) -> bool {
-        if !self.is_plugged_in() {
-            return false;
-        }
+    /// Takes the stop that arrived `at` this time, after the lane had taken the connection `hold`
+    /// times.
+    fn stop(&mut self, hold: u64, at: Timestamp) {
         let stop = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
         self.frames.extend(stop);
-        self.stops.extend(self.now());
+        self.stops.push(at);
         if self.answers != Answers::AtOnce {
-            return false;
+            return;
         }
         self.hear();
         self.locomotives.stop();
         self.track_power = TrackPower::Off;
         self.report(Report::Stopped);
-        true
+        if let Some(ways) = &self.ways {
+            ways.confirmed.confirm(hold);
+        }
     }
 
     /// Stops the layout with the stop key of the command station itself.
     pub(super) fn hold_own_stop(&mut self) {
         self.locomotives.stop();
         self.track_power = TrackPower::Off;
-        if self.link == LinkState::Up {
+        if self.link != Link::Lost {
             self.raise(AlarmKind::StopHeld);
         }
         self.report(Report::Stopped);
@@ -343,15 +282,45 @@ impl Station {
 
     /// Tells what the command station says, which reaches nobody over a lost connection.
     pub(super) fn report(&mut self, report: Report) {
-        if self.link == LinkState::Up {
-            self.note(MessageDirection::Received, format!("{report:?}"));
-            self.tell(report);
+        if self.link != Link::Up {
+            return;
         }
+        let support = self.ways.as_ref().map(|ways| ways.support);
+        let tells_power = support.is_some_and(|support| support != TrackPowerSupport::None);
+        let has_power = match report {
+            Report::TrackPower(power) => {
+                self.reported_power = Some(power);
+                power == TrackPower::On
+            }
+            Report::Stopped => {
+                self.reported_power = tells_power.then_some(TrackPower::Off);
+                false
+            }
+            Report::Motion(_, motion) => !tells_power && motion.speed != SpeedStep::STOP,
+            Report::ConnectionWatchdog(_)
+            | Report::Link(_)
+            | Report::Functions(..)
+            | Report::Accessory(..)
+            | Report::Occupancy(..)
+            | Report::RailCom(..)
+            | _ => false,
+        };
+        if has_power {
+            self.notice_undone_stop();
+        }
+        self.note(MessageDirection::Received, format!("{report:?}"));
+        self.tell(report);
     }
 
-    /// Tells whether the command station answers, which the backend itself knows.
-    pub(super) fn report_link(&mut self) {
-        self.tell(Report::Link(self.link));
+    /// Takes back the confirmation of a stop that the lane still wants.
+    fn notice_undone_stop(&mut self) {
+        let is_undone = self.ways.as_ref().is_some_and(|ways| {
+            let is_held = ways.gate.ticket().is_none();
+            is_held && ways.confirmed.withdraw()
+        });
+        if is_undone {
+            self.raise(AlarmKind::StopUndone);
+        }
     }
 
     fn tell(&mut self, report: Report) {

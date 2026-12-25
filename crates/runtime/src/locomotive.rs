@@ -38,6 +38,8 @@ pub(crate) struct Locomotive {
     wanted: Option<Motion>,
     /// The direction that it takes once it is told to stand.
     turning_to: Option<Direction>,
+    /// When `wanted` and `turning_to` were asked for.
+    asked_at: Timestamp,
     switching: BTreeMap<FunctionNumber, Switching>,
     /// When it is asked for again, because its motion is not known.
     asks_at: Option<Timestamp>,
@@ -71,13 +73,20 @@ impl Told {
 #[derive(Clone, Copy, Debug)]
 struct Switching {
     state: FunctionState,
-    deadline: Timestamp,
+    at: Timestamp,
+}
+
+impl Switching {
+    fn deadline(self) -> Timestamp {
+        self.at.after(CONFIRMATION_LIMIT)
+    }
 }
 
 impl Locomotive {
-    pub(crate) const fn new(address: LocomotiveAddress) -> Self {
+    pub(crate) fn new(address: LocomotiveAddress) -> Self {
         Self {
             address,
+            asked_at: Timestamp::default(),
             reported: None,
             functions: Functions::unknown(),
             told: None,
@@ -130,6 +139,7 @@ impl Locomotive {
     /// Sets the speed in the present direction; nothing happens while the motion is not known.
     pub(crate) fn set_speed(&mut self, speed: SpeedStep, line: &mut Line<'_>, now: Timestamp) {
         if let Some(target) = self.target() {
+            self.asked_at = now;
             self.turning_to = None;
             self.wanted = Some(Motion { speed, ..target });
             self.tell(line, now);
@@ -145,6 +155,7 @@ impl Locomotive {
             self.turning_to = None;
             return;
         }
+        self.asked_at = now;
         if self.is_moving() {
             self.turning_to = Some(direction);
             self.wanted = Some(target.stopped());
@@ -178,8 +189,7 @@ impl Locomotive {
         ));
         match sent {
             Ok(()) => {
-                let deadline = now.after(CONFIRMATION_LIMIT);
-                let switching = Switching { state, deadline };
+                let switching = Switching { state, at: now };
                 self.switching.insert(function, switching);
             }
             // It stays as it is.
@@ -188,13 +198,21 @@ impl Locomotive {
         }
     }
 
-    /// Takes in a report, which may come from someone else who drives it.
-    pub(crate) fn hear_motion(&mut self, motion: Motion, line: &mut Line<'_>, now: Timestamp) {
+    /// Takes in what the command station said `at` this time, which may come from someone else who
+    /// drives it. It says nothing about what the locomotive was told since.
+    pub(crate) fn hear_motion(
+        &mut self,
+        motion: Motion,
+        at: Timestamp,
+        line: &mut Line<'_>,
+        now: Timestamp,
+    ) {
         self.reported = Some(motion);
         self.asks_at = None;
-        self.told.take_if(|told| told.is_confirmed_by(motion));
+        self.told
+            .take_if(|told| told.at <= at && told.is_confirmed_by(motion));
         if let Some(told) = &mut self.told {
-            told.is_overridden = true;
+            told.is_overridden |= told.at <= at;
         }
         if self.told.is_none() && self.wanted.is_none() && motion.speed == SpeedStep::STOP {
             let turn = |direction| Motion {
@@ -206,16 +224,22 @@ impl Locomotive {
         self.tell(line, now);
     }
 
-    pub(crate) fn hear_functions(&mut self, functions: Functions) {
+    pub(crate) fn hear_functions(&mut self, functions: Functions, at: Timestamp) {
         self.functions = self.functions.updated(functions);
         self.switching
-            .retain(|number, one| functions.state(*number) != Some(one.state));
+            .retain(|number, one| one.at > at || functions.state(*number) != Some(one.state));
     }
 
-    /// The emergency stop is in effect: it stands, and what was asked for before is void.
-    pub(crate) fn halt(&mut self) {
+    /// The emergency stop was in effect `at` this time: it stood, and what was asked for until then
+    /// is void.
+    pub(crate) fn halt(&mut self, at: Timestamp) {
         self.reported = self.reported.map(Motion::stopped);
-        self.void();
+        self.told.take_if(|told| told.at <= at);
+        self.switching.retain(|_, one| one.at > at);
+        if self.asked_at <= at {
+            self.wanted = None;
+            self.turning_to = None;
+        }
     }
 
     /// An emergency stop came in between: what was asked for before is void.
@@ -235,7 +259,7 @@ impl Locomotive {
                 CONFIRMATION_LIMIT
             })
         });
-        let switching = self.switching.values().map(|one| one.deadline);
+        let switching = self.switching.values().map(|one| one.deadline());
         told.into_iter().chain(self.asks_at).chain(switching).min()
     }
 
@@ -245,7 +269,7 @@ impl Locomotive {
         let is_overdue = |told: Told| told.at.after(CONFIRMATION_LIMIT) <= now;
         self.told
             .take_if(|told| told.is_overridden && is_overdue(*told));
-        let is_function_overdue = |one: &Switching| one.deadline <= now;
+        let is_function_overdue = |one: &Switching| one.deadline() <= now;
         if self.told.is_some_and(is_overdue)
             || self.switching.values().any(is_function_overdue)
             || self.asks_at.is_some_and(|at| at <= now)

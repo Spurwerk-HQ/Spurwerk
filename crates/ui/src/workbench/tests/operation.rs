@@ -31,7 +31,7 @@ use super::*;
 use crate::operation_desk::OperationBusy;
 use crate::operation_desk::OperationDesk;
 
-const ID: ConnectionId = ConnectionId::new(1);
+pub(super) const ID: ConnectionId = ConnectionId::new(1);
 
 #[derive(Debug)]
 struct Sink(Sender<Event>);
@@ -80,8 +80,8 @@ impl Desk {
                 messages: messages.sink(ID),
             };
             let (backend, lane) =
-                FakeBackend::connect(station, support, Box::new(clock.clone()), sinks);
-            lanes.push((ID, "Station".to_owned(), lane));
+                FakeBackend::connect(station.clone(), support, Box::new(clock.clone()), sinks);
+            lanes.push(("Station".to_owned(), station, lane));
             Connection {
                 id: ID,
                 name: "Station".to_owned(),
@@ -109,10 +109,14 @@ impl OperationDesk for Desk {
             station.settle();
         }
         for event in self.events.try_iter() {
-            self.runtime.hear(ID, event);
+            self.runtime.hear(ID, event, event.at);
         }
         self.snapshot = self.runtime.snapshot();
         &self.snapshot
+    }
+
+    fn may_run_on(&self) -> bool {
+        self.runtime.snapshot().may_run_on()
     }
 
     fn ask(&mut self, request: Request) -> Result<(), OperationBusy> {
@@ -122,13 +126,18 @@ impl OperationDesk for Desk {
     }
 }
 
-/// A runtime that takes nothing in.
+/// A runtime that has not dealt with what came in, takes nothing more and still tells what it knew
+/// before.
 #[derive(Debug, Default)]
-struct BusyDesk(Snapshot);
+pub(super) struct BusyDesk(pub(super) Snapshot);
 
 impl OperationDesk for BusyDesk {
     fn snapshot(&mut self) -> &Snapshot {
         &self.0
+    }
+
+    fn may_run_on(&self) -> bool {
+        true
     }
 
     fn ask(&mut self, _request: Request) -> Result<(), OperationBusy> {

@@ -67,14 +67,21 @@ impl FrameGate {
     }
 
     /// Whether no frame of the queue is being written.
+    ///
+    /// The gate cannot take a frame back that has begun: what the lane writes beside it, it writes
+    /// again once this says yes.
     #[must_use]
     pub fn is_clear(&self) -> bool {
         !self.is_in_frame.load(Ordering::SeqCst)
     }
 
-    /// Gives the connection back to the queue.
+    /// Gives the connection back to the queue. Only the lane holds and releases it.
     pub fn release(&self) {
-        self.turns.end_stop();
+        let mut turn = self.turns.now();
+        // A connection that is lost or returns meanwhile changes the turn.
+        while !turn.is_free() && !self.turns.end_stop(turn) {
+            turn = self.turns.now();
+        }
     }
 
     /// Voids every ticket, because the connection was lost or returned; the lane and the queue keep

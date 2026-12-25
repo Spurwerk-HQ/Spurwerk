@@ -1,103 +1,55 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-use spwk_hal::api::AccessoryAddress;
+use std::sync::mpsc;
+use std::sync::mpsc::Receiver;
+use std::sync::mpsc::Sender;
+use std::thread;
+
+use spwk_hal::api::Alarm;
+use spwk_hal::api::AlarmKind;
+use spwk_hal::api::AlarmSink;
+use spwk_hal::api::CONNECTION_LIMIT;
+use spwk_hal::api::Confirmation;
 use spwk_hal::api::DrivingSupport;
-use spwk_hal::api::Event;
-use spwk_hal::api::EventSink;
-use spwk_hal::api::FeedbackInput;
 use spwk_hal::api::FeedbackSupport;
 use spwk_hal::api::FunctionNumber;
-use spwk_hal::api::Functions;
 use spwk_hal::api::HEARTBEAT_LIMIT;
-use spwk_hal::api::LocomotiveAddress;
-use spwk_hal::api::Motion;
-use spwk_hal::api::Occupancy;
+use spwk_hal::api::StopLane as _;
 use spwk_hal::api::TrackPower;
-use spwk_hal::api::TurnoutPosition;
 
 use super::*;
-use crate::backend_contract::BackendFixture;
+use crate::backend_contract::Collector;
 use crate::backend_contract::check_backend;
 use crate::backend_contract::send;
 use crate::fake_clock::FakeClock;
-use crate::no_alarms::NoAlarms;
+use crate::fake_peer::FakePeer;
 use crate::no_messages::NoMessages;
 
-struct Fixture {
-    station: FakeStation,
-    support: TrackPowerSupport,
-}
+#[derive(Debug)]
+struct Alarms(Sender<Alarm>);
 
-impl BackendFixture for Fixture {
-    type Backend = FakeBackend;
-    type Lane = FakeLane;
-
-    fn connect(&self, sinks: Sinks, clock: Box<dyn Clock>) -> (FakeBackend, FakeLane) {
-        FakeBackend::connect(self.station.clone(), self.support, clock, sinks)
-    }
-
-    fn track_power(&self) -> TrackPower {
-        self.station.track_power()
-    }
-
-    fn motion(&self, address: LocomotiveAddress) -> Motion {
-        self.station.motion(address)
-    }
-
-    fn functions(&self, address: LocomotiveAddress) -> Functions {
-        self.station.functions(address)
-    }
-
-    fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion) {
-        self.station.drive_by_hand(address, motion);
-    }
-
-    fn position(&self, address: AccessoryAddress) -> Option<TurnoutPosition> {
-        self.station.position(address)
-    }
-
-    fn set_accessory_by_hand(&self, address: AccessoryAddress, position: TurnoutPosition) {
-        self.station.set_accessory_by_hand(address, position);
-    }
-
-    fn occupy(&self, input: FeedbackInput, occupancy: Occupancy) {
-        self.station.occupy(input, occupancy);
-    }
-
-    fn frames(&self) -> Vec<PeerFrame> {
-        self.station.frames()
-    }
-
-    fn stops(&self) -> Vec<Timestamp> {
-        self.station.stops()
-    }
-
-    fn switch_by_hand(&self, power: TrackPower) {
-        self.station.switch_by_hand(power);
-    }
-
-    fn set_queue(&self, queue: QueueFlow) {
-        self.station.set_queue(queue);
-    }
-
-    fn hang(&self) {
-        self.station.set_answers(Answers::Never);
-    }
-
-    fn press_stop_key(&self) {
-        self.station.press_stop_key();
-    }
-
-    fn cut(&self) {
-        self.station.cut();
-    }
-
-    fn restore(&self) {
-        self.station.restore();
+impl AlarmSink for Alarms {
+    fn raise(&self, alarm: Alarm) {
+        // The couriers may outlive the test.
+        let _received = self.0.send(alarm);
     }
 }
 
+/// Connects to `station`, whose track power can be switched.
+fn connect(station: &FakeStation, clock: &FakeClock) -> (FakeBackend, FakeLane, Receiver<Alarm>) {
+    let (events, _heard) = mpsc::channel();
+    let (alarms, raised) = mpsc::channel();
+    let sinks = Sinks {
+        events: Box::new(Collector(events)),
+        alarms: Box::new(Alarms(alarms)),
+        messages: Box::new(NoMessages),
+    };
+    let support = TrackPowerSupport::Switched;
+    let clock = Box::new(clock.clone());
+    let (backend, lane) = FakeBackend::connect(station.clone(), support, clock, sinks);
+    (backend, lane, raised)
+}
 #[test]
 fn keeps_the_contract_whatever_it_offers() {
     for support in [
@@ -106,7 +58,7 @@ fn keeps_the_contract_whatever_it_offers() {
         TrackPowerSupport::Switched,
     ] {
         for power in [TrackPower::Off, TrackPower::On] {
-            let create = || Fixture {
+            let create = || FakePeer {
                 station: FakeStation::new(power),
                 support,
             };
@@ -117,7 +69,7 @@ fn keeps_the_contract_whatever_it_offers() {
         ConnectionWatchdog::OfTheStation,
         ConnectionWatchdog::WithHeartbeat,
     ] {
-        let create = || Fixture {
+        let create = || FakePeer {
             station: FakeStation::new(TrackPower::On).with_watchdog(watchdog),
             support: TrackPowerSupport::Switched,
         };
@@ -125,7 +77,7 @@ fn keeps_the_contract_whatever_it_offers() {
     }
     for last_function in [0, 28, 68].map(|number| FunctionNumber::new(number).unwrap()) {
         let support = DrivingSupport::ByAddress { last_function };
-        let create = || Fixture {
+        let create = || FakePeer {
             station: FakeStation::new(TrackPower::On).with_driving(support),
             support: TrackPowerSupport::Switched,
         };
@@ -135,7 +87,7 @@ fn keeps_the_contract_whatever_it_offers() {
 
 #[test]
 fn keeps_the_contract_with_accessories_and_detectors() {
-    let create = || Fixture {
+    let create = || FakePeer {
         station: FakeStation::new(TrackPower::On)
             .with_accessories()
             .with_feedback(FeedbackSupport::Modules {
@@ -151,15 +103,7 @@ fn keeps_the_contract_with_accessories_and_detectors() {
 fn a_station_that_waits_for_heartbeats_stops_without_them() {
     let clock = FakeClock::default();
     let station = FakeStation::new(TrackPower::On).with_watchdog(ConnectionWatchdog::WithHeartbeat);
-    let (events, _heard) = std::sync::mpsc::channel();
-    let sinks = Sinks {
-        events: Box::new(Sink(events)),
-        alarms: Box::new(NoAlarms),
-        messages: Box::new(NoMessages),
-    };
-    let support = TrackPowerSupport::Switched;
-    let (mut backend, mut lane) =
-        FakeBackend::connect(station.clone(), support, Box::new(clock.clone()), sinks);
+    let (mut backend, mut lane, _raised) = connect(&station, &clock);
     clock.advance(HEARTBEAT_LIMIT);
     assert_eq!(station.track_power(), TrackPower::On);
     assert_eq!(
@@ -174,11 +118,67 @@ fn a_station_that_waits_for_heartbeats_stops_without_them() {
     assert_eq!(station.track_power(), TrackPower::Off);
 }
 
-#[derive(Debug)]
-struct Sink(std::sync::mpsc::Sender<Event>);
-
-impl EventSink for Sink {
-    fn report(&self, event: Event) {
-        let _received = self.0.send(event);
+/// Nobody looks at the command station between the end of its time and its answer.
+#[test]
+fn an_answer_that_comes_too_late_does_not_hide_the_loss() {
+    let clock = FakeClock::default();
+    let station = FakeStation::new(TrackPower::On);
+    let (_backend, _lane, raised) = connect(&station, &clock);
+    {
+        let mut state = station.lock();
+        state.answers = Answers::Never;
+        clock.advance(CONNECTION_LIMIT);
+        state.answers = Answers::AtOnce;
+        state.poll();
     }
+    station.settle();
+    let alarms: Vec<_> = raised.try_iter().map(|alarm| alarm.kind).collect();
+    let lost = AlarmKind::ConnectionLost { track_power: None };
+    assert_eq!(alarms, [lost, AlarmKind::ConnectionReturned]);
+}
+
+/// The backend cannot see the track, only what the command station said of it.
+#[test]
+fn a_loss_tells_the_power_that_was_reported_and_not_the_one_on_the_track() {
+    let clock = FakeClock::default();
+    let station = FakeStation::new(TrackPower::On);
+    let (mut backend, _lane, raised) = connect(&station, &clock);
+    let lose = || {
+        station.cut();
+        station.restore();
+        station.settle();
+        let alarms: Vec<_> = raised.try_iter().map(|alarm| alarm.kind).collect();
+        alarms.first().copied()
+    };
+    let with_power = |track_power| Some(AlarmKind::ConnectionLost { track_power });
+    assert_eq!(lose(), with_power(None));
+    station.switch_by_hand(TrackPower::Off);
+    station.lock().track_power = TrackPower::On;
+    assert_eq!(lose(), with_power(Some(TrackPower::Off)));
+    assert_eq!(lose(), with_power(None), "what was known is forgotten");
+    assert_eq!(send(&mut backend, Command::ReportState), Ok(()));
+    assert_eq!(lose(), with_power(Some(TrackPower::On)));
+}
+
+#[test]
+fn the_lane_writes_while_the_queue_holds_the_command_station() {
+    let clock = FakeClock::default();
+    let station = FakeStation::new(TrackPower::On);
+    let (_backend, mut lane, _raised) = connect(&station, &clock);
+    let arrived_at = clock.now();
+    thread::scope(|scope| {
+        let held = station.lock();
+        let writer = scope.spawn(move || {
+            lane.hold();
+            assert_eq!(lane.write_stop(), Ok(()));
+            assert_eq!(lane.confirmation(), Confirmation::Missing);
+            lane
+        });
+        // It would never end if it waited for the command station.
+        let lane = writer.join().unwrap();
+        clock.advance(HEARTBEAT_LIMIT);
+        drop(held);
+        assert_eq!(station.stops(), [arrived_at]);
+        assert_eq!(lane.confirmation(), Confirmation::Received);
+    });
 }

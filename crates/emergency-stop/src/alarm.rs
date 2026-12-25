@@ -20,7 +20,8 @@ pub fn cause_of_alarm(connection: ConnectionId, alarm: AlarmKind) -> Option<Stop
         AlarmKind::ConnectionLost { track_power } => {
             (track_power != Some(TrackPower::Off)).then_some(StopCause::LostConnection(connection))
         }
-        AlarmKind::ConnectionReturned => None,
+        // The lane writes the present stop again.
+        AlarmKind::ConnectionReturned | AlarmKind::StopUndone => None,
     }
 }
 
@@ -43,9 +44,15 @@ mod tests {
     }
 
     #[test]
-    fn a_stop_at_the_command_station_stops_the_layout_and_its_return_does_not() {
+    fn a_stop_at_the_command_station_stops_the_layout() {
         let held = cause_of_alarm(ID, AlarmKind::StopHeld);
         assert_eq!(held, Some(StopCause::Station(ID)));
-        assert_eq!(cause_of_alarm(ID, AlarmKind::ConnectionReturned), None);
+    }
+
+    #[test]
+    fn what_only_makes_a_lane_begin_again_is_no_new_stop() {
+        for kind in [AlarmKind::ConnectionReturned, AlarmKind::StopUndone] {
+            assert_eq!(cause_of_alarm(ID, kind), None, "{kind:?}");
+        }
     }
 }

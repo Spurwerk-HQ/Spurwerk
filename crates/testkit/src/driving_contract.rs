@@ -24,11 +24,11 @@ use spwk_hal::api::StopLane;
 use crate::backend_contract::BackendFixture;
 use crate::backend_contract::connect;
 use crate::backend_contract::send;
-use crate::backend_contract::take_connection;
 use crate::backend_contract::wait_for;
 use crate::backend_contract::wait_until;
 use crate::contract::Violation;
 use crate::contract::expect;
+use crate::stop_contract::take_connection;
 
 /// The motions that the suite tells a locomotive, each different from the one before.
 const MOTIONS: [Motion; 3] = [

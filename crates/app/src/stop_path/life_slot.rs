@@ -24,8 +24,10 @@ pub(super) struct LifeSlot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum News {
     None,
-    /// The thread is watched from now on, or it was silent for too long.
-    Some,
+    /// The thread is watched from now on.
+    Begun,
+    /// It was silent for too long.
+    Late,
 }
 
 impl LifeSlot {
@@ -44,13 +46,13 @@ impl LifeSlot {
     /// Notes a sign of life. Only the thread itself gives one.
     pub(super) fn beat(&self, at: Timestamp) -> News {
         let Some(earlier) = self.last_at.replace(Some(at)) else {
-            return News::Some;
+            return News::Begun;
         };
         match Pulse::between(self.thread, earlier, at) {
             Pulse::Steady => News::None,
             Pulse::Missed => {
                 self.is_missed.store(true, Ordering::SeqCst);
-                News::Some
+                News::Late
             }
         }
     }
@@ -78,11 +80,11 @@ mod tests {
         let slot = LifeSlot::new(Watched::Runtime);
         assert_eq!(slot.take(), None);
         let start = Timestamp::default();
-        assert_eq!(slot.beat(start), News::Some, "watched from now on");
+        assert_eq!(slot.beat(start), News::Begun, "watched from now on");
         let in_time = start.after(Duration::from_millis(999));
         assert_eq!(slot.beat(in_time), News::None);
         let late = in_time.after(Duration::from_millis(1001));
-        assert_eq!(slot.beat(late), News::Some);
+        assert_eq!(slot.beat(late), News::Late);
         let last_at = late.after(Duration::from_millis(1));
         assert_eq!(slot.beat(last_at), News::None);
         for pulse in [Pulse::Missed, Pulse::Steady] {

@@ -21,12 +21,20 @@ pub trait StopLane: Debug + Send {
 
     /// Writes the stop of every locomotive and then switches the track power off.
     ///
+    /// The lane is asked for it also while [`is_clear`](Self::is_clear) says no, because a frame
+    /// that never ends must not hold the stop up. The bytes of the two then stay apart, or the
+    /// backend gives the frame up with its connection and writes the stop on a new one. Once the
+    /// frame is out, the lane is asked for the stop again.
+    ///
     /// # Errors
     ///
     /// Returns [`NotWritten`] when the connection does not take it.
     fn write_stop(&mut self) -> Result<(), NotWritten>;
 
-    /// Whether the peer has confirmed a stop since [`hold`](Self::hold).
+    /// Whether the peer has confirmed a stop since the last [`hold`](Self::hold).
+    ///
+    /// The backend takes the confirmation back when the peer undoes the stop, and raises
+    /// [`StopUndone`](crate::api::AlarmKind::StopUndone).
     fn confirmation(&self) -> Confirmation;
 
     /// When the peer last answered anything, which need not be a confirmation, or when the

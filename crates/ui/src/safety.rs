@@ -218,18 +218,20 @@ impl Safety {
         } else {
             StopChange::Released
         };
-        self.view.layout = if snapshot.may_run_on() {
-            Layout::MayRunOn
-        } else {
-            Layout::AtRest
-        };
+
         self.view.switching = if snapshot.can_switch_track_power() {
             Switching::Possible
         } else {
             Switching::Impossible
         };
+        let is_connected = !snapshot.connections.is_empty();
+        self.view.layout = if self.desk.may_run_on() {
+            Layout::MayRunOn
+        } else {
+            Layout::AtRest
+        };
         self.view.has_waiting_trigger = is_awaited;
-        if is_stopped || is_awaited || !snapshot.connections.is_empty() {
+        if is_stopped || is_awaited || is_connected {
             context.request_repaint_after(POLL);
         }
         self.view.clone()

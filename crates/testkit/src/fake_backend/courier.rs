@@ -22,8 +22,8 @@ use spwk_hal::api::Sinks;
 
 use crate::fake_backend::fake_station::FakeStation;
 use crate::fake_backend::fake_station::WeakStation;
-use crate::fake_backend::station::News;
-use crate::fake_backend::station::Post;
+use crate::fake_backend::post::News;
+use crate::fake_backend::post::Post;
 
 /// How often the command station is asked for a sign of life.
 const POLL: Duration = Duration::from_millis(5);
@@ -69,6 +69,7 @@ impl Round {
         while let Some((station, under_way)) = self.connection() {
             station.lock().poll();
             station.deliver(&under_way, Post::take_alarms, |alarm| sink.raise(alarm));
+            station.lock().open();
             drop((station, under_way));
             thread::park_timeout(POLL);
         }

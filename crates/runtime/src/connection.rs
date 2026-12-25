@@ -61,7 +61,8 @@ pub struct Connection {
 #[derive(Clone, Copy, Debug)]
 struct Pending {
     power: TrackPower,
-    deadline: Timestamp,
+    /// When it was sent.
+    at: Timestamp,
 }
 
 /// A connection in operation.
@@ -129,8 +130,7 @@ impl Peer {
         }
         let mut line = clearance.line(self.connection.backend.as_mut());
         let sent = line.send(Command::SwitchTrackPower(power));
-        let deadline = now.after(CONFIRMATION_LIMIT);
-        self.pending = sent.is_ok().then_some(Pending { power, deadline });
+        self.pending = sent.is_ok().then_some(Pending { power, at: now });
         if sent.is_ok() && (power == TrackPower::On || self.in_doubt_since.is_some()) {
             self.in_doubt_since = Some(now);
         }
@@ -245,46 +245,58 @@ impl Peer {
         self.accessories.values_mut().for_each(Accessory::void);
     }
 
-    pub(crate) fn hear(&mut self, Event { at, report }: Event, clearance: &Clearance) {
+    /// Takes in a report at `now`. It confirms and voids only what was sent before the backend
+    /// heard it.
+    pub(crate) fn hear(
+        &mut self,
+        Event { at, report }: Event,
+        clearance: &Clearance,
+        now: Timestamp,
+    ) {
         match report {
             Report::TrackPower(power) => {
                 self.reported = Some(power);
                 if power == TrackPower::Off {
                     self.in_doubt_since.take_if(|since| *since <= at);
                 }
-                self.pending.take_if(|pending| pending.power == power);
+                self.pending
+                    .take_if(|pending| pending.power == power && pending.at <= at);
             }
             Report::ConnectionWatchdog(state) => self.watchdog = Some(state),
             Report::Stopped => {
                 self.reported = Some(TrackPower::Off);
-                self.pending = None;
-                self.in_doubt_since = None;
-                self.locomotives.values_mut().for_each(Locomotive::halt);
-                self.accessories.values_mut().for_each(Accessory::void);
+                self.pending.take_if(|pending| pending.at <= at);
+                self.in_doubt_since.take_if(|since| *since <= at);
+                for locomotive in self.locomotives.values_mut() {
+                    locomotive.halt(at);
+                }
+                for accessory in self.accessories.values_mut() {
+                    accessory.void_before(at);
+                }
             }
             Report::Link(link) if link == self.link => {}
             Report::Link(link) => {
                 self.link = link;
                 self.pending = None;
                 match link {
-                    LinkState::Up => self.ask_again(clearance, at),
+                    LinkState::Up => self.ask_again(clearance, now),
                     LinkState::Lost => self.lose(),
                 }
             }
             Report::Motion(address, motion) => {
                 if let Some(locomotive) = self.locomotives.get_mut(&address) {
                     let line = &mut clearance.line(self.connection.backend.as_mut());
-                    locomotive.hear_motion(motion, line, at);
+                    locomotive.hear_motion(motion, at, line, now);
                 }
             }
             Report::Functions(address, functions) => {
                 if let Some(locomotive) = self.locomotives.get_mut(&address) {
-                    locomotive.hear_functions(functions);
+                    locomotive.hear_functions(functions, at);
                 }
             }
             Report::Accessory(address, position) => {
                 if let Some(accessory) = self.accessories.get_mut(&address) {
-                    accessory.hear(position);
+                    accessory.hear(position, at);
                 }
             }
             Report::Occupancy(input, occupancy) => self.feedback.hear_occupancy(input, occupancy),
@@ -294,7 +306,9 @@ impl Peer {
     }
 
     pub(crate) fn deadline(&self) -> Option<Timestamp> {
-        let pending = self.pending.map(|pending| pending.deadline);
+        let pending = self
+            .pending
+            .map(|pending| pending.at.after(CONFIRMATION_LIMIT));
         let locomotives = self.locomotives.values();
         let locomotives = locomotives.filter_map(Locomotive::deadline);
         pending
@@ -307,7 +321,9 @@ impl Peer {
 
     /// Gives up waiting for an answer that is overdue; nothing is known until the peer reports.
     pub(crate) fn pass_time(&mut self, clearance: &Clearance, now: Timestamp) {
-        let is_overdue = self.pending.take_if(|pending| pending.deadline <= now);
+        let is_overdue = self
+            .pending
+            .take_if(|pending| pending.at.after(CONFIRMATION_LIMIT) <= now);
         if is_overdue.is_some() || self.asks_at.is_some_and(|at| at <= now) {
             self.ask_for_state(clearance, now);
         }

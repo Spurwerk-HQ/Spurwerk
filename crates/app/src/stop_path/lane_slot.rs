@@ -16,10 +16,14 @@ use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
 
 use crate::stop_path::alarm_slots::AlarmSlots;
+use crate::stop_path::epochs::Epoch;
 use crate::stop_path::waker::Waker;
 
-/// The bits of a report that hold the progress; the rest holds the number of the stop.
+/// The lowest bits of a report, which hold the progress.
 const PROGRESS_BITS: u32 = 2;
+
+/// The bits of a report above those, which hold the epoch; the rest holds the number of the stop.
+const EPOCH_BITS: u32 = u32::BITS;
 
 /// Every progress; its place is its code in a report.
 const PROGRESSES: [LaneProgress; 1 << PROGRESS_BITS] = [
@@ -40,12 +44,12 @@ pub(super) struct LaneSlot {
     pub(super) alarms: Arc<AlarmSlots>,
     /// The last stop and whether the user has released it, or 0 before the first.
     order: AtomicU64,
-    /// The number of the stop that the lane has and its progress, or 0.
+    /// The number of the stop that the lane has, or 0, the epoch in which that was so, and its
+    /// progress.
     report: AtomicU64,
     /// Whether the latch has to give signs of life through this lane.
     needs_heartbeat: bool,
-    /// Whether the lane has to begin with its stop again.
-    is_renewed: AtomicBool,
+
     /// Whether the lane has to write one.
     has_heartbeat: AtomicBool,
 }
@@ -59,7 +63,6 @@ impl LaneSlot {
             order: AtomicU64::new(0),
             report: AtomicU64::new(0),
             needs_heartbeat: watchdog == ConnectionWatchdog::WithHeartbeat,
-            is_renewed: AtomicBool::new(false),
             has_heartbeat: AtomicBool::new(false),
         }
     }
@@ -91,16 +94,25 @@ impl LaneSlot {
         })
     }
 
-    /// Lets the lane begin with its stop again if its connection was lost or returned.
-    pub(super) fn follow_link(&self) {
-        if self.alarms.take_link_change() {
-            self.is_renewed.store(true, Ordering::SeqCst);
+    /// The epoch of the peer.
+    pub(super) fn epoch(&self) -> Epoch {
+        self.alarms.epochs.now()
+    }
+
+    /// Lets the lane write its stop again and wait for a new confirmation.
+    pub(super) fn renew(&self) {
+        self.alarms.epochs.begin();
+    }
+
+    /// Wakes the lane if it has not reported in the present epoch.
+    pub(super) fn follow_epoch(&self) {
+        if !self.is_up_to_date(self.report.load(Ordering::SeqCst)) {
             self.thread.wake();
         }
     }
 
-    pub(super) fn take_renewal(&self) -> bool {
-        self.is_renewed.swap(false, Ordering::SeqCst)
+    fn is_up_to_date(&self, report: u64) -> bool {
+        epoch(report) == self.epoch()
     }
 
     /// Whether the lane has nothing left to do for the last stop.
@@ -135,24 +147,39 @@ impl LaneSlot {
         self.has_heartbeat.swap(false, Ordering::SeqCst)
     }
 
-    /// Returns whether this is news.
-    pub(super) fn report(&self, report: Option<(StopNumber, LaneProgress)>) -> bool {
-        let code = report.map_or(0, |(number, progress)| {
+    /// Tells what the lane saw during `epoch`, and returns whether this is news.
+    pub(super) fn report(&self, report: Option<(StopNumber, LaneProgress)>, epoch: Epoch) -> bool {
+        let stop = report.map_or(0, |(number, progress)| {
             let progress = (0..).zip(PROGRESSES).find(|(_, one)| *one == progress);
             let progress = progress.map_or(0, |(code, _)| code);
-            (number.get().get() << PROGRESS_BITS) | progress
+            (number.get().get() << (EPOCH_BITS + PROGRESS_BITS)) | progress
         });
+        let code = stop | (u64::from(epoch.code()) << PROGRESS_BITS);
         self.report.swap(code, Ordering::SeqCst) != code
     }
 
+    /// The last stop that the lane has or had, and how far it has come. A report from an earlier
+    /// epoch only says which stop it is.
     pub(super) fn reported(&self) -> Option<(StopNumber, LaneProgress)> {
         let code = self.report.load(Ordering::SeqCst);
-        let number = number(code >> PROGRESS_BITS)?;
+        let number = number(code >> (EPOCH_BITS + PROGRESS_BITS))?;
+        if !self.is_up_to_date(code) {
+            return Some((number, LaneProgress::Sending));
+        }
         let place = code & ((1 << PROGRESS_BITS) - 1);
         let mut progresses = (0_u64..).zip(PROGRESSES);
         let (_, progress) = progresses.find(|(code, _)| *code == place)?;
         Some((number, progress))
     }
+}
+
+/// The epoch of a report.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the bits above belong to the number of the stop"
+)]
+const fn epoch(report: u64) -> Epoch {
+    Epoch::new((report >> PROGRESS_BITS) as u32)
 }
 
 fn number(code: u64) -> Option<StopNumber> {
@@ -196,7 +223,7 @@ mod tests {
         assert!(!lane.is_stopped());
         for progress in PROGRESSES {
             lane.hand(Some(FIRST));
-            lane.report(Some((FIRST, progress)));
+            lane.report(Some((FIRST, progress)), lane.epoch());
             assert_eq!(lane.is_settled(), progress.is_settled(), "{progress:?}");
             assert_eq!(lane.is_stopped(), progress.is_settled(), "{progress:?}");
             lane.hand(None);
@@ -213,23 +240,35 @@ mod tests {
         assert_eq!(lane.reported(), None);
         for progress in PROGRESSES {
             let report = Some((FIRST.next(), progress));
-            assert!(lane.report(report));
-            assert!(!lane.report(report));
+            assert!(lane.report(report, lane.epoch()));
+            assert!(!lane.report(report, lane.epoch()));
             assert_eq!(lane.reported(), report);
         }
     }
 
+    /// The lane has not looked since, so nobody may rely on what it said before.
     #[test]
-    fn a_connection_that_changed_renews_the_lane_once() {
-        let lane = lane();
-        lane.follow_link();
-        assert!(!lane.take_renewal());
-        lane.alarms.raise(Alarm {
-            at: Timestamp::default(),
-            kind: AlarmKind::ConnectionReturned,
-        });
-        lane.follow_link();
-        assert!(lane.take_renewal());
-        assert!(!lane.take_renewal());
+    fn what_a_lane_said_before_its_peer_changed_settles_nothing() {
+        for kind in [
+            AlarmKind::ConnectionLost { track_power: None },
+            AlarmKind::ConnectionReturned,
+            AlarmKind::StopUndone,
+        ] {
+            for progress in PROGRESSES {
+                let lane = lane();
+                let before = lane.epoch();
+                lane.hand(Some(FIRST));
+                lane.report(Some((FIRST, progress)), before);
+                let at = Timestamp::default();
+                lane.alarms.raise(Alarm { at, kind });
+                assert!(!lane.is_stopped() && !lane.is_settled(), "{kind:?}");
+                assert_eq!(lane.reported(), Some((FIRST, LaneProgress::Sending)));
+
+                lane.report(Some((FIRST, LaneProgress::Confirmed)), before);
+                assert!(!lane.is_settled(), "a lane that was late, {kind:?}");
+                lane.report(Some((FIRST, LaneProgress::Confirmed)), lane.epoch());
+                assert!(lane.is_stopped() && lane.is_settled(), "{kind:?}");
+            }
+        }
     }
 }
