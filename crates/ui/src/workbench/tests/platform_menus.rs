@@ -9,6 +9,7 @@ use spwk_ports_platform::api::Availability;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::ItemMark;
 use spwk_ports_platform::api::Marked;
+use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuBarError;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;

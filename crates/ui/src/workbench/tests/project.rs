@@ -27,6 +27,7 @@ use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectPart;
+use crate::project_desk::ProjectRequest;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::Work;
 

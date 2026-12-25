@@ -9,68 +9,49 @@ use eframe::App;
 use eframe::Frame;
 use eframe::egui::CentralPanel;
 use eframe::egui::Context;
-use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
-use eframe::egui::vec2;
 use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
-use spwk_ports_platform::api::CommandId;
-use spwk_ports_platform::api::Menu;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
-use spwk_theme::api::LengthToken;
 use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
-use spwk_ui_kit::api::MenuBar;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
-use spwk_ui_kit::api::Tabs;
 use spwk_ui_kit::api::Toast;
 
 use crate::accessories::Accessories;
 use crate::command::Command;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
-use crate::docking::docks::DockContext;
-use crate::docking::docks::DockEvents;
-use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
-use crate::docking::focus_cycle::Stop;
 use crate::docking::full_screen::FullScreen;
 use crate::docking::full_screen::ScreenChange;
-use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
-use crate::docking::panel::Panel;
 use crate::feedback::Feedback;
 use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
-use crate::help::GuideTopic;
 use crate::help::Help;
 use crate::key_map::KeyMap;
-use crate::menus;
 use crate::menus::MenuReach;
-use crate::menus::MenuState;
-use crate::operation_view::OperationView;
 use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
-use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::protocol_monitor::ProtocolMonitor;
 use crate::quit_flow::QuitChoice;
 use crate::quit_flow::QuitFlow;
 use crate::safety::Safety;
-use crate::safety::SafetyView;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::supervision::Supervision;
@@ -83,9 +64,6 @@ pub(crate) const TITLE: &str = "Spurwerk";
 
 /// How long nothing changes before the arrangement of the windows is saved.
 const SAVE_PAUSE: Duration = Duration::from_millis(500);
-
-/// The least height of a panel with a table, in heights of a row.
-const TABLE_PANEL_ROWS: f32 = 10.0;
 
 /// The workspaces with their menus and the dialogs over them.
 pub(crate) struct Workbench {
@@ -311,29 +289,6 @@ impl Workbench {
             || self.monitor.is_modal()
     }
 
-    /// Opens the guide from an open dialog, unless the dialog used the keys itself.
-    fn help_in_dialog(&mut self, ui: &Ui) {
-        let key_map = &self.key_map;
-        let is_help = |keys| key_map.command(keys).filter(|one| *one == Command::Guide);
-        if spwk_ui_kit::api::take_shortcut(ui, &self.kit, is_help).is_some() {
-            self.open_guide(ui);
-        }
-    }
-
-    /// Opens the guide at the chapter for what is on the screen.
-    fn open_guide(&mut self, context: &Context) {
-        let topic = if !self.notices.is_empty() {
-            GuideTopic::Data
-        } else if self.project.is_modal() {
-            GuideTopic::Project
-        } else if self.settings.is_some() {
-            GuideTopic::Settings
-        } else {
-            GuideTopic::Workbench
-        };
-        self.help.open(context, topic, &self.translator);
-    }
-
     fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {
         if let Some(change) = change {
             self.preferences.full_screen = change.monitor();
@@ -345,162 +300,6 @@ impl Workbench {
         let id = self.preferences.theme.as_deref()?;
         let theme = self.themes.iter().find(|theme| theme.id() == id)?;
         Some(theme.theme())
-    }
-
-    fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
-        let menus = self.menus(ui, MenuReach::Everything);
-        let label = self.translator.text(MessageId::new("menu-bar"));
-        let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
-        self.command(chosen)
-    }
-
-    /// Shows the present menus in the menu bar of the platform and returns what the user chose
-    /// there; when the platform refuses them, the window gets its own menu bar.
-    fn follow_platform_menus(&mut self, context: &Context, reach: MenuReach) -> Option<Command> {
-        let menus = self.menus(context, reach);
-        let platform_menus = self.platform_menus.as_mut()?;
-        if platform_menus.show(&menus).is_err() {
-            self.platform_menus = None;
-            let text = self.translator.text(MessageId::new("menu-bar-refused"));
-            self.notices.push(text.into_owned());
-            return None;
-        }
-        let chosen = platform_menus.take_chosen()?;
-        self.command(chosen)
-            .filter(|command| reach.allows(*command))
-    }
-
-    fn menus(&mut self, context: &Context, reach: MenuReach) -> Vec<Menu> {
-        let state = MenuState {
-            shown: self.shown,
-            screen: ScreenState::of(context),
-            project: self.project.state(),
-            reach,
-        };
-        menus::describe(&self.translator, self.kit.platform(), &self.key_map, state)
-    }
-
-    fn command(&self, id: CommandId) -> Option<Command> {
-        let mut commands = self.key_map.commands().iter().copied();
-        commands.find(|command| command.id() == id)
-    }
-
-    /// The workspaces as tabs with the panels of the one that is shown; returns what the user did
-    /// in them and in the floating windows.
-    fn workspace_tabs(
-        &mut self,
-        ui: &mut Ui,
-        monitors: &dyn Fn() -> Vec<Monitor>,
-        safety: &SafetyView,
-    ) -> DockEvents {
-        if self.docks.workspace() != self.shown {
-            let arranged = self.preferences.arrangements.get(&self.shown);
-            self.docks = Docks::new(self.shown, arranged);
-        }
-        let translator = &self.translator;
-        let names: Vec<_> = self
-            .workspaces
-            .iter()
-            .map(|workspace| translator.text(workspace.descriptor().name))
-            .collect();
-        let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
-        let shown = self.workspaces.iter().position(|one| *one == self.shown);
-        let label = translator.text(MessageId::new("workspaces"));
-        let is_modal = self.has_dialog();
-        let has_notice = self.floating_notice != NoticeState::Closed;
-        let notice = has_notice.then_some(Stop::NoticeBand);
-        let toast = self.toast.is_some().then_some(Stop::Toast);
-        let others: Vec<_> = notice.into_iter().chain(toast).collect();
-        let context = DockContext {
-            kit: &self.kit,
-            translator,
-            keys: if is_modal {
-                DockKeys::Held
-            } else if self.platform_menus.is_some() {
-                DockKeys::Platform
-            } else {
-                DockKeys::Commands(&self.key_map)
-            },
-            others: &others,
-            safety,
-            monitors,
-        };
-        let throttles = &mut self.throttles;
-        let accessories = &mut self.accessories;
-        let feedback = &mut self.feedback;
-        let monitor = &mut self.monitor;
-        let operation = OperationView {
-            snapshot: self.safety.snapshot(),
-            is_stopped: safety.has_band(),
-        };
-        let kit = &self.kit;
-        let mut fill = |ui: &mut Ui, panel: Panel| match panel {
-            Panel::Throttles => {
-                scrolled(ui, |ui| throttles.show(ui, kit, translator, operation));
-            }
-            Panel::Accessories => {
-                scrolled(ui, |ui| accessories.show(ui, kit, translator, operation));
-            }
-            Panel::Feedback => with_table(ui, kit, |ui| {
-                feedback.show(ui, kit, translator, operation);
-            }),
-            Panel::ProtocolMonitor => with_table(ui, kit, |ui| {
-                monitor.show(ui, kit, translator, operation);
-            }),
-            Panel::TrackPlan
-            | Panel::Objects
-            | Panel::Inspector
-            | Panel::ControlPanel
-            | Panel::Parts
-            | Panel::Documents
-            | Panel::RollingStock
-            | Panel::Decoders => scrolled(ui, |ui| {
-                let text = translator.text(panel.description());
-                Paragraph::new("empty", &text).show(ui, kit);
-            }),
-        };
-        let docks = &mut self.docks;
-        let mut events = DockEvents::default();
-        let chosen = Tabs::new("workspaces", &label, &names).show(
-            ui,
-            &self.kit,
-            shown.unwrap_or_default(),
-            |ui, _| events = docks.show(ui, context, &mut fill),
-        );
-        if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
-            self.shown = *workspace;
-        }
-        self.follow_docks(ui, events);
-        events
-    }
-
-    fn follow_docks(&mut self, ui: &Ui, events: DockEvents) {
-        if events.is_changed {
-            let arrangement = self.docks.arrangement().clone();
-            let arrangements = &mut self.preferences.arrangements;
-            arrangements.insert(self.docks.workspace(), arrangement);
-            self.note_change(ui);
-        }
-        if events.has_floated
-            && self.preferences.floating_notice == FloatingNotice::Wanted
-            && spwk_ui_kit::api::has_assistive_technology(ui)
-        {
-            self.floating_notice = NoticeState::Open;
-            ui.request_repaint();
-        }
-        if let Some((stop, window)) = events.awaited {
-            match stop {
-                Stop::Emergency => self.safety.await_band(window),
-                Stop::NoticeBand => self.floating_notice = NoticeState::Awaited,
-                Stop::Toast => {
-                    if let Some(toast) = &mut self.toast {
-                        toast.await_focus();
-                    }
-                }
-                Stop::Panel(_) => {}
-            }
-            ui.request_repaint();
-        }
     }
 
     fn note_change(&mut self, context: &Context) {
@@ -526,28 +325,6 @@ impl Workbench {
         self.store.save(&self.preferences);
     }
 
-    fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
-        if !command.is_available(self.project.state()) {
-            return;
-        }
-        match command {
-            Command::File(command) => self.project.run(ui, command, &self.translator),
-            Command::Undo => self.project.ask(ui, ProjectRequest::Undo),
-            Command::Redo => self.project.ask(ui, ProjectRequest::Redo),
-            Command::FullScreen => {
-                let change = self.screen.toggle(ui, &monitors());
-                self.note_screen(ui, change);
-            }
-            Command::Show(workspace) => {
-                self.shown = workspace;
-                ui.request_repaint();
-            }
-            Command::Settings => self.settings = Some(SettingsDialog::default()),
-            Command::Guide => self.open_guide(ui),
-            Command::Quit => ui.send_viewport_cmd(ViewportCommand::Close),
-        }
-    }
-
     fn notice_dialog(&mut self, ui: &Ui) {
         let title = self.translator.text(MessageId::new("notices-title"));
         let close = self.translator.text(MessageId::new("dialog-close"));
@@ -563,20 +340,6 @@ impl Workbench {
     }
 }
 
-/// Draws `content` into `ui` with a scroll bar where it is higher.
-fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
-    ScrollArea::vertical().show(ui, content);
-}
-
-/// Fills a panel with `content`, whose table scrolls by itself; the panel scrolls only where it is
-/// too low for the table.
-fn with_table(ui: &mut Ui, kit: &Kit, content: impl FnOnce(&mut Ui)) {
-    let least = TABLE_PANEL_ROWS * kit.length(LengthToken::SizeRowDense);
-    let size = vec2(ui.available_width(), ui.available_height().max(least));
-    scrolled(ui, |ui| {
-        ui.allocate_ui(size, content);
-    });
-}
 impl App for Workbench {
     /// Runs also while the window is hidden, and then without a frame.
     fn logic(&mut self, _context: &Context, _frame: &mut Frame) {
@@ -596,7 +359,11 @@ impl App for Workbench {
     }
 }
 
+mod commands;
+mod help;
+mod menus;
 mod operation;
+mod panels;
 mod settings;
 
 #[cfg(test)]
