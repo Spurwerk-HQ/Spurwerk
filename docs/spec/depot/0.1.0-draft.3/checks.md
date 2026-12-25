@@ -1,6 +1,6 @@
 # Offline checks for 0.1.0-draft.3
 
-> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -377,7 +377,7 @@ The [joint run](comparison-suite.md#require-all-cases) includes the
 following synthetic model as `tests/disclosure.rs`. For a focused run,
 save the block under the same name in the `tests` directory of the
 [dependency-free trial](../0.1.0-draft.2/authorisation-trial.md#reproduction)
-outside the checkout. Run `cargo +1.100.1 test --locked --offline --test disclosure`
+outside the checkout. Run `cargo +1.101.0 test --locked --offline --test disclosure`
 in that trial.
 
 The initial matrix covers 64 decisions across two amounts, four states

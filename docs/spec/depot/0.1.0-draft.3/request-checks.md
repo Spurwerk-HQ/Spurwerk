@@ -1,6 +1,6 @@
 # Decoded proof and request binding for draft.3
 
-> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -362,7 +362,7 @@ function Assert-WireReport([string]$Case, [string]$Prefix, [string]$Expected) {
     $target = Join-Path $outputRoot 'wire'
     Push-Location -LiteralPath $inventoryTrial
     try {
-        $out = cargo +1.100.1 test --locked --offline --target-dir $target --lib -- $Case --exact --quiet
+        $out = cargo +1.101.0 test --locked --offline --target-dir $target --lib -- $Case --exact --quiet
         if ($LASTEXITCODE) { throw "Failed wire check $Case" }
     } finally {
         Pop-Location

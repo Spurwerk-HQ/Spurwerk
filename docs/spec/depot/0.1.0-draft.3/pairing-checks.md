@@ -1,6 +1,6 @@
 # Bound pairing and renewal for 0.1.0-draft.3
 
-> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -120,7 +120,7 @@ observable in the trial because Depot checks whether access survives.
 Use the [version-pair controls](../0.1.0-draft.2/comparison-suite.md#version-pair-controls)
 with separate clean, reviewed checkouts. Set `$depot` to the absolute Depot
 checkout path and `$depotCommit` to its full reviewed commit ID. Use a fresh
-`CARGO_TARGET_DIR` outside both trees and the approved Rust 1.100.1 trial
+`CARGO_TARGET_DIR` outside both trees and the approved Rust 1.101.0 trial
 toolchain. Run in the same session as the first block.
 
 ```powershell
@@ -144,7 +144,7 @@ function Assert-DepotRevision {
 }
 function Compare-DepotCase($Name, $Target, $Test, $Expected) {
     Assert-DepotRevision
-    $output = @(cargo +1.100.1 test --locked --offline -p spwk-depot-inventory-policy `
+    $output = @(cargo +1.101.0 test --locked --offline -p spwk-depot-inventory-policy `
         --test $Target $Test -- --exact --nocapture)
     if ($LASTEXITCODE -or @($output -cmatch '^test result: ok\. 1 passed; 0 failed;').Count -ne 1) {
         throw "Depot $Name test"

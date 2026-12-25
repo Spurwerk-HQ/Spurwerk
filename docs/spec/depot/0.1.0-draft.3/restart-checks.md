@@ -1,6 +1,6 @@
 # Interruption during a Collection save
 
-> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -52,7 +52,7 @@ grant or a lost key requires [fresh review](recovery-checks.md).
 
 ## Reproduction
 
-Use an unprivileged, private scratch area for the entire Rust 1.100.1
+Use an unprivileged, private scratch area for the entire Rust 1.101.0
 package and its build outputs. Work only with reviewed sources. The
 test starts its own trusted test executable with a fixed test selection
 and a cleared environment. Run the package through Cargo, without a

@@ -1,6 +1,6 @@
 # Comparing Spurwerk and Depot decisions
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -125,7 +125,7 @@ function Get-DepotTrace([string]$Directory, [string]$Test, [string]$Case,
     try {
         $project = if ($PackageArgs) { 'depot' } else { $Client }
         $target = Join-Path $outputRoot $project
-        $log = cargo +1.100.1 test --locked --offline --target-dir $target @PackageArgs `
+        $log = cargo +1.101.0 test --locked --offline --target-dir $target @PackageArgs `
             $TargetKind $Test -- $Case --exact --quiet
         if ($LASTEXITCODE) { throw "Cargo failed for $Test" }
         $rows = @($log | Where-Object { $_.StartsWith($Prefix, [StringComparison]::Ordinal) })
@@ -271,7 +271,7 @@ Write-DepotSample 'responses.bin' $sample $expected
 Push-Location -LiteralPath $trial
 try {
     $target = Join-Path $outputRoot 'receipt'
-    $receipt = cargo +1.100.1 test --locked --offline --target-dir $target --test receipt
+    $receipt = cargo +1.101.0 test --locked --offline --target-dir $target --test receipt
     if ($LASTEXITCODE) { throw 'Receipt recovery failed' }
     $success = @($receipt | Where-Object { $_ -cmatch '^test result: ok\. 4 passed; 0 failed; 0 ignored;' })
     if ($success.Count -ne 1 -or $receipt -cnotcontains 'test recover_depot_receipts ... ok') {

@@ -1,6 +1,6 @@
 # Joint offline comparison for draft.2
 
-> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -14,7 +14,7 @@ products, a trust path or a [release pair](delivery-checks.md#publishing-evidenc
 
 ## Preparation
 
-Use the approved Rust 1.100.1 trial, a prepared Cargo cache and the local
+Use the shared Rust 1.101.0 helpers for draft.3, a prepared Cargo cache and the local
 advisory database. Start a fresh PowerShell 7.7.1 process in the Spurwerk
 root. Set `$depot` to the absolute path of the separate Depot checkout and
 `$outputRoot` to a new absolute temporary directory outside both repositories.
@@ -471,17 +471,17 @@ function Test-LocalPackage($Directory, $Project, $Expected) {
     Push-Location -LiteralPath $Directory
     try {
         $target = Join-Path $outputRoot $Project
-        cargo +1.100.1 fmt --check
+        cargo +1.101.0 fmt --check
         if ($LASTEXITCODE) { throw "Formatting $Project" }
-        $log = cargo +1.100.1 test --locked --offline --target-dir $target -- --test-threads=1
+        $log = cargo +1.101.0 test --locked --offline --target-dir $target -- --test-threads=1
         if ($LASTEXITCODE) { throw "Tests $Project" }
         Assert-SuiteTotals $Project $log $Expected
-        cargo +1.100.1 clippy --locked --offline --target-dir $target --all-targets -- -D warnings
+        cargo +1.101.0 clippy --locked --offline --target-dir $target --all-targets -- -D warnings
         if ($LASTEXITCODE) { throw "Clippy $Project" }
-        cargo +1.100.1 doc --locked --offline --target-dir $target --no-deps
+        cargo +1.101.0 doc --locked --offline --target-dir $target --no-deps
         if ($LASTEXITCODE) { throw "Rustdoc $Project" }
         if ($Project -ceq 'wire') {
-            cargo +1.100.1 deny --locked --offline check
+            cargo +1.101.0 deny --locked --offline check
             if ($LASTEXITCODE) { throw 'Dependency policy' }
         }
     } finally { Pop-Location }

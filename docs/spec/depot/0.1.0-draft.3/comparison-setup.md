@@ -1,6 +1,6 @@
 # Prepare the draft.3 comparison
 
-> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -14,11 +14,12 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 Use a fresh PowerShell 7.7.1 process on Windows x86-64 at the root of
 the reviewed Spurwerk checkout. For a joint run use a second reviewed checkout for Depot.
 Prefer detached worktrees of both commits. Do not mix line endings or
-replace local work to make a run pass. All modes require Rust 1.100.1 with rustfmt and Clippy,
+replace local work to make a run pass. All modes require Rust 1.101.0 with rustfmt and Clippy,
 the locked Cargo cache, cargo-deny and a local advisory database.
 Prepare them [before the run](../0.1.0-draft.2/wire-check/README.md#reproduce).
-The [I0 exception](../../../plan/04-architecture.md#11-native-code-exception-register)
-ends at stable Rust 1.101 or I0 completion, whichever comes first.
+The [dependency approval](../../../plan/04-architecture.md#11-native-code-exception-register)
+covers this isolated comparison until the next version change or I0 completion,
+whichever comes first.
 No dependency is installed here.
 
 Keep the checkouts, compiler, build configuration and private scratch
@@ -166,7 +167,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = '07E20DF8AA9A72FE494516D44988AAACF473A6BB28A29803D90B54BFF4801D4C'
+$expected = '592DB59CC28582F8DE2D97BCA82642B11CA37EC6259C0EDF932100ED93FBF893'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -197,7 +198,7 @@ messages. Only a joint run can provide evidence for a pair of revisions.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    '07E20DF8AA9A72FE494516D44988AAACF473A6BB28A29803D90B54BFF4801D4C') { throw 'Comparison changed' }
+    '592DB59CC28582F8DE2D97BCA82642B11CA37EC6259C0EDF932100ED93FBF893') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```

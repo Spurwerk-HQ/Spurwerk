@@ -1,6 +1,6 @@
 # Review after a fresh Depot pairing
 
-> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -51,7 +51,7 @@ stock movement from equal field values.
 
 ## Reproduction
 
-Use the approved Rust 1.100.1 scratch package in a fresh directory
+Use the approved Rust 1.101.0 scratch package in a fresh directory
 outside both repositories. Follow the [save trial](../0.1.0-draft.2/save-trial.md#reproduction),
 [original outcomes](../0.1.0-draft.2/outcome-comparison.md#reproduction)
 and [queue setup](../0.1.0-draft.2/queue-comparison.md#reproduction).

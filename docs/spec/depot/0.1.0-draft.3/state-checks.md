@@ -1,6 +1,6 @@
 # Inventory state comparisons for draft.3
 
-> **Doc type:** Living spec — isolated checks for draft.3. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — isolated checks for draft.3. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -167,6 +167,14 @@ so both reads can run the exact value checks before updating a selection.
 Expose only the two trusted fixture definitions to this target. Keep the
 original tests and both retry comparisons.
 Use the [registered compiler and dependency scope](../../../plan/04-architecture.md#11-native-code-exception-register).
+On 25 December 2026 all eleven locked versions matched the latest stable
+entries in the [sparse index](https://index.crates.io/config.json). Each archive
+matched both checksums and its extracted files matched the local Cargo sources.
+The MIT licence files and the additional Unicode licence were present.
+The inline assembly in [zmij 1.0.23](https://github.com/dtolnay/zmij/tree/7b7cc48b58028e8af7be87e94c0c1c8936f1a57c)
+contains only compiler barriers. The [renewal](../../../plan/04-architecture.md#11-native-code-exception-register)
+covers this comparison on Rust 1.101.0.
+
 On 24 December 2026 all eleven registry packages again matched the stable
 sparse index and archive hashes. On 23 December 2026 the manifests, licences and Rust sources
 of serde_core 1.0.230, serde_json 1.0.157 and zmij 1.0.23 matched their

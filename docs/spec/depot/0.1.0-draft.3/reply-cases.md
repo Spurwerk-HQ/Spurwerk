@@ -1,6 +1,6 @@
 # OAuth reply cases for draft.3
 
-> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -317,7 +317,7 @@ $bits = @(
 if ($bits.Count -ne 792 -or @($bits -ceq '1').Count -ne 726) { throw 'Schema coverage' }
 Push-Location -LiteralPath $trial
 try {
-    $out = cargo +1.100.1 test --locked --offline --lib -- responses::cases::schema_decisions --exact --quiet
+    $out = cargo +1.101.0 test --locked --offline --lib -- responses::cases::schema_decisions --exact --quiet
     if ($LASTEXITCODE) { throw 'Reply trial' }
 } finally {
     Pop-Location

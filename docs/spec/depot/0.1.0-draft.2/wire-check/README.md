@@ -1,6 +1,6 @@
 # Synthetic JSON body checks for draft.2
 
-> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -11,7 +11,9 @@ Run these checks before the [schema and semantic cases](../checks.md#offline-val
 The [contract](../README.md) applies to both clients. This separate test package
 has no published API, command-line input or connection. The owner
 approved Rust 1.100.1 here on 21 December 2026 for this trial alone. O-76 and
-the application workspace remain separate.
+the application workspace remain separate. The compiler exception expired
+on 24 December. Use the shared sources only in the [draft.3 comparison](../../0.1.0-draft.3/comparison-setup.md)
+under Rust 1.101.0. Standalone draft.2 runs require separate approval.
 
 ## Reproduce
 
@@ -21,15 +23,15 @@ the checkout. Use the prepared crate cache and local advisory database. Stop on 
 ```powershell
 $env:RUSTFLAGS = '-D warnings'
 $env:RUSTDOCFLAGS = '-D warnings'
-cargo +1.100.1 fmt --check
+cargo +1.101.0 fmt --check
 if ($LASTEXITCODE) { throw 'Formatting' }
-cargo +1.100.1 test --locked --offline
+cargo +1.101.0 test --locked --offline
 if ($LASTEXITCODE) { throw 'Body checks' }
-cargo +1.100.1 clippy --locked --offline --all-targets -- -D warnings
+cargo +1.101.0 clippy --locked --offline --all-targets -- -D warnings
 if ($LASTEXITCODE) { throw 'Clippy' }
-cargo +1.100.1 doc --locked --offline --no-deps
+cargo +1.101.0 doc --locked --offline --no-deps
 if ($LASTEXITCODE) { throw 'Documentation' }
-cargo +1.100.1 deny --locked --offline check
+cargo +1.101.0 deny --locked --offline check
 if ($LASTEXITCODE) { throw 'Dependency policy' }
 ```
 
@@ -51,7 +53,7 @@ Compare the upload, full download and partial download types with the
 four photo and five document formats in the two upload categories.
 
 With the same environment as above, use
-`cargo +1.100.1 test --locked --offline --test routes` to repeat the check.
+`cargo +1.101.0 test --locked --offline --test routes` to repeat the check.
 Run the [individual example checks](../checks.md#operation-specific-bodies)
 with it. Only repository fixtures enter this test. The [reviewed reader](../../../../security-reviews/depot-wire-check.md)
 is unchanged.
@@ -109,7 +111,7 @@ The [upload rules](../README.md#file-transfer) distinguish a creation
 announcement from progress during an append. Check the version on
 the four upload requests and both interim replies.
 
-Run `cargo +1.100.1 test --locked --offline --test headers --test routes`
+Run `cargo +1.101.0 test --locked --offline --test headers --test routes`
 alongside the [example checks](../checks.md#operation-specific-bodies).
 On 22 December 2026 Windows x86-64 passed 35 body tests, one route
 test and three header tests. In a separate copy remove the cache
@@ -193,7 +195,7 @@ matched. Check the [confirmed selection](tests/record_retry/selection.rs)
 independently of the request path. Even a matching change to the inventory
 in both the path and the body cannot change the confirmed selection.
 
-Run `cargo +1.100.1 test --locked --offline --test record_retry` with
+Run `cargo +1.101.0 test --locked --offline --test record_retry` with
 the [isolated settings](#reproduce). Use the twelve embedded examples
 with a context. Alter the contract version, instance, inventory and
 restore generation separately. Each of the 48 changes must fail. Keep
@@ -269,7 +271,7 @@ neither transport nor a new input path in the reviewed reader.
 
 ## Combined record checks
 
-Run `cargo +1.100.1 test --locked --offline --test record_values`. The
+Run `cargo +1.101.0 test --locked --offline --test record_values`. The
 [review](tests/record_values/review.rs) assumes an embedded message that
 has passed its role schema. Check the fields of each read, every page item,
 the fields of a creation and the patch of an edit. One invalid value
@@ -328,7 +330,7 @@ Require full days. For two warranty bounds accept equality and reject
 a reversed period. Check a single boundary on its own. An invalid day in
 any item stops the page, including a final item after 99 archive markers.
 
-Run `cargo +1.100.1 test --locked --offline --test record_values calendar::` in this
+Run `cargo +1.101.0 test --locked --offline --test record_values calendar::` in this
 directory. The [joint comparison](../comparison-checks.md#purchase-precision-and-warranty-dates)
 checks the ordered purchase and warranty results against Depot. Keep the
 [separate definition checks](../record-checks.md#typed-custom-values)
@@ -337,7 +339,7 @@ authorisation decision, local Collection or wire field.
 
 ## Basic field grants
 
-Run `cargo +1.100.1 test --locked --offline --test basic_fields` to check
+Run `cargo +1.101.0 test --locked --offline --test basic_fields` to check
 the [eight basic fields](tests/basic_fields.rs) on decoded examples.
 Compare the [384 decisions](../checks.md#basic-field-comparison) with Depot.
 An explicit clear requires the field grant. Withhold an unauthorised field
@@ -345,7 +347,7 @@ entirely. Test a combined write with each grant narrowed in turn.
 
 ## Custom grants
 
-Run `cargo +1.100.1 test --locked --offline --test record_values custom_grants::` for the
+Run `cargo +1.101.0 test --locked --offline --test record_values custom_grants::` for the
 [custom permission comparison](../custom-checks.md#permission-comparison).
 The [tests](tests/record_values/custom_grants.rs) take classified values and grants for
 the requested operation. They check each version and type, including
@@ -373,7 +375,7 @@ were detected. Restoring the original files passed all seven tests in
 
 ## Stock grants
 
-Run `cargo +1.100.1 test --locked --offline --test stock_grants` for the
+Run `cargo +1.101.0 test --locked --offline --test stock_grants` for the
 [stock comparison](../checks.md#stock-grant-comparison). The
 [tests](tests/stock_grants.rs) emit the synthetic bodies and grant decisions
 separately. The joint suite checks each body against the exchange schema
@@ -383,7 +385,7 @@ current pairing. It performs no stock movement.
 ## Technical grants
 
 [Compare the equipment fields](../checks.md#technical-permission-comparison)
-using `cargo +1.100.1 test --locked --offline --test technical`. Check the
+using `cargo +1.101.0 test --locked --offline --test technical`. Check the
 exact names, presence rules and group restrictions against the draft.
 The three [technical tests](tests/technical.rs) use decoded synthetic
 objects with known values. Check the schema and the record kind separately.

@@ -1,6 +1,6 @@
 # Rolling signature limit for desktop and headless
 
-> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated example for draft.3. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -35,7 +35,7 @@ synthetic time and no real signing, storage or network access.
 ## Reproduction
 
 In a fresh directory prepare the [dependency-free challenge trial](../0.1.0-draft.2/challenge-trial.md#reproduction)
-with Rust 1.100.1. Only its decoded decisions are reused. Keep the older
+with Rust 1.101.0. Only its decoded decisions are reused. Keep the older
 body checks and their credentials outside this comparison. Save the block
 as `tests/save/signing.rs`. Append a blank line, `#[path = "signing.rs"]`
 and `mod signing;` on separate lines to `tests/save/challenge.rs`.
