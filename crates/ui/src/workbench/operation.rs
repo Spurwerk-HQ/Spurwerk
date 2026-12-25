@@ -22,9 +22,11 @@ impl Workbench {
         }
     }
 
-    /// Passes on what the user asked of the locomotives, or tells them that it was not done.
+    /// Passes on what the user asked of the locomotives and the accessories, or tells them that it
+    /// was not done.
     pub(super) fn drive(&mut self) {
-        for request in self.throttles.take_requests() {
+        let requests = self.throttles.take_requests();
+        for request in requests.into_iter().chain(self.accessories.take_requests()) {
             if self.safety.ask(request).is_err() {
                 let text = self.translator.text(MessageId::new("operation-busy"));
                 self.notices.push(text.into_owned());

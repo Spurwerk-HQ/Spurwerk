@@ -3,8 +3,10 @@
 
 //! The components of the design system, drawn with the values of a theme (R-UI-23).
 
+mod accessory_control;
 pub mod api;
 mod button;
+mod card;
 mod check_box;
 mod container;
 mod dialog;

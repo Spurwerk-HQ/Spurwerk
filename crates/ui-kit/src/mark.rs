@@ -35,6 +35,8 @@ pub(crate) enum Mark {
     More,
     /// An answer is awaited.
     Busy,
+    /// A state is not known.
+    Unknown,
     /// Text filters a list.
     Search,
     /// Something is taken away.
@@ -79,6 +81,19 @@ pub(crate) fn paint_turned(
             for x in [5.0, 12.0, 19.0] {
                 painter.circle_filled(at(x, 12.0), stroke.width, colour);
             }
+        }
+        Mark::Unknown => {
+            line(vec![
+                at(8.0, 8.5),
+                at(9.5, 5.8),
+                at(12.0, 5.0),
+                at(14.5, 5.8),
+                at(16.0, 8.5),
+                at(14.5, 11.0),
+                at(12.0, 12.5),
+                at(12.0, 15.0),
+            ]);
+            painter.circle_filled(at(12.0, 19.0), stroke.width / 2.0, colour);
         }
         Mark::Search => {
             painter.circle_stroke(at(10.5, 10.5), GRID / 4.0 * scale, stroke);

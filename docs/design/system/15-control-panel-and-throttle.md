@@ -197,3 +197,57 @@ has a shape, which a theme cannot change:
   recording's length are settings of their own, not of each camera.
 - **"Add to Collection" and "Attach to Project"** are offered with the message of a saved
   snapshot and open the ordinary import of a photo or an attachment with that file.
+
+## 8. Accessory control
+
+| Field | Content |
+|---|---|
+| Purpose | Switches one accessory with two positions by its DCC address and shows how it is set (R-HW-4). For testing and for layouts without a control panel; the control panel (§4) switches the Turnouts of a layout |
+| Anatomy | A framed card: name, state line, the buttons "Straight" and "Diverging", below them "Remove" |
+| Variants | None |
+| Sizes | Ten control heights wide and never wider than the panel, as a throttle in the panel (§6); buttons `size.control` |
+| States | Reported: the position in words. Not reported: question mark and "Position unknown". Told and not reported yet: the busy symbol and both positions, "Reported: straight, told: diverging". Connection lost or emergency stop not released: the position buttons are disabled, "Remove" is not |
+| Component tokens | None of its own: `border.hairline` for the frame, `text.primary`, `text.secondary` for the symbol |
+| Keyboard | Tab order: "Straight", "Diverging", "Remove"; the keys of a button ([10](10-components-actions.md) §1) |
+| Pointer and touch | As buttons |
+| Accessibility | A `Group` named after the accessory with three `Button`s; the state line is a text of its own |
+| Announcements | The state line is polite while the focus is on a position button, so that changes made elsewhere on a large layout stay silent. Connection lost is an error above the controls, read at once |
+| Platform profile | None |
+| Text | "Accessory 5". "Reported:" stands before every reported position, so that it is never taken for the position that was commanded |
+| Motion | None |
+| egui | Buttons and texts of `ui-kit` in the card that the throttle uses too |
+| Tests | Keyboard test, announcement test, a test that a blocked accessory can only be removed, smallest-window test |
+| Sources | R-HW-4, R-UI-5; [03](03-colour-and-themes.md), "Unknown is not occupied" |
+
+- **Two plain buttons, not a choice of one:** a position can be sent again, for a turnout drive that
+  stuck, and a selected position would look like a reported one.
+- **Field above the controls** as for the throttles in the panel (§6), with the button "Add".
+- **Notice above the controls**, the most important one only: connection lost, emergency stop not
+  released, track power off.
+
+## 9. Feedback list
+
+| Field | Content |
+|---|---|
+| Purpose | Shows every feedback input of a command station and every locomotive that RailCom detects, with its state (R-HW-14) |
+| Anatomy | Search field with the number of rows shown; table with the columns "Source" and "State" |
+| Variants | None |
+| Sizes | Fills its panel; the table scrolls by itself, so its header and the search field stay in view |
+| States | Input: "Occupied", "Free", "Unknown". Locomotive: "At input 1.3" or "Detected". No row matches the filter; no command station that reports feedback |
+| Component tokens | Those of the table ([12](12-components-containers.md) §5) and the search field ([11](11-components-input.md) §7) |
+| Keyboard | Those of the table and the search field |
+| Pointer and touch | Those of the table; a click on a title sorts by it, a second one reverses the order |
+| Accessibility | A table whose rows are named by both columns, "Input 1.3, Occupied" |
+| Announcements | None for changes: on a layout in operation they never stop. The row with the focus is read with its state when the focus reaches it |
+| Platform profile | None |
+| Text | An input is named "Input 1.3", the module before the dot and its input after it. States are words, never a colour alone (R-UI-5) |
+| Motion | None; a changed state shows at once |
+| egui | `Table` and `SearchField` of `ui-kit`; only the visible rows are laid out |
+| Tests | Tests of live changes, filter and order on the accessibility tree; smallest-window test |
+| Sources | R-HW-4, R-HW-14, R-UI-5; [03](03-colour-and-themes.md), "Unknown is not occupied" |
+
+- **Order:** by source, locomotives stand first and inputs follow by module and input. By state,
+  detected locomotives come first, then occupied, free and unknown inputs.
+- **Filter:** every word of the filter has to stand in the source or the state.
+- **Unknown** is every input that the command station has not reported since the connection was
+  made; a lost connection makes all of them unknown again.

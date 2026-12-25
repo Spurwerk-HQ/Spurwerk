@@ -10,6 +10,7 @@ use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Detection;
 use spwk_hal::api::DrivingSupport;
 use spwk_hal::api::FeedbackInput;
+use spwk_hal::api::FeedbackSupport;
 use spwk_hal::api::Functions;
 use spwk_hal::api::LinkState;
 use spwk_hal::api::LocomotiveAddress;
@@ -173,6 +174,13 @@ impl Snapshot {
     pub fn accessory_station(&self) -> Option<&ConnectionState> {
         let mut connections = self.connections.iter();
         connections.find(|one| one.capabilities.accessories != AccessorySupport::None)
+    }
+
+    /// The command station that tells about the track, if one is connected that does.
+    #[must_use]
+    pub fn feedback_station(&self) -> Option<&ConnectionState> {
+        let mut connections = self.connections.iter();
+        connections.find(|one| one.capabilities.feedback != FeedbackSupport::None)
     }
 
     /// Whether the user can switch the track power.

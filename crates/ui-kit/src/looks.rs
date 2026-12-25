@@ -20,6 +20,7 @@ use spwk_testkit::api::draw_alone;
 
 use crate::button::Button;
 use crate::button::ButtonVariant;
+use crate::card;
 use crate::check_box::CheckBox;
 use crate::dialog::ActionKind;
 use crate::dialog::Dialog;
@@ -38,7 +39,6 @@ use crate::throttle::driving::ThrottleControl;
 use crate::throttle::driving::ThrottleDirection;
 use crate::throttle::driving::ThrottleFunction;
 use crate::throttle::driving::ThrottleState;
-use crate::throttle::show_throttles;
 
 fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
     MenuItem {
@@ -118,7 +118,7 @@ fn throttle() {
             text: "Track power is off.",
             kind: ThrottleNoticeKind::Warning,
         };
-        show_throttles(ui, kit, 1, |ui, _| {
+        card::show_cards(ui, kit, 1, |ui, _| {
             let throttle = Throttle::new("throttle", texts, state, &functions);
             throttle.notice(Some(notice)).show(ui, kit);
         });

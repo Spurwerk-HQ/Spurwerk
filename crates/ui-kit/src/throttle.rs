@@ -6,10 +6,8 @@
 use std::ops::Range;
 
 use eframe::egui::AsIdSalt;
-use eframe::egui::Frame;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
-use eframe::egui::Margin;
 use eframe::egui::Rect;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
@@ -21,6 +19,7 @@ use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::button::Button;
+use crate::card;
 use crate::container::Container;
 use crate::kit::Kit;
 use crate::mark;
@@ -42,9 +41,6 @@ use crate::track_power_control;
 
 pub(crate) mod driving;
 mod steering;
-
-/// The width of a throttle in heights of a control.
-const WIDTH_IN_CONTROLS: f32 = 10.0;
 
 /// Drives one locomotive by hand.
 #[derive(Clone, Copy, Debug)]
@@ -111,31 +107,6 @@ struct Shown {
     buttons: Rect,
 }
 
-/// Shows `count` throttles beside and below each other, as many in a row as `ui` has room for.
-pub fn show_throttles(ui: &mut Ui, kit: &Kit, count: usize, mut show: impl FnMut(&mut Ui, usize)) {
-    let gap = kit.length(LengthToken::Space3);
-    let room = ui.available_width();
-    let width = (kit.length(LengthToken::SizeControl) * WIDTH_IN_CONTROLS).min(room);
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a window has room for a few throttles"
-    )]
-    let columns = (((room + gap) / (width + gap)) as usize).max(1);
-    let indices: Vec<_> = (0..count).collect();
-    ui.spacing_mut().item_spacing = Vec2::splat(gap);
-    for row in indices.chunks(columns) {
-        ui.horizontal_top(|ui| {
-            for index in row {
-                ui.vertical(|ui| {
-                    ui.set_width(width);
-                    show(ui, *index);
-                });
-            }
-        });
-    }
-}
-
 impl<'a> Throttle<'a> {
     /// A throttle with a key that is unique among the elements beside it and the same in every
     /// frame.
@@ -170,18 +141,8 @@ impl<'a> Throttle<'a> {
             turned = steered.turned;
             steered.input
         });
-        let padding = kit.length(LengthToken::Space3);
-        let frame = Frame::NONE
-            .stroke(kit.stroke(LengthToken::StrokeHairline, ColourToken::BorderHairline))
-            .inner_margin(Margin::from(padding));
-        let group = Container {
-            id,
-            role: Role::Group,
-            name: self.texts.name,
-        };
-        let framed = frame.show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            group.show(ui, |ui| self.show_content(ui, kit, id, steered))
+        let framed = card::show(ui, kit, (id, self.texts.name), |ui| {
+            self.show_content(ui, kit, id, steered)
         });
         let shown = framed.inner;
         let areas = Areas {

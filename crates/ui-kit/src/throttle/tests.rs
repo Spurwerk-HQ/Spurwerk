@@ -56,7 +56,7 @@ fn harness(state: ThrottleState) -> Harness<'static, Inputs> {
     let functions = functions();
     test_kit::harness(Platform::Windows, Vec::new(), move |ui, kit, inputs| {
         Button::new("before", "Before").show(ui, kit);
-        show_throttles(ui, kit, 1, |ui, _| {
+        card::show_cards(ui, kit, 1, |ui, _| {
             let throttle = Throttle::new("throttle", TEXTS, state, &functions);
             inputs.extend(throttle.show(ui, kit));
         });

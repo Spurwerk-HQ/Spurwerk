@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use spwk_hal::api::AccessoryAddress;
+use spwk_hal::api::FeedbackInput;
 use spwk_hal::api::Functions;
 use spwk_hal::api::LocomotiveAddress;
 use spwk_hal::api::Motion;
+use spwk_hal::api::Occupancy;
 use spwk_hal::api::Sinks;
 use spwk_hal::api::TrackPowerSupport;
+use spwk_hal::api::TurnoutPosition;
 use spwk_shared_kernel::api::Clock;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
@@ -55,6 +59,18 @@ impl BackendFixture for FakePeer {
 
     fn drive_by_hand(&self, address: LocomotiveAddress, motion: Motion) {
         self.0.drive_by_hand(address, motion);
+    }
+
+    fn position(&self, address: AccessoryAddress) -> Option<TurnoutPosition> {
+        self.0.position(address)
+    }
+
+    fn set_accessory_by_hand(&self, address: AccessoryAddress, position: TurnoutPosition) {
+        self.0.set_accessory_by_hand(address, position);
+    }
+
+    fn occupy(&self, input: FeedbackInput, occupancy: Occupancy) {
+        self.0.occupy(input, occupancy);
     }
 
     fn hang(&self) {

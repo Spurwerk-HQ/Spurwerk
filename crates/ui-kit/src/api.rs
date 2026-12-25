@@ -5,8 +5,15 @@
 //!
 //! The crates of the UI share egui's types, since a component draws into an egui `Ui`.
 
+pub use crate::accessory_control::AccessoryAccess;
+pub use crate::accessory_control::AccessoryControl;
+pub use crate::accessory_control::AccessoryInput;
+pub use crate::accessory_control::AccessoryPosition;
+pub use crate::accessory_control::AccessoryReport;
+pub use crate::accessory_control::AccessoryTexts;
 pub use crate::button::Button;
 pub use crate::button::ButtonVariant;
+pub use crate::card::show_cards;
 pub use crate::check_box::CheckBox;
 pub use crate::dialog::ActionKind;
 pub use crate::dialog::Dialog;
@@ -66,7 +73,6 @@ pub use crate::throttle::driving::ThrottleDirection;
 pub use crate::throttle::driving::ThrottleFunction;
 pub use crate::throttle::driving::ThrottleInput;
 pub use crate::throttle::driving::ThrottleState;
-pub use crate::throttle::show_throttles;
 pub use crate::toast::Toast;
 pub use crate::toast::ToastOutcome;
 pub use crate::toggle_button::ToggleButton;

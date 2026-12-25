@@ -3,17 +3,21 @@
 
 //! The workbench: the main window of Spurwerk and what it shows.
 
+mod accessories;
+mod address_entry;
 pub mod api;
 mod command;
 mod connection_status;
 #[cfg(any(target_os = "linux", test))]
 mod display;
 pub(crate) mod docking;
+mod feedback;
 mod floating_notice;
 mod help;
 mod key_map;
 mod menus;
 mod operation_desk;
+mod operation_view;
 mod platform_menus;
 mod preferences;
 mod project_desk;

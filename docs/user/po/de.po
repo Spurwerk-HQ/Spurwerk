@@ -680,8 +680,8 @@ msgid "Spurwerk refuses keys that another command or the system needs. The keys 
 msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl oder das System braucht. Die Tasten des Nothalts halten die Anlage auch hier an. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
 
 #: src/driving.md
-msgid "The panel _Throttles_ in the workspace _Operate_ drives locomotives through a command station."
-msgstr "Das Panel _Fahrregler_ im Arbeitsbereich _Betreiben_ fährt Lokomotiven über eine Zentrale."
+msgid "The panels _Throttles_, _Accessories_ and _Feedback_ in the workspace _Operate_ work through a command station. Choose one by its title."
+msgstr "Die Panels _Fahrregler_, _Zubehör_ und _Rückmeldungen_ im Arbeitsbereich _Betreiben_ arbeiten über eine Zentrale. Wähle eines über seinen Titel."
 
 #: src/driving.md
 msgid "Add a throttle"
@@ -798,6 +798,42 @@ msgstr "Eine Lokomotive abgeben"
 #: src/driving.md
 msgid "Bring the locomotive to a stop and choose _Let go_ at the bottom of its throttle."
 msgstr "Halte die Lokomotive an und wähle _Abgeben_ unten in ihrem Fahrregler."
+
+#: src/driving.md
+msgid "Switch turnouts and other accessories"
+msgstr "Weichen und anderes Zubehör schalten"
+
+#: src/driving.md
+msgid "Open the panel _Accessories_. Enter the address of a turnout, a signal or another accessory in the field _Accessory address_ and press Enter or choose _Add_. Then choose _Straight_ or _Diverging_. For a signal, _Straight_ means proceed and _Diverging_ means stop."
+msgstr "Öffne das Panel _Zubehör_. Gib die Adresse einer Weiche, eines Signals oder eines anderen Zubehörs in das Feld _Zubehöradresse_ ein und drücke die Eingabetaste oder wähle _Hinzufügen_. Wähle dann _Gerade_ oder _Abzweig_. Bei einem Signal bedeutet _Gerade_ Fahrt und _Abzweig_ Halt."
+
+#: src/driving.md
+msgid "The line above the buttons shows the position that the command station has reported, not the one that you chose. Until the command station answers, it shows both. If no answer comes within three seconds, the position is unknown."
+msgstr "Die Zeile über den Tasten zeigt die Stellung, die die Zentrale gemeldet hat, nicht die, die du gewählt hast. Bis die Zentrale antwortet, zeigt sie beide. Kommt innerhalb von drei Sekunden keine Antwort, ist die Stellung unbekannt."
+
+#: src/driving.md
+msgid "Many turnouts do not report their real position. The command station then reports only what it sent. Look at the turnout itself before you run a train over it."
+msgstr "Viele Weichen melden ihre wirkliche Stellung nicht. Die Zentrale meldet dann nur, was sie gesendet hat. Sieh dir die Weiche selbst an, bevor du einen Zug darüberfahren lässt."
+
+#: src/driving.md
+msgid "_Remove_ takes the accessory out of the panel and does not switch it."
+msgstr "_Entfernen_ nimmt das Zubehör aus dem Panel und schaltet es nicht."
+
+#: src/driving.md
+msgid "See what the track reports"
+msgstr "Sehen, was das Gleis meldet"
+
+#: src/driving.md
+msgid "The panel _Feedback_ lists every feedback input of the command station and every locomotive that RailCom has detected. _Input 1.3_ is the third input of the first feedback module."
+msgstr "Das Panel _Rückmeldungen_ listet jeden Rückmeldeeingang der Zentrale auf und jede Lokomotive, die RailCom erkannt hat. _Eingang 1.3_ ist der dritte Eingang des ersten Rückmeldemoduls."
+
+#: src/driving.md
+msgid "An input is _Occupied_, _Free_ or _Unknown_. It is unknown until the command station has reported it, and again after the connection was lost. An unknown track can be occupied."
+msgstr "Ein Eingang ist _Besetzt_, _Frei_ oder _Unbekannt_. Er ist unbekannt, bis die Zentrale ihn gemeldet hat, und wieder, nachdem die Verbindung verloren ging. Ein unbekanntes Gleis kann besetzt sein."
+
+#: src/driving.md
+msgid "Type in the field _Filter feedback_ to see only some of the rows, for example _occupied_ or _1.3_. Click the title of a column to sort by it. Click it again to reverse the order."
+msgstr "Tippe in das Feld _Rückmeldungen filtern_, um nur einige Zeilen zu sehen, zum Beispiel _besetzt_ oder _1.3_. Klicke auf den Titel einer Spalte, um danach zu sortieren. Klicke noch einmal darauf, um die Reihenfolge umzukehren."
 
 #: src/projects.md
 msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."

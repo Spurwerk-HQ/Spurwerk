@@ -20,6 +20,10 @@ pub enum Panel {
     ControlPanel,
     /// The throttles.
     Throttles,
+    /// The turnouts and other accessories by their address.
+    Accessories,
+    /// What the detectors report.
+    Feedback,
     /// The parts that a layout needs.
     Parts,
     /// The documents for building a layout.
@@ -31,12 +35,14 @@ pub enum Panel {
 }
 
 impl Panel {
-    const ALL: [Self; 9] = [
+    const ALL: [Self; 11] = [
         Self::TrackPlan,
         Self::Objects,
         Self::Inspector,
         Self::ControlPanel,
         Self::Throttles,
+        Self::Accessories,
+        Self::Feedback,
         Self::Parts,
         Self::Documents,
         Self::RollingStock,
@@ -58,6 +64,8 @@ impl Panel {
             Self::Inspector => "inspector",
             Self::ControlPanel => "control-panel",
             Self::Throttles => "throttles",
+            Self::Accessories => "accessories",
+            Self::Feedback => "feedback",
             Self::Parts => "parts",
             Self::Documents => "documents",
             Self::RollingStock => "rolling-stock",
@@ -73,6 +81,8 @@ impl Panel {
             Self::Inspector => MessageId::new("panel-inspector"),
             Self::ControlPanel => MessageId::new("panel-control-panel"),
             Self::Throttles => MessageId::new("panel-throttles"),
+            Self::Accessories => MessageId::new("panel-accessories"),
+            Self::Feedback => MessageId::new("panel-feedback"),
             Self::Parts => MessageId::new("panel-parts"),
             Self::Documents => MessageId::new("panel-documents"),
             Self::RollingStock => MessageId::new("panel-rolling-stock"),
@@ -88,6 +98,8 @@ impl Panel {
             Self::Inspector => MessageId::new("panel-inspector-description"),
             Self::ControlPanel => MessageId::new("panel-control-panel-description"),
             Self::Throttles => MessageId::new("panel-throttles-description"),
+            Self::Accessories => MessageId::new("panel-accessories-description"),
+            Self::Feedback => MessageId::new("panel-feedback-description"),
             Self::Parts => MessageId::new("panel-parts-description"),
             Self::Documents => MessageId::new("panel-documents-description"),
             Self::RollingStock => MessageId::new("panel-rolling-stock-description"),
@@ -99,7 +111,12 @@ impl Panel {
     pub(crate) const fn of(workspace: Workspace) -> &'static [Self] {
         match workspace {
             Workspace::Plan => &[Self::TrackPlan, Self::Objects, Self::Inspector],
-            Workspace::Simulate | Workspace::Operate => &[Self::ControlPanel, Self::Throttles],
+            Workspace::Simulate | Workspace::Operate => &[
+                Self::ControlPanel,
+                Self::Throttles,
+                Self::Accessories,
+                Self::Feedback,
+            ],
             Workspace::Build => &[Self::Parts, Self::Documents],
             Workspace::Manage => &[Self::RollingStock, Self::Decoders],
         }

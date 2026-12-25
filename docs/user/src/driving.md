@@ -1,6 +1,7 @@
 # Drive trains
 
-The panel *Throttles* in the workspace *Operate* drives locomotives through a command station.
+The panels *Throttles*, *Accessories* and *Feedback* in the workspace *Operate* work through a command
+station. Choose one by its title.
 
 ## Add a throttle {#throttles}
 
@@ -45,3 +46,29 @@ The throttle says why:
 ## Let a locomotive go {#let-go}
 
 Bring the locomotive to a stop and choose *Let go* at the bottom of its throttle.
+
+## Switch turnouts and other accessories {#accessories}
+
+Open the panel *Accessories*. Enter the address of a turnout, a signal or another accessory in the
+field *Accessory address* and press Enter or choose *Add*. Then choose *Straight* or *Diverging*. For
+a signal, *Straight* means proceed and *Diverging* means stop.
+
+The line above the buttons shows the position that the command station has reported, not the one that
+you chose. Until the command station answers, it shows both. If no answer comes within three seconds,
+the position is unknown.
+
+Many turnouts do not report their real position. The command station then reports only what it sent.
+Look at the turnout itself before you run a train over it.
+
+*Remove* takes the accessory out of the panel and does not switch it.
+
+## See what the track reports {#feedback}
+
+The panel *Feedback* lists every feedback input of the command station and every locomotive that
+RailCom has detected. *Input 1.3* is the third input of the first feedback module.
+
+An input is *Occupied*, *Free* or *Unknown*. It is unknown until the command station has reported it,
+and again after the connection was lost. An unknown track can be occupied.
+
+Type in the field *Filter feedback* to see only some of the rows, for example *occupied* or *1.3*. Click
+the title of a column to sort by it. Click it again to reverse the order.

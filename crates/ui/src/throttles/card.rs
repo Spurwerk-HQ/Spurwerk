@@ -32,7 +32,7 @@ use spwk_ui_kit::api::ThrottleNoticeKind;
 use spwk_ui_kit::api::ThrottleState;
 use spwk_ui_kit::api::ThrottleTexts;
 
-use crate::throttles::with_address;
+use crate::address_entry::with_address;
 
 /// A locomotive with what decides how it can be driven.
 #[derive(Clone, Copy)]
@@ -59,7 +59,7 @@ impl Card<'_> {
         let name = with_address(
             self.translator,
             MessageId::new("throttle-name"),
-            self.locomotive.address,
+            self.locomotive.address.get(),
         );
         let speed = self.speed_texts();
         let directions = ThrottleDirection::ALL.map(|one| text(direction_name(one)));
@@ -135,7 +135,7 @@ impl Card<'_> {
             DrivingRequest::Stop => with_address(
                 self.translator,
                 MessageId::new("throttle-said-stop"),
-                self.locomotive.address,
+                self.locomotive.address.get(),
             ),
             DrivingRequest::Switch(number, state) => {
                 let id = match state {

@@ -30,6 +30,7 @@ use spwk_ui_kit::api::Platform;
 use spwk_ui_kit::api::Tabs;
 use spwk_ui_kit::api::Toast;
 
+use crate::accessories::Accessories;
 use crate::command::Command;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
@@ -44,6 +45,7 @@ use crate::docking::full_screen::ScreenState;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
 use crate::docking::panel::Panel;
+use crate::feedback::Feedback;
 use crate::floating_notice::NoticeState;
 use crate::help::GuideTopic;
 use crate::help::Help;
@@ -51,6 +53,7 @@ use crate::key_map::KeyMap;
 use crate::menus;
 use crate::menus::MenuReach;
 use crate::menus::MenuState;
+use crate::operation_view::OperationView;
 use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
@@ -68,7 +71,6 @@ use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
 use crate::supervision::Supervision;
 use crate::supervision::WindowWaker;
-use crate::throttles::Operation;
 use crate::throttles::Throttles;
 use crate::workspace::Workspace;
 
@@ -98,6 +100,8 @@ pub(crate) struct Workbench {
     quit: QuitFlow,
     safety: Safety,
     throttles: Throttles,
+    accessories: Accessories,
+    feedback: Feedback,
     supervision: Box<dyn Supervision>,
     /// The title that the main window has.
     title: String,
@@ -151,6 +155,8 @@ impl Workbench {
             quit: QuitFlow::default(),
             safety: Safety::new(setup.operation, setup.stop, setup.stop_trigger),
             throttles: Throttles::default(),
+            accessories: Accessories::default(),
+            feedback: Feedback::default(),
             supervision: setup.supervision,
             title: TITLE.to_owned(),
             docks,
@@ -409,26 +415,33 @@ impl Workbench {
             monitors,
         };
         let throttles = &mut self.throttles;
-        let operation = Operation {
+        let accessories = &mut self.accessories;
+        let feedback = &mut self.feedback;
+        let operation = OperationView {
             snapshot: self.safety.snapshot(),
             is_stopped: safety.has_band(),
         };
         let kit = &self.kit;
-        let mut fill = |ui: &mut Ui, panel: Panel| {
-            ScrollArea::vertical().show(ui, |ui| match panel {
-                Panel::Throttles => throttles.show(ui, kit, translator, operation),
-                Panel::TrackPlan
-                | Panel::Objects
-                | Panel::Inspector
-                | Panel::ControlPanel
-                | Panel::Parts
-                | Panel::Documents
-                | Panel::RollingStock
-                | Panel::Decoders => {
-                    let text = translator.text(panel.description());
-                    Paragraph::new("empty", &text).show(ui, kit);
-                }
-            });
+        let mut fill = |ui: &mut Ui, panel: Panel| match panel {
+            Panel::Throttles => {
+                scrolled(ui, |ui| throttles.show(ui, kit, translator, operation));
+            }
+            Panel::Accessories => {
+                scrolled(ui, |ui| accessories.show(ui, kit, translator, operation));
+            }
+            // Its table scrolls by itself.
+            Panel::Feedback => feedback.show(ui, kit, translator, operation),
+            Panel::TrackPlan
+            | Panel::Objects
+            | Panel::Inspector
+            | Panel::ControlPanel
+            | Panel::Parts
+            | Panel::Documents
+            | Panel::RollingStock
+            | Panel::Decoders => scrolled(ui, |ui| {
+                let text = translator.text(panel.description());
+                Paragraph::new("empty", &text).show(ui, kit);
+            }),
         };
         let docks = &mut self.docks;
         let mut events = DockEvents::default();
@@ -532,6 +545,11 @@ impl Workbench {
             self.notices.clear();
         }
     }
+}
+
+/// Draws `content` into `ui` with a scroll bar where it is higher.
+fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
+    ScrollArea::vertical().show(ui, content);
 }
 
 impl App for Workbench {
