@@ -3,6 +3,25 @@
 The Collection holds the vehicles that you own. It belongs to you and not to a Project, so every
 Project shows the same one.
 
+## Add and change vehicles {#vehicles}
+
+The panel *Rolling stock* in the workspace *Manage* lists your vehicles.
+
+- *Add vehicle…* opens a form. Fill in at least one of the first five fields: name, manufacturer,
+  article number, railway company or road number. Everything else can stay empty.
+- To change a vehicle, double-click it, or select it and press Enter.
+- *Delete* removes all selected vehicles. Select several with Shift or Ctrl; on macOS, with Shift or
+  Command.
+- A click on the title of a column sorts the list by it, and another click turns the order round.
+
+**Length over buffers** is the length of the model without its couplings; if it has no buffers, that of the
+body. **Length over couplings** is what it takes up in a train. **Bogie distance** is measured between the
+pivots of the bogies, or between the outer axles if there are none. You can type a unit with every
+length, such as `7.5 in`.
+
+In the workspace *Manage*, *Edit > Undo* takes back the last change of the Collection. In the other
+workspaces it belongs to the Project.
+
 ## Save the Collection {#save}
 
 *File > Save Collection* writes your changes to the data folder. When you save a Project, Spurwerk

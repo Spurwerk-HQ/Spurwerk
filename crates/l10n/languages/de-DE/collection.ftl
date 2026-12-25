@@ -43,3 +43,30 @@ collection-not-changed-title = Sammlung nicht geändert
 collection-full = In der Sammlung ist kein Platz für weitere Fahrzeuge. Lösche welche, die du nicht mehr besitzt.
 collection-vehicle-gone = Das Fahrzeug ist nicht mehr in der Sammlung.
 collection-version-unreadable = Diese Version kann nicht gelesen werden. Wähle eine andere.
+
+## The vehicles of the Collection: the panel "Rolling stock" in the workspace "Manage" and the form for one vehicle
+
+vehicles-empty = Hier stehen die Fahrzeuge, die du besitzt. Sie gehören zu dir und sind in jedem Projekt dieselben.
+vehicles-add = Fahrzeug hinzufügen …
+vehicles-change = Ändern …
+vehicles-remove = Löschen
+vehicle-selected = Ausgewählt
+
+vehicle-add-title = Fahrzeug hinzufügen
+vehicle-title = Fahrzeug
+vehicle-add = Hinzufügen
+vehicle-apply = Übernehmen
+vehicle-needs-name = Fülle mindestens eines der ersten fünf Felder aus. Alles andere kann leer bleiben.
+vehicle-text-too-long = Ein Text ist zu lang. In ein Feld passen 200 Zeichen, in die Notiz 10.000.
+vehicle-name = Name
+vehicle-manufacturer = Hersteller
+vehicle-article-number = Artikelnummer
+vehicle-railway-company = Bahngesellschaft
+vehicle-railway = Bahn
+vehicle-road-number = Betriebsnummer
+vehicle-length-over-buffers = Länge über Puffer
+vehicle-length-over-couplings = Länge über Kupplung
+vehicle-width = Breite
+vehicle-bogie-distance = Drehzapfenabstand
+vehicle-size-unreadable = Gib eine Länge bis { $most } ein, zum Beispiel { $example }.
+vehicle-note = Notiz

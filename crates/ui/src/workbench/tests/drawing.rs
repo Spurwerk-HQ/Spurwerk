@@ -40,14 +40,17 @@ impl Window {
 
     /// Types into a field of several lines.
     pub(super) fn write(&mut self, label: &str, text: &str) {
-        let field = self
-            .harness
-            .get_by_role_and_label(Role::MultilineTextInput, label);
+        self.write_in(Role::MultilineTextInput, label, text);
+    }
+
+    /// Writes `text` in a field in place of its text, and leaves the field with Tab.
+    pub(super) fn write_in(&mut self, role: Role, label: &str, text: &str) {
+        let field = self.harness.get_by_role_and_label(role, label);
         field.focus();
         self.harness.run();
         self.press(Modifiers::COMMAND, Key::A);
         self.harness
-            .get_by_role_and_label(Role::MultilineTextInput, label)
+            .get_by_role_and_label(role, label)
             .type_text(text);
         self.harness.run();
         self.press(Modifiers::NONE, Key::Tab);

@@ -10,8 +10,6 @@ use spwk_shared_kernel::api::ObjectId;
 const LONGEST_LINE: usize = 200;
 /// The most characters of a note.
 const LONGEST_NOTE: usize = 10_000;
-/// The greatest size, which no model of a common scale reaches.
-const LARGEST_SIZE: Length = Length::from_millimetres(10_000.0);
 
 /// What is known of a vehicle. An empty text and an absent size are unknown.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -98,6 +96,9 @@ impl VehicleData {
 }
 
 impl Dimensions {
+    /// The greatest size, which no model of a common scale reaches.
+    pub const LARGEST: Length = Length::from_millimetres(10_000.0);
+
     /// Whether every known size is that of a model.
     fn are_sane(self) -> bool {
         let known = [
@@ -107,7 +108,7 @@ impl Dimensions {
             self.bogie_distance,
         ];
         let mut known = known.into_iter().flatten();
-        known.all(|size| size > Length::ZERO && size <= LARGEST_SIZE)
+        known.all(|size| size > Length::ZERO && size <= Self::LARGEST)
     }
 }
 

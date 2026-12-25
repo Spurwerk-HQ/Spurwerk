@@ -65,3 +65,53 @@ collection-full = The Collection has no room for more vehicles. Delete some that
 collection-vehicle-gone = The vehicle is no longer in the Collection.
 # The earlier version that the user chose cannot be read.
 collection-version-unreadable = This version cannot be read. Choose another one.
+
+## The vehicles of the Collection: the panel "Rolling stock" in the workspace "Manage" and the form for one vehicle
+
+# Shown in the panel while the Collection has no vehicle, above the button "vehicles-add".
+vehicles-empty = This list shows the vehicles that you own. They belong to you and are the same in every Project.
+# Button in the panel. Opens the form for a new vehicle.
+vehicles-add = Add vehicle…
+# Button in the panel. Opens the form with the data of the selected vehicle.
+vehicles-change = Change…
+# Button in the panel. Deletes the selected vehicles; "Undo" brings them back.
+vehicles-remove = Delete
+# Said by screen readers about a row of the list that is selected.
+vehicle-selected = Selected
+
+# Title of the form for a new vehicle.
+vehicle-add-title = Add vehicle
+# Title of the form with the data of a vehicle that is in the Collection.
+vehicle-title = Vehicle
+# Button of the form that puts the new vehicle into the Collection.
+vehicle-add = Add
+# Button of the form that changes the vehicle.
+vehicle-apply = Apply
+# Text above the fields. "One of the first five fields" are those from "vehicle-name" to "vehicle-road-number".
+vehicle-needs-name = Fill in at least one of the first five fields. Everything else can stay empty.
+# Replaces the text above the fields if one of them is too long.
+vehicle-text-too-long = A text is too long. A field takes 200 characters and the note 10,000.
+# Label of a field and title of a column: what the vehicle is called, such as "Class 218".
+vehicle-name = Name
+# Label of a field and title of a column: who makes the model.
+vehicle-manufacturer = Manufacturer
+# Label of a field and title of a column: the number of the model at its manufacturer.
+vehicle-article-number = Article number
+# Label of a field: the railway company whose vehicle the model shows.
+vehicle-railway-company = Railway company
+# Title of the column with the railway companies. Keep it short, because the column is narrow.
+vehicle-railway = Railway
+# Label of a field and title of a column: the number that is written on the vehicle, such as "218 217-8".
+vehicle-road-number = Road number
+# Label of a field: the length of the model over its buffers, or that of the body if it has none.
+vehicle-length-over-buffers = Length over buffers
+# Label of a field: the length that the model takes up in a train, from coupling to coupling.
+vehicle-length-over-couplings = Length over couplings
+# Label of a field: the greatest width of the model.
+vehicle-width = Width
+# Label of a field: the distance between the pivots of the bogies, or between the outer axles without bogies.
+vehicle-bogie-distance = Bogie distance
+# Below a field for a size that cannot be read. $example and $most are lengths with their unit, such as "250 mm".
+vehicle-size-unreadable = Enter a length up to { $most }, for example { $example }.
+# Label of the field for what the user wants to note about the vehicle.
+vehicle-note = Note

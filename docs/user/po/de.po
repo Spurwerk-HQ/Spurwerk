@@ -2324,6 +2324,38 @@ msgid "The Collection holds the vehicles that you own. It belongs to you and not
 msgstr "In der Sammlung stehen die Fahrzeuge, die du besitzt. Sie gehört zu dir und nicht zu einem Projekt, deshalb zeigt jedes Projekt dieselbe."
 
 #: src/collection.md
+msgid "Add and change vehicles"
+msgstr "Fahrzeuge hinzufügen und ändern"
+
+#: src/collection.md
+msgid "The panel _Rolling stock_ in the workspace _Manage_ lists your vehicles."
+msgstr "Das Panel _Fahrzeuge_ im Arbeitsbereich _Verwalten_ zeigt deine Fahrzeuge als Liste."
+
+#: src/collection.md
+msgid "_Add vehicle…_ opens a form. Fill in at least one of the first five fields: name, manufacturer, article number, railway company or road number. Everything else can stay empty."
+msgstr "_Fahrzeug hinzufügen …_ öffnet ein Formular. Fülle mindestens eines der ersten fünf Felder aus: Name, Hersteller, Artikelnummer, Bahngesellschaft oder Betriebsnummer. Alles andere kann leer bleiben."
+
+#: src/collection.md
+msgid "To change a vehicle, double-click it, or select it and press Enter."
+msgstr "Um ein Fahrzeug zu ändern, doppelklicke darauf, oder wähle es aus und drücke die Eingabetaste."
+
+#: src/collection.md
+msgid "_Delete_ removes all selected vehicles. Select several with Shift or Ctrl; on macOS, with Shift or Command."
+msgstr "_Löschen_ entfernt alle ausgewählten Fahrzeuge. Mehrere wählst du mit der Umschalttaste oder Strg aus, unter macOS mit der Umschalttaste oder Befehl."
+
+#: src/collection.md
+msgid "A click on the title of a column sorts the list by it, and another click turns the order round."
+msgstr "Ein Klick auf den Titel einer Spalte sortiert die Liste danach, ein weiterer kehrt die Reihenfolge um."
+
+#: src/collection.md
+msgid "**Length over buffers** is the length of the model without its couplings; if it has no buffers, that of the body. **Length over couplings** is what it takes up in a train. **Bogie distance** is measured between the pivots of the bogies, or between the outer axles if there are none. You can type a unit with every length, such as `7.5 in`."
+msgstr "**Länge über Puffer** ist die Länge des Modells ohne seine Kupplungen; hat es keine Puffer, die des Aufbaus. **Länge über Kupplung** ist, was es im Zug einnimmt. **Drehzapfenabstand** ist der Abstand zwischen den Drehpunkten der Drehgestelle, ohne Drehgestelle der zwischen den äußeren Achsen. Zu jeder Länge kannst du eine Einheit eintippen, zum Beispiel `7,5 in`."
+
+#: src/collection.md
+msgid "In the workspace _Manage_, _Edit > Undo_ takes back the last change of the Collection. In the other workspaces it belongs to the Project."
+msgstr "Im Arbeitsbereich _Verwalten_ nimmt _Bearbeiten > Rückgängig_ die letzte Änderung der Sammlung zurück. In den anderen Arbeitsbereichen gehört es zum Projekt."
+
+#: src/collection.md
 msgid "Save the Collection"
 msgstr "Die Sammlung speichern"
 

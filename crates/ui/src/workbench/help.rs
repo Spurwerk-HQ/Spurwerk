@@ -26,6 +26,7 @@ impl OpenDialog {
             Self::Join(_) | Self::Cut(_) => GuideTopic::Joining,
             Self::Refit(_) => GuideTopic::StraightTrack,
             Self::Paste(_) => GuideTopic::Moving,
+            Self::Vehicle(_) => GuideTopic::Collection,
         }
     }
 }
@@ -41,11 +42,10 @@ const fn panel_topic(panel: Panel) -> GuideTopic {
         Panel::Catalogue => GuideTopic::Placing,
         Panel::Parts => GuideTopic::Parts,
         Panel::PartsFile => GuideTopic::PartsFile,
-        Panel::ControlPanel
-        | Panel::Throttles
-        | Panel::Documents
-        | Panel::RollingStock
-        | Panel::Decoders => GuideTopic::Workbench,
+        Panel::RollingStock => GuideTopic::Collection,
+        Panel::ControlPanel | Panel::Throttles | Panel::Documents | Panel::Decoders => {
+            GuideTopic::Workbench
+        }
     }
 }
 
