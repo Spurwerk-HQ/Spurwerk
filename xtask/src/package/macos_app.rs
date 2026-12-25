@@ -13,23 +13,28 @@ use crate::guide;
 use crate::package::PackageError;
 use crate::package::app_bundle;
 use crate::package::app_icon::AppIcon;
+use crate::package::app_signature;
 use crate::package::archive::Archive;
 use crate::package::at;
 use crate::package::notices::Dependencies;
 use crate::package::package_folder;
 use crate::package::read;
+use crate::package::run;
 use crate::package::tree::FileKind;
+use crate::package::tree::Tree;
 use crate::repository::Repository;
 use crate::verdict::Verdict;
 
 /// The images of the icon, whose ending `iconutil` asks for; Git ignores the folder.
 const ICON_FOLDER: &str = "out/Spurwerk.iconset";
 const ICON_FILE: &str = "out/Spurwerk.icns";
+/// Where the app is signed.
+const APP_FOLDER: &str = "out/Spurwerk.app";
 /// The sides in points that an icon has on macOS, each also with two pixels per point.
 const ICON_SIDES: [u16; 5] = [16, 32, 128, 256, 512];
 
-/// Builds the user guide and both programs and packs them as an app into an archive, then names
-/// the file.
+/// Builds the user guide and both programs, signs them as an app and packs it into an archive, then
+/// names the file.
 pub(crate) fn build(
     repository: &Repository,
     out: &mut impl Write,
@@ -42,8 +47,10 @@ pub(crate) fn build(
     }
     let dependencies = Dependencies::load(repository)?;
     let icon = icon(repository)?;
+    let tree = Tree::new(repository.root().join(APP_FOLDER))?;
+    let files = app_bundle::files(repository, &dependencies, icon)?;
     let mut archive = Archive::new(app_bundle::BUNDLE);
-    for file in app_bundle::files(repository, &dependencies, icon)? {
+    for file in app_signature::sign(&tree, files)? {
         match file.kind {
             FileKind::Program => archive.add_program(file.path, file.content),
             FileKind::Data | FileKind::Packed => archive.add(file.path, file.content),
@@ -82,17 +89,6 @@ fn icon_files(points: u16) -> [(String, u16); 2] {
         (format!("{name}.png"), points),
         (format!("{name}@2x.png"), 2 * points),
     ]
-}
-
-fn run(command: &mut Command, program: &'static str) -> Result<(), PackageError> {
-    let status = command
-        .status()
-        .map_err(|source| PackageError::Start { program, source })?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(PackageError::Failed(program))
-    }
 }
 
 fn name(version: &str, architecture: &str) -> String {

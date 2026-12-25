@@ -1045,6 +1045,7 @@ jobs:
         run: |
           ditto -x -k package/*.zip unpacked
           plutil -lint unpacked/Spurwerk.app/Contents/Info.plist
+          codesign --verify --deep --strict --verbose=4 unpacked/Spurwerk.app
           cat > start.sh <<'END'
           # Starts the app as the Finder does; it has to run until it is stopped.
           data="$PWD/data"
@@ -1068,9 +1069,10 @@ jobs:
           bash list-files.sh > files-before.txt
           mv unpacked/Spurwerk.app /Applications/
           bash -ex start.sh /Applications/Spurwerk.app
-      - name: Show what macOS says about the signature
+      - name: Check the signature after the program has run
         run: |
-          codesign --verify --deep --strict --verbose=4 /Applications/Spurwerk.app || true
+          codesign --verify --deep --strict --verbose=4 /Applications/Spurwerk.app
+          # Gatekeeper refuses an app that Apple does not know; the output shows its reason.
           spctl --assess --verbose=4 /Applications/Spurwerk.app || true
       - name: Remove it and look for leftovers
         run: |
