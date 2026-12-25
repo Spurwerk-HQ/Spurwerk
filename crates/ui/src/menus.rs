@@ -11,6 +11,8 @@ use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
+use spwk_ports_platform::api::PlatformAction;
+use spwk_ports_platform::api::PlatformItem;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Platform;
 
@@ -21,6 +23,7 @@ use crate::project_desk::ProjectState;
 use crate::project_flow::FileCommand;
 use crate::project_text;
 use crate::shortcut_text;
+use crate::workbench::TITLE;
 use crate::workspace::Workspace;
 
 /// What the menus show besides their commands.
@@ -31,6 +34,22 @@ pub(crate) struct MenuState<'a> {
     /// The state of the main window.
     pub(crate) screen: ScreenState,
     pub(crate) project: &'a ProjectState,
+    pub(crate) reach: MenuReach,
+}
+
+/// What the menus of the platform can start, which stay in reach while a dialog is open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MenuReach {
+    /// Every command and its shortcut.
+    Everything,
+    /// The commands that work over a dialog; the dialog gets every key.
+    BehindDialog,
+}
+
+impl MenuReach {
+    pub(crate) fn allows(self, command: Command) -> bool {
+        self == Self::Everything || matches!(command, Command::Guide | Command::Quit)
+    }
 }
 
 /// Describes the menus in the language of `translator`.
@@ -42,6 +61,7 @@ pub(crate) fn describe(
 ) -> Vec<Menu> {
     let item = |command: Command| {
         let keys = key_map.shortcut(command);
+        let keys = keys.filter(|_| state.reach == MenuReach::Everything);
         MenuEntry::Item(MenuItem {
             command: command.id(),
             label: label(command, translator, platform, state),
@@ -62,7 +82,7 @@ pub(crate) fn describe(
                 | Command::Guide
                 | Command::Quit => ItemMark::None,
             },
-            availability: if command.is_available(state.project) {
+            availability: if command.is_available(state.project) && state.reach.allows(command) {
                 Availability::Available
             } else {
                 Availability::Unavailable
@@ -75,21 +95,26 @@ pub(crate) fn describe(
     };
     let commands = key_map.commands().iter().copied();
     let workspaces = commands.filter(|command| matches!(command, Command::Show(_)));
-    vec![
-        menu(
-            MessageId::new("menu-file"),
-            vec![
-                item(Command::File(FileCommand::New)),
-                item(Command::File(FileCommand::Open)),
-                MenuEntry::Separator,
-                item(Command::File(FileCommand::Save)),
-                item(Command::File(FileCommand::SaveAs)),
-                MenuEntry::Separator,
-                item(Command::Settings),
-                MenuEntry::Separator,
-                item(Command::Quit),
-            ],
-        ),
+    let mut file = vec![
+        item(Command::File(FileCommand::New)),
+        item(Command::File(FileCommand::Open)),
+        MenuEntry::Separator,
+        item(Command::File(FileCommand::Save)),
+        item(Command::File(FileCommand::SaveAs)),
+    ];
+    let mut menus = Vec::new();
+    if platform == Platform::MacOs {
+        menus.push(program_menu(translator, item));
+    } else {
+        file.extend([
+            MenuEntry::Separator,
+            item(Command::Settings),
+            MenuEntry::Separator,
+            item(Command::Quit),
+        ]);
+    }
+    menus.extend([
+        menu(MessageId::new("menu-file"), file),
         menu(
             MessageId::new("menu-edit"),
             vec![item(Command::Undo), item(Command::Redo)],
@@ -102,7 +127,33 @@ pub(crate) fn describe(
                 .collect(),
         ),
         menu(MessageId::new("menu-help"), vec![item(Command::Guide)]),
-    ]
+    ]);
+    menus
+}
+
+/// The menu that macOS calls by the name of the program.
+fn program_menu(translator: &Translator, item: impl Fn(Command) -> MenuEntry) -> Menu {
+    let platform_item = |action, label: MessageId| {
+        MenuEntry::Platform(PlatformItem {
+            action,
+            label: translator.text(label).into_owned(),
+        })
+    };
+    Menu {
+        title: TITLE.to_owned(),
+        entries: vec![
+            item(Command::Settings),
+            MenuEntry::Separator,
+            platform_item(PlatformAction::Hide, MessageId::new("menu-hide")),
+            platform_item(
+                PlatformAction::HideOthers,
+                MessageId::new("menu-hide-others"),
+            ),
+            platform_item(PlatformAction::ShowAll, MessageId::new("menu-show-all")),
+            MenuEntry::Separator,
+            item(Command::Quit),
+        ],
+    }
 }
 
 /// The name of a command, which can tell what it does in this state.
@@ -142,12 +193,13 @@ mod tests {
                 shown: Workspace::Plan,
                 screen: ScreenState::Normal,
                 project: &ProjectState::default(),
+                reach: MenuReach::Everything,
             };
             let menus = describe(&translator, platform, &key_map, state);
             let entries = menus.iter().flat_map(|menu| &menu.entries);
             let items = entries.filter_map(|entry| match entry {
                 MenuEntry::Item(item) => Some(item.command),
-                MenuEntry::Separator | _ => None,
+                MenuEntry::Separator | MenuEntry::Platform(_) | _ => None,
             });
             assert_eq!(items.collect::<BTreeSet<_>>(), expected, "{platform:?}");
         }

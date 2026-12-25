@@ -73,6 +73,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             stop_trigger: Arc::new(operation.trigger),
             supervision: Box::new(operation.windows),
             chooser: Box::new(NoFileChooser),
+            menu_bar: spwk_platform_native::api::native_menu_bar(),
             guide: Box::new(guide),
             has_x11,
         })?)

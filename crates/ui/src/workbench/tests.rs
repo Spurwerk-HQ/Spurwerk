@@ -22,6 +22,7 @@ use spwk_hal::api::TrackPowerSupport;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+use spwk_ports_platform::api::NativeMenuBar;
 use spwk_testkit::api::FakeStation;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
@@ -44,6 +45,7 @@ mod docking;
 mod full_screen;
 mod help;
 mod operation;
+mod platform_menus;
 mod project;
 mod stop;
 
@@ -116,6 +118,7 @@ struct Start {
     station: Option<(FakeStation, TrackPowerSupport)>,
     size: Vec2,
     monitors: Vec<Monitor>,
+    menu_bar: Option<Box<dyn NativeMenuBar>>,
 }
 
 impl Default for Start {
@@ -132,6 +135,7 @@ impl Default for Start {
             station: None,
             size: smallest(1.0),
             monitors: Vec::new(),
+            menu_bar: None,
         }
     }
 }
@@ -177,6 +181,7 @@ impl Start {
             stop_trigger,
             supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
             chooser: files.chooser(),
+            menu_bar: self.menu_bar,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
                 state: self.guide,
@@ -191,6 +196,7 @@ impl Start {
         let workbench = Workbench::new(setup, self.platform).unwrap();
         let kit = workbench.kit.clone();
         let stop_keys = workbench.safety.stop_keys();
+        let mut is_installed = false;
         let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
@@ -203,6 +209,10 @@ impl Start {
             })
             .build_ui_state(
                 move |ui, workbench: &mut Workbench| {
+                    if !is_installed {
+                        workbench.install(ui);
+                        is_installed = true;
+                    }
                     let monitors = || monitors.clone();
                     CentralPanel::default().show(ui, |ui| workbench.show(ui, &monitors));
                 },
@@ -375,19 +385,6 @@ fn a_shortcut_closes_an_open_menu() {
     window.press(Modifiers::COMMAND, Key::Comma);
     assert!(window.has_dialog());
     assert!(window.harness.query_by_role(Role::Menu).is_none());
-}
-
-#[test]
-fn only_macos_leaves_the_menus_to_the_platform() {
-    for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
-        let window = Start {
-            platform,
-            ..Start::default()
-        };
-        let window = window.open();
-        let bar = window.harness.query_by_role(Role::MenuBar);
-        assert_eq!(bar.is_none(), platform == Platform::MacOs, "{platform:?}");
-    }
 }
 
 #[test]

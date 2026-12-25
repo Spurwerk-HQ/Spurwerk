@@ -372,8 +372,8 @@ msgid "The driver of your graphics card may keep files of its own for every prog
 msgstr "Der Treiber deiner Grafikkarte legt vielleicht für jedes Programm, das er zeichnet, eigene Dateien an, meist in deinem Benutzerprofil. Spurwerk kann sie nicht entfernen."
 
 #: src/workbench.md
-msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window."
-msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs."
+msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen."
+msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
 msgid "Workspaces"
@@ -518,6 +518,10 @@ msgstr "_ohne Verbindungsüberwachung_: Die Züge fahren weiter, wenn Spurwerk o
 #: src/workbench.md
 msgid "A computer that goes to sleep watches over nothing. Stop the layout before that."
 msgstr "Ein Computer, der in den Ruhezustand geht, überwacht nichts. Halte die Anlage vorher an."
+
+#: src/workbench.md
+msgid "On macOS, the first press or click may only close a menu that is open in the menu bar. Press Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach."
+msgstr "Unter macOS schließt der erste Tastendruck oder Klick vielleicht nur ein Menü, das in der Menüleiste offen ist. Drücke Umschalt+Esc noch einmal, bis Spurwerk den Nothalt anzeigt, und halte eine weitere Möglichkeit bereit, die Anlage anzuhalten."
 
 #: src/workbench.md
 msgid "The emergency stop works only while your computer, Spurwerk and the connection to the command station work. Keep the stop key of the command station within reach."

@@ -9,3 +9,7 @@ mod default_folder;
 mod file_opener;
 mod file_service;
 mod guide_place;
+#[cfg(target_os = "macos")]
+mod menu_bar;
+#[cfg(any(target_os = "macos", test))]
+mod menu_shape;

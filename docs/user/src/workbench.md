@@ -1,7 +1,7 @@
 # The workbench
 
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
-current workspace in the rest of the window.
+current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
 ## Workspaces {#workspaces}
 
@@ -49,6 +49,9 @@ of the window says for each of them:
 - *no connection watchdog*: the trains go on when Spurwerk or the connection fails.
 
 A computer that goes to sleep watches over nothing. Stop the layout before that.
+
+On macOS, the first press or click may only close a menu that is open in the menu bar. Press
+Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach.
 
 The emergency stop works only while your computer, Spurwerk and the connection to the command station
 work. Keep the stop key of the command station within reach.

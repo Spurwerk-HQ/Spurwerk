@@ -15,6 +15,8 @@ use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::CommandId;
+use spwk_ports_platform::api::Menu;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
 use spwk_theme::api::Theme;
@@ -45,7 +47,9 @@ use crate::help::GuideTopic;
 use crate::help::Help;
 use crate::key_map::KeyMap;
 use crate::menus;
+use crate::menus::MenuReach;
 use crate::menus::MenuState;
+use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
@@ -78,6 +82,8 @@ pub(crate) struct Workbench {
     translator: Translator,
     kit: Kit,
     key_map: KeyMap,
+    /// The menu bar of the platform; without it the window has one.
+    platform_menus: Option<PlatformMenus>,
     shown: Workspace,
     notices: Vec<String>,
     settings: Option<SettingsDialog>,
@@ -128,6 +134,7 @@ impl Workbench {
             translator,
             kit: Kit::new(theme, platform),
             key_map,
+            platform_menus: setup.menu_bar.map(PlatformMenus::new),
             shown,
             notices: setup.notices,
             settings: None,
@@ -150,13 +157,18 @@ impl Workbench {
     }
 
     /// Gives `context` the look and the scale that the user chose.
-    pub(crate) fn install(&self, context: &Context) {
+    pub(crate) fn install(&mut self, context: &Context) {
         self.kit.install(context);
         context.add_plugin(self.safety.stop_keys());
         self.supervision
             .keep_awake(WindowWaker::new(context.clone()));
         context.options_mut(|options| options.zoom_with_keyboard = false);
         context.set_zoom_factor(self.zoom());
+        if let Some(menus) = &mut self.platform_menus {
+            let commands = self.key_map.commands().iter();
+            menus.install(commands.map(|command| command.id()).collect(), context);
+            self.follow_platform_menus(context, MenuReach::Everything);
+        }
     }
 
     /// Where the main window was last.
@@ -190,11 +202,19 @@ impl Workbench {
         self.project.guard_closing(ui);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
-        if !is_modal {
-            let key_map = &self.key_map;
-            command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, |keys| key_map.command(keys));
-        }
-        if self.kit.platform() != Platform::MacOs {
+        if self.platform_menus.is_some() {
+            let reach = if is_modal {
+                MenuReach::BehindDialog
+            } else {
+                MenuReach::Everything
+            };
+            command = self.follow_platform_menus(ui, reach);
+        } else {
+            if !is_modal {
+                let key_map = &self.key_map;
+                let wanted = |keys| key_map.command(keys);
+                command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, wanted);
+            }
             command = self.menu_bar(ui).or(command);
         }
         let safety = self.safety.follow(ui);
@@ -292,21 +312,41 @@ impl Workbench {
     }
 
     fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
-        let platform = self.kit.platform();
-        let menus = menus::describe(
-            &self.translator,
-            platform,
-            &self.key_map,
-            MenuState {
-                shown: self.shown,
-                screen: ScreenState::of(ui),
-                project: self.project.state(),
-            },
-        );
+        let menus = self.menus(ui, MenuReach::Everything);
         let label = self.translator.text(MessageId::new("menu-bar"));
         let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
+        self.command(chosen)
+    }
+
+    /// Shows the present menus in the menu bar of the platform and returns what the user chose
+    /// there; when the platform refuses them, the window gets its own menu bar.
+    fn follow_platform_menus(&mut self, context: &Context, reach: MenuReach) -> Option<Command> {
+        let menus = self.menus(context, reach);
+        let platform_menus = self.platform_menus.as_mut()?;
+        if platform_menus.show(&menus).is_err() {
+            self.platform_menus = None;
+            let text = self.translator.text(MessageId::new("menu-bar-refused"));
+            self.notices.push(text.into_owned());
+            return None;
+        }
+        let chosen = platform_menus.take_chosen()?;
+        self.command(chosen)
+            .filter(|command| reach.allows(*command))
+    }
+
+    fn menus(&mut self, context: &Context, reach: MenuReach) -> Vec<Menu> {
+        let state = MenuState {
+            shown: self.shown,
+            screen: ScreenState::of(context),
+            project: self.project.state(),
+            reach,
+        };
+        menus::describe(&self.translator, self.kit.platform(), &self.key_map, state)
+    }
+
+    fn command(&self, id: CommandId) -> Option<Command> {
         let mut commands = self.key_map.commands().iter().copied();
-        commands.find(|command| command.id() == chosen)
+        commands.find(|command| command.id() == id)
     }
 
     /// The workspaces as tabs with the panels of the one that is shown; returns what the user did
@@ -340,6 +380,8 @@ impl Workbench {
             translator,
             keys: if is_modal {
                 DockKeys::Held
+            } else if self.platform_menus.is_some() {
+                DockKeys::Platform
             } else {
                 DockKeys::Commands(&self.key_map)
             },

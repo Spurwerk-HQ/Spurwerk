@@ -9,6 +9,7 @@ mod appimage;
 mod archive;
 mod deb;
 mod dmg;
+mod guid;
 mod import_table;
 mod linux;
 mod msi;
@@ -16,6 +17,7 @@ mod msi_trial;
 mod notices;
 mod portable;
 mod rpm;
+mod sbom;
 mod shared_library;
 mod tree;
 mod trial;
@@ -36,6 +38,7 @@ use crate::package::import_table::ImportError;
 use crate::package::msi::CompoundFileError;
 use crate::package::notices::Dependencies;
 use crate::package::notices::NoticeError;
+use crate::package::sbom::SbomError;
 use crate::package::shared_library::LibraryError;
 use crate::package::trial::TrialError;
 use crate::repository::Repository;
@@ -51,9 +54,12 @@ pub(crate) use crate::package::msi::check as try_msi;
 pub(crate) use crate::package::portable::build as build_portable;
 pub(crate) use crate::package::portable::check as try_portable;
 pub(crate) use crate::package::rpm::build as build_rpm;
+pub(crate) use crate::package::sbom::write as write_sboms;
 
 /// Where packages are written; Git ignores it.
 const PACKAGE_FOLDER: &str = "out/package";
+/// Names the time of the source in seconds since 1970.
+const SOURCE_TIME: &str = "SOURCE_DATE_EPOCH";
 /// The oldest macOS that the programs run on (03 §4.17).
 const MINIMUM_MACOS: &str = "26.0";
 const LICENCE: &str = "LICENSE.md";
@@ -114,6 +120,8 @@ pub(crate) enum PackageError {
     Icon(#[from] IconError),
     #[error(transparent)]
     Archive(#[from] ArchiveError),
+    #[error(transparent)]
+    Sbom(#[from] SbomError),
     #[error(transparent)]
     Trial(#[from] TrialError),
     #[error("the result could not be written: {0}")]
@@ -184,6 +192,17 @@ impl fmt::Display for Program {
 
 fn read(path: &Path) -> Result<Vec<u8>, PackageError> {
     fs::read(path).map_err(at(path))
+}
+
+/// The time that the packages name: `SOURCE_DATE_EPOCH`, or that of the commit.
+fn source_time(repository: &Repository) -> Result<u64, PackageError> {
+    let time = match env::var(SOURCE_TIME) {
+        Ok(time) => time,
+        Err(_) => repository.git(&["log", "-1", "--format=%ct"])?,
+    };
+    let time = time.trim();
+    time.parse()
+        .map_err(|_not_a_number| PackageError::SourceTime(time.to_owned()))
 }
 
 /// Creates the folder for packages below the repository.

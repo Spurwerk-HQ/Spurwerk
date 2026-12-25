@@ -415,6 +415,8 @@ comments; both short and precise, describing only the current state.
   the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
+- `cargo xtask changelog <version>` folds the fragments of `changelog.d/` into `CHANGELOG.md` for a
+  release and deletes them.
 - `cargo xtask contributions <range>` checks the DCO sign-off and the CLA signature of every commit
   in the range, such as `origin/main..HEAD`.
 - `cargo xtask fuzz run <target> <seconds>` runs a fuzz target on Linux on x86-64, and
@@ -435,6 +437,9 @@ comments; both short and precise, describing only the current state.
 - `cargo xtask package rpm` collects the source and the spec file of the RPM package on Linux;
   `rpmbuild` packs it in the release workflow.
 - `cargo xtask compare <first> <second>` compares the packages of two builds and names what differs.
+- `cargo xtask sbom <folder>` writes the list of parts of every package in the folder beside it, with
+  the parts of `packaging/components.json`; it needs `cargo-cyclonedx`.
+- `cargo xtask release-notes <folder> [scan]` prints the release notes for the packages in the folder.
 - `cargo xtask release-tag <tag>` checks a tag against the version of the workspace.
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
   and `cargo test --workspace --locked`.

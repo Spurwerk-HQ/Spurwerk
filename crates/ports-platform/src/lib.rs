@@ -8,5 +8,6 @@ mod data_root;
 mod file;
 mod file_chooser;
 mod menu;
+mod menu_bar;
 mod open;
 mod shortcut;

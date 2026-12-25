@@ -3,17 +3,20 @@
 
 //! Checks and maintenance commands of the Spurwerk repository.
 
+mod changelog;
 mod changelog_fragment;
 mod check;
 mod code;
 mod comparison;
 mod contribution;
+mod date;
 mod finding;
 mod folder;
 mod fuzz;
 mod guide;
 mod markdown;
 mod package;
+mod release_notes;
 mod release_tag;
 mod repository;
 mod verdict;
@@ -26,17 +29,21 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
+use crate::changelog::ChangelogError;
 use crate::comparison::ComparisonError;
 use crate::contribution::ContributionError;
 use crate::fuzz::FuzzError;
 use crate::guide::GuideError;
 use crate::package::PackageError;
+use crate::release_notes::NotesError;
 use crate::repository::Repository;
 use crate::verdict::Verdict;
 
 /// Why a command could not do its work.
 #[derive(Debug, thiserror::Error)]
 enum CommandError {
+    #[error(transparent)]
+    Changelog(#[from] ChangelogError),
     #[error(transparent)]
     Comparison(#[from] ComparisonError),
     #[error(transparent)]
@@ -46,6 +53,8 @@ enum CommandError {
     #[error(transparent)]
     Guide(#[from] GuideError),
     #[error(transparent)]
+    Notes(#[from] NotesError),
+    #[error(transparent)]
     Package(#[from] PackageError),
     #[error("the result could not be written: {0}")]
     Output(#[from] io::Error),
@@ -53,6 +62,7 @@ enum CommandError {
 
 const USAGE: &str = "usage: cargo xtask <command>
 
+  changelog <version>    fold the fragments of changelog.d into CHANGELOG.md for a release
   check                  run every check of the repository
   compare <first> <second>
                          compare the packages of two builds, each in a folder, and name what
@@ -85,7 +95,12 @@ const USAGE: &str = "usage: cargo xtask <command>
                          install, update and remove the built installers; runs only on GitHub's own
                          runners; <foreign> is the installer for the other architecture
   package try <file>     unpack a portable version, start its programs and check what they write
-  release-tag <tag>      check that the tag matches the version of the workspace";
+  release-notes <folder> [scan]
+                         print the release notes for the packages in the folder, with the results
+                         of the virus scan
+  release-tag <tag>      check that the tag matches the version of the workspace
+  sbom <folder>          write the list of parts of every package in the folder beside it; needs
+                         cargo-cyclonedx";
 
 fn main() -> io::Result<ExitCode> {
     let arguments: Vec<String> = env::args().skip(1).collect();
@@ -103,6 +118,7 @@ fn main() -> io::Result<ExitCode> {
 fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError> {
     let repository = Repository::of_this_crate();
     match arguments {
+        ["changelog", version] => Ok(changelog::run(&repository, version, out)?),
         ["check"] => Ok(check::run(&repository, out)?),
         ["compare", first, second] => Ok(comparison::run(first, second, out)?),
         ["contributions", range] => Ok(contribution::run(&repository, range, out)?),
@@ -124,6 +140,22 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
             Ok(package::try_msi(&repository, Path::new(foreign), out)?)
         }
         ["package", "try", file] => Ok(package::try_portable(file, out)?),
+        ["sbom", folder] => Ok(package::write_sboms(&repository, Path::new(folder), out)?),
+        ["release-notes", folder] => Ok(release_notes::run(
+            &repository,
+            Path::new(folder),
+            None,
+            out,
+        )?),
+        ["release-notes", folder, scan] => {
+            let scan = Some(Path::new(scan));
+            Ok(release_notes::run(
+                &repository,
+                Path::new(folder),
+                scan,
+                out,
+            )?)
+        }
         ["release-tag", tag] => Ok(release_tag::check(tag, out)?),
         _ => {
             writeln!(out, "{USAGE}")?;

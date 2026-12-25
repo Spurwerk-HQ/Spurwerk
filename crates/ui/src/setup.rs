@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_l10n::api::Languages;
 use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::NativeMenuBar;
 use spwk_theme::api::InstalledTheme;
 
 use crate::help::Guide;
@@ -46,6 +47,8 @@ pub struct Setup {
     pub supervision: Box<dyn Supervision>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
+    /// The menu bar of the platform, where it takes the place of the one in the window.
+    pub menu_bar: Option<Box<dyn NativeMenuBar>>,
     /// Opens the user guide.
     pub guide: Box<dyn Guide>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.

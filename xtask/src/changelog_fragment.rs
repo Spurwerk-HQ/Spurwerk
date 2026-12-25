@@ -3,6 +3,12 @@
 
 //! The fragments in `changelog.d/` and their rules (`changelog.d/README.md`).
 
+use crate::repository::Repository;
+use crate::repository::RepositoryError;
+
+const FOLDER: &str = "changelog.d/";
+/// The rules of the fragments, which are none themselves.
+const README: &str = "README.md";
 /// How a line continues the item above it.
 const CONTINUATION: &str = "  ";
 
@@ -51,6 +57,30 @@ pub(crate) enum FragmentError {
     Line { line: usize },
 }
 
+/// A file in the folder of the fragments.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct FragmentFile {
+    path: String,
+}
+
+impl FragmentFile {
+    /// Its path, relative to the root of the repository.
+    pub(crate) fn path(&self) -> &str {
+        &self.path
+    }
+
+    pub(crate) fn name(&self) -> &str {
+        self.path.strip_prefix(FOLDER).unwrap_or(&self.path)
+    }
+}
+
+/// Every file that has to be a fragment.
+pub(crate) fn files(repository: &Repository) -> Result<Vec<FragmentFile>, RepositoryError> {
+    let files = repository.files()?.into_iter();
+    let files = files.filter(|path| path.strip_prefix(FOLDER).is_some_and(|name| name != README));
+    Ok(files.map(|path| FragmentFile { path }).collect())
+}
+
 impl Fragment {
     /// Reads the fragment `file_name` with the content `text`.
     pub(crate) fn parse(file_name: &str, text: &str) -> Result<Self, FragmentError> {
@@ -97,16 +127,30 @@ impl Fragment {
 }
 
 impl Section {
-    fn parse(title: &str) -> Option<Self> {
-        match title {
-            "Added" => Some(Self::Added),
-            "Changed" => Some(Self::Changed),
-            "Deprecated" => Some(Self::Deprecated),
-            "Removed" => Some(Self::Removed),
-            "Fixed" => Some(Self::Fixed),
-            "Security" => Some(Self::Security),
-            _ => None,
+    const ALL: [Self; 6] = [
+        Self::Added,
+        Self::Changed,
+        Self::Deprecated,
+        Self::Removed,
+        Self::Fixed,
+        Self::Security,
+    ];
+
+    pub(crate) const fn title(self) -> &'static str {
+        match self {
+            Self::Added => "Added",
+            Self::Changed => "Changed",
+            Self::Deprecated => "Deprecated",
+            Self::Removed => "Removed",
+            Self::Fixed => "Fixed",
+            Self::Security => "Security",
         }
+    }
+
+    fn parse(title: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|section| section.title() == title)
     }
 }
 
