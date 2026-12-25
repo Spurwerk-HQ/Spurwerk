@@ -61,6 +61,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             chooser: Box::new(NoFileChooser),
+            menu_bar: spwk_platform_native::api::native_menu_bar(),
             guide: Box::new(guide),
             has_x11,
         })?)

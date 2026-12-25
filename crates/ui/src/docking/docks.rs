@@ -65,6 +65,8 @@ pub(crate) struct DockContext<'a> {
 pub(crate) enum DockKeys<'a> {
     /// They start the commands of this map.
     Commands(&'a KeyMap),
+    /// The menu bar of the platform starts the commands by its shortcuts.
+    Platform,
     /// A dialog over the main window keeps them.
     Held,
 }
@@ -239,7 +241,7 @@ impl Docks {
     fn show_window(&mut self, ui: &mut Ui, context: DockContext<'_>, window: DockWindow) {
         self.frames.follow(ui, window);
         if self.dialog.is_none()
-            && matches!(context.keys, DockKeys::Commands(_))
+            && !matches!(context.keys, DockKeys::Held)
             && let Some(cycle) = Cycle::take(ui, context.kit)
             && let Some(next) = cycle.next(&self.stops(window, context.notice), self.current)
         {

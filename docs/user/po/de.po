@@ -372,8 +372,8 @@ msgid "The driver of your graphics card may keep files of its own for every prog
 msgstr "Der Treiber deiner Grafikkarte legt vielleicht für jedes Programm, das er zeichnet, eigene Dateien an, meist in deinem Benutzerprofil. Spurwerk kann sie nicht entfernen."
 
 #: src/workbench.md
-msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window."
-msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs."
+msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen."
+msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
 msgid "Workspaces"

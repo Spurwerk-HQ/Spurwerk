@@ -20,6 +20,10 @@ menu-bar = Menüleiste
 
 menu-file = Datei
 
+menu-hide = Spurwerk ausblenden
+menu-hide-others = Andere ausblenden
+menu-show-all = Alle einblenden
+menu-bar-refused = macOS hat die Menüs nicht übernommen. Du findest sie oben im Fenster.
 menu-view = Ansicht
 
 workspaces = Arbeitsbereiche

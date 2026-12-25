@@ -12,6 +12,7 @@ mod floating_notice;
 mod help;
 mod key_map;
 mod menus;
+mod platform_menus;
 mod preferences;
 mod project_desk;
 mod project_flow;

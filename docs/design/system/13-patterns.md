@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -44,7 +44,8 @@ which the key map cannot hold, as it knows one primary modifier; until it knows 
 macOS has the menu item and a shortcut the user sets.
 
 User guide, checked on 2026-12-23: GNOME's guidelines and Microsoft's Win32 guide give F1 to help.
-Apple's list of shortcuts has Shift-Command-? for the Help menu, which waits for the native menu bar.
+Apple's list of shortcuts has Shift-Command-? for the Help menu, which waits until the
+key map knows that key.
 F1 works in an open dialog too and opens the chapter for what is on the screen (ADR-0063).
 
 Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 02 §9 item 9).
