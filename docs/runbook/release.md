@@ -73,7 +73,7 @@ these points.
 | | Step | How its result is checked | From |
 |---|---|---|---|
 | ☐ | One package per platform is downloaded from the release page and started | The window opens and shows the released version | M0b |
-| ☐ | The specifications, schemas and the user guide stand under their versioned paths (ADR-0016) | Each address of `https://spurwerk.org/` in the release notes opens | M0b |
+| ☐ | The specifications, schemas and the user guide stand under their versioned paths (ADR-0016) | The workflow `Website` is green, the addresses of `https://spurwerk.org/` in the release notes open, and the checks of the [website](website.md) pass | M0b |
 | ☐ | A new pull request restores `[Unreleased]` in `CHANGELOG.md` | Its link compares the new tag with `HEAD` | M0b |
 
 A pre-release is published as a GitHub pre-release, a product of its own with its own data folder
