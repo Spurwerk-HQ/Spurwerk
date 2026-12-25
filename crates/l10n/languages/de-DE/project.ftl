@@ -107,6 +107,8 @@ project-save-title = Projekt speichern unter
 project-file-kind = Spurwerk-Projekte
 file-chooser-title = Kein Dateidialog
 file-chooser-failed = Dieser Rechner zeigt seinen Dialog zum Auswählen von Dateien nicht. Es wurde nichts geöffnet oder gespeichert.
+file-chooser-connected-title = Eine Zentrale ist verbunden
+file-chooser-connected = Solange der Dialog zum Auswählen von Dateien offen ist, würde der Nothalt nicht wirken. Trenne zuerst die Zentrale.
 
 project-not-opened-title = Projekt nicht geöffnet
 project-open-missing = Die Datei { $file } gibt es nicht. Vielleicht wurde sie verschoben oder umbenannt.

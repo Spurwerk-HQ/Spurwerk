@@ -27,7 +27,9 @@ switches the track power off on every connected command station. There are three
 - press Shift+Esc
 - press Pause, if your keyboard has the key
 
-The keys work wherever you are in Spurwerk, also in a dialog or while you type.
+The keys work wherever you are in Spurwerk, also in a dialog or while you type. The dialogs of your
+system for opening and saving files would take the keys, so they do not open while a command station is
+connected.
 
 A band below the control then says what triggered the stop and what each command station does. If it
 says *lost* for one of them, use the stop on the device itself.

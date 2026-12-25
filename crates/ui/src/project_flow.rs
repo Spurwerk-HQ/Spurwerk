@@ -82,6 +82,18 @@ enum Notice {
     Project(ProjectMessage),
     /// The platform shows no dialog for files.
     NoChooser,
+    /// A dialog of the platform would keep the user from the emergency stop.
+    DialogsBarred,
+}
+
+/// Whether a dialog of the platform may open, which takes the keys and may lock the window
+/// (ADR-0011 rule 6).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum PlatformDialogs {
+    #[default]
+    Allowed,
+    /// A command station is connected, so the emergency stop has to be within reach.
+    Barred,
 }
 
 /// What the user answers to unsaved changes.
@@ -98,6 +110,7 @@ pub(crate) struct ProjectFlow {
     chooser: Box<dyn FileChooser>,
     step: Step,
     notice: Option<Notice>,
+    dialogs: PlatformDialogs,
     /// Whether the window may close without another question.
     is_leaving: bool,
 }
@@ -109,8 +122,14 @@ impl ProjectFlow {
             chooser,
             step: Step::Idle,
             notice: None,
+            dialogs: PlatformDialogs::Allowed,
             is_leaving: false,
         }
+    }
+
+    /// Says whether a dialog of the platform may open from now on.
+    pub(crate) const fn set_platform_dialogs(&mut self, dialogs: PlatformDialogs) {
+        self.dialogs = dialogs;
     }
 
     /// The newest state of the Project.
@@ -211,6 +230,10 @@ impl ProjectFlow {
     }
 
     fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
+        if self.dialogs == PlatformDialogs::Barred {
+            self.notice = Some(Notice::DialogsBarred);
+            return Step::Idle;
+        }
         let state = self.desk.state();
         let (purpose, title) = match goal {
             Goal::Open => (FilePurpose::Open, MessageId::new("project-open-title")),
@@ -296,6 +319,7 @@ impl ProjectFlow {
                 project_text::message(message, self.desk.state(), translator)
             }
             Notice::NoChooser => project_text::no_chooser(translator),
+            Notice::DialogsBarred => project_text::dialogs_barred(translator),
         };
         let close = translator.text(MessageId::new("dialog-close"));
         let copy = translator.text(MessageId::new("project-save-copy"));
@@ -315,7 +339,7 @@ impl ProjectFlow {
             DialogOutcome::Cancelled => None,
             DialogOutcome::Chosen(()) => {
                 self.step = self.choose(Goal::Save(None), translator);
-                None
+                self.notice.take()
             }
         }
     }

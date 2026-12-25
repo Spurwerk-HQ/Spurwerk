@@ -31,6 +31,7 @@ use spwk_ui_kit::api::Urgency;
 use crate::connection_status;
 use crate::operation_desk::OperationBusy;
 use crate::operation_desk::OperationDesk;
+use crate::project_flow::PlatformDialogs;
 use crate::stop_desk::StopDesk;
 use crate::stop_desk::StopTrigger;
 use crate::stop_keys::StopKeys;
@@ -138,6 +139,15 @@ impl Safety {
     pub(crate) fn stop_keys(&self) -> StopKeys {
         let trigger = Arc::<WindowTrigger>::clone(&self.trigger);
         StopKeys::new(trigger)
+    }
+
+    /// Whether a dialog that keeps the user from the safety controls may open.
+    pub(crate) fn platform_dialogs(&mut self) -> PlatformDialogs {
+        if self.desk.snapshot().connections.is_empty() {
+            PlatformDialogs::Allowed
+        } else {
+            PlatformDialogs::Barred
+        }
     }
 
     /// Lets the band of the emergency stop take the focus in `window`.

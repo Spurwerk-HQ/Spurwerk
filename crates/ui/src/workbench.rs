@@ -218,6 +218,8 @@ impl Workbench {
             command = self.menu_bar(ui).or(command);
         }
         let safety = self.safety.follow(ui);
+        self.project
+            .set_platform_dialogs(self.safety.platform_dialogs());
         let action = safety.show(ui, &self.kit, &self.translator);
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
         if answer == Some(FloatingNotice::Unwanted) {

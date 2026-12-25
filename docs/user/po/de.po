@@ -532,8 +532,8 @@ msgid "press Pause, if your keyboard has the key"
 msgstr "Pause drücken, wenn deine Tastatur diese Taste hat"
 
 #: src/workbench.md
-msgid "The keys work wherever you are in Spurwerk, also in a dialog or while you type."
-msgstr "Die Tasten wirken überall in Spurwerk, auch in einem Dialog oder während du schreibst."
+msgid "The keys work wherever you are in Spurwerk, also in a dialog or while you type. The dialogs of your system for opening and saving files would take the keys, so they do not open while a command station is connected."
+msgstr "Die Tasten wirken überall in Spurwerk, auch in einem Dialog oder während du tippst. Die Dialoge deines Systems zum Öffnen und Speichern von Dateien würden die Tasten abfangen. Deshalb öffnen sie sich nicht, solange eine Zentrale verbunden ist."
 
 #: src/workbench.md
 msgid "A band below the control then says what triggered the stop and what each command station does. If it says _lost_ for one of them, use the stop on the device itself."

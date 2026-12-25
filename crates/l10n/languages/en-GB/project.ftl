@@ -131,6 +131,10 @@ project-file-kind = Spurwerk Projects
 file-chooser-title = No dialog for files
 # Text of that dialog.
 file-chooser-failed = This computer does not show its dialog for choosing files. Nothing was opened or saved.
+# Title of a dialog of the program, shown instead of the platform's dialog for files while a command station is connected.
+file-chooser-connected-title = A command station is connected
+# Text of that dialog. The dialog for files belongs to the operating system.
+file-chooser-connected = While the dialog for choosing files is open, the emergency stop would not work. Disconnect the command station first.
 
 ## Files that cannot be opened. $file is the name of the file, without its folder
 

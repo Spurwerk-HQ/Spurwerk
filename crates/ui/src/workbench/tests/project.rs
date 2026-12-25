@@ -6,6 +6,7 @@
 use std::collections::VecDeque;
 use std::path::PathBuf;
 
+use spwk_hal::api::TrackPower;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileLocation;
@@ -348,6 +349,27 @@ fn a_missing_file_dialog_is_said() {
     window.press(Modifiers::COMMAND, Key::O);
     let title = window.text("file-chooser-title");
     window.harness.get_by_role_and_label(Role::Dialog, &title);
+}
+
+/// A dialog of the platform takes the keys and may lock the window, and with it the inputs of the
+/// emergency stop.
+#[test]
+fn no_file_dialog_opens_while_a_command_station_is_connected() {
+    let mut window = Start {
+        station: Some((
+            FakeStation::new(TrackPower::Off),
+            TrackPowerSupport::Switched,
+        )),
+        ..Start::default()
+    }
+    .open();
+    window.files.change(|content| {
+        content.answer = FileAnswer::Chosen(file("Harbour.spwk"));
+    });
+    window.press(Modifiers::COMMAND, Key::O);
+    let title = window.text("file-chooser-connected-title");
+    window.harness.get_by_role_and_label(Role::Dialog, &title);
+    assert_eq!(window.files.requests(), [""; 0]);
 }
 
 #[test]
