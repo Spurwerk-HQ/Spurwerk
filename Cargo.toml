@@ -13,6 +13,7 @@ publish = false
 
 [workspace.dependencies]
 spwk-attachment = { path = "crates/attachment" }
+spwk-backup = { path = "crates/backup" }
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
 spwk-document = { path = "crates/document" }

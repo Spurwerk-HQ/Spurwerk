@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-24.
+> accepted on 2026-12-20). Last reviewed: 2026-12-25.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -227,7 +227,7 @@ types only, no I/O.
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
-| `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
+| `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, reads an archive as untrusted input with limits and a fuzz target and checks every checksum before it unpacks a part into the folder that `app` gives it. `data-root` exchanges the folders at the next start and keeps the replaced ones as the safety copy (§6). |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
 | `user-packs` | The theme and language packs that a user puts into the data root (§7.6, §7.7): reads them from a folder or a ZIP file with the limits and path rules of ADR-0005 rule 5, installs, replaces and removes them, and leaves the earlier version in place if a step fails; writes a template into a new folder; finds the font of a language among the system's and looks through every font before the UI draws with it. What a pack says is the business of `theme` and `l10n`. |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), workers and timers. A browser build adds a second implementation (§8). |
@@ -618,6 +618,7 @@ connections of ADR-0058 rule 5.
 | Browser thread, one per page, ended by the platform's answer | `Opener` of `ports-platform`: handing a page of the guide or of the web to the browser, which some platforms answer only once the browser ends | The page | Taken or not, by channel |
 | File place thread, one per path the user enters, ended by the disk's answer | `FileService::find`: whether a path names a file, a folder or nothing, for the dialog of design system 13 §14; a network folder may take its time | The path | What is there, by channel |
 | Pack thread, one per request of the dialog of design system 13 §19 and one at the start | `user-packs` with `theme` and `l10n`: reads, checks, installs and removes themes and languages, writes templates, looks for fonts | The request and what the packs held when they could last be used | The packs, the findings and the fonts, by channel |
+| Backup thread, one per request of the dialogs of design system 13 §23 | `backup` with the folders of `data-root`: looks for Projects, saves, checks and restores backups | The request and the backup that is open; a sign to cancel | The answer, by channel; how far the work is, as a number that the UI reads |
 | Platform look thread | `LookSource` of `ports-platform`: the platform's settings for light or dark, contrast, motion, text scale and text cursor (§7.8); the program does not wait for it when it ends | Asks of the UI to read again, on focus gain; signals of the platform | Each change by channel, and a wake-up to the UI |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
@@ -726,8 +727,15 @@ connections of ADR-0058 rule 5.
 - **Backups** (R-NF-17, R-NF-18): a backup is a ZIP archive with a manifest (schema version, app
   version, contents, a checksum per entry) and the chosen parts of the data root and Projects. It
   is written as a temporary file and renamed. Restoring reads it as untrusted input (§6 limits),
-  checks every checksum before anything changes, saves the current state as a backup first, then
-  migrates and replaces the chosen parts; restored Projects go to a folder the user chooses.
+  checks every checksum before anything changes, and puts the chosen parts beside the present ones in
+  the data root. The next start exchanges the folders before any store opens them, and migrations then
+  run as after an update. The replaced folders stay as the safety copy, and undoing the restore
+  exchanges them again; one safety copy of a restore is kept. If a step of the exchange fails, the
+  start puts the former folders back and says so. Restored Projects go at once to a folder the user
+  chooses; a Project that is there already is kept, or renamed if the user wants both, and never
+  overwritten. (Corrected 2026-12-25: the text said that the current state is saved as a backup. The
+  folders themselves are kept, which needs no second copy on the disk and cannot stop half-way in a
+  file.) The format is specified in [`docs/spec/backup/1`](../spec/backup/1/README.md).
   Secrets such as pairing tokens are left out; the configured hardware hosts and the paths of the
   Projects it holds are kept, and the app says so before saving (R-SEC-3, ADR-0015 rule 7).
   Automatic backups run in the background on the schedule the user set and report every failure.

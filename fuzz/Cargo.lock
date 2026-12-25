@@ -539,6 +539,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-backup"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
 name = "spwk-catalogue"
 version = "0.0.0"
 dependencies = [
@@ -595,6 +608,7 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "spwk-attachment",
+ "spwk-backup",
  "spwk-catalogue",
  "spwk-format-project",
  "spwk-image-decoder",
@@ -728,6 +742,7 @@ dependencies = [
 name = "spwk-ports-storage"
 version = "0.0.0"
 dependencies = [
+ "spwk-ports-platform",
  "thiserror",
 ]
 

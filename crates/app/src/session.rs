@@ -4,6 +4,7 @@
 //! What both programs open at the start and keep until the end.
 
 use spwk_data_root::api::DataRoot;
+use spwk_data_root::api::Exchanged;
 use spwk_data_root::api::ProgramVersion;
 use spwk_data_root::api::Section;
 use spwk_l10n::api::Languages;
@@ -12,6 +13,7 @@ use spwk_l10n::api::Translator;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::DataRootPlace;
 use spwk_ports_platform::api::FileLocation;
+use spwk_shared_kernel::api::MessageId;
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsStore;
 
@@ -72,6 +74,10 @@ impl Session {
         let data_root = DataRoot::open(&NativeFileService, &place.folder, VERSION)
             .map_err(StartError::DataRoot)?;
         let mut problems = Vec::new();
+        let exchanged = data_root.exchanged();
+        if exchanged == Exchanged::Failed {
+            problems.push(StartError::NotRestored);
+        }
         let folder = data_root
             .section(Section::Logs)
             .map_err(StartError::DataRoot)?;
@@ -102,7 +108,12 @@ impl Session {
             translator,
             data_root,
         };
+        let restored = (exchanged == Exchanged::Done).then(|| {
+            let text = session.translator.text(MessageId::new("start-restored"));
+            text.into_owned()
+        });
         let notices = problems.iter().map(|problem| session.report(problem));
+        let notices = restored.into_iter().chain(notices);
         let started = Started {
             languages,
             store,
@@ -148,7 +159,6 @@ pub(crate) fn default_translator() -> anyhow::Result<Translator> {
 mod tests {
     use std::fs;
 
-    use spwk_shared_kernel::api::MessageId;
     use spwk_testkit::api::TestFolder;
 
     use super::*;

@@ -46,7 +46,9 @@ pub enum Section {
 }
 
 impl Section {
-    pub(crate) const fn folder_name(self) -> &'static str {
+    /// The name of the part, which never changes and is also that of its folder.
+    #[must_use]
+    pub const fn folder_name(self) -> &'static str {
         match self {
             Self::Settings => "settings",
             Self::Logs => "logs",

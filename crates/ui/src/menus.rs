@@ -18,6 +18,7 @@ use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
+use crate::backup_flow::BackupCommand;
 use crate::command::Command;
 use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
@@ -32,7 +33,7 @@ use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 20] = [
+const FILE_MENU: [Option<Command>; 23] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -51,6 +52,9 @@ const FILE_MENU: [Option<Command>; 20] = [
     Some(Command::ProjectSettings),
     Some(Command::Settings),
     Some(Command::Packs),
+    None,
+    Some(Command::Backup(BackupCommand::Save)),
+    Some(Command::Backup(BackupCommand::Restore)),
     None,
     Some(Command::Quit),
 ];
@@ -200,6 +204,7 @@ fn mark(command: Command, state: Situation<'_>) -> ItemMark {
         | Command::FullScreen
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit => ItemMark::None,
     }
@@ -227,6 +232,7 @@ fn label(
         | Command::Show(_)
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit => command.label(translator, platform),
     }

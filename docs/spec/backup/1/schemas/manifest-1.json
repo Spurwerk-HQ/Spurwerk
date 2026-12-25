@@ -1,0 +1,145 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "Content": {
+      "additionalProperties": false,
+      "description": "What an entry of the archive has to hold.",
+      "properties": {
+        "sha256": {
+          "description": "The SHA-256 as 64 lower-case hexadecimal digits.",
+          "type": "string"
+        },
+        "size": {
+          "description": "The size in bytes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "size",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "File": {
+      "additionalProperties": false,
+      "description": "A file of a part.",
+      "properties": {
+        "content": {
+          "$ref": "#/$defs/Content"
+        },
+        "path": {
+          "description": "The path below the folder of the part, with `/` between folders.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "type": "object"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "description": "The files of one store.",
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/$defs/File"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The name of the part, such as `settings`, which is also the name of its folder in `parts/`.",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "description": "The version of what the files hold.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "schemaVersion",
+        "files"
+      ],
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "The file of a Project, which lies in `projects/` under its name.",
+      "properties": {
+        "content": {
+          "$ref": "#/$defs/Content"
+        },
+        "folder": {
+          "description": "The folder that the file came from, to tell people; never a place to write to.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the file, different from those of the other Projects.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "folder",
+        "content"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/backup/1/schemas/manifest-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a backup holds.",
+  "properties": {
+    "applicationVersion": {
+      "description": "The version of the program that wrote the backup.",
+      "type": "string"
+    },
+    "created": {
+      "description": "When the backup was made, in whole seconds since 1970-01-01T00:00:00Z.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "format": {
+      "description": "Always `org.spurwerk.backup`.",
+      "type": "string"
+    },
+    "parts": {
+      "description": "The parts of the data root.",
+      "items": {
+        "$ref": "#/$defs/Part"
+      },
+      "type": "array"
+    },
+    "projects": {
+      "description": "The files of Projects.",
+      "items": {
+        "$ref": "#/$defs/Project"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "description": "The version of the backup's format, 1.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "applicationVersion",
+    "created",
+    "parts",
+    "projects"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

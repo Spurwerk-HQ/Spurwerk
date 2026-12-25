@@ -55,6 +55,7 @@ pub(crate) fn obstacle(command: Command, situation: &Situation<'_>) -> Option<Me
         | Command::FullScreen
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit => None,
     }
@@ -118,6 +119,7 @@ const fn changes_project(command: Command) -> bool {
         | Command::FullScreen
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit => false,
     }
@@ -140,6 +142,7 @@ fn adds_objects(command: Command, situation: &Situation<'_>) -> bool {
         | Command::FullScreen
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit
         | Command::Plan(_)
@@ -180,6 +183,7 @@ const fn selection_use(command: Command) -> SelectionUse {
         | Command::FullScreen
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit
         | Command::Plan(_)
@@ -214,6 +218,7 @@ fn need(command: Command) -> MessageId {
         | Command::FullScreen
         | Command::Settings
         | Command::Packs
+        | Command::Backup(_)
         | Command::Guide
         | Command::Quit
         | Command::Use(_)

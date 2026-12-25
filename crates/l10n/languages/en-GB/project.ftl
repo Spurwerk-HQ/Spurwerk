@@ -181,6 +181,10 @@ project-file-kind = Spurwerk Projects
 path-dialog-path = Path of the file
 # Label of the only field when a new folder is made.
 path-dialog-folder = Path of the new folder
+# Label of the field for the path of a folder that exists already.
+path-dialog-existing-folder = Path of the folder
+# Button that takes the folder with that path.
+path-dialog-choose = Choose
 # Hint below that field.
 path-dialog-hint = The whole path with all its folders. You can paste it from the file manager.
 # Button of that dialog that takes the file for reading.

@@ -15,6 +15,7 @@ use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
+use crate::backup_flow::BackupCommand;
 use crate::docking::full_screen::ScreenState;
 use crate::drawing_command::DrawingCommand;
 use crate::plan_command::PlanCommand;
@@ -60,6 +61,7 @@ pub(crate) enum Command {
     Settings,
     /// Lists the themes and languages of the user.
     Packs,
+    Backup(BackupCommand),
     /// Opens the user guide.
     Guide,
     /// Ends the program.
@@ -113,6 +115,8 @@ impl Command {
             Self::FullScreen,
             Self::Settings,
             Self::Packs,
+            Self::Backup(BackupCommand::Save),
+            Self::Backup(BackupCommand::Restore),
             Self::Guide,
             Self::Quit,
         ];
@@ -162,6 +166,8 @@ impl Command {
             Self::FullScreen => "full-screen",
             Self::Settings => "settings",
             Self::Packs => "packs",
+            Self::Backup(BackupCommand::Save) => "back-up",
+            Self::Backup(BackupCommand::Restore) => "restore",
             Self::Guide => "guide",
             Self::Quit => "quit",
         })
@@ -198,6 +204,8 @@ impl Command {
                 return translator.text_with(MessageId::new("command-settings"), &platform);
             }
             Self::Packs => MessageId::new("command-packs"),
+            Self::Backup(BackupCommand::Save) => MessageId::new("command-back-up"),
+            Self::Backup(BackupCommand::Restore) => MessageId::new("command-restore"),
             Self::Guide => MessageId::new("command-guide"),
             Self::Quit => MessageId::new("command-quit"),
         };
@@ -243,6 +251,7 @@ impl Command {
             | Self::FullScreen
             | Self::Settings
             | Self::Packs
+            | Self::Backup(_)
             | Self::Guide
             | Self::Quit => true,
         }
@@ -283,7 +292,8 @@ impl Command {
                 )
                 | Self::UpdateArticles
                 | Self::ProjectSettings
-                | Self::Packs,
+                | Self::Packs
+                | Self::Backup(_),
                 _,
             )
             | (Self::FullScreen | Self::Guide, Platform::MacOs)

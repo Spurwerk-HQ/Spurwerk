@@ -416,3 +416,25 @@ W3C on the WCAG 2.2 criteria
 [2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) and
 [2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Blender's guidelines
 could not be read. The order of the reasons and the button that ends a tool are our own.
+
+## 23. Backing up and restoring
+
+Both are commands in the File menu, in a group of their own before "Quit". Each leads through one
+dialog after another, and "Cancel" leaves everything as it was.
+
+- **Backing up:** the dialog says first what private data a backup holds and what is never in it. All
+  parts of the data are ticked. The recent Projects stand below with their folders, and a button adds
+  those of a folder. The dialog for the file comes last, and a refused place leads back to the choice.
+- **Restoring:** choosing the file comes first. The program checks all of it, then shows the day, the
+  version and the contents; nothing has changed until the user presses "Restore". A part without
+  files is not ticked, since restoring it would only empty the present one.
+- **Progress** (§9) shows from the start of the work, because its length depends on the files and the
+  disk.
+- **Projects that are there already** are named in a question whose answers name the outcome: "Keep the
+  present ones" or "Restore and rename the present ones". There is no answer that overwrites.
+- **Data of the program** comes back at the next start. The last dialog says so and offers "Quit now".
+  Until then the command offers to call it off, and afterwards to undo it.
+- **A damaged backup** names the damaged files, at most five and the number of the others.
+- **A finished backup** is a message with the name of its file. Files that were left out are named in it.
+
+The order of the steps and the limit of five names are our own.

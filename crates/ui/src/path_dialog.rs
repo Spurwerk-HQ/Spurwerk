@@ -74,7 +74,7 @@ impl PathDialog {
     pub(crate) fn new(question: &FileQuestion, folder: Option<PathBuf>) -> Self {
         let folder = folder.map(|folder| folder.join("").display().to_string());
         let name = match &question.purpose {
-            FilePurpose::Open(_) => String::new(),
+            FilePurpose::Open(_) | FilePurpose::Folder => String::new(),
             FilePurpose::Save {
                 kind,
                 suggested_name,
@@ -151,11 +151,13 @@ impl PathDialog {
         let label = translator.text(match question.purpose {
             FilePurpose::Open(_) | FilePurpose::Save { .. } => MessageId::new("path-dialog-path"),
             FilePurpose::NewFolder { .. } => MessageId::new("path-dialog-folder"),
+            FilePurpose::Folder => MessageId::new("path-dialog-existing-folder"),
         });
         let hint = translator.text(MessageId::new("path-dialog-hint"));
         let trouble = self.trouble.map(|trouble| translator.text(trouble.text()));
         let action = translator.text(match question.purpose {
             FilePurpose::Open(_) => MessageId::new("path-dialog-open"),
+            FilePurpose::Folder => MessageId::new("path-dialog-choose"),
             FilePurpose::Save { .. } | FilePurpose::NewFolder { .. } => {
                 MessageId::new("path-dialog-save")
             }
@@ -199,15 +201,18 @@ enum Verdict {
 fn judge(found: Result<Place, FileError>, purpose: &FilePurpose) -> Result<Verdict, Trouble> {
     match (found, purpose) {
         (Ok(Place::File), FilePurpose::Open(_))
+        | (Ok(Place::Folder), FilePurpose::Folder)
         | (Ok(Place::Free), FilePurpose::Save { .. } | FilePurpose::NewFolder { .. }) => {
             Ok(Verdict::Fits)
         }
         (Ok(Place::File), FilePurpose::Save { .. }) => Ok(Verdict::Replaces),
         (Ok(Place::File | Place::Folder), FilePurpose::NewFolder { .. }) => Err(Trouble::IsTaken),
         (Ok(Place::Free) | Err(FileError::NotFound), FilePurpose::Open(_)) => Err(Trouble::NoFile),
-        (Err(FileError::NotFound), FilePurpose::Save { .. } | FilePurpose::NewFolder { .. }) => {
-            Err(Trouble::NoFolder)
-        }
+        (Ok(Place::File | Place::Free), FilePurpose::Folder)
+        | (
+            Err(FileError::NotFound),
+            FilePurpose::Save { .. } | FilePurpose::NewFolder { .. } | FilePurpose::Folder,
+        ) => Err(Trouble::NoFolder),
         (Ok(Place::Folder), _) => Err(Trouble::IsFolder),
         (Err(FileError::Denied), _) => Err(Trouble::Denied),
         (Err(_), _) => Err(Trouble::Unreachable),

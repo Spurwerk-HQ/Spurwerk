@@ -15,3 +15,4 @@ pub use crate::opened::PartName;
 pub use crate::opened::PartProblem;
 pub use crate::opened::PartReport;
 pub use crate::storage::Storage;
+pub use crate::stored_part::StoredPart;

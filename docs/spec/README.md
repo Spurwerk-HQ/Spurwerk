@@ -1,6 +1,6 @@
 # External specifications
 
-> **Doc type:** Living spec — current. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — current. Last reviewed: 2026-12-25.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -20,5 +20,6 @@ and [ADR-0016](../adr/0016-one-main-repository-and-satellites.md).
 | [Parts of a list from a file](listed-parts/1/README.md) and their comparison with the plan as CSV | 1 | Pre-release draft, profiles decided in [ADR-0013](../adr/0013-written-formats-follow-their-standards-pdf-2-0.md). May change until release 1.0. |
 | [Theme packs](theme-pack/1/README.md) | 1 | Pre-release draft, decided in [ADR-0010](../adr/0010-themes-as-token-based-theme-packs.md). May change until release 1.0. |
 | [Language packs](language-pack/1/README.md) | 1 | Pre-release draft, decided in [ADR-0006](../adr/0006-ui-languages-as-fluent-language-packs.md). May change until release 1.0. |
+| [Backups](backup/1/README.md) of a user's data and Projects | 1 | Pre-release draft, decided in [ADR-0015](../adr/0015-one-data-root-and-a-clean-installation-lifecycle.md) rule 7. May change until release 1.0. |
 | [Spurwerk Depot](depot/0.1.0-draft.2/README.md) | 0.1.0-draft.2 | Pre-release draft, decided under O-87. No released consumer. Corrected 2026-12-21. [ADR-0046](../adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md) resolves O-14 and O-54. See the [publication checks](depot/0.1.0-draft.2/checks.md#compatibility-and-migration). |
 | [Extension interface](extension/1.0.0-draft.1/README.md), with the Python subset for user scripts | 1.0.0-draft.1 | Pre-release draft, decided in [ADR-0059](../adr/0059-version-1-of-the-extension-interface.md). May change until release 1.0. No released consumer. |

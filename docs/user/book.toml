@@ -60,3 +60,4 @@ copy-js = false
 "help-settings.html" = "languages.html#choose"
 "help-packs.html" = "languages.html#install"
 "help-data.html" = "data.html#where"
+"help-backups.html" = "data.html#backup"

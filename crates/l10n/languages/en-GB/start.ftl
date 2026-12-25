@@ -71,3 +71,9 @@ start-ended-with-failure = Spurwerk had to end: { $cause }
 
 # More files than one were given on the command line, or one for the program without a window.
 start-too-many-files = Too many files are given. The program with a window opens one Project, the one without a window none.
+
+# First message after the start that put restored data in the place of the former.
+start-restored = Your data is restored. If something is not as you want it, choose “Restore data…” in the File menu to undo that.
+
+# The same when that did not work.
+start-not-restored = Your data could not be restored. Everything is as it was before.

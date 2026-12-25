@@ -7,6 +7,10 @@ pub mod api;
 #[cfg(feature = "desktop")]
 mod arrangement_map;
 #[cfg(feature = "desktop")]
+mod backup_keeper;
+#[cfg(feature = "desktop")]
+mod backup_work;
+#[cfg(feature = "desktop")]
 mod catalogue_keeper;
 mod command_line;
 #[cfg(feature = "desktop")]

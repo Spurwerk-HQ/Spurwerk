@@ -4,6 +4,7 @@
 //! The interface of this crate.
 
 pub use crate::data_set::DataSetError;
+pub use crate::data_set::SCHEMA_VERSION;
 pub use crate::derivation::derive_geometry;
 pub use crate::published::PublishedError;
 pub use crate::published::is_as_written;

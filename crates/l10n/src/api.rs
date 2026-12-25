@@ -18,6 +18,7 @@ pub use crate::limit::MAX_FILE_BYTES;
 pub use crate::manifest::FontChoice;
 pub use crate::manifest::MANIFEST_NAME;
 pub use crate::manifest::Manifest;
+pub use crate::manifest::PACK_SCHEMA;
 pub use crate::pack::CatalogueFile;
 pub use crate::pack::Pack;
 pub use crate::pack::PackSource;

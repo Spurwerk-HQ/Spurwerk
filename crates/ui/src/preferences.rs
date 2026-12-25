@@ -15,6 +15,7 @@ use crate::docking::arrangement::Arrangements;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::monitor::ChosenMonitor;
 use crate::look::LookPreferences;
+use crate::recent_projects::RecentProjects;
 
 /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
 /// command.
@@ -47,6 +48,8 @@ pub struct Preferences {
     pub lengths: LengthUnit,
     /// How the program keeps earlier versions of Projects.
     pub autosave: Autosave,
+    /// The files of the Projects that were open last.
+    pub recent_projects: RecentProjects,
 }
 
 /// Whether a new floating window comes with the notice that docked panels are the accessible way.

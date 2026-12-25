@@ -80,6 +80,8 @@ pub enum GuideTopic {
     Settings,
     /// Installing and removing themes and languages.
     Packs,
+    /// Backing up and restoring.
+    Backups,
     /// Where the user's data is and what to do about damaged files.
     Data,
 }

@@ -28,6 +28,7 @@ pub use crate::line_pattern::LinePattern;
 pub use crate::manifest::MANIFEST_NAME;
 pub use crate::manifest::Manifest;
 pub use crate::manifest::Mode;
+pub use crate::manifest::SCHEMA;
 pub use crate::pack::Pack;
 pub use crate::pack::PackSource;
 pub use crate::print::PrintColour;

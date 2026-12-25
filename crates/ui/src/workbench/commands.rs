@@ -22,6 +22,7 @@ use spwk_ui_kit::api::MenuBar;
 use super::OpenDialog;
 use super::Workbench;
 use crate::arrange_command::Arranged;
+use crate::backup_flow::BackupCommand;
 use crate::browser::Page;
 use crate::clipboard::Clipboard;
 use crate::clipboard::Pasting;
@@ -130,6 +131,8 @@ impl Workbench {
                 self.dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
             }
             Command::Packs => self.packs.open(ui),
+            Command::Backup(BackupCommand::Save) => self.save_backup(ui),
+            Command::Backup(BackupCommand::Restore) => self.backups.restore(ui),
             Command::UpdateArticles => {
                 let state = self.project.state();
                 let updates = state.project.article_updates(&state.catalogue);

@@ -18,6 +18,9 @@ use crate::pack::CatalogueFile;
 /// The name of the manifest in every language pack.
 pub const MANIFEST_NAME: &str = "language.toml";
 
+/// The version of what a language pack holds.
+pub const PACK_SCHEMA: u32 = 1;
+
 /// What `language.toml` says about a language.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]

@@ -163,6 +163,7 @@ const fn page(topic: GuideTopic) -> &'static str {
         GuideTopic::Export => "help-export.html",
         GuideTopic::Settings => "help-settings.html",
         GuideTopic::Packs => "help-packs.html",
+        GuideTopic::Backups => "help-backups.html",
         GuideTopic::Data => "help-data.html",
         GuideTopic::Workbench | _ => "help-workbench.html",
     }
@@ -305,6 +306,7 @@ mod tests {
             GuideTopic::PartsFile,
             GuideTopic::Prices,
             GuideTopic::Packs,
+            GuideTopic::Backups,
             GuideTopic::Export,
             GuideTopic::Settings,
             GuideTopic::Data,

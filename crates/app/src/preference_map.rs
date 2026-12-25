@@ -3,6 +3,9 @@
 
 //! Translates between the settings file and what the window lets the user choose.
 
+use std::path::PathBuf;
+
+use spwk_ports_platform::api::FileLocation;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
@@ -15,6 +18,7 @@ use spwk_ui::api::Following;
 use spwk_ui::api::LookPreferences;
 use spwk_ui::api::Motion;
 use spwk_ui::api::Preferences;
+use spwk_ui::api::RecentProjects;
 use spwk_ui::api::UiScale;
 use spwk_ui::api::VersionCount;
 use spwk_ui::api::Wheel;
@@ -100,6 +104,10 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
             interval: interval.flatten().unwrap_or_default(),
             versions: versions.flatten().unwrap_or_default(),
         },
+        recent_projects: {
+            let files = settings.recent_projects.iter();
+            RecentProjects::new(files.map(|file| FileLocation::new(PathBuf::from(file))))
+        },
     };
     (preferences, problems.collect())
 }
@@ -153,6 +161,12 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         },
         autosave_minutes: interval.map(|interval| interval.minutes().into()),
         autosave_versions: versions.map(|versions| versions.get().into()),
+        recent_projects: {
+            let files = preferences.recent_projects.files().iter();
+            // TOML holds no path that is not Unicode.
+            let files = files.filter_map(|file| file.as_path().to_str());
+            files.map(str::to_owned).collect()
+        },
     }
 }
 
@@ -204,6 +218,7 @@ mod tests {
             autosave: Some(false),
             autosave_minutes: Some(20),
             autosave_versions: Some(3),
+            recent_projects: vec!["/layouts/harbour.spwk".to_owned()],
         };
         let (preferences, problems) = to_preferences(&settings);
         assert_eq!(problems, []);

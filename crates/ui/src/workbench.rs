@@ -26,6 +26,7 @@ use spwk_ui_kit::api::Platform;
 use spwk_ui_theme_tools::api::Gallery;
 
 use crate::article_dialog::ArticleDialog;
+use crate::backup_flow::BackupFlow;
 use crate::browser::PageFlow;
 use crate::clipboard::Clipboard;
 use crate::command::Command;
@@ -143,6 +144,7 @@ pub(crate) struct Workbench {
     dialog: Option<OpenDialog>,
     pages: PageFlow,
     packs: PackFlow,
+    backups: BackupFlow,
     project: ProjectFlow,
     /// The title that the main window has.
     title: String,
@@ -199,6 +201,7 @@ impl Workbench {
             dialog: None,
             pages: PageFlow::new(setup.browser),
             packs,
+            backups: BackupFlow::new(setup.backups, setup.today),
             project: ProjectFlow::new(
                 setup.desk,
                 FileRequest::new(setup.chooser, setup.places),
@@ -325,12 +328,14 @@ impl Workbench {
             self.toasts.push(text);
         }
         self.show_packs(ui);
+        self.show_backups(ui);
         self.toasts.show(ui, &self.kit, &self.translator);
         self.pages.show(ui, &self.kit, &self.translator);
         if let Some(place) = self.place.follow_window(ui) {
             self.preferences.window = Some(place);
             self.note_change(ui);
         }
+        self.follow_recent_projects(ui);
         self.save_when_quiet(ui);
     }
 
@@ -352,6 +357,7 @@ impl Workbench {
             || self.screen.has_dialog()
             || self.pages.has_dialog()
             || self.packs.has_dialog()
+            || self.backups.has_dialog()
             || self.project.is_modal()
     }
 
@@ -414,6 +420,7 @@ impl App for Workbench {
     }
 }
 
+mod backups;
 mod commands;
 mod gallery;
 mod help;

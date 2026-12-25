@@ -33,6 +33,7 @@ const LENGTHS: &str = "lengths";
 const AUTOSAVE: &str = "autosave";
 const AUTOSAVE_MINUTES: &str = "autosave-minutes";
 const AUTOSAVE_VERSIONS: &str = "autosave-versions";
+const RECENT_PROJECTS: &str = "recent-projects";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
 
@@ -76,6 +77,8 @@ pub struct Settings {
     pub autosave_minutes: Option<u16>,
     /// How many of these versions each Project has.
     pub autosave_versions: Option<u16>,
+    /// The files of the Projects that were open last, the newest first.
+    pub recent_projects: Vec<String>,
 }
 
 impl Settings {
@@ -101,6 +104,7 @@ impl Settings {
             autosave: reader.value(AUTOSAVE, Value::as_bool),
             autosave_minutes: reader.value(AUTOSAVE_MINUTES, number),
             autosave_versions: reader.value(AUTOSAVE_VERSIONS, number),
+            recent_projects: reader.value(RECENT_PROJECTS, texts).unwrap_or_default(),
         }
     }
 
@@ -138,6 +142,7 @@ impl Settings {
             (AUTOSAVE, self.autosave.map(Value::Boolean)),
             (AUTOSAVE_MINUTES, whole(self.autosave_minutes)),
             (AUTOSAVE_VERSIONS, whole(self.autosave_versions)),
+            (RECENT_PROJECTS, all(&self.recent_projects)),
         ];
         for (name, value) in values {
             match value {
@@ -195,6 +200,15 @@ fn number(value: &Value) -> Option<u16> {
 
 fn whole(number: Option<u16>) -> Option<Value> {
     number.map(|number| Value::Integer(number.into()))
+}
+
+fn texts(value: &Value) -> Option<Vec<String>> {
+    value.as_array()?.iter().map(text).collect()
+}
+
+fn all(texts: &[String]) -> Option<Value> {
+    let values = texts.iter().cloned().map(Value::String);
+    (!texts.is_empty()).then(|| Value::Array(values.collect()))
 }
 
 fn text(value: &Value) -> Option<String> {

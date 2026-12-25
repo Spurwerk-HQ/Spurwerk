@@ -3,6 +3,7 @@
 
 //! The interface of this crate.
 
+pub use crate::price_file::SCHEMA_VERSION;
 #[cfg(any(test, feature = "fuzzing"))]
 pub use crate::round_trip::survives_writing;
 pub use crate::store::PriceProblem;

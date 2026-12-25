@@ -14,6 +14,7 @@ cargo-fuzz = true
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
 attachment = ["crates/attachment/"]
+backup = ["crates/backup/", "crates/ports-storage/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 font = ["crates/user-packs/"]
@@ -29,6 +30,7 @@ xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/"]
 [dependencies]
 libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
+spwk-backup = { path = "../crates/backup", features = ["fuzzing"] }
 spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
@@ -57,6 +59,13 @@ pedantic = { level = "warn", priority = -1 }
 [[bin]]
 name = "attachment"
 path = "fuzz_targets/attachment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup"
+path = "fuzz_targets/backup.rs"
 test = false
 doc = false
 bench = false

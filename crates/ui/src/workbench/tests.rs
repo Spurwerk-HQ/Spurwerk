@@ -44,6 +44,7 @@ use crate::project_desk::ProjectState;
 mod arrange;
 mod article;
 mod attachments;
+mod backups;
 mod catalogue;
 mod clipboard;
 mod desktop;
@@ -140,6 +141,7 @@ struct Window {
     files: project::Files,
     looks: FakeLooks,
     packs: packs::Packs,
+    backups: backups::Backups,
 }
 
 /// What a test starts the window with.
@@ -214,8 +216,10 @@ impl Start {
         let mut themes = spwk_theme::api::bundled_themes(&dark).unwrap();
         themes.extend(self.user_themes);
         let packs = packs::Packs::default();
+        let backups = backups::Backups::default();
         let setup = Setup {
             packs: packs.desk(),
+            backups: backups.desk(),
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
             themes: (dark, themes),
             workspaces: (first, others.to_vec()),
@@ -270,6 +274,7 @@ impl Start {
             files,
             looks,
             packs,
+            backups,
         }
     }
 }

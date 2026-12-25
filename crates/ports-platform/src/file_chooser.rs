@@ -33,6 +33,8 @@ pub enum FilePurpose {
         /// The name offered first.
         suggested_name: String,
     },
+    /// Files are read or written in a folder, so it has to exist.
+    Folder,
 }
 
 impl FilePurpose {
@@ -41,7 +43,7 @@ impl FilePurpose {
     pub const fn kind(&self) -> Option<&FileKind> {
         match self {
             Self::Open(kind) | Self::Save { kind, .. } => Some(kind),
-            Self::NewFolder { .. } => None,
+            Self::NewFolder { .. } | Self::Folder => None,
         }
     }
 }

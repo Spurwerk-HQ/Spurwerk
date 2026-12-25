@@ -11,6 +11,7 @@ use spwk_ports_interchange::api::ListImporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
 
+use crate::backup_desk::BackupDesk;
 use crate::browser::Browser;
 use crate::exporters::Exporters;
 use crate::look::PlatformLooks;
@@ -40,6 +41,8 @@ pub struct Setup {
     pub desk: Box<dyn ProjectDesk>,
     /// Keeps the themes and languages of the user.
     pub packs: Box<dyn PackDesk>,
+    /// Backs up and restores the data of the user.
+    pub backups: Box<dyn BackupDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Tells what is on the disk, for the dialog that takes the place of the platform's.

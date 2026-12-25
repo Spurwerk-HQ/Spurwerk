@@ -2508,12 +2508,108 @@ msgid "Instead of the option you can set the environment variable `SPWK_DATA_ROO
 msgstr "Statt der Option kannst du die Umgebungsvariable `SPWK_DATA_ROOT` setzen. Die Option geht der Variablen vor. Der Ordner muss fehlen, leer sein oder schon ein Datenordner von Spurwerk sein, damit sich keine anderen Dateien darunter mischen."
 
 #: src/data.md
-msgid "Move or save your data"
-msgstr "Deine Daten verschieben oder sichern"
+msgid "Back up your data"
+msgstr "Deine Daten sichern"
 
 #: src/data.md
-msgid "Quit Spurwerk before you copy or move the data folder. Only one running program can use it at a time."
-msgstr "Beende Spurwerk, bevor du den Datenordner kopierst oder verschiebst. Nur ein laufendes Programm kann ihn zur selben Zeit verwenden."
+msgid "A backup is one file with your data. You can restore it on any computer, whatever its system, and between the installed and the portable version."
+msgstr "Eine Sicherung ist eine Datei mit deinen Daten. Du kannst sie auf jedem Computer wiederherstellen, egal mit welchem System, und zwischen der installierten und der portablen Version."
+
+#: src/data.md
+msgid "Choose _File > Back up data…_."
+msgstr "Wähle _Datei > Daten sichern …_."
+
+#: src/data.md
+msgid "Choose the parts of your data. Below them are the Projects that you used last; _Add the Projects of a folder…_ adds those of another folder, without its subfolders."
+msgstr "Wähle die Teile deiner Daten. Darunter stehen die Projekte, die du zuletzt benutzt hast; _Projekte eines Ordners hinzufügen …_ fügt die eines anderen Ordners hinzu, ohne seine Unterordner."
+
+#: src/data.md
+msgid "Choose _Choose file and save…_ and a place for the file. Take another disk if you can, so that you still have the backup if this one fails."
+msgstr "Wähle _Datei wählen und sichern …_ und einen Ort für die Datei. Nimm möglichst einen anderen Datenträger, damit du die Sicherung noch hast, wenn dieser ausfällt."
+
+#: src/data.md
+msgid "Projects go into the backup as you last saved them. The place cannot be in the data folder."
+msgstr "Projekte kommen so in die Sicherung, wie du sie zuletzt gespeichert hast. Der Ort darf nicht im Datenordner liegen."
+
+#: src/data.md
+msgid "A backup leaves out:"
+msgstr "Eine Sicherung lässt weg:"
+
+#: src/data.md
+msgid "passwords and keys,"
+msgstr "Passwörter und Schlüssel,"
+
+#: src/data.md
+msgid "the folders that you chose with `--data-root`,"
+msgstr "die Ordner, die du mit `--data-root` gewählt hast,"
+
+#: src/data.md
+msgid "the earlier versions of your Projects, the logs and other files that Spurwerk makes by itself,"
+msgstr "die früheren Versionen deiner Projekte, die Protokolle und andere Dateien, die Spurwerk von sich aus anlegt,"
+
+#: src/data.md
+msgid "files whose names other systems do not allow; Spurwerk names them."
+msgstr "Dateien, deren Namen andere Systeme nicht erlauben; Spurwerk nennt sie."
+
+#: src/data.md
+msgid "It does hold the paths of your Projects and the names of computers in your settings. Think of that before you give a backup to someone."
+msgstr "Sie enthält aber die Pfade deiner Projekte und die Namen von Computern aus deinen Einstellungen. Denk daran, bevor du eine Sicherung weitergibst."
+
+#: src/data.md
+msgid "A backup holds at most 10,000 files and 4 GB, and no file larger than 256 MB."
+msgstr "Eine Sicherung fasst höchstens 10.000 Dateien und 4 GB und keine Datei über 256 MB."
+
+#: src/data.md
+msgid "Restore your data"
+msgstr "Deine Daten wiederherstellen"
+
+#: src/data.md
+msgid "Choose _File > Restore data…_ and then _Choose a backup…_."
+msgstr "Wähle _Datei > Daten wiederherstellen …_ und dann _Sicherung wählen …_."
+
+#: src/data.md
+msgid "Spurwerk checks every file in the backup and shows what it holds. If something is damaged, Spurwerk says what, and changes nothing."
+msgstr "Spurwerk prüft jede Datei in der Sicherung und zeigt, was sie enthält. Ist etwas beschädigt, sagt Spurwerk, was, und ändert nichts."
+
+#: src/data.md
+msgid "Choose what you want back, and _Restore_. For Projects you then choose a folder. If it has a Project with the same name, you can keep that one, or restore the other and give yours a number after its name."
+msgstr "Wähle, was du zurückhaben willst, und _Wiederherstellen_. Für Projekte wählst du danach einen Ordner. Gibt es dort schon ein Projekt mit demselben Namen, kannst du dieses behalten oder das andere wiederherstellen und deinem eine Nummer hinter den Namen geben."
+
+#: src/data.md
+msgid "Your settings, articles, prices, languages and themes are replaced when Spurwerk starts next. Choose _Quit now_ and start it again."
+msgstr "Deine Einstellungen, Artikel, Preise, Sprachen und Themes werden ersetzt, wenn Spurwerk das nächste Mal startet. Wähle _Jetzt beenden_ und starte es neu."
+
+#: src/data.md
+msgid "If the restored data is not what you wanted, choose _File > Restore data…_ again and _Undo the last restore_. Spurwerk keeps the data that the last restore replaced until you restore something else. Projects are not part of that: delete the restored files yourself."
+msgstr "Sind die wiederhergestellten Daten nicht die, die du wolltest, wähle noch einmal _Datei > Daten wiederherstellen …_ und _Letztes Wiederherstellen rückgängig machen_. Spurwerk behält die ersetzten Daten, bis du etwas anderes wiederherstellst. Projekte gehören nicht dazu: Lösche die wiederhergestellten Dateien selbst."
+
+#: src/data.md
+msgid "Update Spurwerk first if it says that a newer version made the backup."
+msgstr "Aktualisiere Spurwerk zuerst, wenn es sagt, dass die Sicherung von einer neueren Version stammt."
+
+#: src/data.md
+msgid "Move to another computer"
+msgstr "Auf einen anderen Computer umziehen"
+
+#: src/data.md
+msgid "Back up all your data and Projects on the old computer."
+msgstr "Sichere auf dem alten Computer alle deine Daten und Projekte."
+
+#: src/data.md
+msgid "Install Spurwerk on the new one and start it."
+msgstr "Installiere Spurwerk auf dem neuen und starte es."
+
+#: src/data.md
+msgid "Restore the backup there."
+msgstr "Stelle dort die Sicherung wieder her."
+
+#: src/data.md
+msgid "Enter passwords again where Spurwerk asks for them."
+msgstr "Gib Passwörter neu ein, wo Spurwerk danach fragt."
+
+#: src/data.md
+msgid "You can also copy the data folder. Quit Spurwerk before you do; only one running program can use the folder at a time."
+msgstr "Du kannst auch den Datenordner kopieren. Beende Spurwerk vorher; nur ein laufendes Programm kann den Ordner gleichzeitig benutzen."
 
 #: src/data.md
 msgid "A newer version takes over the data of an older one. An older version does not change data that a newer one wrote."

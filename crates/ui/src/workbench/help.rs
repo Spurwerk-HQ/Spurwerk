@@ -66,6 +66,8 @@ impl Workbench {
             let dialog = self.dialog.as_ref().map(OpenDialog::topic);
             let panel = || self.docks.entered_panel().map(panel_topic);
             let packs = self.packs.has_dialog().then_some(GuideTopic::Packs);
+            let backups = self.backups.has_dialog().then_some(GuideTopic::Backups);
+            let packs = packs.or(backups);
             let topic = self.project.topic().or(packs).or(dialog).or_else(panel);
             topic.unwrap_or(GuideTopic::Workbench)
         } else {

@@ -19,6 +19,8 @@ use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::backup_keeper::BackupKeeper;
+use crate::backup_work::BackupPlaces;
 use crate::disk_places::DiskPlaces;
 use crate::exporters::Exporters;
 use crate::importers::Importers;
@@ -80,6 +82,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         fonts: spwk_platform_native::api::locate_fonts(),
         bundled,
     });
+    let (backups, unusable) = BackupPlaces::new(&session.data_root, VERSION_NAME);
+    problems.extend(unusable.into_iter().map(StartError::DataRoot));
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     let guide = spwk_platform_native::api::locate_guide();
@@ -113,6 +117,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             packs: Box::new(packs),
+            backups: Box::new(BackupKeeper::new(backups)),
             chooser: Box::new(NoFileChooser),
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,

@@ -3480,6 +3480,7 @@ dependencies = [
  "anyhow",
  "glam",
  "spwk-attachment",
+ "spwk-backup",
  "spwk-catalogue",
  "spwk-data-root",
  "spwk-document",
@@ -3533,6 +3534,21 @@ dependencies = [
  "proptest",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-backup"
+version = "0.0.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
@@ -3861,6 +3877,7 @@ dependencies = [
 name = "spwk-ports-storage"
 version = "0.0.0"
 dependencies = [
+ "spwk-ports-platform",
  "thiserror 2.0.21",
 ]
 
