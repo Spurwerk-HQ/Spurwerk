@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The disk image for macOS (ADR-0035 rule 3).
+//! The archive with the app for macOS (ADR-0035 rule 3).
 
 use std::env::consts;
 use std::fs;
@@ -13,25 +13,22 @@ use crate::guide;
 use crate::package::PackageError;
 use crate::package::app_bundle;
 use crate::package::app_icon::AppIcon;
+use crate::package::archive::Archive;
 use crate::package::at;
 use crate::package::notices::Dependencies;
 use crate::package::package_folder;
 use crate::package::read;
-use crate::package::tree::Tree;
+use crate::package::tree::FileKind;
 use crate::repository::Repository;
 use crate::verdict::Verdict;
 
-/// The folder whose content becomes the disk image; Git ignores it.
-const TREE_FOLDER: &str = "out/dmg";
-/// The images of the icon, whose ending `iconutil` asks for.
+/// The images of the icon, whose ending `iconutil` asks for; Git ignores the folder.
 const ICON_FOLDER: &str = "out/Spurwerk.iconset";
 const ICON_FILE: &str = "out/Spurwerk.icns";
-/// What the volume is called while it is open.
-const VOLUME: &str = "Spurwerk";
 /// The sides in points that an icon has on macOS, each also with two pixels per point.
 const ICON_SIDES: [u16; 5] = [16, 32, 128, 256, 512];
 
-/// Builds the user guide and both programs and packs them as an app into a disk image, then names
+/// Builds the user guide and both programs and packs them as an app into an archive, then names
 /// the file.
 pub(crate) fn build(
     repository: &Repository,
@@ -45,23 +42,16 @@ pub(crate) fn build(
     }
     let dependencies = Dependencies::load(repository)?;
     let icon = icon(repository)?;
-    let tree = Tree::new(repository.root().join(TREE_FOLDER))?;
-    for file in &app_bundle::files(repository, &dependencies, icon)? {
-        tree.write(file)?;
+    let mut archive = Archive::new(app_bundle::BUNDLE);
+    for file in app_bundle::files(repository, &dependencies, icon)? {
+        match file.kind {
+            FileKind::Program => archive.add_program(file.path, file.content),
+            FileKind::Data | FileKind::Packed => archive.add(file.path, file.content),
+        }
     }
-    // The user drags the app onto it.
-    tree.link("Applications", "/Applications")?;
-
     let name = name(dependencies.version(), consts::ARCH);
     let file = package_folder(repository)?.join(name);
-    run(
-        Command::new("hdiutil")
-            .args(["create", "-ov", "-fs", "HFS+", "-format", "UDZO"])
-            .args(["-volname", VOLUME, "-srcfolder"])
-            .arg(tree.root())
-            .arg(&file),
-        "hdiutil",
-    )?;
+    archive.write(&file)?;
     writeln!(out, "{}", file.display()).map_err(PackageError::Output)?;
     Ok(Verdict::Passed)
 }
@@ -106,7 +96,7 @@ fn run(command: &mut Command, program: &'static str) -> Result<(), PackageError>
 }
 
 fn name(version: &str, architecture: &str) -> String {
-    format!("Spurwerk-{version}-{architecture}.dmg")
+    format!("Spurwerk-{version}-{architecture}.zip")
 }
 
 #[cfg(test)]
@@ -115,7 +105,7 @@ mod tests {
 
     #[test]
     fn the_name_has_the_version_and_the_architecture() {
-        let expected = "Spurwerk-1.0.0-beta.2-aarch64.dmg";
+        let expected = "Spurwerk-1.0.0-beta.2-aarch64.zip";
         assert_eq!(name("1.0.0-beta.2", "aarch64"), expected);
     }
 

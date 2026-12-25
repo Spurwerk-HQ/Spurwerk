@@ -124,8 +124,8 @@ msgid "The Flatpak runs on the same systems and processors and on other Linux di
 msgstr "Das Flatpak läuft auf denselben Systemen und Prozessoren und auf anderen Linux-Distributionen mit Flatpak. Es bringt mit, was es braucht, außer der Laufzeitumgebung, die Flatpak von Flathub herunterlädt."
 
 #: src/install.md
-msgid "The disk image for macOS runs on macOS 26 and later, on Macs with Apple Silicon."
-msgstr "Das Festplattenabbild für macOS läuft ab macOS 26 auf Macs mit Apple-Chip."
+msgid "The app for macOS runs on macOS 26 and later, on Macs with Apple Silicon."
+msgstr "Die App für macOS läuft ab macOS 26 auf Macs mit Apple-Chip."
 
 #: src/install.md
 msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights."
@@ -236,16 +236,16 @@ msgid "Install Spurwerk on macOS"
 msgstr "Spurwerk unter macOS installieren"
 
 #: src/install.md
-msgid "Download the disk image, a file that ends in `.dmg`, and open it."
-msgstr "Lade das Festplattenabbild herunter, eine Datei mit der Endung `.dmg`, und öffne es."
+msgid "Download the ZIP file whose name ends in `-aarch64.zip`, without the word `portable`."
+msgstr "Lade die ZIP-Datei herunter, deren Name auf `-aarch64.zip` endet und das Wort `portable` nicht enthält."
 
 #: src/install.md
-msgid "Drag _Spurwerk_ onto _Applications_ in the window that opens."
-msgstr "Ziehe im Fenster, das sich öffnet, _Spurwerk_ auf _Applications_."
+msgid "Open it in the Finder if your browser has not unpacked it already."
+msgstr "Öffne sie im Finder, falls dein Browser sie nicht schon entpackt hat."
 
 #: src/install.md
-msgid "Eject the disk image, then start Spurwerk from the folder _Applications_."
-msgstr "Wirf das Festplattenabbild aus und starte Spurwerk dann aus dem Ordner _Programme_."
+msgid "Drag _Spurwerk_ into the folder _Applications_ and start it from there."
+msgstr "Ziehe _Spurwerk_ in den Ordner _Programme_ und starte es von dort."
 
 #: src/install.md
 msgid "Spurwerk is not registered with Apple, so macOS refuses to open it the first time. Only go on if you downloaded the file from the project's own release page:"
@@ -268,8 +268,8 @@ msgid "macOS remembers this for the version that you installed."
 msgstr "macOS merkt sich das für die Version, die du installiert hast."
 
 #: src/install.md
-msgid "To update Spurwerk, quit it and drag the newer version onto _Applications_ in the same way. To remove it, move _Spurwerk_ from _Applications_ to the bin. Your data stays in the [data folder](data.md#where)."
-msgstr "Zum Aktualisieren beende Spurwerk und ziehe die neuere Version ebenso auf _Applications_. Zum Entfernen lege _Spurwerk_ aus dem Ordner _Programme_ in den Papierkorb. Deine Daten bleiben im [Datenordner](data.md#where)."
+msgid "To update Spurwerk, quit it and drag the newer version into _Applications_ in the same way. To remove it, move _Spurwerk_ from _Applications_ to the bin. Your data stays in the [data folder](data.md#where)."
+msgstr "Um Spurwerk zu aktualisieren, beende es und ziehe die neuere Version ebenso in den Ordner _Programme_. Um es zu entfernen, lege _Spurwerk_ aus dem Ordner _Programme_ in den Papierkorb. Deine Daten bleiben im [Datenordner](data.md#where)."
 
 #: src/install.md
 msgid "The program without a window is inside the app:"

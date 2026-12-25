@@ -11,7 +11,7 @@ Linux 10, on the same processors. It needs no installation and no administrator 
 The Flatpak runs on the same systems and processors and on other Linux distributions with Flatpak. It
 brings what it needs, except for the runtime that Flatpak downloads from Flathub.
 
-The disk image for macOS runs on macOS 26 and later, on Macs with Apple Silicon.
+The app for macOS runs on macOS 26 and later, on Macs with Apple Silicon.
 
 The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10
 and Rocky Linux 10, on the same processors. Installing them needs administrator rights.
@@ -80,11 +80,11 @@ Your data in `spurwerk-data` stays as it is.
 Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder
 `spurwerk-data` first.
 
-## Install Spurwerk on macOS {#dmg}
+## Install Spurwerk on macOS {#macos}
 
-1. Download the disk image, a file that ends in `.dmg`, and open it.
-2. Drag *Spurwerk* onto *Applications* in the window that opens.
-3. Eject the disk image, then start Spurwerk from the folder *Applications*.
+1. Download the ZIP file whose name ends in `-aarch64.zip`, without the word `portable`.
+2. Open it in the Finder if your browser has not unpacked it already.
+3. Drag *Spurwerk* into the folder *Applications* and start it from there.
 
 Spurwerk is not registered with Apple, so macOS refuses to open it the first time. Only go on if you
 downloaded the file from the project's own release page:
@@ -96,7 +96,7 @@ downloaded the file from the project's own release page:
 
 macOS remembers this for the version that you installed.
 
-To update Spurwerk, quit it and drag the newer version onto *Applications* in the same way. To remove
+To update Spurwerk, quit it and drag the newer version into *Applications* in the same way. To remove
 it, move *Spurwerk* from *Applications* to the bin. Your data stays in the
 [data folder](data.md#where).
 

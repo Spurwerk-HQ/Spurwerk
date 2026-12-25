@@ -967,7 +967,7 @@ jobs:
           test -f opened
 
   macos:
-    name: Disk image for macOS, ${{ matrix.build }} build on ${{ matrix.runner }}
+    name: App for macOS, ${{ matrix.build }} build on ${{ matrix.runner }}
     needs: tag
     strategy:
       fail-fast: false
@@ -1003,24 +1003,24 @@ jobs:
         run: |
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Build the disk image
+      - name: Build the app
         run: |
           xcodebuild -version
           if test "$BUILD" = second; then
             export CARGO_HOME="$RUNNER_TEMP/another cargo home"
           fi
-          cargo xtask package dmg
+          cargo xtask package macos-app
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.build }}-package-macos
-          path: ${{ matrix.folder }}/out/package/*.dmg
+          path: ${{ matrix.folder }}/out/package/*.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
 
-  try-dmg:
-    name: Disk image on macos-26
+  try-macos-app:
+    name: App on macos-26
     needs: macos
     runs-on: macos-26
     timeout-minutes: 15
@@ -1033,11 +1033,10 @@ jobs:
         with:
           name: first-package-macos
           path: package
-      - name: Open the disk image
+      - name: Unpack the app
         run: |
-          hdiutil attach -readonly package/*.dmg
-          test -L /Volumes/Spurwerk/Applications
-          plutil -lint /Volumes/Spurwerk/Spurwerk.app/Contents/Info.plist
+          ditto -x -k package/*.zip unpacked
+          plutil -lint unpacked/Spurwerk.app/Contents/Info.plist
           cat > start.sh <<'END'
           # Starts the app as the Finder does; it has to run until it is stopped.
           data="$PWD/data"
@@ -1050,8 +1049,8 @@ jobs:
           "$1/Contents/MacOS/spurwerk-headless" --data-root "$data"
           rm -rf "$data"
           END
-      - name: Start the app from the disk image
-        run: bash -ex start.sh /Volumes/Spurwerk/Spurwerk.app
+      - name: Start the app where it was unpacked
+        run: bash -ex start.sh "$PWD/unpacked/Spurwerk.app"
       - name: Start the app from the Applications folder
         run: |
           cat > list-files.sh <<'END'
@@ -1059,7 +1058,7 @@ jobs:
           find /Applications "$HOME" -path "$PWD" -prune -o -print 2> /dev/null | LC_ALL=C sort -u
           END
           bash list-files.sh > files-before.txt
-          cp -R /Volumes/Spurwerk/Spurwerk.app /Applications/
+          mv unpacked/Spurwerk.app /Applications/
           bash -ex start.sh /Applications/Spurwerk.app
       - name: Show what macOS says about the signature
         run: |
@@ -1455,7 +1454,7 @@ jobs:
   assemble:
     name: Assemble the release
     needs:
-      [compare, lint-rpm, sboms, try-appimage, try-deb, try-dmg, try-flatpak, try-msi, try-rocky]
+      [compare, lint-rpm, sboms, try-appimage, try-deb, try-flatpak, try-macos-app, try-msi, try-rocky]
     outputs:
       packages: ${{ steps.packages.outputs.packages }}
     runs-on: ubuntu-26.04
@@ -1477,7 +1476,7 @@ jobs:
             ls release/Spurwerk-*-"$architecture".flatpak
             ls release/spurwerk-*."$architecture".rpm
           done
-          ls release/Spurwerk-*-aarch64.dmg
+          ls release/Spurwerk-*-aarch64.zip
           for architecture in amd64 arm64; do
             ls release/spurwerk_*_"$architecture".deb
           done

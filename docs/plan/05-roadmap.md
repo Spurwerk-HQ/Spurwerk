@@ -294,7 +294,7 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   dialog set, the static MSVC runtime checked in the PE imports, and the checks of ADR-0043
   rule 7 (rollback refused when disabled, repair, the rollback probe, downgrade and other-CPU
   refusals with the x64 MSI's launch condition on arm64, the folder cases, the raw `PATH`, the
-  install through the dialogs, and the dry run on pull requests); on macOS the DMG; on Linux the Flatpak, the AppImage, the desktop DEB
+  install through the dialogs, and the dry run on pull requests); on macOS a ZIP of the app, as ADR-0035 rule 3 asks where two DMGs differ; on Linux the Flatpak, the AppImage, the desktop DEB
   package and the RPM package (ADR-0014 rule 3); `spurwerk-headless` in every one of them except
   the AppImage, and the DEB and RPM packages also installed and started without their recommended
   dependencies, with the libraries the programs link and load checked (ADR-0014 rules 1, 3 and

@@ -37,8 +37,8 @@ off by default. The local Collection works independently of Depot. See the
 
 **Platforms (planned):** the desktop application runs natively on Windows and Linux (x86-64 and
 arm64) and on macOS on Apple Silicon, installed or, on Windows and Linux, as a portable version;
-on Windows as an MSI or a ZIP, on macOS as a DMG, on Linux as a Flatpak, an AppImage, a DEB
-package or an RPM package. The minimum versions are Windows 11 24H2, macOS 26,
+on Windows as an MSI or a ZIP, on macOS as a ZIP with the app, on Linux as a Flatpak, an
+AppImage, a DEB package or an RPM package. The minimum versions are Windows 11 24H2, macOS 26,
 Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10.
 It keeps everything it stores in one folder, so updates take over all settings and data, and
 uninstalling can leave nothing behind. Undo and redo, a configurable autosave and backups of all

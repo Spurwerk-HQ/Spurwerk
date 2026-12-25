@@ -14,8 +14,9 @@ use crate::package::msi::Product;
 pub(super) enum PackageKind {
     AppImage,
     Deb,
-    Dmg,
     Flatpak,
+    #[serde(rename = "macos-app")]
+    MacOsApp,
     Msi,
     Portable,
     Rpm,
@@ -52,10 +53,10 @@ impl PackageKind {
         ("-portable.zip", Self::Portable),
         (".AppImage", Self::AppImage),
         (".deb", Self::Deb),
-        (".dmg", Self::Dmg),
         (".flatpak", Self::Flatpak),
         (".msi", Self::Msi),
         (".rpm", Self::Rpm),
+        (".zip", Self::MacOsApp),
     ];
 
     /// The programs of the packages of `version`.
@@ -63,7 +64,9 @@ impl PackageKind {
         let both = Program::ALL.map(PackedProgram::Spurwerk);
         match self {
             Self::AppImage => vec![PackedProgram::Spurwerk(Program::Window)],
-            Self::Deb | Self::Dmg | Self::Flatpak | Self::Portable | Self::Rpm => both.to_vec(),
+            Self::Deb | Self::Flatpak | Self::MacOsApp | Self::Portable | Self::Rpm => {
+                both.to_vec()
+            }
             Self::Msi => {
                 let helper = PackedProgram::PathHelper(Product::of(version));
                 both.into_iter().chain([helper]).collect()
@@ -129,8 +132,8 @@ impl PackageFile {
             (PackageKind::Msi | PackageKind::Portable, Architecture::Arm) => {
                 "aarch64-pc-windows-msvc"
             }
-            (PackageKind::Dmg, Architecture::X86) => "x86_64-apple-darwin",
-            (PackageKind::Dmg, Architecture::Arm) => "aarch64-apple-darwin",
+            (PackageKind::MacOsApp, Architecture::X86) => "x86_64-apple-darwin",
+            (PackageKind::MacOsApp, Architecture::Arm) => "aarch64-apple-darwin",
             (
                 PackageKind::AppImage | PackageKind::Deb | PackageKind::Flatpak | PackageKind::Rpm,
                 Architecture::X86,
@@ -181,8 +184,8 @@ mod tests {
                 "aarch64-unknown-linux-gnu",
             ),
             (
-                "Spurwerk-1.0.0-aarch64.dmg",
-                PackageKind::Dmg,
+                "Spurwerk-1.0.0-aarch64.zip",
+                PackageKind::MacOsApp,
                 "aarch64-apple-darwin",
             ),
         ] {
