@@ -166,6 +166,8 @@ impl<F: Peer> Rig<'_, F> {
             peer.restore();
             latency = latency.max(arrival(*peer, before)?.since(returned_at));
         }
+        // A lost connection voids what waits, so it comes only after what may follow the release.
+        thread::sleep(AFTERMATH);
         for peer in self.peers {
             peer.cut();
             peer.restore();

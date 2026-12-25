@@ -29,6 +29,8 @@ enum Phase {
     Armed,
     /// A call hangs.
     Hanging,
+    /// The call that hung goes on and has not returned.
+    Resuming,
     /// Calls pass for good.
     Ended,
 }
@@ -74,10 +76,17 @@ impl Hang {
         *self.phase() == Phase::Hanging
     }
 
-    /// Lets the call go on and every later one pass.
+    /// Lets the call go on and every later one pass; the call has returned when this does.
     pub(super) fn end(&self) {
-        *self.phase() = Phase::Ended;
-        self.state.1.notify_all();
+        let mut phase = self.phase();
+        if *phase == Phase::Hanging {
+            *phase = Phase::Resuming;
+            self.state.1.notify_all();
+        }
+        while *phase == Phase::Resuming {
+            phase = self.state.1.wait(phase).unwrap();
+        }
+        *phase = Phase::Ended;
     }
 
     fn pass(&self, command: Command) {
@@ -89,6 +98,15 @@ impl Hang {
             phase = self.state.1.wait(phase).unwrap();
         }
         *self.passed_at.lock().unwrap() = Some(self.clock.now());
+    }
+
+    /// Notes that the call that hung has returned.
+    fn finish(&self) {
+        let mut phase = self.phase();
+        if *phase == Phase::Resuming {
+            *phase = Phase::Ended;
+            self.state.1.notify_all();
+        }
     }
 
     fn phase(&self) -> MutexGuard<'_, Phase> {
@@ -113,6 +131,69 @@ impl Backend for HangingBackend {
 
     fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
         self.hang.pass(command);
-        self.backend.send(command, ticket)
+        let result = self.backend.send(command, ticket);
+        self.hang.finish();
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::AtomicBool;
+    use std::sync::atomic::Ordering;
+    use std::thread;
+    use std::time::Duration;
+
+    use spwk_hal::api::FrameGate;
+
+    use super::*;
+
+    /// A backend that takes its time for a command and notes when it is done.
+    #[derive(Debug)]
+    struct SlowBackend {
+        gate: FrameGate,
+        is_done: Arc<AtomicBool>,
+    }
+
+    impl Backend for SlowBackend {
+        fn capabilities(&self) -> Capabilities {
+            Capabilities::default()
+        }
+
+        fn ticket(&self) -> Option<Ticket> {
+            self.gate.ticket()
+        }
+
+        fn send(&mut self, _command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+            thread::sleep(Duration::from_millis(20));
+            self.is_done.store(true, Ordering::Release);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_end_waits_until_the_call_that_hung_has_returned() {
+        let is_done = Arc::new(AtomicBool::new(false));
+        let slow = SlowBackend {
+            gate: FrameGate::default(),
+            is_done: Arc::clone(&is_done),
+        };
+        let hang = Hang::new(SystemClock::new());
+        let mut backend = HangingBackend {
+            backend: Box::new(slow),
+            hang: hang.clone(),
+        };
+        hang.arm();
+        thread::scope(|scope| {
+            scope.spawn(move || {
+                let ticket = backend.ticket().unwrap();
+                backend.send(Command::SwitchTrackPower(TrackPower::On), ticket)
+            });
+            while !hang.is_hanging() {
+                thread::yield_now();
+            }
+            hang.end();
+            assert!(is_done.load(Ordering::Acquire));
+        });
     }
 }
