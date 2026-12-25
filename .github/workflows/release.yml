@@ -701,7 +701,8 @@ jobs:
             # What the X server tells the program about its window.
             apt-get install --yes --no-install-recommends x11-utils xtrace
             PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum \
-              x11trace -n -o events.txt bash press.sh > attempt.txt 2>&1 || true
+              x11trace -o events.txt bash press.sh > attempt.txt 2>&1 || true
+            tail --lines=20 attempt.txt
             grep --extended-regexp --max-count 150 \
               '(Map|Unmap|Visibility|Expose|Focus|Configure|Generic)[A-Za-z]*\(|MapWindow|UnmapWindow' events.txt \
               | cut --characters=1-220
