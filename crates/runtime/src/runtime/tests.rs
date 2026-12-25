@@ -119,6 +119,27 @@ fn a_refused_command_leaves_the_state_unknown() {
     report(&mut runtime, TrackPower::Off);
     runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
     assert_eq!(power(&runtime), LayoutPower::Unknown);
+}
+
+#[test]
+fn a_state_that_could_not_be_asked_for_is_asked_for_again() {
+    let (mut runtime, sent) = start(TrackPowerSupport::Reported, Err(Refusal::Stopped));
+    assert_eq!(sent.try_iter().count(), 1);
+    assert_eq!(runtime.deadline(), Some(at(3)));
+    runtime.pass_time(at(2));
+    assert_eq!(sent.try_iter().count(), 0);
+    runtime.pass_time(at(3));
+    assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
+}
+
+#[test]
+fn a_stop_voids_what_was_asked_for() {
+    let (mut runtime, _sent) = start(TrackPowerSupport::Switched, Ok(()));
+    report(&mut runtime, TrackPower::Off);
+    runtime.request(Request::SwitchTrackPower(TrackPower::On), at(1));
+    let report = Report::Stopped;
+    runtime.hear(ID, Event { at: at(1), report });
+    assert_eq!(power(&runtime), LayoutPower::Off);
     assert_eq!(runtime.deadline(), None);
 }
 
@@ -137,7 +158,7 @@ fn lost_events_are_asked_for_again() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
     report(&mut runtime, TrackPower::Off);
     let _before: Vec<_> = sent.try_iter().collect();
-    runtime.recover();
+    runtime.recover(at(1));
     assert_eq!(power(&runtime), LayoutPower::Unknown);
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [Command::ReportState]);
 }

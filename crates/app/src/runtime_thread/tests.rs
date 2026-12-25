@@ -20,17 +20,16 @@ const PATIENCE: Duration = Duration::from_secs(10);
 fn with_station(station: &FakeStation, test: impl FnOnce(&mut RuntimeThread)) {
     thread::scope(|scope| {
         let clock = SystemClock::new();
-        let mut thread = RuntimeThread::start(scope, clock, |sinks| {
-            let station = station.clone();
-            let support = TrackPowerSupport::Switched;
-            let backend = FakeBackend::new(station, support, Box::new(clock), sinks(ID));
-            vec![Connection {
-                id: ID,
-                name: "Station".to_owned(),
-                backend: Box::new(backend),
-            }]
-        })
-        .unwrap();
+        let inbox = RuntimeInbox::new();
+        let (station, support) = (station.clone(), TrackPowerSupport::Switched);
+        let (backend, _lane) =
+            FakeBackend::connect(station, support, Box::new(clock), inbox.sink(ID));
+        let connection = Connection {
+            id: ID,
+            name: "Station".to_owned(),
+            backend: Box::new(backend),
+        };
+        let mut thread = RuntimeThread::start(scope, clock, inbox, vec![connection]).unwrap();
         test(&mut thread);
     });
 }
@@ -69,9 +68,9 @@ fn a_silent_station_leaves_the_state_unknown_after_the_limit() {
 #[test]
 fn a_full_inbox_refuses_requests_and_remembers_lost_events() {
     let (inbox, _waiting) = mpsc::sync_channel(0);
-    let (_window, published) = mpsc::sync_channel(1);
+    let (_window, snapshot) = latest_value(Snapshot::default());
     let flags = Arc::new(Flags::default());
-    let sink = Inbox {
+    let sink = ConnectionSink {
         connection: ID,
         messages: inbox.clone(),
         flags: Arc::clone(&flags),
@@ -84,32 +83,8 @@ fn a_full_inbox_refuses_requests_and_remembers_lost_events() {
     let mut thread = RuntimeThread {
         inbox,
         flags,
-        published,
-        snapshot: Snapshot::default(),
+        snapshot,
     };
     let off = Request::SwitchTrackPower(TrackPower::Off);
     assert_eq!(thread.ask(off), Err(OperationBusy));
-}
-
-#[test]
-fn a_window_that_hangs_gets_the_newest_snapshot_in_the_end() {
-    let (window, published) = mpsc::sync_channel(1);
-    let mut offers = Publisher::new(window);
-    let snapshot = |number| Snapshot {
-        connections: vec![spwk_runtime::api::ConnectionState {
-            id: ConnectionId::new(number),
-            name: String::new(),
-            capabilities: spwk_hal::api::Capabilities::default(),
-            track_power: None,
-            switching_to: None,
-        }],
-    };
-    assert_eq!(offers.offer(snapshot(1)), None);
-    assert_eq!(offers.offer(snapshot(2)), Some(OFFER_PAUSE));
-    assert_eq!(offers.offer(snapshot(3)), Some(OFFER_PAUSE));
-    assert_eq!(published.recv(), Ok(snapshot(1)));
-    assert_eq!(offers.offer(snapshot(3)), None);
-    assert_eq!(published.recv(), Ok(snapshot(3)));
-    assert_eq!(offers.offer(snapshot(3)), None);
-    assert!(published.try_recv().is_err());
 }

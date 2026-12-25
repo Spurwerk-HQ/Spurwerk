@@ -5,16 +5,17 @@
 
 use std::time::Duration;
 
+use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Event;
 use spwk_hal::api::TrackPower;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::connection::Connection;
-use crate::connection::ConnectionId;
 use crate::connection::Peer;
 use crate::snapshot::Snapshot;
 
-/// How long a command station has time to confirm a command (R-SAFE-4).
+/// How long a command station has time to confirm a command (R-SAFE-4), and how long the runtime
+/// waits before it asks again for a state that it could not ask for.
 pub const CONFIRMATION_LIMIT: Duration = Duration::from_secs(3);
 
 /// What the runtime can be asked to do.
@@ -38,7 +39,7 @@ impl Runtime {
         let peers = connections.into_iter().map(Peer::new).collect();
         let mut runtime = Self { peers };
         for peer in &mut runtime.peers {
-            peer.ask_again();
+            peer.ask_again(now);
         }
         runtime.request(Request::SwitchTrackPower(TrackPower::Off), now);
         runtime
@@ -60,9 +61,9 @@ impl Runtime {
     }
 
     /// Makes up for events that were lost: nothing is known until the command stations report again.
-    pub fn recover(&mut self) {
+    pub fn recover(&mut self, now: Timestamp) {
         for peer in &mut self.peers {
-            peer.ask_again();
+            peer.ask_again(now);
         }
     }
 

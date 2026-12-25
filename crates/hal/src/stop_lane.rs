@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The way of the emergency stop to a peer, apart from the command queue (ADR-0011 rule 4).
+
+use std::fmt::Debug;
+
+/// The priority lane of one backend, used by a thread of its own.
+///
+/// It shares no lock with the command queue. A backend hands its connection over with a
+/// [`FrameGate`](crate::api::FrameGate).
+pub trait StopLane: Debug + Send {
+    /// Takes the connection: no further frame of the queue begins, every waiting command is void
+    /// and new ones are refused, until [`release`](Self::release).
+    fn hold(&mut self);
+
+    /// Whether the frame that the queue was writing at [`hold`](Self::hold) is out.
+    fn is_clear(&self) -> bool;
+
+    /// Writes the stop of every locomotive and then switches the track power off.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NotWritten`] when the connection does not take it.
+    fn write_stop(&mut self) -> Result<(), NotWritten>;
+
+    /// Whether the peer has confirmed a stop since [`hold`](Self::hold).
+    fn is_confirmed(&self) -> bool;
+
+    /// Gives the connection back to the queue. Nothing that waited before is written.
+    fn release(&mut self);
+}
+
+/// The connection did not take the stop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("the connection does not take the stop")]
+pub struct NotWritten;

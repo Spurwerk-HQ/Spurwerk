@@ -37,7 +37,8 @@ of the research.
   which AppKit draws above every window (ADR-0056 rule 5).
 - They never scroll away, collapse into an overflow menu or hide. In a narrow window the other
   tools overflow first; below the width both need, track power shows its symbol and the state word
-  only, and the emergency stop keeps its full size.
+  only, and the emergency stop keeps its full size. Where even that does not fit, as at a high scale
+  in the smallest window, the emergency stop goes below track power.
 
 ## 3. Emergency-stop control
 
@@ -135,12 +136,17 @@ When the emergency stop is triggered, every window shows the notice band directl
 toolbar, across the full width, above all content and dialogs but below the two controls:
 
 - a 2 dip border in `status.error` on `surface.panel`, the stop symbol in `status.error`, and the
-  title "Emergency stop triggered at 14:32:05. All locomotives stopped, track power off." in
-  `type.body-strong`;
-- one line per backend with its name and its state from the latch (ADR-0011 rule 4): "sent", with
-  a static busy mark; "confirmed", with the success symbol; "lost", with the error symbol and the
-  text "No confirmation. Use the stop on the device itself.", announced assertively;
+  title with what triggered the stop, such as "Emergency stop triggered by the keyboard shortcut.
+  All locomotives stopped, track power off.", in `type.body-strong`;
+- one line per backend with its name and its state from the latch (ADR-0011 rule 4): "sending" until
+  the stop is written, then "sent", both with a static busy mark; "confirmed", with the success
+  symbol; "lost", with the error symbol and the text "No confirmation. Use the stop on the device
+  itself.", announced assertively. Without a connected command station one line says so;
 - the button "Release emergency stop" at its trailing end, a standard button.
+
+Changed 2026-12-25: the title no longer gives the time of day, because no source of the local time is
+decided (04 §10); it names the input instead, as ADR-0011 rule 2 asks. The lines scroll when they
+would take more than a quarter of the height of the window, and the button never does.
 
 Releasing:
 

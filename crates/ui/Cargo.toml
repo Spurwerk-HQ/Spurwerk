@@ -18,6 +18,7 @@ workspace = true
 [dependencies]
 eframe.workspace = true
 egui_tiles.workspace = true
+spwk-emergency-stop.workspace = true
 spwk-hal.workspace = true
 spwk-l10n.workspace = true
 spwk-ports-component.workspace = true

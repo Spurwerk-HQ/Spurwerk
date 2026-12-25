@@ -5,24 +5,15 @@
 
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
+use spwk_hal::api::ConnectionId;
+use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 use spwk_shared_kernel::api::Timestamp;
 
+use crate::runtime::CONFIRMATION_LIMIT;
 use crate::snapshot::ConnectionState;
-
-/// Tells the connections of a session apart.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ConnectionId(u16);
-
-impl ConnectionId {
-    /// The ID with this number.
-    #[must_use]
-    pub const fn new(number: u16) -> Self {
-        Self(number)
-    }
-}
 
 /// A backend that the runtime takes over.
 #[derive(Debug)]
@@ -48,6 +39,8 @@ pub(crate) struct Peer {
     connection: Connection,
     reported: Option<TrackPower>,
     pending: Option<Pending>,
+    /// When it is asked again for its state, because it could not be asked before.
+    asks_at: Option<Timestamp>,
 }
 
 impl Peer {
@@ -56,6 +49,7 @@ impl Peer {
             connection,
             reported: None,
             pending: None,
+            asks_at: None,
         }
     }
 
@@ -85,38 +79,44 @@ impl Peer {
             .backend
             .send(Command::SwitchTrackPower(power));
         self.pending = sent.is_ok().then_some(Pending { power, deadline });
-        if self.pending.is_none() {
+        // A stopped layout stays as it is; otherwise nobody knows what the peer does next.
+        if sent.is_err_and(|refusal| refusal != Refusal::Stopped) {
             self.reported = None;
         }
     }
 
     pub(crate) fn hear(&mut self, report: Report) {
-        let Report::TrackPower(power) = report else {
-            return;
-        };
-        self.reported = Some(power);
-        self.pending.take_if(|pending| pending.power == power);
+        match report {
+            Report::TrackPower(power) => {
+                self.reported = Some(power);
+                self.pending.take_if(|pending| pending.power == power);
+            }
+            Report::Stopped => {
+                self.reported = Some(TrackPower::Off);
+                self.pending = None;
+            }
+            _ => {}
+        }
     }
 
     pub(crate) fn deadline(&self) -> Option<Timestamp> {
-        self.pending.map(|pending| pending.deadline)
+        let pending = self.pending.map(|pending| pending.deadline);
+        pending.into_iter().chain(self.asks_at).min()
     }
 
     /// Gives up waiting for an answer that is overdue; nothing is known until the peer reports.
     pub(crate) fn pass_time(&mut self, now: Timestamp) {
-        if self
-            .pending
-            .take_if(|pending| pending.deadline <= now)
-            .is_some()
-        {
-            self.ask_again();
+        let is_overdue = self.pending.take_if(|pending| pending.deadline <= now);
+        if is_overdue.is_some() || self.asks_at.is_some_and(|at| at <= now) {
+            self.ask_again(now);
         }
     }
 
     /// Forgets what was reported and asks the peer for it.
-    pub(crate) fn ask_again(&mut self) {
+    pub(crate) fn ask_again(&mut self, now: Timestamp) {
         self.reported = None;
-        // Without an answer the state stays unknown, which is what a refusal means too.
-        let _is_asked = self.connection.backend.send(Command::ReportState).is_ok();
+        let asked = self.connection.backend.send(Command::ReportState);
+        let is_worth_repeating = asked.is_err_and(|refusal| refusal != Refusal::Unsupported);
+        self.asks_at = is_worth_repeating.then(|| now.after(CONFIRMATION_LIMIT));
     }
 }

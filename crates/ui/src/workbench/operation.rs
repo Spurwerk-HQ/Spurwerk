@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the workbench does for the safety controls of its windows.
+
+use eframe::egui::Ui;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::Toast;
+use spwk_ui_kit::api::ToastOutcome;
+
+use crate::safety::SafetyAction;
+use crate::safety::SafetyView;
+use crate::safety::StopChange;
+use crate::workbench::Workbench;
+
+impl Workbench {
+    /// Does what the user asked a safety control for, or tells them that it was not done.
+    pub(super) fn act(&mut self, action: SafetyAction) {
+        if self.safety.act(action).is_err() {
+            let text = self.translator.text(MessageId::new("operation-busy"));
+            self.notices.push(text.into_owned());
+        }
+    }
+
+    /// Tells the user once that the emergency stop is released, and what that leaves.
+    pub(super) fn tell_release(&mut self, ui: &mut Ui, safety: &SafetyView) {
+        match safety.stop_change() {
+            StopChange::Released => {
+                let text = MessageId::new("emergency-stop-released");
+                self.toast = Some(Toast::new(self.translator.text(text).into_owned()));
+            }
+            StopChange::None if safety.has_band() => self.toast = None,
+            StopChange::None => {}
+        }
+        let close = self.translator.text(MessageId::new("dialog-close"));
+        if let Some(toast) = &mut self.toast
+            && toast.show(ui, &self.kit, &close) == ToastOutcome::Gone
+        {
+            self.toast = None;
+        }
+    }
+}

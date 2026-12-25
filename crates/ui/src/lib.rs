@@ -23,5 +23,8 @@ mod settings_dialog;
 mod setup;
 mod shortcut_page;
 mod shortcut_text;
+mod stop_desk;
+mod stop_keys;
+mod stop_view;
 mod workbench;
 mod workspace;

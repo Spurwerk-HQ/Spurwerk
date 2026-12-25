@@ -3,6 +3,7 @@
 
 //! The program with a window.
 
+use std::sync::Arc;
 use std::thread;
 
 use spwk_format_project::api::ProjectFile;
@@ -14,10 +15,11 @@ use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
 use crate::guide_opener::GuideOpener;
+use crate::log::event::Event;
 use crate::model_thread::ModelThread;
 use crate::no_file_chooser::NoFileChooser;
+use crate::operation;
 use crate::preference_map;
-use crate::runtime_thread::RuntimeThread;
 use crate::session::Session;
 use crate::session::Started;
 use crate::session::VERSION_NAME;
@@ -54,7 +56,10 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
-        let operation = RuntimeThread::start(scope, SystemClock::new(), |_sinks| Vec::new())?;
+        let operation = operation::start(scope, SystemClock::new(), |_sinks| Vec::new())?;
+        for refusal in &operation.stop.refused {
+            session.log.record(stop_priority_refused(refusal));
+        }
         Ok(spwk_ui::api::run(Setup {
             languages,
             themes: (theme, user_themes),
@@ -63,12 +68,19 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             notices,
             store: Box::new(writer),
             desk: Box::new(desk),
-            operation: Box::new(operation),
+            operation: Box::new(operation.runtime),
+            stop: Box::new(operation.stop.path),
+            stop_trigger: Arc::new(operation.stop.trigger),
             chooser: Box::new(NoFileChooser),
             guide: Box::new(guide),
             has_x11,
         })?)
     })
+}
+
+/// The emergency stop runs then at normal priority, like the rest of the program.
+fn stop_priority_refused(refusal: &thread_priority::Error) -> Event {
+    Event::warning("emergency-stop", "a thread runs at normal priority").with_cause(refusal)
 }
 
 #[cfg(not(target_os = "linux"))]

@@ -25,6 +25,7 @@ use spwk_ui_kit::api::MenuBar;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
 use spwk_ui_kit::api::Tabs;
+use spwk_ui_kit::api::Toast;
 
 use crate::command::Command;
 use crate::docking::arrangement::WindowPlace;
@@ -33,6 +34,7 @@ use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
 use crate::docking::docks::DockKeys;
 use crate::docking::docks::Docks;
+use crate::docking::focus_cycle::Stop;
 use crate::docking::full_screen::FullScreen;
 use crate::docking::full_screen::ScreenChange;
 use crate::docking::full_screen::ScreenState;
@@ -53,7 +55,6 @@ use crate::project_desk::ProjectRequest;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
 use crate::safety::Safety;
-use crate::safety::SafetyAction;
 use crate::safety::SafetyView;
 use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
@@ -89,6 +90,7 @@ pub(crate) struct Workbench {
     screen: FullScreen,
     /// Whether the notice about floating windows is open.
     floating_notice: NoticeState,
+    toast: Option<Toast>,
     /// When the user last changed something that is not saved yet.
     changed_at: Option<f64>,
 }
@@ -128,12 +130,13 @@ impl Workbench {
             settings: None,
             help: Help::new(setup.guide),
             project: ProjectFlow::new(setup.desk, setup.chooser),
-            safety: Safety::new(setup.operation),
+            safety: Safety::new(setup.operation, setup.stop, setup.stop_trigger),
             title: TITLE.to_owned(),
             docks,
             place: PlaceWatch::new(0.0),
             screen,
             floating_notice: NoticeState::Closed,
+            toast: None,
             changed_at: None,
         };
         if let Some(theme) = workbench.chosen_theme() {
@@ -145,6 +148,7 @@ impl Workbench {
     /// Gives `context` the look and the scale that the user chose.
     pub(crate) fn install(&self, context: &Context) {
         self.kit.install(context);
+        context.add_plugin(self.safety.stop_keys());
         context.options_mut(|options| options.zoom_with_keyboard = false);
         context.set_zoom_factor(self.zoom());
     }
@@ -194,10 +198,11 @@ impl Workbench {
             self.preferences.floating_notice = FloatingNotice::Unwanted;
             self.note_change(ui);
         }
-        let events = self.workspace_tabs(ui, monitors, safety);
+        let events = self.workspace_tabs(ui, monitors, &safety);
         if let Some(action) = action.or(events.safety) {
             self.act(action);
         }
+        self.tell_release(ui, &safety);
         if let Some(command) = command.or(events.command) {
             self.run(ui, command, monitors);
         }
@@ -303,7 +308,7 @@ impl Workbench {
         &mut self,
         ui: &mut Ui,
         monitors: &dyn Fn() -> Vec<Monitor>,
-        safety: SafetyView,
+        safety: &SafetyView,
     ) -> DockEvents {
         if self.docks.workspace() != self.shown {
             let arranged = self.preferences.arrangements.get(&self.shown);
@@ -319,6 +324,10 @@ impl Workbench {
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
         let label = translator.text(MessageId::new("workspaces"));
         let is_modal = self.has_dialog();
+        let has_notice = self.floating_notice != NoticeState::Closed;
+        let notice = has_notice.then_some(Stop::NoticeBand);
+        let toast = self.toast.is_some().then_some(Stop::Toast);
+        let others: Vec<_> = notice.into_iter().chain(toast).collect();
         let context = DockContext {
             kit: &self.kit,
             translator,
@@ -327,7 +336,7 @@ impl Workbench {
             } else {
                 DockKeys::Commands(&self.key_map)
             },
-            notice: self.floating_notice,
+            others: &others,
             safety,
             monitors,
         };
@@ -360,17 +369,18 @@ impl Workbench {
             self.floating_notice = NoticeState::Open;
             ui.request_repaint();
         }
-        if events.awaits_notice {
-            self.floating_notice = NoticeState::Awaited;
+        if let Some((stop, window)) = events.awaited {
+            match stop {
+                Stop::Emergency => self.safety.await_band(window),
+                Stop::NoticeBand => self.floating_notice = NoticeState::Awaited,
+                Stop::Toast => {
+                    if let Some(toast) = &mut self.toast {
+                        toast.await_focus();
+                    }
+                }
+                Stop::Panel(_) => {}
+            }
             ui.request_repaint();
-        }
-    }
-
-    /// Does what the user asked a safety control for, or tells them that it was not done.
-    fn act(&mut self, action: SafetyAction) {
-        if self.safety.act(action).is_err() {
-            let text = self.translator.text(MessageId::new("operation-busy"));
-            self.notices.push(text.into_owned());
         }
     }
 
@@ -448,6 +458,7 @@ impl App for Workbench {
     }
 }
 
+mod operation;
 mod settings;
 
 #[cfg(test)]

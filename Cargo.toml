@@ -14,6 +14,7 @@ publish = false
 [workspace.dependencies]
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
+spwk-emergency-stop = { path = "crates/emergency-stop" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
 spwk-hal = { path = "crates/hal" }
@@ -55,6 +56,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 schemars = "1.2.3"
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 thiserror = "2.0.21"
+thread-priority = "3.1.1"
 toml = "1.2.3"
 windows = { version = "0.62.2", features = [
     "Storage",

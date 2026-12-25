@@ -9,6 +9,7 @@ use egui_kittest::kittest::Queryable;
 use super::*;
 use crate::dialog::Dialog;
 use crate::platform::Platform;
+use crate::safety_row::SafetyPlaces;
 use crate::safety_row::show_safety_row;
 use crate::test_kit::harness;
 
@@ -48,7 +49,7 @@ fn label(state: PowerState) -> PowerLabel {
 
 fn open(shown: Shown) -> Harness<'static, Shown> {
     harness(Platform::Windows, shown, |ui, kit, shown| {
-        show_safety_row(ui, kit, |ui| {
+        show_safety_row(ui, kit, SafetyPlaces::Beside, |ui| {
             let control = TrackPowerControl::new("Track power", shown.state);
             let control = control.urgency(shown.urgency);
             if control.show(ui, kit, shown.max_width, label).clicked() {

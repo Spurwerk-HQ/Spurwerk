@@ -7,6 +7,7 @@ use std::rc::Rc;
 use eframe::egui::Event;
 use eframe::egui::Key;
 use eframe::egui::Modifiers;
+use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -43,6 +44,7 @@ mod full_screen;
 mod help;
 mod operation;
 mod project;
+mod stop;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -141,6 +143,8 @@ impl Start {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
         let files = project::Files::new(self.project);
+        let (operation, stop) = operation::Desk::new(self.station);
+        let stop_trigger = stop.trigger();
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
@@ -153,7 +157,9 @@ impl Start {
                 state: self.save,
             }),
             desk: files.desk(),
-            operation: Box::new(operation::Desk::new(self.station)),
+            operation: Box::new(operation),
+            stop: Box::new(stop),
+            stop_trigger,
             chooser: files.chooser(),
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
@@ -168,6 +174,7 @@ impl Start {
         };
         let workbench = Workbench::new(setup, self.platform).unwrap();
         let kit = workbench.kit.clone();
+        let stop_keys = workbench.safety.stop_keys();
         let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
@@ -175,6 +182,7 @@ impl Start {
             .with_context_setup(move |context| {
                 kit.install(context);
                 context.set_embed_viewports(false);
+                context.add_plugin(stop_keys);
                 context.add_plugin(desktop::Screens::default());
             })
             .build_ui_state(
@@ -607,22 +615,12 @@ fn a_shortcut_can_be_changed_and_works_at_once() {
 }
 
 #[test]
-fn a_conflict_and_the_emergency_stop_are_refused_with_a_reason() {
+fn keys_that_something_else_needs_are_refused_with_a_reason() {
     for (modifiers, key, reason) in [
         (
             Modifiers::COMMAND,
             Key::Num1,
             "These keys already start “Plan”",
-        ),
-        (
-            Modifiers::SHIFT,
-            Key::Escape,
-            "These keys belong to the emergency stop",
-        ),
-        (
-            Modifiers::NONE,
-            Key::Pause,
-            "These keys belong to the emergency stop",
         ),
         (
             Modifiers::NONE,

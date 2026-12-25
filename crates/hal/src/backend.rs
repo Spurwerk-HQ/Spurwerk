@@ -47,6 +47,9 @@ pub enum Refusal {
     /// Too many commands are waiting.
     #[error("too many commands are waiting")]
     Full,
+    /// The emergency stop has the connection until it is released.
+    #[error("the emergency stop is active")]
+    Stopped,
 }
 
 /// What a backend heard from its peer.
@@ -64,6 +67,9 @@ pub struct Event {
 pub enum Report {
     /// The power of the track, also when the peer or someone else switched it.
     TrackPower(TrackPower),
+    /// The emergency stop is in effect: no locomotive drives, no track has power, and what was
+    /// asked for before is void.
+    Stopped,
 }
 
 /// Takes the events of one backend in their order.

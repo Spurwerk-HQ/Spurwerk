@@ -3333,6 +3333,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "spwk-data-root",
+ "spwk-emergency-stop",
  "spwk-format-project",
  "spwk-hal",
  "spwk-l10n",
@@ -3347,6 +3348,7 @@ dependencies = [
  "spwk-theme",
  "spwk-ui",
  "thiserror 2.0.21",
+ "thread-priority",
 ]
 
 [[package]]
@@ -3368,6 +3370,14 @@ dependencies = [
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "spwk-emergency-stop"
+version = "0.0.0"
+dependencies = [
+ "spwk-hal",
+ "spwk-shared-kernel",
 ]
 
 [[package]]
@@ -3535,6 +3545,7 @@ dependencies = [
  "egui_kittest",
  "egui_tiles",
  "proptest",
+ "spwk-emergency-stop",
  "spwk-hal",
  "spwk-l10n",
  "spwk-ports-component",
@@ -3692,6 +3703,20 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "thread-priority"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d2e834949be5111506bb252643498af1514f600d9e1dceedaa42afae155b67f"
+dependencies = [
+ "bitflags 2.13.2",
+ "cfg-if",
+ "libc",
+ "log",
+ "rustversion",
+ "windows",
 ]
 
 [[package]]

@@ -31,6 +31,8 @@ pub(crate) enum SafetySymbol {
     Power,
     /// A triangle with an exclamation mark.
     Warning,
+    /// An octagon with a horizontal bar.
+    Stop,
 }
 
 impl SafetySymbol {
@@ -61,8 +63,24 @@ impl SafetySymbol {
                 line([[12.0, 10.0], [12.0, 14.0]].map(at).to_vec());
                 painter.circle_filled(at([12.0, 17.0]), stroke.width / 2.0, colour);
             }
+            Self::Stop => {
+                painter.add(Shape::closed_line(octagon().map(at).collect(), stroke));
+                line([[8.0, 12.0], [16.0, 12.0]].map(at).to_vec());
+            }
         }
     }
+}
+
+/// The corners of a regular octagon with a flat top, on the grid.
+fn octagon() -> impl Iterator<Item = [f32; 2]> {
+    const CORNERS: u8 = 8;
+    const CENTRE: f32 = GRID / 2.0;
+    const RADIUS: f32 = 9.7;
+    (0..CORNERS).map(|corner| {
+        let turn = (f32::from(corner) + 0.5) / f32::from(CORNERS);
+        let (sine, cosine) = (turn * TAU).sin_cos();
+        [CENTRE + RADIUS * sine, CENTRE - RADIUS * cosine]
+    })
 }
 
 /// The points of the circle from one side of the gap at the top to the other, on the grid.

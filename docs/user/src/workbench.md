@@ -18,6 +18,26 @@ A workspace holds the panels for one kind of work.
 Choose a workspace by its tab, in the menu *View* or with its keys. On macOS, hold ⌘ instead of
 Ctrl.
 
+## Stop the layout {#emergency-stop}
+
+The red control *Emergency stop* is at the top right of every window. It stops all locomotives and
+switches the track power off on every connected command station. There are three ways to trigger it:
+
+- press the red control
+- press Shift+Esc
+- press Pause, if your keyboard has the key
+
+The keys work wherever you are in Spurwerk, also in a dialog or while you type.
+
+A band below the control then says what triggered the stop and what each command station does. If it
+says *lost* for one of them, use the stop on the device itself.
+
+Choose *Release emergency stop* in the band when the layout is safe again. The track power stays off
+and no train moves until you switch the power on and drive.
+
+The emergency stop works only while your computer, Spurwerk and the connection to the command station
+work. Keep the stop key of the command station within reach.
+
 ## Arrange the panels {#panels}
 
 Every panel has a header with its title and a button for its menu.
@@ -56,5 +76,5 @@ dialog asks which one to use. The same command ends full screen.
 2. Choose the tab *Shortcuts*.
 3. Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it.
 
-Spurwerk refuses keys that another command, the system or the emergency stop needs. *Restore all
-shortcuts* brings the original ones back.
+Spurwerk refuses keys that another command or the system needs. The keys of the emergency stop stop
+the layout here too. *Restore all shortcuts* brings the original ones back.

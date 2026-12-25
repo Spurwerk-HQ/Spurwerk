@@ -3,6 +3,8 @@
 
 //! What the main window is given at the start.
 
+use std::sync::Arc;
+
 use spwk_l10n::api::Languages;
 use spwk_ports_platform::api::FileChooser;
 use spwk_theme::api::InstalledTheme;
@@ -12,6 +14,8 @@ use crate::operation_desk::OperationDesk;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
+use crate::stop_desk::StopDesk;
+use crate::stop_desk::StopTrigger;
 use crate::workspace::Workspace;
 
 /// What the main window is given at the start.
@@ -33,6 +37,10 @@ pub struct Setup {
     pub desk: Box<dyn ProjectDesk>,
     /// Runs the layout.
     pub operation: Box<dyn OperationDesk>,
+    /// Tells and releases the emergency stop.
+    pub stop: Box<dyn StopDesk>,
+    /// Triggers the emergency stop.
+    pub stop_trigger: Arc<dyn StopTrigger>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Opens the user guide.

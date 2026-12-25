@@ -40,6 +40,7 @@ headless = []
 minimal = ["desktop"]
 # One feature per optional component.
 desktop = [
+    "dep:spwk-emergency-stop",
     "dep:spwk-format-project",
     "dep:spwk-hal",
     "dep:spwk-ports-storage",
@@ -47,6 +48,7 @@ desktop = [
     "dep:spwk-runtime",
     "dep:spwk-theme",
     "dep:spwk-ui",
+    "dep:thread-priority",
 ]
 workspace-simulate = ["desktop"]
 workspace-build = ["desktop"]
@@ -56,6 +58,7 @@ workspace-operate = ["desktop"]
 [dependencies]
 anyhow.workspace = true
 spwk-data-root.workspace = true
+spwk-emergency-stop = { workspace = true, optional = true }
 spwk-format-project = { workspace = true, optional = true }
 spwk-hal = { workspace = true, optional = true }
 spwk-l10n.workspace = true
@@ -68,6 +71,7 @@ spwk-shared-kernel.workspace = true
 spwk-store-settings.workspace = true
 spwk-theme = { workspace = true, optional = true }
 thiserror.workspace = true
+thread-priority = { workspace = true, optional = true }
 spwk-ui = { workspace = true, optional = true }
 
 [dev-dependencies]

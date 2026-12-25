@@ -3,10 +3,17 @@
 
 //! The safety controls in every window (design system 16).
 
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
+use eframe::egui::ViewportId;
+use spwk_emergency_stop::api::LatchState;
+use spwk_emergency_stop::api::StopInput;
+use spwk_emergency_stop::api::StopNumber;
 use spwk_hal::api::TrackPower;
 use spwk_l10n::api::Translator;
 use spwk_runtime::api::LayoutPower;
@@ -15,11 +22,17 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::PowerLabel;
 use spwk_ui_kit::api::PowerState;
+use spwk_ui_kit::api::SafetyPlaces;
+use spwk_ui_kit::api::StopBandFocus;
 use spwk_ui_kit::api::TrackPowerControl;
 use spwk_ui_kit::api::Urgency;
 
 use crate::operation_desk::OperationBusy;
 use crate::operation_desk::OperationDesk;
+use crate::stop_desk::StopDesk;
+use crate::stop_desk::StopTrigger;
+use crate::stop_keys::StopKeys;
+use crate::stop_view;
 
 /// How often the windows look for a new state while a command station is connected.
 ///
@@ -30,15 +43,39 @@ const POLL: Duration = Duration::from_millis(50);
 #[derive(Debug)]
 pub(crate) struct Safety {
     desk: Box<dyn OperationDesk>,
+    stop: Box<dyn StopDesk>,
+    trigger: Arc<WindowTrigger>,
     view: SafetyView,
+    /// The window whose band takes the focus in the next frame.
+    awaited: Option<ViewportId>,
+}
+
+/// Triggers the emergency stop and remembers that the windows have not seen it yet.
+#[derive(Debug)]
+struct WindowTrigger {
+    stop: Arc<dyn StopTrigger>,
+    is_unseen: AtomicBool,
 }
 
 /// What the safety controls show in this frame.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub(crate) struct SafetyView {
     power: LayoutPower,
     switching: Switching,
     urgency: Urgency,
+    stop: LatchState,
+    trigger: Arc<WindowTrigger>,
+    awaited: Option<ViewportId>,
+    stop_change: StopChange,
+}
+
+/// Whether the emergency stop ended since the last frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum StopChange {
+    #[default]
+    None,
+    /// The user has released it.
+    Released,
 }
 
 /// Whether the user can switch the track power.
@@ -54,18 +91,76 @@ enum Switching {
 pub(crate) enum SafetyAction {
     /// Wants the track power switched.
     SwitchTrackPower(TrackPower),
+    /// Wants the band about the emergency stop, whose release has to come first, in this window.
+    GoToStop(ViewportId),
+    /// Releases this emergency stop.
+    ReleaseStop(StopNumber),
+}
+
+impl StopTrigger for WindowTrigger {
+    fn trigger(&self, input: StopInput) {
+        self.stop.trigger(input);
+        self.is_unseen.store(true, Ordering::SeqCst);
+    }
 }
 
 impl Safety {
-    pub(crate) fn new(desk: Box<dyn OperationDesk>) -> Self {
+    pub(crate) fn new(
+        desk: Box<dyn OperationDesk>,
+        stop: Box<dyn StopDesk>,
+        trigger: Arc<dyn StopTrigger>,
+    ) -> Self {
+        let trigger = Arc::new(WindowTrigger {
+            stop: trigger,
+            is_unseen: AtomicBool::new(false),
+        });
+        let view = SafetyView {
+            power: LayoutPower::default(),
+            switching: Switching::default(),
+            urgency: Urgency::default(),
+            stop: LatchState::default(),
+            trigger: Arc::clone(&trigger),
+            awaited: None,
+            stop_change: StopChange::None,
+        };
         Self {
             desk,
-            view: SafetyView::default(),
+            stop,
+            trigger,
+            view,
+            awaited: None,
         }
+    }
+
+    /// The keys that trigger the emergency stop in every window.
+    pub(crate) fn stop_keys(&self) -> StopKeys {
+        let trigger = Arc::<WindowTrigger>::clone(&self.trigger);
+        StopKeys::new(trigger)
+    }
+
+    /// Lets the band of the emergency stop take the focus in `window`.
+    pub(crate) const fn await_band(&mut self, window: ViewportId) {
+        self.awaited = Some(window);
     }
 
     /// Takes in the newest state and says what the controls show.
     pub(crate) fn follow(&mut self, context: &Context) -> SafetyView {
+        self.view.awaited = self.awaited.take();
+        let was_stopped = self.view.stop.stop.is_some();
+        let stop = self.stop.state();
+        if *stop != self.view.stop {
+            self.view.stop.clone_from(stop);
+        }
+        let is_stopped = self.view.stop.stop.is_some();
+        if is_stopped {
+            self.trigger.is_unseen.store(false, Ordering::SeqCst);
+        }
+        self.view.stop_change = if was_stopped && !is_stopped {
+            StopChange::Released
+        } else {
+            StopChange::None
+        };
+        let is_awaited = self.trigger.is_unseen.load(Ordering::SeqCst);
         let snapshot = self.desk.snapshot();
         let power = snapshot.track_power();
         if power != self.view.power {
@@ -77,16 +172,28 @@ impl Safety {
         } else {
             Switching::Impossible
         };
-        if !snapshot.connections.is_empty() {
+        if is_stopped || is_awaited || !snapshot.connections.is_empty() {
             context.request_repaint_after(POLL);
         }
-        self.view
+        self.view.clone()
     }
 
     /// Does what the user asked for.
     pub(crate) fn act(&mut self, action: SafetyAction) -> Result<(), OperationBusy> {
-        let SafetyAction::SwitchTrackPower(power) = action;
-        self.desk.ask(Request::SwitchTrackPower(power))
+        match action {
+            SafetyAction::SwitchTrackPower(power) => {
+                self.desk.ask(Request::SwitchTrackPower(power))
+            }
+            // The click of this frame takes the focus, so the band gets it in the next one.
+            SafetyAction::GoToStop(window) => {
+                self.await_band(window);
+                Ok(())
+            }
+            SafetyAction::ReleaseStop(number) => {
+                self.stop.release(number);
+                Ok(())
+            }
+        }
     }
 }
 
@@ -105,26 +212,80 @@ const fn urgency(before: LayoutPower, now: LayoutPower) -> Urgency {
 }
 
 impl SafetyView {
-    /// Adds the row of the safety controls to `ui`, unless nothing connected has to do with them.
+    pub(crate) const fn stop_change(&self) -> StopChange {
+        self.stop_change
+    }
+
+    /// Whether the band about an emergency stop is open.
+    pub(crate) const fn has_band(&self) -> bool {
+        self.stop.stop.is_some()
+    }
+
+    /// Adds the row of the safety controls to `ui`, and below it the band while the layout is
+    /// stopped.
     pub(crate) fn show(
-        self,
+        &self,
         ui: &mut Ui,
         kit: &Kit,
         translator: &Translator,
     ) -> Option<SafetyAction> {
-        let state = power_state(self.power)?;
-        spwk_ui_kit::api::show_safety_row(ui, kit, |ui| {
-            let name = translator.text(MessageId::new("track-power"));
-            let control = TrackPowerControl::new(&name, state).urgency(self.urgency);
-            let width = ui.available_width();
-            let is_clicked = ui
-                .add_enabled_ui(self.switching == Switching::Possible, |ui| {
-                    let label = |state| power_label(state, translator);
-                    control.show(ui, kit, width, label).clicked()
-                })
-                .inner;
-            is_clicked.then(|| SafetyAction::SwitchTrackPower(next(state)))
+        let is_power_clicked = stop_view::with_control(kit, translator, &self.stop, |control| {
+            let gap = spwk_ui_kit::api::safety_gap(kit);
+            let beside = ui.available_width() - gap - control.width(ui, kit);
+            let places = if self.least_power_width(ui, kit, translator) <= beside {
+                SafetyPlaces::Beside
+            } else {
+                SafetyPlaces::Below
+            };
+            spwk_ui_kit::api::show_safety_row(ui, kit, places, |ui| {
+                let width = match places {
+                    SafetyPlaces::Beside => beside,
+                    SafetyPlaces::Below => ui.available_width(),
+                };
+                let is_clicked = self.show_power(ui, kit, translator, width);
+                if control.show(ui, kit) {
+                    self.trigger.trigger(StopInput::Control);
+                }
+                is_clicked
+            })
+        });
+        let Some(stop) = self.stop.stop else {
+            let state = power_state(self.power).filter(|_| is_power_clicked)?;
+            return Some(SafetyAction::SwitchTrackPower(next(state)));
+        };
+        let window = ui.viewport_id();
+        let focus = if self.awaited == Some(window) {
+            StopBandFocus::Taken
+        } else {
+            StopBandFocus::Left
+        };
+        let lanes = self.stop.lanes.as_slice();
+        if stop_view::show_band(ui, kit, translator, (stop, lanes), focus) {
+            return Some(SafetyAction::ReleaseStop(stop.number));
+        }
+        is_power_clicked.then_some(SafetyAction::GoToStop(window))
+    }
+
+    /// The width that the control for the track power needs at least.
+    fn least_power_width(&self, ui: &Ui, kit: &Kit, translator: &Translator) -> f32 {
+        power_state(self.power).map_or(0.0, |_| {
+            TrackPowerControl::least_width(ui, kit, |state| power_label(state, translator))
         })
+    }
+
+    /// Adds the control for the track power, unless nothing connected has to do with it, and
+    /// returns whether it was activated.
+    fn show_power(&self, ui: &mut Ui, kit: &Kit, translator: &Translator, width: f32) -> bool {
+        let Some(state) = power_state(self.power) else {
+            return false;
+        };
+        let name = translator.text(MessageId::new("track-power"));
+        let control = TrackPowerControl::new(&name, state).urgency(self.urgency);
+        ui.add_enabled_ui(self.switching == Switching::Possible, |ui| {
+            let label = |state| power_label(state, translator);
+            control.show(ui, kit, width, label).clicked()
+        })
+        .inner
     }
 }
 

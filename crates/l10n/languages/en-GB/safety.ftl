@@ -35,3 +35,31 @@ track-power-unknown-short = Unknown
 
 # Message in the dialog of notices when the operation takes no more commands.
 operation-busy = The command was not carried out, because the operation has too much to do. Check the layout, then try again.
+
+## Emergency stop: the control at the trailing end of the row above the panels, and the band that
+## opens below it while the layout is stopped
+
+# Label of the red control, and the name of the band as assistive technology reads it.
+emergency-stop = Emergency stop
+# Label of the red control while the layout is stopped.
+emergency-stop-active = Emergency stop active
+# Title of the band, read aloud at once: the user pressed the control in a window.
+emergency-stop-by-control = Emergency stop triggered by the control on the screen. All locomotives stopped, track power off.
+# Title of the band, read aloud at once: the user pressed the keyboard shortcut.
+emergency-stop-by-shortcut = Emergency stop triggered by the keyboard shortcut. All locomotives stopped, track power off.
+# Line of the band: the stop is on its way. $name is the name that the user gave the connection to a
+# command station.
+emergency-stop-sending = { $name }: sending
+# Line of the band: the stop is written and not confirmed yet. $name is the name of the connection.
+emergency-stop-sent = { $name }: sent
+# Line of the band: the command station has stopped the layout. $name is the name of the connection.
+emergency-stop-confirmed = { $name }: confirmed
+# Line of the band, read aloud at once: the command station does not answer. $name is the name of the
+# connection.
+emergency-stop-lost = { $name }: lost. No confirmation. Use the stop on the device itself.
+# Line of the band while the program is connected to nothing.
+emergency-stop-no-station = No command station is connected.
+# Button of the band. The track power stays off afterwards.
+emergency-stop-release = Release emergency stop
+# Short message at the lower corner of the window after the user has released the stop.
+emergency-stop-released = Emergency stop released. Track power is off.

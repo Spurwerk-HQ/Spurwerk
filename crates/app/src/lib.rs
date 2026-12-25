@@ -11,6 +11,8 @@ mod command_line;
 mod desktop;
 #[cfg(feature = "desktop")]
 mod guide_opener;
+#[cfg(feature = "desktop")]
+mod latest_value;
 mod log;
 #[cfg(feature = "desktop")]
 mod model;
@@ -18,6 +20,8 @@ mod model;
 mod model_thread;
 #[cfg(feature = "desktop")]
 mod no_file_chooser;
+#[cfg(feature = "desktop")]
+mod operation;
 #[cfg(feature = "desktop")]
 mod preference_map;
 #[cfg(feature = "desktop")]
@@ -28,6 +32,8 @@ mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;
 mod start_error;
+#[cfg(feature = "desktop")]
+mod stop_path;
 #[cfg(feature = "desktop")]
 mod system_clock;
 mod user_packs;

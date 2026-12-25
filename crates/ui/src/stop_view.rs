@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the windows show of the emergency stop (design system 16 §3 and §6).
+
+use eframe::egui::Ui;
+use spwk_emergency_stop::api::LaneProgress;
+use spwk_emergency_stop::api::LaneState;
+use spwk_emergency_stop::api::LatchState;
+use spwk_emergency_stop::api::Stop;
+use spwk_emergency_stop::api::StopInput;
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Translator;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::EmergencyStopControl;
+use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::StopBand;
+use spwk_ui_kit::api::StopBandFocus;
+use spwk_ui_kit::api::StopLine;
+use spwk_ui_kit::api::StopProgress;
+use spwk_ui_kit::api::StopState;
+
+use crate::shortcut_text;
+
+/// Runs `show` with the control in the present state.
+pub(crate) fn with_control<T>(
+    kit: &Kit,
+    translator: &Translator,
+    state: &LatchState,
+    show: impl FnOnce(EmergencyStopControl<'_>) -> T,
+) -> T {
+    let ready = translator.text(MessageId::new("emergency-stop"));
+    let triggered = translator.text(MessageId::new("emergency-stop-active"));
+    let keys = shortcut_text::stop_keys(kit.platform(), translator);
+    let state = if state.stop.is_some() {
+        StopState::Triggered
+    } else {
+        StopState::Ready
+    };
+    show(EmergencyStopControl::new(&ready, &triggered, &keys).state(state))
+}
+
+/// Adds the band about `stop` to `ui` and returns whether the user releases it.
+pub(crate) fn show_band(
+    ui: &mut Ui,
+    kit: &Kit,
+    translator: &Translator,
+    (stop, lanes): (Stop, &[LaneState]),
+    focus: StopBandFocus,
+) -> bool {
+    let name = translator.text(MessageId::new("emergency-stop"));
+    let title = translator.text(cause(stop.input));
+    let release = translator.text(MessageId::new("emergency-stop-release"));
+    let mut reports: Vec<_> = lanes.iter().map(|lane| line(lane, translator)).collect();
+    if reports.is_empty() {
+        let text = translator.text(MessageId::new("emergency-stop-no-station"));
+        reports.push(StopLine {
+            text: text.into_owned(),
+            progress: StopProgress::Lost,
+        });
+    }
+    StopBand::new(&name, &title, &reports, &release).show(ui, kit, focus)
+}
+
+const fn cause(input: StopInput) -> MessageId {
+    match input {
+        StopInput::Shortcut => MessageId::new("emergency-stop-by-shortcut"),
+        StopInput::Control | _ => MessageId::new("emergency-stop-by-control"),
+    }
+}
+
+fn line(lane: &LaneState, translator: &Translator) -> StopLine {
+    let (id, progress) = match lane.progress {
+        LaneProgress::Sending => (
+            MessageId::new("emergency-stop-sending"),
+            StopProgress::Awaited,
+        ),
+        LaneProgress::Sent => (MessageId::new("emergency-stop-sent"), StopProgress::Awaited),
+        LaneProgress::Confirmed => (
+            MessageId::new("emergency-stop-confirmed"),
+            StopProgress::Confirmed,
+        ),
+        LaneProgress::Lost => (MessageId::new("emergency-stop-lost"), StopProgress::Lost),
+    };
+    let name = Arguments::new().text("name", &lane.name);
+    StopLine {
+        text: translator.text_with(id, &name),
+        progress,
+    }
+}

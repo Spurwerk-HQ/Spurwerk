@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use std::time::Duration;
+use std::time::Instant;
+
+use spwk_emergency_stop::api::LaneProgress;
+use spwk_hal::api::Backend;
+use spwk_hal::api::Command;
+use spwk_hal::api::Event;
+use spwk_hal::api::EventSink;
+use spwk_hal::api::Refusal;
+use spwk_hal::api::TrackPower;
+use spwk_hal::api::TrackPowerSupport;
+use spwk_testkit::api::Answers;
+use spwk_testkit::api::FakeBackend;
+use spwk_testkit::api::FakeStation;
+use spwk_testkit::api::PeerFrame;
+use spwk_testkit::api::QueueFlow;
+
+use super::*;
+use crate::system_clock::SystemClock;
+
+const PATIENCE: Duration = Duration::from_secs(10);
+const ON: Command = Command::SwitchTrackPower(TrackPower::On);
+
+#[derive(Debug)]
+struct Deaf;
+
+impl EventSink for Deaf {
+    fn report(&self, _event: Event) {}
+}
+
+/// Runs `test` with the path to one backend per station.
+fn with_path(
+    stations: &[&FakeStation],
+    test: impl FnOnce(StartedPath<SystemClock>, Vec<FakeBackend>),
+) {
+    let clock = SystemClock::new();
+    let connect = |(number, station): (u16, &&FakeStation)| {
+        let station = FakeStation::clone(station);
+        let support = TrackPowerSupport::Switched;
+        let (backend, lane) =
+            FakeBackend::connect(station, support, Box::new(clock), Box::new(Deaf));
+        let lane = Lane {
+            id: ConnectionId::new(number),
+            name: format!("Station {number}"),
+            writer: Box::new(lane),
+        };
+        (backend, lane)
+    };
+    let (backends, lanes) = (1..).zip(stations).map(connect).unzip();
+    thread::scope(|scope| test(StopPath::start(scope, clock, lanes).unwrap(), backends));
+}
+
+fn wait_for(path: &mut StopPath, is_reached: impl Fn(&LatchState) -> bool) {
+    let end = Instant::now() + PATIENCE;
+    while !is_reached(path.state()) {
+        assert!(Instant::now() < end, "{:?}", path.state());
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
+fn progress(state: &LatchState) -> Vec<LaneProgress> {
+    state.lanes.iter().map(|lane| lane.progress).collect()
+}
+
+fn is_confirmed(state: &LatchState) -> bool {
+    let is_confirmed = |progress: &LaneProgress| *progress == LaneProgress::Confirmed;
+    state.stop.is_some() && progress(state).iter().all(is_confirmed)
+}
+
+#[test]
+fn a_trigger_stops_every_backend_until_the_user_releases_it() {
+    let (first, second) = (
+        FakeStation::new(TrackPower::On),
+        FakeStation::new(TrackPower::On),
+    );
+    with_path(&[&first, &second], |started, mut backends| {
+        let StartedPath {
+            mut path, trigger, ..
+        } = started;
+        assert_eq!(path.state().stop, None);
+        first.set_queue(QueueFlow::Blocked);
+        for backend in &mut backends {
+            assert_eq!(backend.send(ON), Ok(()));
+        }
+        trigger.trigger(StopInput::Shortcut);
+        trigger.trigger(StopInput::Control);
+        wait_for(&mut path, is_confirmed);
+        let stop = path.state().stop.unwrap();
+        for (station, backend) in [&first, &second].into_iter().zip(&mut backends) {
+            assert_eq!(station.track_power(), TrackPower::Off);
+            assert_eq!(backend.send(ON), Err(Refusal::Stopped));
+        }
+
+        path.release(stop.number);
+        wait_for(&mut path, |state| state.stop.is_none());
+        first.set_queue(QueueFlow::Free);
+        let end = Instant::now() + PATIENCE;
+        for backend in &mut backends {
+            while backend.send(Command::ReportState).is_err() {
+                assert!(Instant::now() < end, "the lane keeps the connection");
+                thread::yield_now();
+            }
+        }
+        let stopped = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
+        let asked = PeerFrame::Command(Command::ReportState);
+        assert_eq!(first.frames(), [&stopped[..], &[asked]].concat());
+        for station in [&first, &second] {
+            assert_eq!(station.track_power(), TrackPower::Off);
+        }
+    });
+}
+
+#[test]
+fn a_backend_that_hangs_delays_no_other_and_counts_as_lost() {
+    let (hung, sound) = (
+        FakeStation::new(TrackPower::On),
+        FakeStation::new(TrackPower::On),
+    );
+    hung.set_answers(Answers::Never);
+    with_path(&[&hung, &sound], |started, _backends| {
+        let StartedPath {
+            mut path, trigger, ..
+        } = started;
+        trigger.trigger(StopInput::Control);
+        let sent = [LaneProgress::Sent, LaneProgress::Confirmed];
+        wait_for(&mut path, |state| progress(state) == sent);
+        let lost = [LaneProgress::Lost, LaneProgress::Confirmed];
+        wait_for(&mut path, |state| progress(state) == lost);
+        let stops = |frame: &&PeerFrame| **frame == PeerFrame::StopLocomotives;
+        assert!(hung.frames().iter().filter(stops).count() > 1, "repeated");
+        assert_eq!(sound.frames().iter().filter(stops).count(), 1);
+    });
+}
+
+#[test]
+fn the_latch_works_without_a_command_station() {
+    with_path(&[], |started, _backends| {
+        let StartedPath {
+            mut path, trigger, ..
+        } = started;
+        trigger.trigger(StopInput::Control);
+        wait_for(&mut path, |state| state.stop.is_some());
+        let stop = path.state().stop.unwrap();
+        assert_eq!(stop.input, StopInput::Control);
+        path.release(stop.number);
+        wait_for(&mut path, |state| state.stop.is_none());
+    });
+}

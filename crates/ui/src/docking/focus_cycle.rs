@@ -15,14 +15,17 @@ use crate::docking::panel::Panel;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Stop {
     Panel(Panel),
+    /// The band about the emergency stop.
+    Emergency,
     NoticeBand,
+    Toast,
 }
 
 impl Stop {
     pub(crate) const fn panel(self) -> Option<Panel> {
         match self {
             Self::Panel(panel) => Some(panel),
-            Self::NoticeBand => None,
+            Self::Emergency | Self::NoticeBand | Self::Toast => None,
         }
     }
 }

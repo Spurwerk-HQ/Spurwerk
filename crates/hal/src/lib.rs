@@ -8,4 +8,7 @@
 pub mod api;
 mod backend;
 mod capabilities;
+mod connection_id;
+mod frame_gate;
+mod stop_lane;
 mod track_power;

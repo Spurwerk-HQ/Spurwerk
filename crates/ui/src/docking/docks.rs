@@ -44,7 +44,6 @@ use crate::docking::panel::Panel;
 use crate::docking::panel_menu::PanelCommand;
 use crate::docking::released_panel::ReleasedPanel;
 use crate::docking::window_frames::WindowFrames;
-use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::safety::SafetyAction;
 use crate::safety::SafetyView;
@@ -56,10 +55,10 @@ pub(crate) struct DockContext<'a> {
     pub(crate) kit: &'a Kit,
     pub(crate) translator: &'a Translator,
     pub(crate) keys: DockKeys<'a>,
-    /// The notice above the panels of the main window.
-    pub(crate) notice: NoticeState,
+    /// The parts of the main window beside its panels that F6 goes to.
+    pub(crate) others: &'a [Stop],
     /// What the safety controls of the floating windows show.
-    pub(crate) safety: SafetyView,
+    pub(crate) safety: &'a SafetyView,
     /// Lists the monitors of the desktop, as far as it tells them.
     pub(crate) monitors: &'a dyn Fn() -> Vec<Monitor>,
 }
@@ -84,8 +83,8 @@ pub(crate) struct DockEvents {
     pub(crate) is_changed: bool,
     /// Whether a panel began to float.
     pub(crate) has_floated: bool,
-    /// Whether the notice band is to take the focus.
-    pub(crate) awaits_notice: bool,
+    /// The part beside the panels that is to take the focus, and its window.
+    pub(crate) awaited: Option<(Stop, ViewportId)>,
 }
 
 /// The panels of one workspace and the windows they are in.
@@ -249,11 +248,12 @@ impl Docks {
         if self.dialog.is_none()
             && matches!(context.keys, DockKeys::Commands(_))
             && let Some(cycle) = Cycle::take(ui, context.kit)
-            && let Some(next) = cycle.next(&self.stops(window, context.notice), self.current)
+            && let Some(next) = cycle.next(&self.stops(window, context), self.current)
         {
             self.current = Some(next);
             self.awaited = next.panel();
-            self.events.awaits_notice = next == Stop::NoticeBand;
+            let is_panel = next.panel().is_some();
+            self.events.awaited = (!is_panel).then(|| (next, ui.viewport_id()));
         }
         self.give_focus(ui, window);
 
@@ -383,14 +383,19 @@ impl Docks {
     }
 
     /// The parts of `window` that F6 goes through: the active panel of each group and the notice.
-    fn stops(&self, window: DockWindow, notice: NoticeState) -> Vec<Stop> {
+    fn stops(&self, window: DockWindow, context: DockContext<'_>) -> Vec<Stop> {
         let area = self.arrangement.area(window);
         let groups = area.map_or_else(Vec::new, |area| area.groups());
         let panels = groups.iter().filter_map(|group| group.active());
-        let has_band = window == DockWindow::Main && notice != NoticeState::Closed;
+        let others = if window == DockWindow::Main {
+            context.others
+        } else {
+            &[]
+        };
         panels
             .map(Stop::Panel)
-            .chain(has_band.then_some(Stop::NoticeBand))
+            .chain(context.safety.has_band().then_some(Stop::Emergency))
+            .chain(others.iter().copied())
             .collect()
     }
 }

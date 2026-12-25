@@ -412,6 +412,42 @@ msgid "Choose a workspace by its tab, in the menu _View_ or with its keys. On ma
 msgstr "Wähle einen Arbeitsbereich über seinen Tab, im Menü _Ansicht_ oder mit seinen Tasten. Unter macOS hältst du ⌘ statt Strg."
 
 #: src/workbench.md
+msgid "Stop the layout"
+msgstr "Die Anlage anhalten"
+
+#: src/workbench.md
+msgid "The red control _Emergency stop_ is at the top right of every window. It stops all locomotives and switches the track power off on every connected command station. There are three ways to trigger it:"
+msgstr "Das rote Bedienelement _Nothalt_ ist in jedem Fenster oben rechts. Es hält alle Lokomotiven an und schaltet an jeder verbundenen Zentrale die Gleisspannung aus. Du kannst den Nothalt auf drei Arten auslösen:"
+
+#: src/workbench.md
+msgid "press the red control"
+msgstr "auf das rote Bedienelement drücken"
+
+#: src/workbench.md
+msgid "press Shift+Esc"
+msgstr "Umschalt+Esc drücken"
+
+#: src/workbench.md
+msgid "press Pause, if your keyboard has the key"
+msgstr "Pause drücken, wenn deine Tastatur diese Taste hat"
+
+#: src/workbench.md
+msgid "The keys work wherever you are in Spurwerk, also in a dialog or while you type."
+msgstr "Die Tasten wirken überall in Spurwerk, auch in einem Dialog oder während du schreibst."
+
+#: src/workbench.md
+msgid "A band below the control then says what triggered the stop and what each command station does. If it says _lost_ for one of them, use the stop on the device itself."
+msgstr "Ein Balken unter dem Bedienelement sagt dann, was den Nothalt ausgelöst hat und was jede Zentrale tut. Steht dort bei einer _verloren_, nutze den Halt am Gerät selbst."
+
+#: src/workbench.md
+msgid "Choose _Release emergency stop_ in the band when the layout is safe again. The track power stays off and no train moves until you switch the power on and drive."
+msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus und kein Zug fährt, bis du sie einschaltest und fährst."
+
+#: src/workbench.md
+msgid "The emergency stop works only while your computer, Spurwerk and the connection to the command station work. Keep the stop key of the command station within reach."
+msgstr "Der Nothalt wirkt nur, solange dein Computer, Spurwerk und die Verbindung zur Zentrale funktionieren. Halte die Stopptaste der Zentrale in Reichweite."
+
+#: src/workbench.md
 msgid "Arrange the panels"
 msgstr "Die Panels anordnen"
 
@@ -480,8 +516,8 @@ msgid "Choose a command and press its new keys. Delete removes a shortcut, Esc k
 msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
 
 #: src/workbench.md
-msgid "Spurwerk refuses keys that another command, the system or the emergency stop needs. _Restore all shortcuts_ brings the original ones back."
-msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl, das System oder der Nothalt braucht. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
+msgid "Spurwerk refuses keys that another command or the system needs. The keys of the emergency stop stop the layout here too. _Restore all shortcuts_ brings the original ones back."
+msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl oder das System braucht. Die Tasten des Nothalts halten die Anlage auch hier an. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
 
 #: src/projects.md
 msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."

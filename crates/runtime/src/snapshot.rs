@@ -4,10 +4,9 @@
 //! The state of the layout at one moment, as everything outside the runtime sees it.
 
 use spwk_hal::api::Capabilities;
+use spwk_hal::api::ConnectionId;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
-
-use crate::connection::ConnectionId;
 
 /// The state of the layout at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

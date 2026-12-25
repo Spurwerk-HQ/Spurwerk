@@ -6,6 +6,7 @@
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
+use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
@@ -15,14 +16,23 @@ use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
+use spwk_hal::api::StopLane;
 use spwk_hal::api::TrackPower;
 use spwk_hal::api::TrackPowerSupport;
 
 use crate::contract::Violation;
 use crate::contract::expect;
+use crate::fake_backend::PeerFrame;
+use crate::fake_backend::QueueFlow;
 
 /// How long a peer in a test may take to answer.
 const ANSWER_LIMIT: Duration = Duration::from_secs(2);
+
+/// How long writing the stop may take when the peer hangs.
+const WRITE_LIMIT: Duration = Duration::from_millis(50);
+
+/// How often the suite looks for an answer.
+const POLL: Duration = Duration::from_millis(1);
 
 /// How many commands the suite sends to a peer that hangs.
 const FLOOD: usize = 10_000;
@@ -32,14 +42,24 @@ pub trait BackendFixture {
     /// The backend.
     type Backend: Backend;
 
+    /// Its priority lane.
+    type Lane: StopLane;
+
     /// Connects a new backend to the peer; its events go to `events`.
-    fn connect(&self, events: Box<dyn EventSink>) -> Self::Backend;
+    fn connect(&self, events: Box<dyn EventSink>) -> (Self::Backend, Self::Lane);
 
     /// The power that the track of the peer has.
     fn track_power(&self) -> TrackPower;
 
+    /// Everything that reached the peer, in its order.
+    fn frames(&self) -> Vec<PeerFrame>;
+
     /// Switches the track power at the peer itself, as its own button does.
-    fn switch_by_hand(&self, backend: &Self::Backend, power: TrackPower);
+    fn switch_by_hand(&self, power: TrackPower);
+
+    /// Sets whether the command queue in front of the peer moves; what waits goes out with the
+    /// next command at the latest.
+    fn set_queue(&self, queue: QueueFlow);
 
     /// Lets the peer take in nothing more and answer nothing.
     fn hang(&self);
@@ -64,7 +84,7 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
     let (events, heard) = mpsc::channel();
     let fixture = create();
     let before = fixture.track_power();
-    let mut backend = fixture.connect(Box::new(Collector(events)));
+    let (mut backend, _lane) = fixture.connect(Box::new(Collector(events)));
     let support = backend.capabilities().track_power;
     expect(
         "connecting leaves the track power alone",
@@ -81,7 +101,9 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
         &backend.capabilities().track_power,
         &support,
     )?;
-    check_hanging_peer(&create())
+    check_hanging_peer(&create())?;
+    check_stop(&create())?;
+    check_stop_of_hanging_peer(&create())
 }
 
 fn check_reports<F: BackendFixture>(
@@ -97,7 +119,7 @@ fn check_reports<F: BackendFixture>(
     let present = fixture.track_power();
     expect_report("the state is reported when asked for", heard, present)?;
     for power in [TrackPower::On, TrackPower::Off] {
-        fixture.switch_by_hand(backend, power);
+        fixture.switch_by_hand(power);
         expect_report("a change at the peer is reported", heard, power)?;
     }
     if backend.capabilities().track_power != TrackPowerSupport::Switched {
@@ -142,10 +164,116 @@ fn expect_report(
     expect(rule, &last, &Some(Report::TrackPower(power)))
 }
 
+/// The stop overtakes what waits, voids it, and lets nothing through until the release.
+fn check_stop<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
+    let (events, heard) = mpsc::channel();
+    let (mut backend, mut lane) = fixture.connect(Box::new(Collector(events)));
+    let on = Command::SwitchTrackPower(TrackPower::On);
+    let can_switch = backend.capabilities().track_power == TrackPowerSupport::Switched;
+    fixture.set_queue(QueueFlow::Blocked);
+    for _ in 0..FLOOD {
+        // The queue may refuse what it has no room for.
+        let _is_taken = backend.send(on).is_ok();
+    }
+    let before = fixture.frames().len();
+
+    take_connection(&mut lane)?;
+    let refused = backend.send(Command::ReportState);
+    expect(
+        "a stop refuses new commands",
+        &refused,
+        &Err(Refusal::Stopped),
+    )?;
+    expect("the lane writes the stop", &lane.write_stop(), &Ok(()))?;
+    let is_confirmed = wait_until(|| lane.is_confirmed());
+    expect("the peer confirms the stop", &is_confirmed, &true)?;
+    expect(
+        "a stop ends the track power",
+        &fixture.track_power(),
+        &TrackPower::Off,
+    )?;
+    let is_told = wait_until(|| {
+        heard
+            .try_iter()
+            .any(|event| event.report == Report::Stopped)
+    });
+    expect("a stop in effect is reported", &is_told, &true)?;
+
+    lane.release();
+    fixture.set_queue(QueueFlow::Free);
+    let asked = backend.send(Command::ReportState);
+    expect("the release frees the queue", &asked, &Ok(()))?;
+    let is_report = |frame: &PeerFrame| *frame == PeerFrame::Command(Command::ReportState);
+    let frames = || fixture.frames().split_off(before);
+    let is_through = wait_until(|| frames().last().is_some_and(is_report));
+    expect("the queue moves after the release", &is_through, &true)?;
+    let mut frames = frames();
+    frames.dedup();
+    let expected = [
+        PeerFrame::StopLocomotives,
+        PeerFrame::StopTrackPower,
+        PeerFrame::Command(Command::ReportState),
+    ];
+    expect(
+        "the stop goes ahead of the queue, the locomotives first, and voids it",
+        &frames.as_slice(),
+        &expected.as_slice(),
+    )?;
+    expect(
+        "nothing comes back on its own",
+        &fixture.track_power(),
+        &TrackPower::Off,
+    )?;
+    if can_switch {
+        expect("the user can go on", &backend.send(on), &Ok(()))?;
+        expect_report("the user can go on", &heard, TrackPower::On)?;
+    }
+    Ok(())
+}
+
+/// A peer that hangs neither makes the lane wait nor counts as a confirmation.
+fn check_stop_of_hanging_peer<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
+    let (events, _heard) = mpsc::channel();
+    let (_backend, mut lane) = fixture.connect(Box::new(Collector(events)));
+    fixture.hang();
+    take_connection(&mut lane)?;
+    let start = Instant::now();
+    // The connection may refuse the stop once its buffers are full.
+    let _is_written = lane.write_stop().is_ok();
+    let is_quick = start.elapsed() < WRITE_LIMIT;
+    expect("the lane does not wait for the peer", &is_quick, &true)?;
+    expect(
+        "only the peer confirms a stop",
+        &lane.is_confirmed(),
+        &false,
+    )
+}
+
+fn take_connection(lane: &mut impl StopLane) -> Result<(), Violation> {
+    lane.hold();
+    let is_clear = wait_until(|| lane.is_clear());
+    expect(
+        "the queue gives the connection to the lane",
+        &is_clear,
+        &true,
+    )
+}
+
+fn wait_until(is_done: impl Fn() -> bool) -> bool {
+    let end = Instant::now() + ANSWER_LIMIT;
+    while !is_done() {
+        if Instant::now() >= end {
+            return false;
+        }
+        thread::sleep(POLL);
+    }
+    true
+}
+
 /// A peer that hangs neither makes the backend wait nor counts as an answer.
 fn check_hanging_peer<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
     let (events, heard) = mpsc::channel();
-    let mut backend = fixture.connect(Box::new(Collector(events)));
+    let (mut backend, _lane) = fixture.connect(Box::new(Collector(events)));
     if backend.capabilities().track_power != TrackPowerSupport::Switched {
         return Ok(());
     }

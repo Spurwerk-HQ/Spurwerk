@@ -112,6 +112,13 @@ impl<'a> TrackPowerControl<'a> {
         self
     }
 
+    /// The width of the control with its short labels.
+    #[must_use]
+    pub fn least_width(ui: &Ui, kit: &Kit, label: impl Fn(PowerState) -> PowerLabel) -> f32 {
+        let labels = PowerState::ALL.map(label);
+        control_width(ui, kit, labels.iter().map(|label| label.short.as_str()))
+    }
+
     /// Adds the control to `ui`, at most `max_width` wide where the short labels fit into it; the
     /// response tells when it was activated.
     pub fn show(

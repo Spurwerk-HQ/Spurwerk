@@ -6,11 +6,11 @@ use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
 use spwk_hal::api::Command as HardwareCommand;
+use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
 use spwk_hal::api::TrackPower;
 use spwk_runtime::api::Connection;
-use spwk_runtime::api::ConnectionId;
 use spwk_runtime::api::Request;
 use spwk_runtime::api::Runtime;
 use spwk_runtime::api::Snapshot;
@@ -44,25 +44,30 @@ pub(super) struct Desk {
 }
 
 impl Desk {
-    pub(super) fn new(station: Option<(FakeStation, TrackPowerSupport)>) -> Self {
+    pub(super) fn new(station: Option<(FakeStation, TrackPowerSupport)>) -> (Self, stop::Desk) {
         let (sink, events) = mpsc::channel();
         let clock = FakeClock::default();
-        let connections = station.into_iter().map(|(station, support)| Connection {
-            id: ID,
-            name: "Station".to_owned(),
-            backend: Box::new(FakeBackend::new(
-                station,
-                support,
-                Box::new(clock.clone()),
-                Box::new(Sink(sink.clone())),
-            )),
+        let mut lanes = Vec::new();
+        let connections = station.into_iter().map(|(station, support)| {
+            let sink = Box::new(Sink(sink.clone()));
+            let (backend, lane) =
+                FakeBackend::connect(station, support, Box::new(clock.clone()), sink);
+            lanes.push((ID, "Station".to_owned(), lane));
+            Connection {
+                id: ID,
+                name: "Station".to_owned(),
+                backend: Box::new(backend),
+            }
         });
-        Self {
-            runtime: Runtime::new(connections.collect(), clock.now()),
+        let connections = connections.collect();
+        let stop = stop::Desk::new(lanes, clock.clone());
+        let desk = Self {
+            runtime: Runtime::new(connections, clock.now()),
             events,
             snapshot: Snapshot::default(),
             clock,
-        }
+        };
+        (desk, stop)
     }
 }
 
@@ -95,7 +100,7 @@ impl OperationDesk for BusyDesk {
     }
 }
 
-fn operate(station: &FakeStation, support: TrackPowerSupport, start: Start) -> Window {
+pub(super) fn operate(station: &FakeStation, support: TrackPowerSupport, start: Start) -> Window {
     let mut window = Start {
         station: Some((station.clone(), support)),
         ..start
@@ -153,9 +158,11 @@ fn only_what_the_backend_offers_is_shown() {
 fn a_command_that_the_runtime_refuses_is_told() {
     let station = FakeStation::new(TrackPower::Off);
     let mut window = operate(&station, TrackPowerSupport::Switched, Start::default());
-    let mut desk = Desk::new(Some((station, TrackPowerSupport::Switched)));
+    let (mut desk, stop) = Desk::new(Some((station, TrackPowerSupport::Switched)));
     let busy = BusyDesk(desk.snapshot().clone());
-    window.harness.state_mut().safety = Safety::new(Box::new(busy));
+    let trigger = stop.trigger();
+    let safety = Safety::new(Box::new(busy), Box::new(stop), trigger);
+    window.harness.state_mut().safety = safety;
     window.harness.run();
     window.harness.get_by_label("Track power").click();
     window.harness.run();

@@ -3,9 +3,11 @@
 
 //! The reserved place of the safety controls (design system 16 §2).
 
+use eframe::egui::Align;
 use eframe::egui::Align2;
 use eframe::egui::Area;
 use eframe::egui::Id;
+use eframe::egui::Layout;
 use eframe::egui::Order;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
@@ -13,15 +15,41 @@ use spwk_theme::api::LengthToken;
 
 use crate::kit::Kit;
 
-/// Adds the row of the safety controls to `ui` and draws `controls` at its trailing end, above
-/// every dialog, menu and tooltip of the window.
+/// How the two safety controls lie.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SafetyPlaces {
+    /// Beside each other.
+    #[default]
+    Beside,
+    /// The second one below the first, for a window without room beside it.
+    Below,
+}
+
+/// The distance between two safety controls beside each other.
+#[must_use]
+pub fn safety_gap(kit: &Kit) -> f32 {
+    kit.length(LengthToken::Space4)
+}
+
+/// Adds the row of the safety controls to `ui` and draws the two that `controls` adds at its
+/// trailing end, above every dialog, menu and tooltip of the window.
 ///
 /// A window has one such row.
-pub fn show_safety_row<T>(ui: &mut Ui, kit: &Kit, controls: impl FnOnce(&mut Ui) -> T) -> T {
+pub fn show_safety_row<T>(
+    ui: &mut Ui,
+    kit: &Kit,
+    places: SafetyPlaces,
+    controls: impl FnOnce(&mut Ui) -> T,
+) -> T {
     let margin = kit.length(LengthToken::Space1);
-    let height = kit.length(LengthToken::SizeSafetyMin) + 2.0 * margin;
+    let control = kit.length(LengthToken::SizeSafetyMin);
+    let gap_below = kit.length(LengthToken::Space2);
+    let (height, layout) = match places {
+        SafetyPlaces::Beside => (control, Layout::left_to_right(Align::Center)),
+        SafetyPlaces::Below => (2.0 * control + gap_below, Layout::top_down(Align::Max)),
+    };
     let width = ui.available_width();
-    let (_, row) = ui.allocate_space(vec2(width, height));
+    let (_, row) = ui.allocate_space(vec2(width, height + 2.0 * margin));
     Area::new(Id::unique(("safety-row", ui.viewport_id())))
         .order(Order::TOP)
         .movable(false)
@@ -31,8 +59,8 @@ pub fn show_safety_row<T>(ui: &mut Ui, kit: &Kit, controls: impl FnOnce(&mut Ui)
         .fixed_pos(row.right_center())
         .show(ui, |ui| {
             ui.set_max_width(width);
-            ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space4);
-            ui.horizontal(controls).inner
+            ui.spacing_mut().item_spacing = vec2(safety_gap(kit), gap_below);
+            ui.with_layout(layout, controls).inner
         })
         .inner
 }
