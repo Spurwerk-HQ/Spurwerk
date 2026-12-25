@@ -155,8 +155,8 @@ impl StopDesk for Desk {
     }
 }
 
-const BY_CONTROL: &str = "emergency-stop-by-control";
-const BY_SHORTCUT: &str = "emergency-stop-by-shortcut";
+const BY_CONTROL: &str = "emergency-stop-cause-control";
+const BY_SHORTCUT: &str = "emergency-stop-cause-shortcut";
 
 fn on_linux() -> Start {
     Start {
@@ -197,6 +197,8 @@ fn the_control_stops_the_layout_until_the_user_releases_it() {
     assert_eq!(station.track_power(), TrackPower::Off);
     assert!(window.is_stopped(BY_CONTROL));
     window.harness.get_by_value("Station: confirmed");
+    assert!(window.is_stopped("emergency-stop-complete"));
+    assert!(!window.is_stopped("emergency-stop-unconfirmed"));
     let control = Role::Button;
     window
         .harness
@@ -281,6 +283,39 @@ fn a_silent_station_is_told_and_the_band_is_a_part_of_the_window() {
 }
 
 #[test]
+fn nothing_claims_a_stop_that_the_station_has_not_confirmed() {
+    let (station, mut window) = powered();
+    station.set_answers(Answers::Never);
+    window.press(Modifiers::NONE, Key::Pause);
+    window.settle();
+    assert!(window.is_stopped("emergency-stop-unconfirmed"));
+    assert!(!window.is_stopped("emergency-stop-complete"));
+}
+
+#[test]
+fn the_warning_about_a_station_outlasts_the_release_until_it_confirms() {
+    let (station, mut window) = powered();
+    station.cut();
+    window.settle();
+    assert!(window.is_stopped("emergency-stop-unconfirmed"));
+    window
+        .harness
+        .get_by_label("Release emergency stop")
+        .click();
+    window.settle();
+    assert!(window.is_stopped("emergency-stop-released-unconfirmed"));
+    window.harness.get_by_value("Station: sent");
+    let released = "Emergency stop released.";
+    window.harness.get_by_role_and_label(Role::Status, released);
+
+    assert_eq!(station.track_power(), TrackPower::On);
+    station.restore();
+    window.settle();
+    assert_eq!(station.track_power(), TrackPower::Off);
+    assert!(!window.is_stopped("emergency-stop-released-unconfirmed"));
+}
+
+#[test]
 fn the_stop_is_there_without_a_command_station() {
     let mut window = Start::default().open();
     window.harness.get_by_label("Emergency stop").click();
@@ -289,6 +324,7 @@ fn the_stop_is_there_without_a_command_station() {
     window
         .harness
         .get_by_value("No command station is connected.");
+    assert!(!window.is_stopped("emergency-stop-complete"));
 }
 
 #[test]
@@ -339,8 +375,8 @@ fn emergency_stop_look() {
 #[test]
 fn the_band_says_which_watchdog_stopped_the_layout() {
     for (silent, title) in [
-        (Watched::Windows, "emergency-stop-by-window-watchdog"),
-        (Watched::Runtime, "emergency-stop-by-runtime-watchdog"),
+        (Watched::Windows, "emergency-stop-cause-window-watchdog"),
+        (Watched::Runtime, "emergency-stop-cause-runtime-watchdog"),
     ] {
         let (station, mut window) = powered();
         let support = TrackPowerSupport::Switched;
@@ -383,7 +419,7 @@ fn quitting_with_track_power_asks_once_stops_the_layout_and_then_quits() {
     assert_eq!(station.track_power(), TrackPower::Off);
     assert!(!window.close().contains(&ViewportCommand::CancelClose));
     assert!(!window.is_asking());
-    assert!(window.is_stopped("emergency-stop-by-quitting"));
+    assert!(window.is_stopped("emergency-stop-cause-quitting"));
 }
 
 #[test]
@@ -392,7 +428,7 @@ fn windows_that_go_without_asking_stop_the_layout_first() {
     window.harness.state_mut().on_exit();
     window.settle();
     assert_eq!(station.track_power(), TrackPower::Off);
-    assert!(window.is_stopped("emergency-stop-by-quitting"));
+    assert!(window.is_stopped("emergency-stop-cause-quitting"));
 }
 
 #[test]
@@ -441,15 +477,15 @@ fn a_stop_at_the_command_station_and_a_lost_connection_are_named() {
     let (station, mut window) = powered();
     station.press_stop_key();
     window.settle();
-    window.harness.get_by_value(
-        "Emergency stop triggered at Station. All locomotives stopped, track power off.",
-    );
+    window
+        .harness
+        .get_by_value("Emergency stop triggered at Station.");
 
     let (station, mut window) = powered();
     station.cut();
     window.settle();
     window
         .harness
-        .get_by_value("Connection to Station lost; the layout was stopped.");
+        .get_by_value("Connection to Station lost. This triggered the emergency stop.");
     window.harness.get_by_value("Station: connection lost");
 }

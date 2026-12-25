@@ -51,13 +51,15 @@ impl Workbench {
 
     /// Tells the user once that the emergency stop is released, and what that leaves.
     pub(super) fn tell_release(&mut self, ui: &mut Ui, safety: &SafetyView) {
-        match safety.stop_change() {
-            StopChange::Released => {
-                let text = MessageId::new("emergency-stop-released");
-                self.toast = Some(Toast::new(self.translator.text(text).into_owned()));
-            }
-            StopChange::None if safety.has_band() => self.toast = None,
-            StopChange::None => {}
+        let text = match safety.stop_change() {
+            StopChange::Released => Some(MessageId::new("emergency-stop-released-only")),
+            StopChange::ReleasedWithoutPower => Some(MessageId::new("emergency-stop-released")),
+            StopChange::None => None,
+        };
+        if let Some(text) = text {
+            self.toast = Some(Toast::new(self.translator.text(text).into_owned()));
+        } else if safety.has_band() {
+            self.toast = None;
         }
         let close = self.translator.text(MessageId::new("dialog-close"));
         if let Some(toast) = &mut self.toast

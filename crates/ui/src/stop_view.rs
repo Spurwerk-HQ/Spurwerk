@@ -19,6 +19,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::StopBand;
 use spwk_ui_kit::api::StopBandFocus;
 use spwk_ui_kit::api::StopLine;
+use spwk_ui_kit::api::StopOutcome;
 use spwk_ui_kit::api::StopProgress;
 use spwk_ui_kit::api::StopState;
 
@@ -42,17 +43,26 @@ pub(crate) fn with_control<T>(
     show(EmergencyStopControl::new(&ready, &triggered, &keys).state(state))
 }
 
-/// Adds the band about `stop` to `ui` and returns whether the user releases it.
+/// Adds the band about `stop`, which `state` has, to `ui` and returns whether the user releases it.
 pub(crate) fn show_band(
     ui: &mut Ui,
     kit: &Kit,
     translator: &Translator,
-    (stop, lanes): (Stop, &[LaneState]),
+    (stop, state): (Stop, &LatchState),
     focus: StopBandFocus,
 ) -> bool {
+    let lanes = &state.lanes;
     let name = translator.text(MessageId::new("emergency-stop"));
     let title = title(stop.cause, lanes, translator);
     let release = translator.text(MessageId::new("emergency-stop-release"));
+    let (outcome, text) = if state.is_confirmed() {
+        let text = MessageId::new("emergency-stop-complete");
+        (StopOutcome::Confirmed, text)
+    } else {
+        let text = MessageId::new("emergency-stop-unconfirmed");
+        (StopOutcome::Unconfirmed, text)
+    };
+    let outcome_text = translator.text(text);
     let mut reports: Vec<_> = lanes.iter().map(|lane| line(lane, translator)).collect();
     if reports.is_empty() {
         let text = translator.text(MessageId::new("emergency-stop-no-station"));
@@ -61,7 +71,30 @@ pub(crate) fn show_band(
             progress: StopProgress::Lost,
         });
     }
-    StopBand::new(&name, &title, &reports, &release).show(ui, kit, focus)
+    let mut band = StopBand::new(&name, &title, &reports).release(&release);
+    if !lanes.is_empty() {
+        band = band.outcome(outcome, &outcome_text);
+    }
+    band.show(ui, kit, focus)
+}
+
+/// Adds a band to `ui` while a command station has not confirmed the stop that the user has
+/// released.
+pub(crate) fn show_warning(ui: &mut Ui, kit: &Kit, translator: &Translator, state: &LatchState) {
+    if state.released.is_none() {
+        return;
+    }
+    let lines: Vec<_> = state
+        .unconfirmed()
+        .map(|lane| line(lane, translator))
+        .collect();
+    if lines.is_empty() {
+        return;
+    }
+    let name = translator.text(MessageId::new("emergency-stop"));
+    let title = translator.text(MessageId::new("emergency-stop-released-unconfirmed"));
+    // Without a button there is nothing to release.
+    let _is_released = StopBand::new(&name, &title, &lines).show(ui, kit, StopBandFocus::Left);
 }
 
 /// What stopped the layout.
@@ -73,25 +106,30 @@ fn title(cause: StopCause, lanes: &[LaneState], translator: &Translator) -> Stri
     };
     let id = match cause {
         StopCause::Station(connection) => {
-            return named(MessageId::new("emergency-stop-by-station"), connection);
+            return named(MessageId::new("emergency-stop-cause-station"), connection);
         }
         StopCause::LostConnection(connection) => {
             return named(
-                MessageId::new("emergency-stop-by-lost-connection"),
+                MessageId::new("emergency-stop-cause-lost-connection"),
                 connection,
             );
         }
-        StopCause::Input(StopInput::Shortcut) => MessageId::new("emergency-stop-by-shortcut"),
-        StopCause::Input(StopInput::Quit) => MessageId::new("emergency-stop-by-quitting"),
-        StopCause::Input(StopInput::SystemEnd) => MessageId::new("emergency-stop-by-system-end"),
-        StopCause::Silence(Watched::Windows) => MessageId::new("emergency-stop-by-window-watchdog"),
-        StopCause::Silence(Watched::Runtime) => {
-            MessageId::new("emergency-stop-by-runtime-watchdog")
+        StopCause::Input(StopInput::Shortcut) => MessageId::new("emergency-stop-cause-shortcut"),
+        StopCause::Input(StopInput::Quit) => MessageId::new("emergency-stop-cause-quitting"),
+        StopCause::Input(StopInput::SystemEnd) => MessageId::new("emergency-stop-cause-system-end"),
+        StopCause::Silence(Watched::Windows) => {
+            MessageId::new("emergency-stop-cause-window-watchdog")
         }
-        StopCause::Input(StopInput::Control | _) | _ => MessageId::new("emergency-stop-by-control"),
+        StopCause::Silence(Watched::Runtime) => {
+            MessageId::new("emergency-stop-cause-runtime-watchdog")
+        }
+        StopCause::Input(StopInput::Control | _) | _ => {
+            MessageId::new("emergency-stop-cause-control")
+        }
     };
     translator.text(id).into_owned()
 }
+
 fn line(lane: &LaneState, translator: &Translator) -> StopLine {
     let (id, progress) = match lane.progress {
         LaneProgress::Sending => (

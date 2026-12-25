@@ -17,8 +17,26 @@ use crate::stop::StopNumber;
 pub struct LatchState {
     /// The stop, or `None` while the layout may drive.
     pub stop: Option<Stop>,
-    /// Every connected backend; the progress means the present stop.
+    /// The last stop once the user has released it, until the next one.
+    pub released: Option<Stop>,
+    /// Every connected backend; the progress means the last stop, also after its release.
     pub lanes: Vec<LaneState>,
+}
+
+impl LatchState {
+    /// The backends that have not confirmed the last stop. None are before the first stop.
+    pub fn unconfirmed(&self) -> impl Iterator<Item = &LaneState> {
+        let has_stopped = self.stop.or(self.released).is_some();
+        let lanes = self.lanes.iter().filter(move |_| has_stopped);
+        lanes.filter(|lane| lane.progress != LaneProgress::Confirmed)
+    }
+
+    /// Whether every connected backend has confirmed the last stop, and there is one at all.
+    #[must_use]
+    pub fn is_confirmed(&self) -> bool {
+        let has_stopped = self.stop.or(self.released).is_some();
+        has_stopped && !self.lanes.is_empty() && self.unconfirmed().next().is_none()
+    }
 }
 
 /// Decides whether the layout is stopped.
@@ -40,6 +58,7 @@ impl Latch {
         Self {
             state: LatchState {
                 stop: None,
+                released: None,
                 lanes: backends.into_iter().map(lane).collect(),
             },
             next: StopNumber::FIRST,
@@ -54,6 +73,7 @@ impl Latch {
         let number = self.next;
         self.next = number.next();
         self.state.stop = Some(Stop { number, cause, at });
+        self.state.released = None;
         for lane in &mut self.state.lanes {
             lane.progress = LaneProgress::Sending;
         }
@@ -61,12 +81,16 @@ impl Latch {
 
     /// Releases the stop with this number; any other one stays.
     pub fn release(&mut self, number: StopNumber) {
-        self.state.stop.take_if(|stop| stop.number == number);
+        if let Some(stop) = self.state.stop.take_if(|stop| stop.number == number) {
+            self.state.released = Some(stop);
+        }
     }
 
-    /// Notes how far the stop with this number has come at `connection`.
+    /// Notes how far the stop with this number has come at `connection`, also after its release. A
+    /// stop before the last one is over.
     pub fn follow(&mut self, connection: ConnectionId, number: StopNumber, progress: LaneProgress) {
-        if self.stop() != Some(number) {
+        let last = self.state.stop.or(self.state.released);
+        if last.is_none_or(|stop| stop.number != number) {
             return;
         }
         let mut lanes = self.state.lanes.iter_mut();

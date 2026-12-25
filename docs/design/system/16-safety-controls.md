@@ -56,7 +56,7 @@ of the research.
 | Keyboard | The shortcut of §5 from anywhere in the app. With focus on the control, Space or Enter triggers on key down |
 | Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing. A press counts also when its release comes in the same frame, and every finger counts on its own |
 | Accessibility | Role `Button`; name "Emergency stop", then "Emergency stop active" while triggered; its shortcuts as the keyboard-shortcut property; action `Click` triggers it |
-| Announcements | Assertive on trigger: "Emergency stop. All locomotives stopped, track power off."; assertive for every backend that does not confirm (§6) |
+| Announcements | Assertive on trigger: the title of the band, which names what triggered it; polite once every backend has confirmed it, "Confirmed: all locomotives stopped, track power off."; assertive for every backend that counts as lost (§6) |
 | Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |
 | Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead, and the language-pack check flags a label wider than the toolbar allows |
 | Motion | None; the triggered state appears at once and never blinks |
@@ -141,8 +141,13 @@ When the emergency stop is triggered, every window shows the notice band directl
 toolbar, across the full width, above all content and dialogs but below the two controls:
 
 - a 2 dip border in `status.error` on `surface.panel`, the stop symbol in `status.error`, and the
-  title with what triggered the stop, such as "Emergency stop triggered by the keyboard shortcut.
-  All locomotives stopped, track power off.", in `type.body-strong`;
+  title with what triggered the stop, such as "Emergency stop triggered by the keyboard shortcut.",
+  in `type.body-strong`;
+- below the title, in `type.body-strong` and outside the lines that scroll, what has become of the
+  stop: "Not every command station has confirmed the stop. Trains may still run. Use the stop on the
+  device itself." with the warning symbol in `status.warning` until every backend has confirmed it,
+  then "Confirmed: all locomotives stopped, track power off." with the success symbol. Without a
+  connected command station the band says neither;
 - one line per backend with its name and its state from the latch (ADR-0011 rule 4): "sending" until
   the stop is written, then "sent", both with a static busy mark; "confirmed", with the success
   symbol; "lost", with the error symbol and the text "No confirmation. Use the stop on the device
@@ -152,6 +157,10 @@ toolbar, across the full width, above all content and dialogs but below the two 
 Changed 2026-12-25: the title no longer gives the time of day, because no source of the local time is
 decided (04 §10); it names the input instead, as ADR-0011 rule 2 asks. The lines scroll when they
 would take more than a quarter of the height of the window, and the button never does.
+
+Corrected 2026-12-25: the title used to say that all locomotives stand and the track power is off
+before any command station had confirmed it. No text claims that any more without the confirmation of
+every connected command station.
 
 Releasing:
 
@@ -163,18 +172,23 @@ Releasing:
 - The band is a region in the F6 order and its button is reachable with Tab. In the accessibility
   tree it is a `Group` named "Emergency stop" whose title is an assertive live node.
 - After the release the band closes and a toast says "Emergency stop released. Track power is
-  off." ([12](12-components-containers.md) §10).
+  off." ([12](12-components-containers.md) §10). The second sentence appears only when every command
+  station has confirmed the stop and says that its track power is off.
+- While a command station has not confirmed the stop, a band without a button stays after the
+  release: "Emergency stop released, but not confirmed by every command station. Trains may still
+  run. Use the stop on the device itself.", as an assertive live node, with one line for each such
+  command station. It cannot be dismissed. It goes when the last of them has confirmed the stop,
+  which a lost one gets as soon as it answers again, or with the next stop.
 
 The same band, with its cause, reports a stop that a watchdog triggered ("The app stopped
-responding. The watchdog stopped all locomotives and switched the track power off.", and the same
-for "The operation of the layout"), a stop after a lost connection ("Connection to
-Z21 lost; the layout was stopped.", R-SAFE-3) and a stop by disconnecting ("Z21 disconnected; the
-layout was stopped.", R-SAFE-13).
+responding. The watchdog triggered the emergency stop.", and the same for "The operation of the
+layout"), a stop after a lost connection ("Connection to Z21 lost. This triggered the emergency
+stop.", R-SAFE-3) and a stop by disconnecting ("Disconnecting Z21 triggered the emergency stop.",
+R-SAFE-13).
 
 Added 2026-12-25: a stop that someone triggered at a command station itself has the title "Emergency
-stop triggered at Z21. All locomotives stopped, track power off." (ADR-0032), and a stop by quitting
-"Quitting stopped the layout. All locomotives stopped, track power off." (R-SAFE-13).
-
+stop triggered at Z21." (ADR-0032), and a stop by quitting "Quitting triggered the emergency stop."
+(R-SAFE-13).
 ## 7. Real hardware or virtual layout
 
 - Every operation view (control panel, throttle, the lists of Operate and Simulate) has a header

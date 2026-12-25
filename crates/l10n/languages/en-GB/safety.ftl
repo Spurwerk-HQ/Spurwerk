@@ -44,25 +44,30 @@ emergency-stop = Emergency stop
 # Label of the red control while the layout is stopped.
 emergency-stop-active = Emergency stop active
 # Title of the band, read aloud at once: the user pressed the control in a window.
-emergency-stop-by-control = Emergency stop triggered by the control on the screen. All locomotives stopped, track power off.
+emergency-stop-cause-control = Emergency stop triggered by the control on the screen.
 # Title of the band, read aloud at once: the user pressed the keyboard shortcut.
-emergency-stop-by-shortcut = Emergency stop triggered by the keyboard shortcut. All locomotives stopped, track power off.
+emergency-stop-cause-shortcut = Emergency stop triggered by the keyboard shortcut.
 # Title of the band, read aloud at once: no window reacted for three seconds.
-emergency-stop-by-window-watchdog = The app stopped responding. The watchdog stopped all locomotives and switched the track power off.
+emergency-stop-cause-window-watchdog = The app stopped responding. The watchdog triggered the emergency stop.
 # Title of the band, read aloud at once: the part of the program that runs the layout did not react
 # for a second.
-emergency-stop-by-runtime-watchdog = The operation of the layout stopped responding. The watchdog stopped all locomotives and switched the track power off.
+emergency-stop-cause-runtime-watchdog = The operation of the layout stopped responding. The watchdog triggered the emergency stop.
 # Title of the band, read aloud at once: the user quits the program while trains could run.
-emergency-stop-by-quitting = Quitting stopped the layout. All locomotives stopped, track power off.
+emergency-stop-cause-quitting = Quitting triggered the emergency stop.
 # Title of the band, read aloud at once: the operating system ends the program, because the user signs
 # out or the computer shuts down.
-emergency-stop-by-system-end = The end of the session stopped the layout. All locomotives stopped, track power off.
+emergency-stop-cause-system-end = The end of the session triggered the emergency stop.
 # Title of the band, read aloud at once: someone stopped the layout at a command station itself, such
 # as with its stop key. $name is the name that the user gave the connection to it.
-emergency-stop-by-station = Emergency stop triggered at { $name }. All locomotives stopped, track power off.
+emergency-stop-cause-station = Emergency stop triggered at { $name }.
 # Title of the band, read aloud at once: a command station no longer answers while its tracks may have
 # power. $name is the name that the user gave the connection to it.
-emergency-stop-by-lost-connection = Connection to { $name } lost; the layout was stopped.
+emergency-stop-cause-lost-connection = Connection to { $name } lost. This triggered the emergency stop.
+# Below the title of the band, with a warning symbol, until every command station has confirmed the
+# stop. The device is the command station.
+emergency-stop-unconfirmed = Not every command station has confirmed the stop. Trains may still run. Use the stop on the device itself.
+# Below the title of the band once every command station has confirmed the stop.
+emergency-stop-complete = Confirmed: all locomotives stopped, track power off.
 # Line of the band: the stop is on its way. $name is the name that the user gave the connection to a
 # command station.
 emergency-stop-sending = { $name }: sending
@@ -77,8 +82,14 @@ emergency-stop-lost = { $name }: lost. No confirmation. Use the stop on the devi
 emergency-stop-no-station = No command station is connected.
 # Button of the band. The track power stays off afterwards.
 emergency-stop-release = Release emergency stop
-# Short message at the lower corner of the window after the user has released the stop.
+# Short message at the lower corner of the window after the user has released the stop, when every
+# command station has confirmed it and says that the track power is off.
 emergency-stop-released = Emergency stop released. Track power is off.
+# The same short message when nothing proves that the track power is off.
+emergency-stop-released-only = Emergency stop released.
+# Title of the band that stays after the release while a command station has not confirmed the stop,
+# read aloud at once. The device is the command station.
+emergency-stop-released-unconfirmed = Emergency stop released, but not confirmed by every command station. Trains may still run. Use the stop on the device itself.
 
 ## Status bar: the row at the bottom of the main window while a command station is connected
 

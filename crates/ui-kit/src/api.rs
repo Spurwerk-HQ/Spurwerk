@@ -53,6 +53,7 @@ pub use crate::status_bar::StatusTone;
 pub use crate::stop_band::StopBand;
 pub use crate::stop_band::StopBandFocus;
 pub use crate::stop_band::StopLine;
+pub use crate::stop_band::StopOutcome;
 pub use crate::stop_band::StopProgress;
 pub use crate::table::Column;
 pub use crate::table::ColumnKind;

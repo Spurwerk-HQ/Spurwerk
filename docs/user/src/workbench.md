@@ -31,11 +31,14 @@ The keys work wherever you are in Spurwerk, also in a dialog or while you type. 
 system for opening and saving files would take the keys, so they do not open while a command station is
 connected.
 
-A band below the control then says what triggered the stop and what each command station does. If it
-says *lost* for one of them, use the stop on the device itself.
+A band below the control then says what triggered the stop and what each command station does. Trains
+may still run until it says that the stop is confirmed. Use the stop on the device itself if that does
+not happen at once, or if the band says *lost* for a command station.
 
 Choose *Release emergency stop* in the band when the layout is safe again. The track power stays off
-and no train moves until you switch the power on and drive.
+and no train moves until you switch the power on and drive. If a command station has not confirmed the
+stop, a warning stays after the release. It goes when the command station answers again and confirms the
+stop.
 
 ### If Spurwerk stops responding {#watchdog}
 

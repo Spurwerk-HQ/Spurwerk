@@ -53,14 +53,25 @@ pub struct StopLine {
     pub progress: StopProgress,
 }
 
-/// Reports an emergency stop across the window until the user releases it.
+/// Whether the stop has come through at every backend.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StopOutcome {
+    /// Every backend has confirmed it.
+    Confirmed,
+    /// At least one backend has not, so that trains may still run.
+    Unconfirmed,
+}
+
+/// Reports an emergency stop across the window until the user releases it, and after the release
+/// what is left to do.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "a band does nothing until it is shown"]
 pub struct StopBand<'a> {
     name: &'a str,
     title: &'a str,
     lines: &'a [StopLine],
-    release: &'a str,
+    outcome: Option<(StopOutcome, &'a str)>,
+    release: Option<&'a str>,
 }
 
 /// Whether the band takes the focus.
@@ -74,20 +85,27 @@ pub enum StopBandFocus {
 }
 
 impl<'a> StopBand<'a> {
-    /// A band called `name` that says `title` and `lines` and releases the stop with a button
-    /// labelled `release`.
-    pub const fn new(
-        name: &'a str,
-        title: &'a str,
-        lines: &'a [StopLine],
-        release: &'a str,
-    ) -> Self {
+    /// A band called `name` that says `title` and `lines`.
+    pub const fn new(name: &'a str, title: &'a str, lines: &'a [StopLine]) -> Self {
         Self {
             name,
             title,
             lines,
-            release,
+            outcome: None,
+            release: None,
         }
+    }
+
+    /// Says below the title, where it never scrolls away, what has become of the stop.
+    pub const fn outcome(mut self, outcome: StopOutcome, text: &'a str) -> Self {
+        self.outcome = Some((outcome, text));
+        self
+    }
+
+    /// Adds the button that releases the stop, labelled `label`.
+    pub const fn release(mut self, label: &'a str) -> Self {
+        self.release = Some(label);
+        self
     }
 
     /// Adds the band to `ui` over its whole width, above every dialog of the window, and returns
@@ -133,8 +151,12 @@ impl<'a> StopBand<'a> {
         };
         let content = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(gap, gap);
+            let Some(release) = self.release else {
+                self.report(ui, kit, id);
+                return false;
+            };
             ui.horizontal_top(|ui| {
-                let button = Button::new("release", self.release);
+                let button = Button::new("release", release);
                 let width = ui.available_width() - gap - button.width(ui, kit);
                 ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::default(), |ui| {
                     ui.set_width(width);
@@ -162,6 +184,9 @@ impl<'a> StopBand<'a> {
             text::paragraph(ui, kit, title, self.title, style);
         });
         ui.accesskit_node_builder(title, |node| node.set_live(Live::Assertive));
+        if let Some((outcome, text)) = self.outcome {
+            show_outcome(ui, kit, id.with("outcome"), outcome, text);
+        }
 
         let most = ui.content_rect().height() * LINES_PART;
         ScrollArea::vertical()
@@ -173,6 +198,26 @@ impl<'a> StopBand<'a> {
                 }
             });
     }
+}
+
+fn show_outcome(ui: &mut Ui, kit: &Kit, id: Id, outcome: StopOutcome, text: &str) {
+    let symbol = |ui: &Ui, place: Rect| match outcome {
+        StopOutcome::Confirmed => {
+            let colour = kit.colour(ColourToken::StatusSuccess);
+            mark::paint(ui.painter(), kit, place, Mark::Check, colour);
+        }
+        StopOutcome::Unconfirmed => {
+            let size = LengthToken::SizeIcon;
+            let colour = kit.colour(ColourToken::StatusWarning);
+            SafetySymbol::Warning.paint(ui.painter(), kit, place.center(), size, colour);
+        }
+    };
+    let style = (TextToken::BodyStrong, ColourToken::TextPrimary);
+    with_symbol(ui, kit, symbol, |ui| {
+        text::paragraph(ui, kit, id, text, style);
+    });
+    // The title is read first.
+    ui.accesskit_node_builder(id, |node| node.set_live(Live::Polite));
 }
 
 fn show_line(ui: &mut Ui, kit: &Kit, id: Id, line: &StopLine) {
@@ -221,6 +266,8 @@ mod tests {
     struct Shown {
         focus: StopBandFocus,
         is_released: bool,
+        /// Whether a band without a button follows the release.
+        has_warning: bool,
         below: f32,
     }
 
@@ -239,8 +286,13 @@ mod tests {
                     line("Two: confirmed", StopProgress::Confirmed),
                     line("Three: lost", StopProgress::Lost),
                 ];
-                let band = StopBand::new("Emergency stop", "Stopped", &lines, "Release");
+                let band = StopBand::new("Emergency stop", "Stopped", &lines)
+                    .outcome(StopOutcome::Unconfirmed, "Trains may run")
+                    .release("Release");
                 shown.is_released = band.show(ui, kit, shown.focus);
+            } else if shown.has_warning {
+                let band = StopBand::new("Emergency stop", "Not confirmed", &[]);
+                assert!(!band.show(ui, kit, StopBandFocus::Left));
             }
             shown.below = ui.cursor().top();
             let _outcome = Dialog::<()>::new("dialog", "Question", "Cancel").show(ui, kit, |_| {});
@@ -253,6 +305,7 @@ mod tests {
         harness.get_by_role_and_label(Role::Group, "Emergency stop");
         for (text, live) in [
             ("Stopped", Live::Assertive),
+            ("Trains may run", Live::Polite),
             ("One: sent", Live::Polite),
             ("Two: confirmed", Live::Polite),
             ("Three: lost", Live::Assertive),
@@ -277,5 +330,17 @@ mod tests {
         assert!(harness.state().is_released);
         assert!(harness.query_by_label("Emergency stop").is_none());
         assert_eq!(focused(&harness).as_deref(), Some("Stop"));
+    }
+
+    #[test]
+    fn stays_without_a_button_while_something_is_left_to_do() {
+        let harness = open(Shown {
+            is_released: true,
+            has_warning: true,
+            ..Shown::default()
+        });
+        let title = harness.get_by_value("Not confirmed");
+        assert_eq!(title.accesskit_node().live(), Live::Assertive);
+        assert!(harness.query_by_label("Release").is_none());
     }
 }

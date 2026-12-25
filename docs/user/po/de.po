@@ -560,12 +560,12 @@ msgid "The keys work wherever you are in Spurwerk, also in a dialog or while you
 msgstr "Die Tasten wirken überall in Spurwerk, auch in einem Dialog oder während du tippst. Die Dialoge deines Systems zum Öffnen und Speichern von Dateien würden die Tasten abfangen. Deshalb öffnen sie sich nicht, solange eine Zentrale verbunden ist."
 
 #: src/workbench.md
-msgid "A band below the control then says what triggered the stop and what each command station does. If it says _lost_ for one of them, use the stop on the device itself."
-msgstr "Ein Balken unter dem Bedienelement sagt dann, was den Nothalt ausgelöst hat und was jede Zentrale tut. Steht dort bei einer _verloren_, nutze den Halt am Gerät selbst."
+msgid "A band below the control then says what triggered the stop and what each command station does. Trains may still run until it says that the stop is confirmed. Use the stop on the device itself if that does not happen at once, or if the band says _lost_ for a command station."
+msgstr "Ein Balken unter dem Bedienelement sagt dann, was den Nothalt ausgelöst hat und was jede Zentrale macht. Es können noch Züge fahren, bis er sagt, dass der Nothalt bestätigt ist. Nutze den Halt am Gerät selbst, wenn das nicht sofort geschieht oder wenn der Balken für eine Zentrale _verloren_ sagt."
 
 #: src/workbench.md
-msgid "Choose _Release emergency stop_ in the band when the layout is safe again. The track power stays off and no train moves until you switch the power on and drive."
-msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus und kein Zug fährt, bis du sie einschaltest und fährst."
+msgid "Choose _Release emergency stop_ in the band when the layout is safe again. The track power stays off and no train moves until you switch the power on and drive. If a command station has not confirmed the stop, a warning stays after the release. It goes when the command station answers again and confirms the stop."
+msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus, und kein Zug fährt, bis du die Spannung einschaltest und fährst. Hat eine Zentrale den Nothalt nicht bestätigt, bleibt nach dem Aufheben eine Warnung stehen. Sie verschwindet, wenn die Zentrale wieder antwortet und den Nothalt bestätigt."
 
 #: src/workbench.md
 msgid "If Spurwerk stops responding"

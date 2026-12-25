@@ -82,8 +82,10 @@ pub(crate) struct SafetyView {
 pub(crate) enum StopChange {
     #[default]
     None,
-    /// The user has released it.
+    /// The user has released it, and nothing proves that the track power is off.
     Released,
+    /// The user has released it, and every command station says that its track power is off.
+    ReleasedWithoutPower,
 }
 
 /// What the emergency stop needs before the program may end.
@@ -202,11 +204,6 @@ impl Safety {
         if is_stopped {
             self.trigger.is_unseen.store(false, Ordering::SeqCst);
         }
-        self.view.stop_change = if was_stopped && !is_stopped {
-            StopChange::Released
-        } else {
-            StopChange::None
-        };
         let is_awaited = self.trigger.is_unseen.load(Ordering::SeqCst);
         let snapshot = self.desk.snapshot();
         let power = snapshot.track_power();
@@ -214,6 +211,13 @@ impl Safety {
             self.view.urgency = urgency(self.view.power, power);
             self.view.power = power;
         }
+        self.view.stop_change = if !was_stopped || is_stopped {
+            StopChange::None
+        } else if self.view.stop.is_confirmed() && power == LayoutPower::Off {
+            StopChange::ReleasedWithoutPower
+        } else {
+            StopChange::Released
+        };
         self.view.layout = if snapshot.may_run_on() {
             Layout::MayRunOn
         } else {
@@ -335,6 +339,7 @@ impl SafetyView {
             })
         });
         let Some(stop) = self.stop.stop else {
+            stop_view::show_warning(ui, kit, translator, &self.stop);
             let state = power_state(self.power).filter(|_| is_power_clicked)?;
             return Some(SafetyAction::SwitchTrackPower(next(state)));
         };
@@ -344,8 +349,7 @@ impl SafetyView {
         } else {
             StopBandFocus::Left
         };
-        let lanes = self.stop.lanes.as_slice();
-        if stop_view::show_band(ui, kit, translator, (stop, lanes), focus) {
+        if stop_view::show_band(ui, kit, translator, (stop, &self.stop), focus) {
             return Some(SafetyAction::ReleaseStop(stop.number));
         }
         is_power_clicked.then_some(SafetyAction::GoToStop(window))
