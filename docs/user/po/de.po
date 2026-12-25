@@ -564,8 +564,8 @@ msgid "A band below the control then says what triggered the stop and what each 
 msgstr "Ein Balken unter dem Bedienelement sagt dann, was den Nothalt ausgelöst hat und was jede Zentrale macht. Es können noch Züge fahren, bis er sagt, dass der Nothalt bestätigt ist. Nutze den Halt am Gerät selbst, wenn das nicht sofort geschieht oder wenn der Balken für eine Zentrale _verloren_ sagt."
 
 #: src/workbench.md
-msgid "Choose _Release emergency stop_ in the band when the layout is safe again. The track power stays off and no train moves until you switch the power on and drive. If a command station has not confirmed the stop, a warning stays after the release. It goes when the command station answers again and confirms the stop."
-msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus, und kein Zug fährt, bis du die Spannung einschaltest und fährst. Hat eine Zentrale den Nothalt nicht bestätigt, bleibt nach dem Aufheben eine Warnung stehen. Sie verschwindet, wenn die Zentrale wieder antwortet und den Nothalt bestätigt."
+msgid "Choose _Release emergency stop_ in the band when the layout is safe again. The track power stays off and no train moves until you switch the power on and drive. If a command station has not confirmed the stop, a warning stays after the release. It goes when the command station answers again and confirms the stop. You can also choose _Close warning_. The command station still gets the stop when it answers again."
+msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus, und kein Zug fährt, bis du die Spannung einschaltest und fährst. Hat eine Zentrale den Nothalt nicht bestätigt, bleibt nach dem Aufheben eine Warnung stehen. Sie verschwindet, wenn die Zentrale wieder antwortet und den Nothalt bestätigt. Du kannst auch _Warnung schließen_ wählen. Die Zentrale bekommt den Nothalt trotzdem, sobald sie wieder antwortet."
 
 #: src/workbench.md
 msgid "If Spurwerk stops responding"

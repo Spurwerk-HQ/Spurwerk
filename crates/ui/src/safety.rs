@@ -13,6 +13,7 @@ use eframe::egui::Ui;
 use eframe::egui::ViewportId;
 use spwk_emergency_stop::api::LaneState;
 use spwk_emergency_stop::api::LatchState;
+use spwk_emergency_stop::api::Stop;
 use spwk_emergency_stop::api::StopInput;
 use spwk_emergency_stop::api::StopNumber;
 use spwk_hal::api::TrackPower;
@@ -75,6 +76,8 @@ pub(crate) struct SafetyView {
     stop_change: StopChange,
     /// Whether a trigger of a window has not come back as a stop yet.
     has_waiting_trigger: bool,
+    /// The released stop whose warning the user has closed.
+    closed_warning: Option<StopNumber>,
 }
 
 /// Whether the emergency stop ended since the last frame.
@@ -123,6 +126,8 @@ pub(crate) enum SafetyAction {
     GoToStop(ViewportId),
     /// Releases this emergency stop.
     ReleaseStop(StopNumber),
+    /// Closes the warning that a command station has not confirmed this released stop.
+    CloseWarning(StopNumber),
 }
 
 impl StopTrigger for WindowTrigger {
@@ -152,6 +157,7 @@ impl Safety {
             awaited: None,
             stop_change: StopChange::None,
             has_waiting_trigger: false,
+            closed_warning: None,
         };
         Self {
             desk,
@@ -266,6 +272,10 @@ impl Safety {
                 self.stop.release(number);
                 Ok(())
             }
+            SafetyAction::CloseWarning(number) => {
+                self.view.closed_warning = Some(number);
+                Ok(())
+            }
         }
     }
 }
@@ -341,7 +351,12 @@ impl SafetyView {
             })
         });
         let Some(stop) = self.stop.stop else {
-            stop_view::show_warning(ui, kit, translator, &self.stop);
+            let is_open = |stop: &Stop| self.closed_warning != Some(stop.number);
+            if let Some(released) = self.stop.released.filter(is_open)
+                && stop_view::show_warning(ui, kit, translator, &self.stop)
+            {
+                return Some(SafetyAction::CloseWarning(released.number));
+            }
             let state = power_state(self.power).filter(|_| is_power_clicked)?;
             return Some(SafetyAction::SwitchTrackPower(next(state)));
         };

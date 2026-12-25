@@ -38,7 +38,8 @@ not happen at once, or if the band says *lost* for a command station.
 Choose *Release emergency stop* in the band when the layout is safe again. The track power stays off
 and no train moves until you switch the power on and drive. If a command station has not confirmed the
 stop, a warning stays after the release. It goes when the command station answers again and confirms the
-stop.
+stop. You can also choose *Close warning*. The command station still gets the stop when it answers
+again.
 
 ### If Spurwerk stops responding {#watchdog}
 

@@ -90,6 +90,8 @@ emergency-stop-released-only = Emergency stop released.
 # Title of the band that stays after the release while a command station has not confirmed the stop,
 # read aloud at once. The device is the command station.
 emergency-stop-released-unconfirmed = Emergency stop released, but not confirmed by every command station. Trains may still run. Use the stop on the device itself.
+# Button of that band. It only closes the band; the command station still gets the stop later.
+emergency-stop-close-warning = Close warning
 
 ## Status bar: the row at the bottom of the main window while a command station is connected
 

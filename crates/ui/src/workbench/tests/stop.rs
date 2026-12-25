@@ -220,6 +220,12 @@ impl Window {
         }
     }
 
+    fn click_text(&mut self, id: &'static str) {
+        let label = self.text(id);
+        self.harness.get_by_label(&label).click();
+        self.settle();
+    }
+
     fn is_stopped(&self, title: &'static str) -> bool {
         let title = self.text(title);
         self.harness.query_by_value(&title).is_some()
@@ -352,6 +358,61 @@ fn the_warning_about_a_station_outlasts_the_release_until_it_confirms() {
     window.settle();
     assert_eq!(station.track_power(), TrackPower::Off);
     assert!(!window.is_stopped("emergency-stop-released-unconfirmed"));
+}
+
+#[test]
+fn the_user_closes_the_warning_until_the_next_stop() {
+    let (station, mut window) = powered();
+    station.cut();
+    window.settle();
+    window.click_text("emergency-stop-release");
+    window.click_text("emergency-stop-close-warning");
+    assert!(!window.is_stopped("emergency-stop-released-unconfirmed"));
+    assert_eq!(window.focused(), Some(window.text("emergency-stop")));
+
+    window.press(Modifiers::NONE, Key::Pause);
+    window.settle();
+    assert!(window.is_stopped("emergency-stop-unconfirmed"));
+    window.click_text("emergency-stop-release");
+    assert!(window.is_stopped("emergency-stop-released-unconfirmed"));
+
+    window.click_text("emergency-stop-close-warning");
+    station.restore();
+    window.settle();
+    assert_eq!(
+        station.track_power(),
+        TrackPower::Off,
+        "it still gets the stop"
+    );
+}
+
+#[test]
+fn the_warning_fits_into_the_smallest_window_at_every_scale_and_language() {
+    for language in LANGUAGES {
+        for scale in UiScale::STEPS {
+            let station = FakeStation::new(TrackPower::Off);
+            let start = Start {
+                preferences: in_language(language),
+                size: smallest(scale.factor()),
+                ..Start::default()
+            };
+            let mut window = operate(&station, TrackPowerSupport::Switched, start);
+            window.press(Modifiers::NONE, Key::Pause);
+            window.settle();
+            station.cut();
+            window.settle();
+            window.press(Modifiers::NONE, Key::Pause);
+            window.settle();
+            window.click_text("emergency-stop-release");
+            let close = window.text("emergency-stop-close-warning");
+            let place = window.harness.get_by_label(&close).rect();
+            let inside = window.harness.ctx.content_rect();
+            assert!(
+                inside.contains_rect(place),
+                "{language} {scale:?} {place:?}"
+            );
+        }
+    }
 }
 
 #[test]

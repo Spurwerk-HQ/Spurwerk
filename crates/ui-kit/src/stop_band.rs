@@ -73,7 +73,16 @@ pub struct StopBand<'a> {
     title: &'a str,
     lines: &'a [StopLine],
     outcome: Option<(StopOutcome, &'a str)>,
-    release: Option<&'a str>,
+    action: Option<Action<'a>>,
+}
+
+/// The button of the band.
+#[derive(Clone, Copy, Debug)]
+enum Action<'a> {
+    /// Releases the stop.
+    Release(&'a str),
+    /// Closes what is left to say after the release.
+    Close(&'a str),
 }
 
 /// Whether the band takes the focus.
@@ -82,7 +91,7 @@ pub enum StopBandFocus {
     /// The focus stays where it is.
     #[default]
     Left,
-    /// The button for the release takes it.
+    /// Its button takes it.
     Taken,
 }
 
@@ -94,7 +103,7 @@ impl<'a> StopBand<'a> {
             title,
             lines,
             outcome: None,
-            release: None,
+            action: None,
         }
     }
 
@@ -106,12 +115,18 @@ impl<'a> StopBand<'a> {
 
     /// Adds the button that releases the stop, labelled `label`.
     pub const fn release(mut self, label: &'a str) -> Self {
-        self.release = Some(label);
+        self.action = Some(Action::Release(label));
+        self
+    }
+
+    /// Adds the button that closes the band after the release, labelled `label`.
+    pub const fn close(mut self, label: &'a str) -> Self {
+        self.action = Some(Action::Close(label));
         self
     }
 
     /// Adds the band to `ui` over its whole width, above every dialog of the window, and returns
-    /// whether the user releases the stop.
+    /// whether the user activates its button.
     ///
     /// The focus then goes to the emergency-stop control.
     pub fn show(self, ui: &mut Ui, kit: &Kit, focus: StopBandFocus) -> bool {
@@ -152,12 +167,15 @@ impl<'a> StopBand<'a> {
         };
         let content = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(gap, gap);
-            let Some(release) = self.release else {
-                self.report(ui, kit, id);
-                return false;
+            let button = match self.action {
+                Some(Action::Release(label)) => Button::new("release", label),
+                Some(Action::Close(label)) => Button::new("close", label),
+                None => {
+                    self.report(ui, kit, id);
+                    return false;
+                }
             };
             ui.horizontal_top(|ui| {
-                let button = Button::new("release", release);
                 let width = ui.available_width() - gap - button.width(ui, kit);
                 ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::default(), |ui| {
                     ui.set_width(width);
@@ -166,7 +184,12 @@ impl<'a> StopBand<'a> {
                 if focus == StopBandFocus::Taken {
                     focus::move_to(ui, button.id(ui));
                 }
-                button.show(ui, kit).clicked()
+                let response = button.show(ui, kit);
+                // It appears where the button for the release was, under a pointer that may click
+                // twice.
+                let is_repeated = matches!(self.action, Some(Action::Close(_)))
+                    && (response.double_clicked() || response.triple_clicked());
+                response.clicked() && !is_repeated
             })
             .inner
         };
@@ -249,6 +272,10 @@ fn with_symbol(ui: &mut Ui, kit: &Kit, symbol: impl FnOnce(&Ui, Rect), text: imp
 
 #[cfg(test)]
 mod tests {
+    use eframe::egui::Event;
+    use eframe::egui::Modifiers;
+    use eframe::egui::PointerButton;
+    use eframe::egui::pos2;
     use egui_kittest::Harness;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;
@@ -267,9 +294,17 @@ mod tests {
     struct Shown {
         focus: StopBandFocus,
         is_released: bool,
-        /// Whether a band without a button follows the release.
-        has_warning: bool,
+        /// What follows the release.
+        after: After,
         below: f32,
+    }
+
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    enum After {
+        #[default]
+        Nothing,
+        /// A band that says what is left to do.
+        Warning,
     }
 
     fn open(shown: Shown) -> Harness<'static, Shown> {
@@ -291,9 +326,11 @@ mod tests {
                     .outcome(StopOutcome::Unconfirmed, "Trains may run")
                     .release("Release");
                 shown.is_released = band.show(ui, kit, shown.focus);
-            } else if shown.has_warning {
-                let band = StopBand::new("Emergency stop", "Not confirmed", &[]);
-                assert!(!band.show(ui, kit, StopBandFocus::Left));
+            } else if shown.after == After::Warning {
+                let band = StopBand::new("Emergency stop", "Not confirmed", &[]).close("Close");
+                if band.show(ui, kit, StopBandFocus::Left) {
+                    shown.after = After::Nothing;
+                }
             }
             shown.below = ui.cursor().top();
             let _outcome = Dialog::<()>::new("dialog", "Question", "Cancel").show(ui, kit, |_| {});
@@ -334,14 +371,48 @@ mod tests {
     }
 
     #[test]
-    fn stays_without_a_button_while_something_is_left_to_do() {
-        let harness = open(Shown {
+    fn says_what_is_left_to_do_until_the_user_closes_it() {
+        let mut harness = open(Shown {
             is_released: true,
-            has_warning: true,
+            after: After::Warning,
             ..Shown::default()
         });
         let title = harness.get_by_value("Not confirmed");
         assert_eq!(title.accesskit_node().live(), Live::Assertive);
         assert!(harness.query_by_label("Release").is_none());
+        harness.get_by_label("Close").click();
+        harness.run();
+        assert!(harness.query_by_label("Emergency stop").is_none());
+        assert_eq!(focused(&harness).as_deref(), Some("Stop"));
+    }
+
+    #[test]
+    fn a_double_click_on_the_release_leaves_the_warning_open() {
+        let mut harness = open(Shown {
+            after: After::Warning,
+            ..Shown::default()
+        });
+        // The harness gives every event a frame of a quarter of a second.
+        harness
+            .ctx
+            .options_mut(|options| options.input_options.max_double_click_delay = 10.0);
+        let release = harness.get_by_label("Release").rect();
+        let place = pos2(release.right() - 4.0, release.center().y);
+        for _ in 0..2 {
+            for pressed in [true, false] {
+                harness.event(Event::PointerMoved(place));
+                harness.event(Event::PointerButton {
+                    pos: place,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Modifiers::NONE,
+                });
+                harness.step();
+            }
+        }
+        assert!(harness.state().is_released);
+        let close = harness.get_by_label("Close").rect();
+        assert!(close.contains(place), "{close:?} {place:?}");
+        assert_eq!(harness.state().after, After::Warning);
     }
 }

@@ -178,11 +178,19 @@ Releasing:
 - After the release the band closes and a toast says "Emergency stop released. Track power is
   off." ([12](12-components-containers.md) §10). The second sentence appears only when every command
   station has confirmed the stop and says that its track power is off.
-- While a command station has not confirmed the stop, a band without a button stays after the
-  release: "Emergency stop released, but not confirmed by every command station. Trains may still
+- While a command station has not confirmed the stop, a warning band stays after the release:
+  "Emergency stop released, but not confirmed by every command station. Trains may still
   run. Use the stop on the device itself.", as an assertive live node, with one line for each such
-  command station. It cannot be dismissed. It goes when the last of them has confirmed the stop,
-  which a lost one gets as soon as it answers again, or with the next stop.
+  command station. It goes when the last of them has confirmed the stop, which a lost one gets as
+  soon as it answers again, or with the next stop.
+- The standard button "Close warning" at the trailing end of the warning band closes it in every
+  window; the second click of a double click on "Release emergency stop" does not count. Closing
+  changes nothing about the stop: a command station still gets it once it answers again. The next
+  stop shows its band, and after its release the warning, anew. The focus then goes to the
+  emergency-stop control.
+
+Changed 2026-12-25 by @greluc: the warning after the release can be closed. The band of a stop that
+is not released still cannot.
 
 The same band, with its cause, reports a stop that a watchdog triggered ("The app stopped
 responding. The watchdog triggered the emergency stop.", and the same for "The operation of the

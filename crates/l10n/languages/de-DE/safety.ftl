@@ -43,6 +43,7 @@ emergency-stop-release = Nothalt aufheben
 emergency-stop-released = Nothalt aufgehoben. Die Gleisspannung ist aus.
 emergency-stop-released-only = Nothalt aufgehoben.
 emergency-stop-released-unconfirmed = Nothalt aufgehoben, aber nicht von jeder Zentrale bestätigt. Es können noch Züge fahren. Nutze den Halt am Gerät selbst.
+emergency-stop-close-warning = Warnung schließen
 
 ## Status bar: the row at the bottom of the main window while a command station is connected
 

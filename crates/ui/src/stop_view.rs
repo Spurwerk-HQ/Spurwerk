@@ -79,22 +79,26 @@ pub(crate) fn show_band(
 }
 
 /// Adds a band to `ui` while a command station has not confirmed the stop that the user has
-/// released.
-pub(crate) fn show_warning(ui: &mut Ui, kit: &Kit, translator: &Translator, state: &LatchState) {
-    if state.released.is_none() {
-        return;
-    }
+/// released, and returns whether the user closes it.
+pub(crate) fn show_warning(
+    ui: &mut Ui,
+    kit: &Kit,
+    translator: &Translator,
+    state: &LatchState,
+) -> bool {
     let lines: Vec<_> = state
         .unconfirmed()
         .map(|lane| line(lane, translator))
         .collect();
     if lines.is_empty() {
-        return;
+        return false;
     }
     let name = translator.text(MessageId::new("emergency-stop"));
     let title = translator.text(MessageId::new("emergency-stop-released-unconfirmed"));
-    // Without a button there is nothing to release.
-    let _is_released = StopBand::new(&name, &title, &lines).show(ui, kit, StopBandFocus::Left);
+    let close = translator.text(MessageId::new("emergency-stop-close-warning"));
+    StopBand::new(&name, &title, &lines)
+        .close(&close)
+        .show(ui, kit, StopBandFocus::Left)
 }
 
 /// What stopped the layout.
