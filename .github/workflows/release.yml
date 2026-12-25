@@ -31,6 +31,8 @@ concurrency:
 env:
   CARGO_CYCLONEDX_VERSION: 0.5.10
   CARGO_TERM_COLOR: always
+  # The keycode of F1. For the name, `xdotool` holds Alt as well with the keyboard data of Ubuntu.
+  F1: 67
   FLATHUB_SHA256: 3371dd250e61d9e1633630073fefda153cd4426f72f4afa0c3373ae2e8fea03a
   FLATPAK_RUNTIME: "26.08"
   MDBOOK_I18N_HELPERS_VERSION: 0.4.0
@@ -662,8 +664,8 @@ jobs:
           apt-get update
           apt-get install --yes --no-install-recommends \
             libegl1 libvulkan1 libwayland-client0 libwayland-egl1 libx11-6 libx11-xcb1 libxcb1 \
-            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers procps x11-apps \
-            xauth xdotool xvfb
+            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers procps xauth \
+            xdotool xvfb
           mkdir drive home temporary
           mv package/*.AppImage drive/
           chmod +x drive/*.AppImage
@@ -712,35 +714,15 @@ jobs:
           for _ in $(seq 10); do
             sleep 5
             xdotool search --onlyvisible --name '^(Untitled|Spurwerk)' windowfocus --sync || continue
-            xdotool getwindowfocus getwindowname
-            xdotool key F1
+            xdotool key "$F1"
             sleep 2
             test ! -s "$OPENED" || break
           done
-          if ! test -s "$OPENED"; then
-            xwd -root -silent -out screen.xwd
-          fi
           kill "$program"
           wait
           END
           PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh || true
-          if ! page="$(grep --max-count 1 '/usr/share/doc/spurwerk/guide/' opened.txt)"; then
-            apt-get install --yes --no-install-recommends imagemagick tesseract-ocr tesseract-ocr-eng
-            convert xwd:screen.xwd -resize 300% screen.png
-            tesseract screen.png -
-            find home -type f -print -name '*.log' -exec cat {} +
-            # What the X server tells the program about its window.
-            apt-get install --yes --no-install-recommends x11-utils xtrace
-            PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum \
-              "$(dpkg-query --listfiles xtrace | grep --max-count 1 '/bin/')" \
-              -o events.txt bash press.sh > attempt.txt 2>&1 || true
-            tail --lines=20 attempt.txt
-            grep --extended-regexp --max-count 150 \
-              '(Map|Unmap|Visibility|Expose|Focus|Configure|Generic)[A-Za-z]*\(|MapWindow|UnmapWindow' events.txt \
-              | cut --characters=1-220
-            xvfb-run --auto-servernum timeout 5 xev 2>&1 | head --lines=60
-            exit 1
-          fi
+          page="$(grep --max-count 1 '/usr/share/doc/spurwerk/guide/' opened.txt)"
           echo "$page"
           rm -r home
           mkdir home
@@ -1310,7 +1292,7 @@ jobs:
           for _ in $(seq 10); do
             sleep 5
             xdotool search --onlyvisible --name '^(Untitled|Spurwerk)' windowfocus --sync || continue
-            xdotool key F1
+            xdotool key "$F1"
             sleep 3
             test ! -s opened.txt || break
           done
