@@ -84,6 +84,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                          gzip and what `guide build` needs
   package dmg            build the disk image for macOS; needs macOS on Apple Silicon and what
                          `guide build` needs
+  package flatpak        build what the Flatpak holds, for `flatpak-builder`; needs what
+                         `package deb` needs
   package msi <folder>   build the installer for the architecture of this computer and two more for
                          the checks; needs Windows, WiX with its UI extension, the folder with the
                          WiX files of msi-path-guard and what `guide build` needs
@@ -91,6 +93,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                          Windows and what `guide build` needs
   package rpm            build what the RPM package holds, for `rpmbuild`; needs what
                          `package deb` needs
+  package seal-flatpak <file>
+                         give the bundle of the Flatpak the time of the source
   package try-msi <foreign>
                          install, update and remove the built installers; runs only on GitHub's own
                          runners; <foreign> is the installer for the other architecture
@@ -133,6 +137,10 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
         ["package", "appimage"] => Ok(package::build_appimage(&repository, out)?),
         ["package", "deb"] => Ok(package::build_deb(&repository, out)?),
         ["package", "dmg"] => Ok(package::build_dmg(&repository, out)?),
+        ["package", "flatpak"] => Ok(package::build_flatpak(&repository, out)?),
+        ["package", "seal-flatpak", file] => {
+            Ok(package::seal_flatpak(&repository, Path::new(file))?)
+        }
         ["package", "msi", folder] => Ok(package::build_msi(&repository, Path::new(folder), out)?),
         ["package", "portable"] => Ok(package::build_portable(&repository, out)?),
         ["package", "rpm"] => Ok(package::build_rpm(&repository, out)?),

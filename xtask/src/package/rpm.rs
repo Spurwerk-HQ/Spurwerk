@@ -23,8 +23,8 @@ use crate::verdict::Verdict;
 const PACKAGE_FOLDER: &str = "out/rpm";
 const SPEC_FILE: &str = "spurwerk.spec";
 const TEMPLATE: &str = "packaging/linux/spurwerk.spec";
-/// Draw the window and open the user guide in the browser.
-const RECOMMENDED: [&str; 2] = ["mesa-vulkan-drivers", "xdg-utils"];
+/// Draw the window, open the user guide in the browser and show the dialogs for files.
+const RECOMMENDED: [&str; 3] = ["mesa-vulkan-drivers", "xdg-utils", "xdg-desktop-portal"];
 /// The licences of what the package holds besides crates: Spurwerk, its icon, the fonts and the
 /// standard library of Rust.
 const LICENCES: [&str; 4] = [
@@ -134,6 +134,7 @@ mod tests {
             "Version:        1.0.0~beta.2",
             "Recommends:     libX11.so.6()(64bit)",
             "Recommends:     xdg-utils",
+            "Recommends:     xdg-desktop-portal",
         ] {
             assert!(spec.lines().any(|one| one == line), "{line}");
         }

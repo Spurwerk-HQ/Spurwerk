@@ -16,18 +16,22 @@ kind = "platform"
 workspace = true
 
 [dependencies]
+raw-window-handle.workspace = true
 spwk-ports-component.workspace = true
 spwk-ports-platform.workspace = true
 spwk-shared-kernel.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
-zbus.workspace = true
-
 [target.'cfg(windows)'.dependencies]
+rfd.workspace = true
 windows.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 muda.workspace = true
+rfd.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-core.workspace = true
+zbus.workspace = true
 
 [dev-dependencies]
 spwk-testkit.workspace = true

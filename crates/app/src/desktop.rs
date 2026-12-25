@@ -24,12 +24,12 @@ use crate::backup_keeper::BackupKeeper;
 use crate::backup_work::BackupPlaces;
 use crate::disk_places::DiskPlaces;
 use crate::exporters::Exporters;
+use crate::file_chooser_thread::FileChooserThread;
 use crate::importers::Importers;
 use crate::list_importers::ListImporters;
 use crate::model_thread::Folders;
 use crate::model_thread::Formats;
 use crate::model_thread::ModelThread;
-use crate::no_file_chooser::NoFileChooser;
 use crate::pack_keeper::PackKeeper;
 use crate::pack_work::PackPlaces;
 use crate::platform_looks::LookFollower;
@@ -110,7 +110,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<Ending>
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
-        Ok(spwk_ui::api::run(Setup {
+        let (chooser, connect) = FileChooserThread::for_platform()?;
+        let setup = Setup {
             languages,
             themes: (theme, other_themes),
             workspaces: (workspaces::FIRST, workspaces::others()),
@@ -121,7 +122,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<Ending>
             packs: Box::new(packs),
             backups: Box::new(BackupKeeper::new(backups)),
             removal: Box::new(RemovalKeeper::new(session.data_root.kept_data())),
-            chooser: Box::new(NoFileChooser),
+            chooser: Box::new(chooser),
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             exporters,
             importers,
@@ -132,7 +133,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<Ending>
             looks: Box::new(looks),
             menu_bar: spwk_platform_native::api::native_menu_bar(),
             has_x11,
-        })?)
+        };
+        Ok(spwk_ui::api::run(setup, connect)?)
     })
 }
 

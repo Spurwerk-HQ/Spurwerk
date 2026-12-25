@@ -3,7 +3,6 @@
 
 //! The interface of this crate.
 
-use eframe::EventLoopBuilderHook;
 use eframe::NativeOptions;
 use eframe::Renderer;
 use eframe::egui::Vec2;
@@ -121,6 +120,7 @@ pub use crate::removal_window::RemovalSetup;
 pub use crate::setup::Setup;
 pub use crate::workspace::Workspace;
 pub use spwk_ui_canvas::api::Wheel;
+pub use winit::window::Window;
 
 /// Why the main window could not run.
 #[derive(Debug, thiserror::Error)]
@@ -146,17 +146,18 @@ pub enum Ending {
 
 /// Opens the main window with what `setup` gives it and runs it until the user closes it.
 ///
+/// `opened` gets the window once, before it shows anything.
+///
 /// Must be called on the main thread.
 ///
 /// # Errors
 ///
 /// Returns [`WindowError`] when the platform gives no window or no graphics device, or when the
 /// source language is not among the languages.
-pub fn run(setup: Setup) -> Result<Ending, WindowError> {
+pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<Ending, WindowError> {
     let has_x11 = setup.has_x11;
     let mut workbench = Workbench::new(setup, Platform::current())?;
     let ending = workbench.ending();
-    let event_loop_builder = event_loop_builder(&mut workbench, has_x11);
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let mut viewport = ViewportBuilder::default()
         .with_title(TITLE)
@@ -164,13 +165,13 @@ pub fn run(setup: Setup) -> Result<Ending, WindowError> {
     if let Some(place) = workbench.window_place() {
         viewport = viewport.with_inner_size(Vec2::from(place.size) * workbench.zoom());
     }
-    let options = NativeOptions {
+    let mut options = NativeOptions {
         viewport,
         renderer: Renderer::Wgpu,
         system_font_fallback: false,
-        event_loop_builder,
         ..NativeOptions::default()
     };
+    prepare_event_loop(&mut options, &mut workbench, has_x11);
     eframe::run_native(
         TITLE,
         options,
@@ -179,8 +180,11 @@ pub fn run(setup: Setup) -> Result<Ending, WindowError> {
             if let Some(state) = &creation.wgpu_render_state {
                 spwk_ui_canvas::api::install(state);
             }
-            if let Some((window, place)) = creation.winit_window().zip(workbench.window_place()) {
-                desktop::restore(window, place, workbench.zoom());
+            if let Some(window) = creation.winit_window() {
+                if let Some(place) = workbench.window_place() {
+                    desktop::restore(window, place, workbench.zoom());
+                }
+                opened(window);
             }
             Ok(Box::new(workbench))
         }),
@@ -191,12 +195,17 @@ pub fn run(setup: Setup) -> Result<Ending, WindowError> {
 /// Opens a window that only asks which data of the program is deleted, and runs it until that is
 /// decided and done.
 ///
+/// `opened` gets the window once, before it shows anything.
+///
 /// Must be called on the main thread.
 ///
 /// # Errors
 ///
 /// Returns [`WindowError`] as [`run`] does.
-pub fn run_removal(setup: RemovalSetup) -> Result<(), WindowError> {
+pub fn run_removal(
+    setup: RemovalSetup,
+    opened: impl FnOnce(&Window) + 'static,
+) -> Result<(), WindowError> {
     let mut window = RemovalWindow::new(setup, Platform::current())?;
     let size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let options = NativeOptions {
@@ -213,6 +222,9 @@ pub fn run_removal(setup: RemovalSetup) -> Result<(), WindowError> {
         options,
         Box::new(move |creation| {
             window.install(&creation.egui_ctx);
+            if let Some(main) = creation.winit_window() {
+                opened(main);
+            }
             Ok(Box::new(window))
         }),
     )?;
@@ -234,34 +246,36 @@ pub fn try_x11() -> Result<(), WindowError> {
 
 /// Follows the choice of the user between Wayland and X11, as far as there is one.
 #[cfg(target_os = "linux")]
-fn event_loop_builder(
+fn prepare_event_loop(
+    options: &mut NativeOptions,
     workbench: &mut Workbench,
     has_x11: fn() -> bool,
-) -> Option<EventLoopBuilderHook> {
+) {
     let display = Display::for_process(workbench.display_path(), has_x11);
     match display {
         Display::Wayland => {}
         Display::NoX11 => workbench.note_missing_x11(),
         Display::X11 | Display::X11Session => workbench.take_text_out_of_display(),
     }
-    display.event_loop_builder()
+    options.event_loop_builder = display.event_loop_builder();
 }
 
 /// Leaves the menu bar to the one of `Setup`, which winit would fill with a menu of its own.
 #[cfg(target_os = "macos")]
-fn event_loop_builder(
+fn prepare_event_loop(
+    options: &mut NativeOptions,
     _workbench: &mut Workbench,
     _has_x11: fn() -> bool,
-) -> Option<EventLoopBuilderHook> {
-    Some(Box::new(|builder| {
+) {
+    options.event_loop_builder = Some(Box::new(|builder| {
         builder.with_default_menu(false);
-    }))
+    }));
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-const fn event_loop_builder(
+const fn prepare_event_loop(
+    _options: &mut NativeOptions,
     _workbench: &mut Workbench,
     _has_x11: fn() -> bool,
-) -> Option<EventLoopBuilderHook> {
-    None
+) {
 }

@@ -223,7 +223,9 @@ of ours takes its place, so that no command ends in a dead end.
   instead of a file, no access, out of reach.
 - A file that exists is replaced only after a confirmation with the destructive button "Replace";
   "Cancel" there leads back to the path.
-- Where a new folder is asked for, the field is called "Path of the new folder", the default button is
+- Where a new folder is asked for, the platform's dialog asks for the folder around it. The new folder
+  gets the suggested name there, with a number behind it if that is taken, and the message that follows
+  names it. In our own dialog the field is called "Path of the new folder", the default button is
   "Save", and a folder or file that exists is told at the field: nothing is written into it.
 - The window never waits for the disk; a place that does not answer leaves the dialog usable.
 

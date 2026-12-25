@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+#
+# The messages of rpmlint that are accepted for the RPM package (ADR-0037 rule 4). The release
+# workflow treats every other one as an error.
+
+Filters = [
+    # The changes are in the documentation of the package, as in the other packages.
+    'E: no-changelogname-tag',
+]

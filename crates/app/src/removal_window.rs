@@ -23,7 +23,7 @@ use crate::command_line::DATA_ROOT;
 use crate::command_line::REMOVE_DATA;
 use crate::desktop;
 use crate::disk_places::DiskPlaces;
-use crate::no_file_chooser::NoFileChooser;
+use crate::file_chooser_thread::FileChooserThread;
 use crate::platform_looks::LookFollower;
 use crate::preference_map;
 use crate::removal_keeper::RemovalKeeper;
@@ -43,17 +43,19 @@ pub(crate) fn run(kept: KeptData) -> anyhow::Result<()> {
     let documents = spwk_platform_native::api::locate_documents();
     let backups = BackupPlaces::for_removal(kept.clone(), VERSION_NAME);
     looks.wait_for_first();
-    Ok(spwk_ui::api::run_removal(RemovalSetup {
+    let (chooser, connect) = FileChooserThread::for_platform()?;
+    let setup = RemovalSetup {
         languages: Languages::bundled()?,
         themes: (theme, other_themes),
         preferences: preferences(&kept),
         removal: Box::new(RemovalKeeper::new(kept)),
         backups: Box::new(BackupKeeper::new(backups)),
-        chooser: Box::new(NoFileChooser),
+        chooser: Box::new(chooser),
         places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
         today: desktop::today,
         looks: Box::new(looks),
-    })?)
+    };
+    Ok(spwk_ui::api::run_removal(setup, connect)?)
 }
 
 /// The language and the look of the user as far as the settings can be read.

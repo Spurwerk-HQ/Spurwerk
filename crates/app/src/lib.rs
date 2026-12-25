@@ -20,6 +20,8 @@ mod disk_places;
 #[cfg(feature = "desktop")]
 mod exporters;
 #[cfg(feature = "desktop")]
+mod file_chooser_thread;
+#[cfg(feature = "desktop")]
 mod file_problem;
 #[cfg(feature = "desktop")]
 mod importers;
@@ -34,8 +36,6 @@ mod log;
 mod model;
 #[cfg(feature = "desktop")]
 mod model_thread;
-#[cfg(feature = "desktop")]
-mod no_file_chooser;
 #[cfg(feature = "desktop")]
 mod pack_keeper;
 #[cfg(feature = "desktop")]

@@ -19,12 +19,12 @@ use crate::package::tree::FileKind;
 use crate::package::tree::InstalledFile;
 use crate::repository::Repository;
 
-const SOURCE: &str = "packaging/linux";
+pub(super) const SOURCE: &str = "packaging/linux";
 /// The identifier of the desktop application (ADR-0017).
-const APP_ID: &str = "org.spurwerk.spurwerk";
+pub(super) const APP_ID: &str = "org.spurwerk.spurwerk";
 const CHANGELOG: &str = "CHANGELOG.md";
 /// Where the program looks for the guide, seen from its own folder `usr/bin`.
-const GUIDE: &str = "usr/share/spurwerk/guide";
+const GUIDE: &str = "usr/share/doc/spurwerk/guide";
 const DOCUMENTS: &str = "usr/share/doc/spurwerk";
 
 /// Everything that a package installs.
@@ -136,6 +136,18 @@ fn resources(programs: &[Program]) -> Vec<(String, String, FileKind)> {
     resources
 }
 
+/// The name of a package that is a single file for every distribution (ADR-0017).
+pub(super) fn file_name(
+    version: &str,
+    architecture: &str,
+    ending: &str,
+) -> Result<String, PackageError> {
+    match architecture {
+        "x86_64" | "aarch64" => Ok(format!("Spurwerk-{version}-{architecture}.{ending}\n")),
+        _ => Err(PackageError::Platform("x86-64 and arm64")),
+    }
+}
+
 /// The version for `dpkg` and `rpm`, which sort `1.0.0~beta.2` before `1.0.0`.
 pub(super) fn package_version(version: &str) -> Result<String, PackageError> {
     let allowed = |byte: u8| byte.is_ascii_alphanumeric() || b".-".contains(&byte);
@@ -169,6 +181,14 @@ mod tests {
         for wrong in ["1.0.0-a-b", "1.0.0+build", "1.0 0"] {
             assert!(package_version(wrong).is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn the_name_has_the_version_and_the_architecture() {
+        let name_of = |architecture| file_name("1.0.0-beta.2", architecture, "AppImage");
+        let expected = "Spurwerk-1.0.0-beta.2-aarch64.AppImage\n";
+        assert_eq!(name_of("aarch64").unwrap(), expected);
+        assert!(name_of("riscv64").is_err());
     }
 
     #[test]

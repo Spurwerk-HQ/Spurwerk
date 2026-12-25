@@ -5,6 +5,7 @@
 
 use std::fmt::Debug;
 use std::path::MAIN_SEPARATOR_STR;
+use std::path::Path;
 use std::path::PathBuf;
 
 use eframe::egui::Ui;
@@ -23,9 +24,6 @@ use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::TextField;
-
-/// Letters that a name must not have on one of the platforms.
-const FORBIDDEN: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
 
 /// Tells what there is on the disk without waiting for it.
 pub trait Places: Debug {
@@ -73,20 +71,7 @@ impl PathDialog {
     /// A dialog that suggests a file in `folder`.
     pub(crate) fn new(question: &FileQuestion, folder: Option<PathBuf>) -> Self {
         let folder = folder.map(|folder| folder.join("").display().to_string());
-        let name = match &question.purpose {
-            FilePurpose::Open(_) | FilePurpose::Folder => String::new(),
-            FilePurpose::Save {
-                kind,
-                suggested_name,
-            } => {
-                let name = suggested_name.replace(FORBIDDEN, "-");
-                match kind.extensions.first() {
-                    Some(extension) => format!("{name}.{extension}"),
-                    None => name,
-                }
-            }
-            FilePurpose::NewFolder { suggested_name } => suggested_name.replace(FORBIDDEN, "-"),
-        };
+        let name = question.offered_name().unwrap_or_default();
         Self {
             path: folder.unwrap_or_default() + &name,
             trouble: None,
@@ -229,21 +214,17 @@ fn place(path: &str, question: &FileQuestion) -> Option<FileLocation> {
         .strip_prefix('"')
         .and_then(|path| path.strip_suffix('"'));
     let path = unquoted.unwrap_or(path);
-    let mut whole = PathBuf::from(path);
+    let whole = Path::new(path);
     if !whole.is_absolute() {
         return None;
     }
     let is_folder = path.ends_with(['/', MAIN_SEPARATOR_STR.chars().next()?]);
-    if let FilePurpose::Save { kind, .. } = &question.purpose
-        && let Some(extension) = kind.extensions.first()
-        && !is_folder
-        && !whole
-            .extension()
-            .is_some_and(|own| own.eq_ignore_ascii_case(extension))
-    {
-        whole.as_mut_os_string().push(format!(".{extension}"));
-    }
-    Some(FileLocation::new(whole))
+    let place = if is_folder {
+        whole.to_owned()
+    } else {
+        question.completed(whole)
+    };
+    Some(FileLocation::new(place))
 }
 
 fn ask_to_replace(

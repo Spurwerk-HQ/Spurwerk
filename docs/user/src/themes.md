@@ -5,7 +5,8 @@ look different, so a theme with one colour is complete.
 
 ## Begin with the template {#template}
 
-1. Choose *File > Themes and languages*, then *Theme template*, and give the new folder a name.
+1. Choose *File > Themes and languages*, then *Theme template*, and a folder. Spurwerk makes the folder
+   `my-theme` in it, which you can rename.
 2. Open `theme.toml` in a text editor. Give the theme an ID, a name, your name as its author and the
    theme it is based on, such as `dark` or `light`.
 3. Open the file with what you want to change. Every value stands there with a comment that says what

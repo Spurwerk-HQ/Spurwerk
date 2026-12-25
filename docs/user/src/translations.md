@@ -5,7 +5,8 @@ leave out appears in another language, so you can begin small.
 
 ## Begin with the template {#template}
 
-1. Choose *File > Themes and languages*, then *Language template*, and give the new folder a name.
+1. Choose *File > Themes and languages*, then *Language template*, and a folder. Spurwerk makes the
+   folder `my-language` in it, which you can rename.
 2. Open `language.toml`. Enter the tag of the language, such as `fr-FR`, its names and how it writes
    numbers and dates.
 3. Translate the files that end with `.ftl`. The comment above each text says where it appears.

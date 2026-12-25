@@ -25,9 +25,11 @@ the old file stays as it was.
 
 You can also open a Project from a terminal: `spurwerk Harbour.spwk`.
 
-This version cannot show the system's dialog for choosing a file yet. It asks for the path of the file
-instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save,
-says when the folder does not exist and asks before it replaces a file.
+*Open…* and *Save as…* show the dialog of your operating system for choosing a file. On Linux, your desktop
+provides it through *XDG Desktop Portal*: the package `xdg-desktop-portal` and the portal for your desktop.
+Without them, Spurwerk asks for the path of the file: type it, or copy it in the file manager and paste
+it. Spurwerk adds the ending when you save, says when the folder does not exist and asks before it
+replaces a file.
 
 ## Open a layout of another program {#import}
 
