@@ -113,7 +113,7 @@ flowchart TB
         ui["ui, ui-canvas, ui-view3d, ui-panel, ui-kit,<br/>ui-translator-tools, ui-theme-tools"]
     end
     subgraph L3["3 Adapters and backends"]
-        store["format-article, format-project, store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
+        store["format-article, format-container, format-project,<br/>store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-wintrack, import-anyrail, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
@@ -218,7 +218,8 @@ types only, no I/O.
 | Crate | Responsibility |
 |---|---|
 | `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, sources, track systems, measures and geometry, with the unit in the name of every field. |
-| `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
+| `format-container` | The container that the Project and the Collection share (ADR-0005, ADR-0023 rule 1): the archive of stored entries, the Zstandard frame of each part, the owners and schema versions of the parts, forward-only migrations and the limits for untrusted input. It works on byte streams and knows no scope; each format has its own manifest and its own parts. |
+| `format-project` | The Project format (§6, ADR-0005): the manifest, the parts with their schema versions and migrations, and the attachments, in the container of `format-container`; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root, each import a file of its own with every version kept until the user removes it; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-prices` | The prices of the user as one JSON file in the data root, each amount as text so that no reader rounds it (R-BLD-1). A file it cannot read is kept as `prices.unused.json` when the next save replaces it; one of a newer schema version is never replaced. |
@@ -734,7 +735,7 @@ connections of ADR-0058 rule 5.
   manifest entry and schema version (§4.6); without the extension the part is kept unchanged. A
   Project never contains code (R-EXT-10, 08 §9.2).
 - **Versioning:** the schema version of each part is an integer; every change adds a forward-only
-  migration with tests from every earlier version. In `format-project` the version of a part is the
+  migration with tests from every earlier version. In `format-container` the version of a part is the
   number of its migrations plus one, so that none can rise alone, and a test fails unless every
   version since the first keeps its schema and an example in `docs/spec/project/` that opens. A part
   that cannot be converted is reported like a damaged one, and the file is not written over (R-NF-6);
@@ -1501,7 +1502,7 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-container` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |

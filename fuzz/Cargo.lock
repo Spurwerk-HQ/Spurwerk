@@ -503,6 +503,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-format-container"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "zstd",
+]
+
+[[package]]
 name = "spwk-format-project"
 version = "0.0.0"
 dependencies = [
@@ -512,13 +523,13 @@ dependencies = [
  "spwk-attachment",
  "spwk-catalogue",
  "spwk-format-article",
+ "spwk-format-container",
  "spwk-geometry",
  "spwk-ports-storage",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-track",
  "thiserror",
- "zstd",
 ]
 
 [[package]]

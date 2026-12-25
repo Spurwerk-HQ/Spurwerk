@@ -7,10 +7,9 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_attachment::api::Attachment;
 use spwk_attachment::api::MediaType;
+use spwk_format_container::api::Entry;
 use spwk_ports_storage::api::ReadError;
 use spwk_shared_kernel::api::ContentHash;
-
-use crate::archive::Entry;
 
 /// The folder of the entries.
 const FOLDER: &str = "attachments";

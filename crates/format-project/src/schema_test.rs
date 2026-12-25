@@ -8,16 +8,18 @@ use std::collections::BTreeSet;
 use jsonschema::Validator;
 use schemars::JsonSchema;
 use serde_json::Value;
+use spwk_format_container::api::Entry;
+use spwk_format_container::api::MANIFEST_NAME;
+use spwk_format_container::api::Manifest as ContainerManifest;
+use spwk_format_container::api::compress;
+use spwk_format_container::api::decompress;
+use spwk_format_container::api::read_archive;
+use spwk_format_container::api::write_archive;
 use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::Storage;
 use spwk_testkit::api::Specification;
 
-use crate::archive;
-use crate::archive::Entry;
 use crate::attachments::AttachmentValue;
-use crate::frame;
-use crate::manifest;
-use crate::manifest::CONTAINER_VERSION;
 use crate::manifest::Manifest;
 use crate::parts::CORE;
 use crate::parts::HISTORIES;
@@ -48,7 +50,9 @@ fn schema_file(name: &str, version: u32) -> String {
 fn version(name: &str) -> u32 {
     let mut parts = CORE.into_iter().zip(HISTORIES);
     let part = parts.find(|(part, _)| part.as_str() == name);
-    part.map_or(CONTAINER_VERSION, |(_, history)| history.version())
+    part.map_or(Manifest::CONTAINER_VERSION, |(_, history)| {
+        history.version()
+    })
 }
 
 /// The schemas in the order of the entries of a file.
@@ -63,11 +67,11 @@ fn schemas() -> [(String, Value); 4] {
 
 /// The JSON of the manifest and of every part of a file.
 fn contents(file: &[u8]) -> Vec<(String, Value)> {
-    let entries = archive::read(file).unwrap().into_iter();
+    let entries = read_archive(file).unwrap().into_iter();
     entries
         .take(1 + CORE.len())
         .map(|entry| {
-            let json = frame::decompress(entry.content);
+            let json = decompress(entry.content);
             let json = json.unwrap_or_else(|_| entry.content.to_vec());
             let name = entry.name.trim_end_matches(".zst").to_owned();
             (name, serde_json::from_slice(&json).unwrap())
@@ -112,13 +116,10 @@ fn published(folder: &str) -> (Manifest, Vec<u8>) {
     let read = |name: &str| specification().read(&format!("{folder}/{name}.json"));
     let json = read("manifest").unwrap();
     let manifest: Manifest = serde_json::from_str(&json).unwrap();
-    let mut contents = vec![(manifest::NAME.to_owned(), json.into_bytes())];
+    let mut contents = vec![(MANIFEST_NAME.to_owned(), json.into_bytes())];
     for part in &manifest.parts {
         let part_json = read(&part.name).unwrap();
-        contents.push((
-            part.entry_name(),
-            frame::compress(part_json.as_bytes()).unwrap(),
-        ));
+        contents.push((part.entry_name(), compress(part_json.as_bytes()).unwrap()));
     }
     for attachment in &manifest.attachments {
         let text = specification().read(&format!("{folder}/{}", attachment.name));
@@ -126,13 +127,9 @@ fn published(folder: &str) -> (Manifest, Vec<u8>) {
     }
     let entries: Vec<_> = contents
         .iter()
-        .map(|(name, content)| Entry {
-            name,
-            content,
-            is_intact: true,
-        })
+        .map(|(name, content)| Entry::new(name, content))
         .collect();
-    let file = archive::write(&entries).unwrap();
+    let file = write_archive(&entries).unwrap();
     (manifest, file)
 }
 

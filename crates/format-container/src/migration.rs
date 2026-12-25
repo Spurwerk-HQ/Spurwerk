@@ -9,24 +9,27 @@ use serde_json::Value;
 const FIRST_VERSION: u32 = 1;
 
 /// Changes a part of one schema version into one of the next.
-pub(crate) type Migration = fn(Value) -> Result<Value, MigrationFailed>;
+pub type Migration = fn(Value) -> Result<Value, MigrationFailed>;
 
 /// What a part holds has no counterpart in the next schema version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct MigrationFailed;
+pub struct MigrationFailed;
 
 /// The migrations of one part from its first schema version on, each of which raises the version by
 /// one. So no version can rise without a migration.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct History(&'static [Migration]);
+pub struct History(&'static [Migration]);
 
 impl History {
-    pub(crate) const fn new(migrations: &'static [Migration]) -> Self {
+    /// The history with these migrations, the oldest first.
+    #[must_use]
+    pub const fn new(migrations: &'static [Migration]) -> Self {
         Self(migrations)
     }
 
     /// The schema version that the program writes.
-    pub(crate) fn version(self) -> u32 {
+    #[must_use]
+    pub fn version(self) -> u32 {
         let count = u32::try_from(self.0.len()).unwrap_or(u32::MAX);
         FIRST_VERSION.saturating_add(count)
     }
