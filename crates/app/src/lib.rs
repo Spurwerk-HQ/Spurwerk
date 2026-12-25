@@ -20,6 +20,8 @@ mod guide_opener;
 mod latest_value;
 mod log;
 #[cfg(feature = "desktop")]
+mod message_inbox;
+#[cfg(feature = "desktop")]
 mod model;
 #[cfg(feature = "desktop")]
 mod model_thread;

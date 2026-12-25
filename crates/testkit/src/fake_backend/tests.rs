@@ -16,6 +16,7 @@ use crate::backend_contract::BackendFixture;
 use crate::backend_contract::check_backend;
 use crate::fake_clock::FakeClock;
 use crate::no_alarms::NoAlarms;
+use crate::no_messages::NoMessages;
 
 struct Fixture {
     station: FakeStation,
@@ -148,6 +149,7 @@ fn a_station_that_waits_for_heartbeats_stops_without_them() {
     let sinks = Sinks {
         events: Box::new(Sink(events)),
         alarms: Box::new(NoAlarms),
+        messages: Box::new(NoMessages),
     };
     let support = TrackPowerSupport::Switched;
     let (mut backend, mut lane) =

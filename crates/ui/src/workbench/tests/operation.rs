@@ -24,6 +24,7 @@ use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeClock;
 
+use super::messages::Messages;
 use super::*;
 use crate::operation_desk::OperationBusy;
 use crate::operation_desk::OperationDesk;
@@ -58,7 +59,10 @@ pub(super) struct Desk {
 }
 
 impl Desk {
-    pub(super) fn new(station: Option<(FakeStation, TrackPowerSupport)>) -> (Self, stop::Desk) {
+    pub(super) fn new(
+        station: Option<(FakeStation, TrackPowerSupport)>,
+        messages: &Messages,
+    ) -> (Self, stop::Desk) {
         let (sink, events) = mpsc::channel();
         let clock = FakeClock::default();
         let mut lanes = Vec::new();
@@ -67,6 +71,7 @@ impl Desk {
             let sinks = Sinks {
                 events: Box::new(Sink(sink.clone())),
                 alarms: Box::new(Alarms(alarm_sink.clone())),
+                messages: messages.sink(ID),
             };
             let (backend, lane) =
                 FakeBackend::connect(station, support, Box::new(clock.clone()), sinks);
@@ -177,7 +182,10 @@ fn only_what_the_backend_offers_is_shown() {
 fn a_command_that_the_runtime_refuses_is_told() {
     let station = FakeStation::new(TrackPower::Off);
     let mut window = operate(&station, TrackPowerSupport::Switched, Start::default());
-    let (mut desk, stop) = Desk::new(Some((station, TrackPowerSupport::Switched)));
+    let (mut desk, stop) = Desk::new(
+        Some((station, TrackPowerSupport::Switched)),
+        &Messages::default(),
+    );
     let busy = BusyDesk(desk.snapshot().clone());
     let trigger = stop.trigger();
     let safety = Safety::new(Box::new(busy), Box::new(stop), trigger);

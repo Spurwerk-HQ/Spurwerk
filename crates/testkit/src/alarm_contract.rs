@@ -28,6 +28,7 @@ use crate::contract::Violation;
 use crate::contract::expect;
 use crate::fake_backend::PeerFrame;
 use crate::fake_clock::FakeClock;
+use crate::no_messages::NoMessages;
 
 #[derive(Debug)]
 struct AlarmCollector(Sender<Alarm>);
@@ -55,6 +56,7 @@ impl<F: BackendFixture> Connected<F> {
         let sinks = Sinks {
             events: Box::new(Collector(event_sink)),
             alarms: Box::new(AlarmCollector(alarm_sink)),
+            messages: Box::new(NoMessages),
         };
         let (backend, lane) = fixture.connect(sinks, Box::new(FakeClock::default()));
         Self {

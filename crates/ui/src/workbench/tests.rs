@@ -44,6 +44,7 @@ mod desktop;
 mod docking;
 mod full_screen;
 mod help;
+mod messages;
 mod operation;
 mod platform_menus;
 mod project;
@@ -164,7 +165,8 @@ impl Start {
         let opened = Opened::default();
         let beats = Rc::new(Cell::new(0));
         let files = project::Files::new(self.project);
-        let (operation, stop) = operation::Desk::new(self.station);
+        let messages = messages::Messages::default();
+        let (operation, stop) = operation::Desk::new(self.station, &messages);
         let stop_trigger = stop.trigger();
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
@@ -179,6 +181,7 @@ impl Start {
             }),
             desk: files.desk(),
             operation: Box::new(operation),
+            messages: Box::new(messages),
             stop: Box::new(stop),
             stop_trigger,
             supervision: Box::new(FakeSupervision(Rc::clone(&beats))),

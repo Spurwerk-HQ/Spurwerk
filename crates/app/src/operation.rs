@@ -17,6 +17,7 @@ use spwk_runtime::api::Connection;
 use spwk_runtime::api::StopKey;
 use spwk_shared_kernel::api::Clock;
 
+use crate::message_inbox::MessageInbox;
 use crate::operation::operation_end::OperationEnd;
 use crate::runtime_thread::RuntimeInbox;
 use crate::runtime_thread::RuntimeThread;
@@ -40,7 +41,7 @@ pub(crate) struct Plug<'a> {
     pub(crate) name: String,
     /// Whether a stop key of the command station is within reach.
     pub(crate) stop_key: StopKey,
-    /// Connects to the command station, whose events and alarms go to the sinks.
+    /// Connects to the command station, which tells the sinks what happens.
     pub(crate) connect: Box<dyn FnOnce(Sinks) -> WiredBackend + 'a>,
 }
 
@@ -50,6 +51,8 @@ pub(crate) struct Plug<'a> {
 #[derive(Debug)]
 pub(crate) struct Operation<C: Clock> {
     pub(crate) runtime: RuntimeThread,
+    /// What the protocol monitor shows.
+    pub(crate) messages: MessageInbox,
     pub(crate) stop: StopPath,
     pub(crate) trigger: Trigger<C>,
     /// Watches over the windows.
@@ -78,6 +81,7 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
 ) -> io::Result<Operation<C>> {
     let inbox = RuntimeInbox::new();
     let alarm_inbox = AlarmInbox::default();
+    let messages = MessageInbox::new();
     let plug_in = |plug: Plug<'_>| {
         let Plug {
             id,
@@ -89,6 +93,7 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
         let (backend, writer) = connect(Sinks {
             events: inbox.sink(id),
             alarms: alarm_sink,
+            messages: messages.sink(id),
         });
         let lane = Lane {
             alarms,
@@ -123,6 +128,7 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
     let end = OperationEnd::new(runtime.layout(), runtime_end, trigger.clone(), end);
     Ok(Operation {
         runtime,
+        messages,
         stop,
         trigger,
         windows,

@@ -4,6 +4,7 @@
 //! A command station in memory, with the backend and the priority lane that drive it.
 
 use std::collections::VecDeque;
+use std::fmt::Arguments;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
@@ -23,6 +24,9 @@ use spwk_hal::api::FrameGate;
 use spwk_hal::api::HEARTBEAT_LIMIT;
 use spwk_hal::api::LinkState;
 use spwk_hal::api::LocomotiveAddress;
+use spwk_hal::api::Message;
+use spwk_hal::api::MessageDirection;
+use spwk_hal::api::MessageSink;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
@@ -113,6 +117,7 @@ struct Ways {
     clock: Box<dyn Clock>,
     events: Box<dyn EventSink>,
     alarms: Box<dyn AlarmSink>,
+    messages: Box<dyn MessageSink>,
 }
 
 impl Station {
@@ -159,6 +164,7 @@ impl Station {
         }
         self.taken_at = self.now();
         self.frames.push(PeerFrame::Command(command));
+        self.note(MessageDirection::Sent, format_args!("{command:?}"));
         if self.answers == Answers::Never {
             return;
         }
@@ -235,7 +241,20 @@ impl Station {
         }
         if let Some(ways) = &self.ways {
             let at = ways.clock.now();
+            self.note(MessageDirection::Received, format_args!("{report:?}"));
             ways.events.report(Event { at, report });
+        }
+    }
+
+    /// Tells the protocol monitor what is sent or received.
+    fn note(&self, direction: MessageDirection, text: Arguments<'_>) {
+        if let Some(ways) = &self.ways {
+            let at = ways.clock.now();
+            ways.messages.note(Message {
+                at,
+                direction,
+                text,
+            });
         }
     }
 }
@@ -250,13 +269,17 @@ pub struct FakeBackend {
 }
 
 impl FakeBackend {
-    /// Connects to `station`, tells `events` and `alarms` what it reports and offers `support`.
+    /// Connects to `station`, tells the sinks what it reports and offers `support`.
     #[must_use]
     pub fn connect(
         station: FakeStation,
         support: TrackPowerSupport,
         clock: Box<dyn Clock>,
-        Sinks { events, alarms }: Sinks,
+        Sinks {
+            events,
+            alarms,
+            messages,
+        }: Sinks,
     ) -> (Self, FakeLane) {
         let mut state = station.lock();
         state.ways = Some(Ways {
@@ -264,6 +287,7 @@ impl FakeBackend {
             clock,
             events,
             alarms,
+            messages,
         });
         let capabilities = Capabilities::default()
             .with_track_power(support)

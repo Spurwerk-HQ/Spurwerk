@@ -8,6 +8,7 @@ use std::fmt::Debug;
 use spwk_shared_kernel::api::Timestamp;
 
 use crate::backend::EventSink;
+use crate::message::MessageSink;
 use crate::track_power::TrackPower;
 
 /// The ways of one backend into the program.
@@ -17,6 +18,8 @@ pub struct Sinks {
     pub events: Box<dyn EventSink>,
     /// Takes what the emergency stop has to learn.
     pub alarms: Box<dyn AlarmSink>,
+    /// Takes what the protocol monitor shows.
+    pub messages: Box<dyn MessageSink>,
 }
 
 /// Takes the alarms of one backend, on a channel of its own.

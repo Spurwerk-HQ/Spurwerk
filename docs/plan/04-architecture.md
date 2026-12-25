@@ -628,6 +628,10 @@ connections of ADR-0058 rule 5.
 - The runtime takes requests and events from one bounded inbox. A request that finds it full is
   refused, and the window says so. An event that finds it full is dropped; the runtime then forgets
   what was reported and asks every backend for its state.
+- A backend hands its messages to the protocol monitor (R-HW-20) through a bounded channel into the
+  window, and only while the monitor is open. A message that finds it full is dropped and counted,
+  and the monitor shows the gap with the number. A priority lane never writes into this channel, so
+  the monitor does not show the frames of the emergency stop, only what the peer reports of it.
 - Neither the runtime nor the latch wakes the UI thread, because egui guards its context with a
   lock. While a command station is connected or the layout is stopped, the windows look for a new
   state every 50 ms.

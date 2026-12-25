@@ -16,5 +16,6 @@ mod feedback;
 mod frame_gate;
 mod function;
 mod locomotive;
+mod message;
 mod stop_lane;
 mod track_power;

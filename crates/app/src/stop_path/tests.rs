@@ -18,6 +18,7 @@ use spwk_hal::api::TrackPowerSupport;
 use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
+use spwk_testkit::api::NoMessages;
 use spwk_testkit::api::PeerFrame;
 use spwk_testkit::api::QueueFlow;
 use spwk_testkit::api::measure_alone;
@@ -49,6 +50,7 @@ fn with_path(
         let sinks = Sinks {
             events: Box::new(Deaf),
             alarms: alarm_sink,
+            messages: Box::new(NoMessages),
         };
         let (backend, lane) = FakeBackend::connect(station, support, Box::new(clock), sinks);
         let lane = Lane {

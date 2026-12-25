@@ -77,6 +77,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             operation: Box::new(operation.runtime),
+            messages: Box::new(operation.messages),
             stop: Box::new(operation.stop),
             stop_trigger: Arc::new(operation.trigger),
             supervision: Box::new(operation.windows),

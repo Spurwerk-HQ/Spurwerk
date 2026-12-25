@@ -11,6 +11,7 @@ use spwk_ports_platform::api::NativeMenuBar;
 use spwk_theme::api::InstalledTheme;
 
 use crate::help::Guide;
+use crate::message_desk::MessageDesk;
 use crate::operation_desk::OperationDesk;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
@@ -39,6 +40,8 @@ pub struct Setup {
     pub desk: Box<dyn ProjectDesk>,
     /// Runs the layout.
     pub operation: Box<dyn OperationDesk>,
+    /// Keeps the messages of the backends for the protocol monitor.
+    pub messages: Box<dyn MessageDesk>,
     /// Tells and releases the emergency stop.
     pub stop: Box<dyn StopDesk>,
     /// Triggers the emergency stop.

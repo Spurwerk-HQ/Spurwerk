@@ -25,6 +25,7 @@ use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeClock;
 use spwk_testkit::api::FakeLane;
 
+use super::messages::Messages;
 use super::operation::operate;
 use super::*;
 use crate::stop_desk::StopDesk;
@@ -311,7 +312,8 @@ fn the_band_says_which_watchdog_stopped_the_layout() {
     ] {
         let (station, mut window) = powered();
         let support = TrackPowerSupport::Switched;
-        let (operation, mut stop) = operation::Desk::new(Some((station.clone(), support)));
+        let (operation, mut stop) =
+            operation::Desk::new(Some((station.clone(), support)), &Messages::default());
         stop.silent = Some(silent);
         let trigger = stop.trigger();
         let safety = Safety::new(Box::new(operation), Box::new(stop), trigger);

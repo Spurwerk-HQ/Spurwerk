@@ -39,7 +39,9 @@ use crate::driving_contract::check_driving;
 use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
 use crate::fake_clock::FakeClock;
+use crate::message_contract::check_messages;
 use crate::no_alarms::NoAlarms;
+use crate::no_messages::NoMessages;
 use crate::track_contract::check_accessories;
 use crate::track_contract::check_feedback;
 
@@ -155,6 +157,7 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
     check_driving(&create())?;
     check_accessories(&create())?;
     check_feedback(&create())?;
+    check_messages(&create())?;
     check_hanging_peer(&create())?;
     check_stop(&create())?;
     check_stop_of_hanging_peer(&create())?;
@@ -169,6 +172,7 @@ pub(crate) fn connect<F: BackendFixture>(
     let sinks = Sinks {
         events: Box::new(Collector(events)),
         alarms: Box::new(NoAlarms),
+        messages: Box::new(NoMessages),
     };
     fixture.connect(sinks, Box::new(FakeClock::default()))
 }

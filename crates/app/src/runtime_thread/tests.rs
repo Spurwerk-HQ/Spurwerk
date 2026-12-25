@@ -13,6 +13,7 @@ use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
 use spwk_testkit::api::NoAlarms;
+use spwk_testkit::api::NoMessages;
 
 use super::*;
 use crate::stop_path::AlarmInbox;
@@ -30,6 +31,7 @@ fn with_station(station: &FakeStation, test: impl FnOnce(&mut RuntimeThread)) {
         let sinks = Sinks {
             events: inbox.sink(ID),
             alarms: Box::new(NoAlarms),
+            messages: Box::new(NoMessages),
         };
         let (backend, _lane) = FakeBackend::connect(station, support, Box::new(clock), sinks);
         let connection = Connection {
