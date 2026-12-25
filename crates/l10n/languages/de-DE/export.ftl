@@ -31,6 +31,38 @@ export-picture-needed = Beschreibe das Bild oder markiere es als Schmuck. Nur da
 export-picture-decorative = Nur Schmuck: { $picture }
 export-no-fit = Der Plan ist zu groß für dieses Papier. Wähle ein größeres.
 export-no-preview = Dieses Format hat keine Seiten für eine Vorschau.
+export-losses = Diese Datei kann nicht alles aufnehmen. Es fehlen:
+export-loss-shapes = { $count ->
+    [one] { $count } Stück, dessen Artikel auf diesem Computer fehlt
+   *[other] { $count } Stücke, deren Artikel auf diesem Computer fehlen
+}
+export-loss-articles = { $count ->
+    [one] Der Artikel von { $count } Stück; Hersteller und Nummer bleiben als Name
+   *[other] Die Artikel von { $count } Stücken; Hersteller und Nummer bleiben als Name
+}
+export-loss-settings = Der Name und die Einstellungen des Projekts
+export-loss-drawings = { $count ->
+    [one] { $count } Zeichnung, Text oder Notiz
+   *[other] { $count } Zeichnungen, Texte und Notizen
+}
+export-loss-attachments = { $count ->
+    [one] { $count } angehängte Datei
+   *[other] { $count } angehängte Dateien
+}
+export-loss-layers = Die Aufteilung in { $count } Ebenen
+
+export-loss-heights = { $count ->
+    [one] Der Hinweis, dass die Höhe von { $count } Ende unbekannt ist; andere Programme nehmen 0 an
+   *[other] Der Hinweis, dass die Höhen von { $count } Enden unbekannt sind; andere Programme nehmen 0 an
+}
+export-loss-beds = { $count ->
+    [one] Trassenbrett und verdeckte Schwellen von { $count } Stück
+   *[other] Trassenbrett und verdeckte Schwellen von { $count } Stücken
+}
+export-loss-rails = { $count ->
+    [one] Welche Schiene an { $count } Schienenstoß isoliert ist
+   *[other] Welche Schiene an { $count } Schienenstößen isoliert ist
+}
 export-preview = Vorschau von Seite { $page } von { $pages }
 export-shown-page = Seite in der Vorschau
 export-page = { $page } von { $pages }
@@ -53,6 +85,8 @@ export-svg-name = SVG für Zeichenprogramme
 export-svg-description = Der Plan als Linien und Text, die sich bearbeiten lassen. Eine Einheit ist ein Millimeter auf dem Papier.
 export-png-name = PNG für Webseiten und Nachrichten
 export-png-description = Der Plan als Bild, das jedes Gerät zeigen kann.
+export-omrif-name = OMRIF für andere Gleisprogramme
+export-omrif-description = Das Gleis mit Verbindungen, Höhen und isolierten Abschnitten, ohne das, was daneben gezeichnet ist.
 export-pdf-name = PDF zum Drucken und Weitergeben
 export-pdf-description = Alle Seiten, mit einer Struktur, der Screenreader folgen.
 

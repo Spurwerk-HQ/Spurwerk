@@ -12,6 +12,10 @@ import-wintrack-name = WinTrack-Pläne
 import-wintrack-description = Öffnet Pläne aus WinTrack als Projekte.
 file-type-tra = WinTrack-Plan
 
+import-omrif-name = OMRIF-Pläne
+import-omrif-description = Öffnet Pläne als Projekte, die andere Programme als OMRIF exportiert haben.
+file-type-omrif = OMRIF-Plan
+
 command-import-layout = Anlage importieren …
 layout-title = Anlage importieren
 layout-file-kind = Anlagen anderer Programme
@@ -98,4 +102,4 @@ layout-broken-ways = Das Gleis verfehlt seine Enden; es wird zwischen ihnen neu 
 
 ## A layout that cannot be opened
 
-layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD und Pläne aus WinTrack.
+layout-foreign-file = { $file } ist keine Anlage, die Spurwerk importieren kann. Es liest Anlagen aus XTrackCAD, Pläne aus WinTrack und OMRIF-Pläne.

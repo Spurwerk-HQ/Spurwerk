@@ -44,6 +44,14 @@ impl Format {
         }
     }
 
+    /// Whether the file holds words of the program, which are in some language.
+    pub(crate) fn has_language(self) -> bool {
+        match self {
+            Self::Document(_) => true,
+            Self::Project(exporter) => exporter.content != ExportedContent::TrackPlan,
+        }
+    }
+
     pub(crate) const fn file(self) -> FileType {
         match self {
             Self::Document(exporter) => exporter.file,
@@ -62,9 +70,10 @@ impl Exporters {
             .collect()
     }
 
-    /// The exporters whose files hold the data of `content`.
+    /// The exporters whose files hold the data of `content`, which only lists have.
     pub(crate) fn data(&self, content: ExportedContent) -> Vec<ExporterDescriptor> {
-        let all = self.projects.iter().copied();
+        let is_list = content != ExportedContent::TrackPlan;
+        let all = self.projects.iter().copied().filter(|_| is_list);
         all.filter(|one| one.content == content).collect()
     }
 

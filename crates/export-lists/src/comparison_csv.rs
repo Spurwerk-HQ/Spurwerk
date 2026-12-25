@@ -37,6 +37,7 @@ impl Exporter for ComparisonCsv {
             },
             content: ExportedContent::PartsComparison,
             file: csv::FILE_TYPE,
+            losses: &[],
         }
     }
 

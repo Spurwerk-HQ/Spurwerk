@@ -6,6 +6,7 @@
 use spwk_import_wintrack::api::WintrackImporter;
 use spwk_import_xtrackcad::api::XtrackcadImporter;
 use spwk_import_xtrackcad::api::XtrackcadLayoutImporter;
+use spwk_interchange_omrif::api::OmrifImporter;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::CatalogueImporterDescriptor;
@@ -31,6 +32,7 @@ impl Importers {
             layouts: vec![
                 Box::new(XtrackcadLayoutImporter),
                 Box::new(WintrackImporter),
+                Box::new(OmrifImporter),
             ],
         }
     }

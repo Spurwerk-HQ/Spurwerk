@@ -14,6 +14,7 @@ use spwk_ui_kit::api::ParagraphKind;
 use crate::choice::Choice;
 use crate::export_dialog::ExportContext;
 use crate::export_dialog::ExportDialog;
+use crate::export_dialog::losses::Losses;
 use crate::exporters::Format;
 use crate::page_preview;
 
@@ -39,6 +40,9 @@ impl ExportDialog {
             Paragraph::new("no-preview", &translator.text(text))
                 .kind(kind)
                 .show(ui, kit);
+            if let Some(Format::Project(exporter)) = self.format(context.exporters) {
+                Losses::keep(&mut self.losses, exporter, context.project).show(ui, context);
+            }
             return;
         };
         self.images.prepare(ui, layout);

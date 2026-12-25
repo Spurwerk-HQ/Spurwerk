@@ -533,6 +533,7 @@ dependencies = [
  "spwk-import-csv",
  "spwk-import-wintrack",
  "spwk-import-xtrackcad",
+ "spwk-interchange-omrif",
  "spwk-l10n",
  "spwk-layout-import",
  "spwk-list-import",
@@ -599,6 +600,22 @@ dependencies = [
  "spwk-shared-kernel",
  "spwk-track",
  "zip",
+]
+
+[[package]]
+name = "spwk-interchange-omrif"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-track",
 ]
 
 [[package]]

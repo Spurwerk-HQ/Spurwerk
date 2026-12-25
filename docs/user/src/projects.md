@@ -33,7 +33,7 @@ replaces a file.
 
 ## Open a layout of another program {#import}
 
-Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of
+Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of
 XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending
 `.xti`. Import the parameter files with the track that you use first; see
 [Import articles from XTrackCAD](articles.md#import).
@@ -67,6 +67,15 @@ a plan has another one, a message names it.
 - Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps
   that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
   like other drawings.
+
+### Plans in the format OMRIF
+
+Several programs export plans with the ending `.omrif`, AnyRail for example. *Import layout…* opens them. The
+pieces keep their shape, joints and heights, but the file names no articles, so all of them become free
+track. Set the scale in the [Project settings](#settings), because the format does not hold it. Where a
+section of the track ends, the joint is insulated.
+
+You can also [export your Project](export.md#omrif) in this format.
 
 ### Drawings and notes
 

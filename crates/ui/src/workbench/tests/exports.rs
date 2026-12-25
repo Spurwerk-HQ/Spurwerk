@@ -14,6 +14,7 @@ use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_component::api::Origin;
 use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
+use spwk_ports_interchange::api::ExportLoss;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FileType;
@@ -61,12 +62,13 @@ const fn file(name: &'static str, extension: &'static str) -> FileType {
     }
 }
 
-/// Two exporters for documents and two for parts lists.
+/// Three exporters for documents, two for parts lists and one for the track.
 pub(super) fn exporters() -> Exporters {
     let list = |component, file| ExporterDescriptor {
         component,
         content: ExportedContent::PartsList,
         file,
+        losses: &[],
     };
     Exporters {
         documents: vec![
@@ -104,6 +106,17 @@ pub(super) fn exporters() -> Exporters {
                 component("parts-json", "export-json-name", "export-json-description"),
                 file("file-type-json", "json"),
             ),
+            ExporterDescriptor {
+                component: component("omrif", "export-omrif-name", "export-omrif-description"),
+                content: ExportedContent::TrackPlan,
+                file: file("file-type-omrif", "omrif"),
+                losses: &[
+                    ExportLoss::Articles,
+                    ExportLoss::Settings,
+                    ExportLoss::Drawings,
+                    ExportLoss::Layers,
+                ],
+            },
         ],
     }
 }
@@ -309,7 +322,7 @@ fn a_picture_is_written_without_a_title() {
 #[test]
 fn each_content_has_its_formats() {
     let mut window = open("en-GB");
-    assert_eq!(window.options("export-format").len(), 3);
+    assert_eq!(window.options("export-format").len(), 4);
     window.pick("export-what", "export-parts-list");
     let names = ["export-pdf-name", "export-csv-name", "export-json-name"];
     let names = names.map(|name| window.text(name));
@@ -467,6 +480,34 @@ fn a_format_without_pages_has_a_hint_in_place_of_the_preview() {
 }
 
 #[test]
+fn a_format_for_track_says_what_the_project_loses() {
+    let project = annotated(&titled(&parts::mixed_track()), 1);
+    let mut window = open_with(project, "en-GB", smallest(1.0));
+    window.pick("export-format", "export-omrif-name");
+    let language = window.text("export-language");
+    let field = window
+        .harness
+        .query_by_role_and_label(Role::ComboBox, &language);
+    assert!(field.is_none(), "the file holds no words of the program");
+    for text in [
+        "This file cannot hold everything. It lacks:",
+        "The articles of 4 pieces; their maker and number remain as a name",
+        "The name and the settings of the Project",
+        "2 drawings, texts and notes",
+    ] {
+        window.harness.get_by_value(text);
+    }
+    let layers = window.harness.query_by_value("The division into 1 layers");
+    assert!(layers.is_none(), "one layer says nothing");
+    window.choose_file();
+    window.answer_with("omrif", "/plans/Harbour.omrif");
+    assert_eq!(
+        window.files.requests(),
+        ["omrif into Harbour.omrif in en-GB"]
+    );
+}
+
+#[test]
 fn escape_exports_nothing() {
     let mut window = open("en-GB");
     window.press(Modifiers::NONE, Key::Escape);
@@ -560,4 +601,7 @@ fn the_dialog_looks_as_designed() {
     draw_alone(|| window.harness.snapshot("export-dialog"));
     window.pick("export-what", "export-parts-list");
     draw_alone(|| window.harness.snapshot("export-dialog-parts"));
+    window.pick("export-what", "export-track-plan");
+    window.pick("export-format", "export-omrif-name");
+    draw_alone(|| window.harness.snapshot("export-dialog-losses"));
 }

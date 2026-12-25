@@ -21,6 +21,13 @@ import-wintrack-description = Opens plans of WinTrack as Projects.
 # Type of file: files with the extension "tra".
 file-type-tra = WinTrack plan
 
+# Name of the component that reads plans in the Open Model Railroad Interchange Format, which several programs write. "OMRIF" is its short name.
+import-omrif-name = OMRIF plans
+# Hint below the name of that component.
+import-omrif-description = Opens plans that other programs exported as OMRIF as Projects.
+# Type of file: files with the extension "omrif", opened and exported.
+file-type-omrif = OMRIF plan
+
 # Command in the menu "File". It asks for a file of another program and shows the dialog layout-title.
 command-import-layout = Import layout…
 # Title of the platform's dialog for the file and of the dialog that shows what the file holds.
@@ -167,4 +174,4 @@ layout-broken-ways = The track misses its ends; it is drawn between them again
 ## A layout that cannot be opened
 
 # The file is no layout of a program whose layouts can be opened. $file is its name.
-layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD and plans of WinTrack.
+layout-foreign-file = { $file } is no layout that Spurwerk can import. It reads layouts of XTrackCAD, plans of WinTrack and OMRIF plans.

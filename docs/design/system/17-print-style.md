@@ -66,7 +66,10 @@ than one page says so, "1:5 on 7 pages", and is offered only for a format that h
 the largest of one page is chosen. Where even the smallest scale needs too much paper, an error says so
 in place of the page. A format of pixels has a
 choice of its size, "3,508 × 2,480 pixels", with 300 pixels per inch first. A format without pages, such as
-CSV, has a hint there. An image of the user's shows its frame until it is decoded.
+CSV, has a hint there. Below it, a format for the track plan that keeps less than the Project holds lists
+what this Project loses in it, each kind on a line of its own with its number, before the file is chosen
+(R-IO-3); what the Project does not have is not named. An image of the user's shows its frame until it is
+decoded.
 
 The first fields of the dialog mend what the export check finds: the title that the Project lacks, and
 for each image without a description a field "Description: Image to note 3: Depot" with a check box

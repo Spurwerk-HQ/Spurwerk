@@ -48,6 +48,7 @@ impl Exporter for PartsCsv {
             },
             content: ExportedContent::PartsList,
             file: csv::FILE_TYPE,
+            losses: &[],
         }
     }
 

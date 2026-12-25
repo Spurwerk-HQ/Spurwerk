@@ -51,6 +51,7 @@ desktop = [
     "dep:spwk-import-csv",
     "dep:spwk-import-wintrack",
     "dep:spwk-import-xtrackcad",
+    "dep:spwk-interchange-omrif",
     "dep:spwk-layout-import",
     "dep:spwk-plan-check",
     "dep:spwk-ports-component",
@@ -83,6 +84,7 @@ spwk-image-decoder = { workspace = true, optional = true }
 spwk-import-csv = { workspace = true, optional = true }
 spwk-import-wintrack = { workspace = true, optional = true }
 spwk-import-xtrackcad = { workspace = true, optional = true }
+spwk-interchange-omrif = { workspace = true, optional = true }
 spwk-l10n.workspace = true
 spwk-layout-import = { workspace = true, optional = true }
 spwk-plan-check = { workspace = true, optional = true }

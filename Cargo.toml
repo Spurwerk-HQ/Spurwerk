@@ -28,6 +28,7 @@ spwk-image-decoder = { path = "crates/image-decoder" }
 spwk-import-csv = { path = "crates/import-csv" }
 spwk-import-wintrack = { path = "crates/import-wintrack" }
 spwk-import-xtrackcad = { path = "crates/import-xtrackcad" }
+spwk-interchange-omrif = { path = "crates/interchange-omrif" }
 spwk-l10n = { path = "crates/l10n" }
 spwk-layout-import = { path = "crates/layout-import" }
 spwk-list-import = { path = "crates/list-import" }

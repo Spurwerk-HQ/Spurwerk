@@ -15,6 +15,7 @@ pub use crate::document_exporter::DocumentExporterDescriptor;
 pub use crate::document_exporter::FindingPolicy;
 pub use crate::document_exporter::Graphics;
 pub use crate::document_exporter::PageCount;
+pub use crate::export_loss::ExportLoss;
 pub use crate::exporter::ExportError;
 pub use crate::exporter::ExportSource;
 pub use crate::exporter::ExportedContent;

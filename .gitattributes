@@ -5,6 +5,9 @@
 *.cmd text eol=crlf
 docs/spec/**/*.csv text eol=crlf
 
+# Byte for byte as published.
+crates/interchange-omrif/tests/data/OMRIFSchema.v1.0.json -text
+
 *.png binary
 *.jpg binary
 *.jpeg binary

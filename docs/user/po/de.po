@@ -984,8 +984,8 @@ msgid "Open a layout of another program"
 msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
@@ -1030,6 +1030,18 @@ msgstr "Ein Plan sagt von jedem Stück, wo eines seiner Enden liegt; die anderen
 #: src/projects.md
 msgid "Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps that place on the plan. The _Inspector_ shows the number under _Imported from_. You can move or delete a marker like other drawings."
 msgstr "Von einem Gebäude oder einem Baum enthält der Plan nur den Ort und eine Nummer. Eine Markierung, eine Raute mit einem Punkt, hält diesen Ort im Plan fest. Das Panel _Eigenschaften_ zeigt die Nummer unter _Importiert aus_. Eine Markierung kannst du wie andere Zeichnungen verschieben oder löschen."
+
+#: src/projects.md
+msgid "Plans in the format OMRIF"
+msgstr "Pläne im Format OMRIF"
+
+#: src/projects.md
+msgid "Several programs export plans with the ending `.omrif`, AnyRail for example. _Import layout…_ opens them. The pieces keep their shape, joints and heights, but the file names no articles, so all of them become free track. Set the scale in the [Project settings](#settings), because the format does not hold it. Where a section of the track ends, the joint is insulated."
+msgstr "Mehrere Programme exportieren Pläne mit der Endung `.omrif`, zum Beispiel AnyRail. _Anlage importieren …_ öffnet sie. Die Stücke behalten Form, Verbindungen und Höhen. Die Datei nennt aber keine Artikel, deshalb werden alle zu freiem Gleis. Stelle den Maßstab in den [Projekteinstellungen](#settings) ein, denn das Format enthält ihn nicht. Wo ein Abschnitt des Gleises endet, ist die Verbindung isoliert."
+
+#: src/projects.md
+msgid "You can also [export your Project](export.md#omrif) in this format."
+msgstr "Du kannst dein Projekt auch [in diesem Format exportieren](export.md#omrif)."
 
 #: src/projects.md
 msgid "Drawings and notes"
@@ -2260,6 +2272,18 @@ msgid "Other programs"
 msgstr "Andere Programme"
 
 #: src/export.md
+msgid "OMRIF"
+msgstr "OMRIF"
+
+#: src/export.md
+msgid "Other programs for planning and running a layout"
+msgstr "Andere Programme zum Planen und Steuern einer Anlage"
+
+#: src/export.md
+msgid "The track with its joints, heights and insulated sections"
+msgstr "Das Gleis mit Verbindungen, Höhen und isolierten Abschnitten"
+
+#: src/export.md
 msgid "To print, write a PDF and print it from your PDF viewer. Choose there the size _100 %_ or _Actual size_, so that the scale on the paper is right."
 msgstr "Zum Drucken schreibst du ein PDF und druckst es aus deinem PDF-Programm. Wähle dort die Größe _100 %_ oder _Tatsächliche Größe_, damit der Maßstab auf dem Papier stimmt."
 
@@ -2306,6 +2330,18 @@ msgstr "Linien, Formen und Texte, die du im Plan gezeichnet hast, gehören dazu.
 #: src/export.md
 msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
 msgstr "Schalte _Ebenen in ihren Farben_ für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz."
+
+#: src/export.md
+msgid "The track for other programs"
+msgstr "Das Gleis für andere Programme"
+
+#: src/export.md
+msgid "OMRIF, the _Open Model Railroad Interchange Format_, is made to pass track on between programs. The file has the ending `.omrif`. Another program sees each piece with its shape, its joints, its height, whether it is hidden or on a bridge, and which track an insulated joint separates."
+msgstr "OMRIF, das _Open Model Railroad Interchange Format_, ist dafür gemacht, Gleis zwischen Programmen weiterzugeben. Die Datei hat die Endung `.omrif`. Ein anderes Programm sieht jedes Stück mit seiner Form, seinen Verbindungen und seiner Höhe, ob es verdeckt ist oder auf einer Brücke liegt und welches Gleis eine isolierte Verbindung trennt."
+
+#: src/export.md
+msgid "The format cannot hold everything. In place of the preview, the dialog lists what your Project loses in the file, such as the articles, the layers and the drawings. So keep your Project as well; the file does not replace it."
+msgstr "Das Format kann nicht alles aufnehmen. Anstelle der Vorschau listet der Dialog auf, was deinem Projekt in der Datei verloren geht, etwa die Artikel, die Ebenen und die Zeichnungen. Behalte deshalb auch dein Projekt; die Datei ersetzt es nicht."
 
 #: src/export.md
 msgid "The title"

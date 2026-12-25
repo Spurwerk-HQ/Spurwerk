@@ -33,6 +33,7 @@ impl Exporter for ListedCsv {
             },
             content: ExportedContent::ListedParts,
             file: csv::FILE_TYPE,
+            losses: &[],
         }
     }
 
