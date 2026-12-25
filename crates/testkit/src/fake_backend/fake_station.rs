@@ -40,6 +40,8 @@ use crate::fake_backend::fake_track::Track;
 
 /// The command station behind a [`FakeBackend`], as someone standing next to it sees it; its
 /// clones are the same one.
+///
+/// [`FakeBackend`]: crate::fake_backend::FakeBackend
 #[derive(Clone, Debug)]
 pub struct FakeStation {
     state: Arc<Mutex<Station>>,
