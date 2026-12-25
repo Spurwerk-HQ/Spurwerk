@@ -9,6 +9,7 @@ on:
       - Cargo.lock
       - Cargo.toml
       - crates/app/**
+      - crates/path-helper/**
       - crates/theme/**
       - docs/user/**
       - LICENSE.md
@@ -239,7 +240,10 @@ jobs:
           $scope = [Windows.Automation.TreeScope]
           $anything = [Windows.Automation.Condition]::TrueCondition
           function Press-Button([string] $name) {
-            $button = [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name)
+            $button = [Windows.Automation.AndCondition]::new(
+              [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name),
+              [Windows.Automation.PropertyCondition]::new(
+                $element::IsInvokePatternAvailableProperty, $true))
             $end = (Get-Date).AddMinutes(2)
             while ((Get-Date) -lt $end) {
               $windows = $element::RootElement.FindAll($scope::Children, $anything)
@@ -253,6 +257,12 @@ jobs:
                 }
               }
               Start-Sleep -Milliseconds 500
+            }
+            foreach ($window in $element::RootElement.FindAll($scope::Children, $anything)) {
+              if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+              foreach ($part in $window.FindAll($scope::Descendants, $anything)) {
+                Write-Host $part.Current.ControlType.ProgrammaticName "'$($part.Current.Name)'"
+              }
             }
             throw "There is no button '$name'."
           }
@@ -665,7 +675,7 @@ jobs:
           program=$!
           for _ in $(seq 10); do
             sleep 5
-            xdotool search --onlyvisible --name Spurwerk windowfocus --sync || continue
+            xdotool search --onlyvisible --name '^(Untitled|Spurwerk)' windowfocus --sync || continue
             xdotool getwindowfocus getwindowname
             xdotool key F1
             sleep 2
