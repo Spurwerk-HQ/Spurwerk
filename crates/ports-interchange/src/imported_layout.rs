@@ -210,6 +210,8 @@ pub enum LeftOut {
     TextFrames,
     /// The font and the size of texts.
     TextLook,
+    /// Lines and areas that let shine through what lies below.
+    Transparency,
     /// The look of track, such as its colour and the width of its rails.
     TrackLook,
     /// Links between layers and settings of a layer.

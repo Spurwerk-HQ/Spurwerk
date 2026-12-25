@@ -3926,6 +3926,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-import-anyrail"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
 name = "spwk-import-csv"
 version = "0.0.0"
 dependencies = [
