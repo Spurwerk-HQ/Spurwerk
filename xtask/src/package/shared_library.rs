@@ -49,6 +49,31 @@ const NEVER_LOADED: [&str; 2] = [
     "libGL.so",
 ];
 
+/// Libraries that `x11-dl` can open and no crate does, each with a function of every part that
+/// `x11-dl` would load from it. Whether the name of an unused library stays in the program depends
+/// on the linker; the names of the functions stand there only if the program opens it.
+const UNOPENED: [(&str, &[&str]); 12] = [
+    (
+        "libXext",
+        &[
+            "DPMSQueryExtension",
+            "XShmQueryExtension",
+            "XSyncQueryExtension",
+        ],
+    ),
+    ("libXfixes", &["XFixesQueryExtension"]),
+    ("libXft", &["XftFontOpen"]),
+    ("libXinerama", &["XineramaQueryExtension"]),
+    ("libXmu", &["XmuAddInitializer"]),
+    ("libXpresent", &["XPresentQueryExtension"]),
+    ("libXrandr", &["XRRQueryExtension"]),
+    ("libXrender", &["XRenderQueryExtension"]),
+    ("libXss", &["XScreenSaverQueryExtension"]),
+    ("libXt", &["XtAddCallback"]),
+    ("libXtst", &["XRecordQueryVersion", "XTestQueryExtension"]),
+    ("libXxf86vm", &["XF86VidModeAddModeLine"]),
+];
+
 /// Why the libraries of a program cannot be declared.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum LibraryError {
@@ -99,11 +124,10 @@ pub(super) fn c_library(program: Program, path: &Path) -> Result<Version, Librar
     if let Some(unknown) = linked.iter().find(|library| !is_of_the_system(library)) {
         return Err(LibraryError::Linked((*unknown).to_owned()));
     }
-    let names = names(&fs::read(path)?);
-    check_loaded(
-        program,
-        names.iter().filter(|name| !linked.contains(name.as_str())),
-    )?;
+    let content = fs::read(path)?;
+    let names = names(&content);
+    let names = names.iter().filter(|name| !linked.contains(name.as_str()));
+    check_loaded(program, names.filter(|name| !is_unopened(name, &content)))?;
     let version = newest_c_library(&description).ok_or(LibraryError::NoCLibrary)?;
     if version > C_LIBRARY_LIMIT {
         return Err(LibraryError::CLibrary(version));
@@ -169,6 +193,16 @@ fn names(program: &[u8]) -> BTreeSet<String> {
         rest = rest.get(START.len()..).unwrap_or_default();
     }
     names
+}
+
+/// Whether `program` names `library` without a function that it would load from it.
+fn is_unopened(library: &str, program: &[u8]) -> bool {
+    let has = |function: &str| {
+        let mut parts = program.windows(function.len());
+        parts.any(|part| part == function.as_bytes())
+    };
+    let known = UNOPENED.iter().find(|(name, _)| *name == stem(library));
+    known.is_some_and(|(_, functions)| !functions.iter().any(|function| has(function)))
 }
 
 /// The length of a version such as `.6` or `.0.1` at the start of `text`.
@@ -246,6 +280,15 @@ mod tests {
         let program = b"\0libX11.so.6libX11.so\0/usr/lib/libz.so.1.2x calib.so. liberty\0lib";
         let names: Vec<_> = names(program).into_iter().collect();
         assert_eq!(names, ["libX11.so", "libX11.so.6", "libz.so.1.2"]);
+    }
+
+    #[test]
+    fn a_library_counts_as_unopened_until_the_program_names_its_functions() {
+        let program = b"\0libXinerama.so.1\0libXext.so.6\0XShmQueryExtension\0";
+        assert!(is_unopened("libXinerama.so.1", program));
+        assert!(is_unopened("libXinerama.so", program));
+        assert!(!is_unopened("libXext.so.6", program));
+        assert!(!is_unopened("libudev.so.1", program));
     }
 
     #[test]
