@@ -137,6 +137,34 @@ fn a_confirmed_stop_is_written_again_when_the_connection_returns() {
     assert_eq!(duty.next(ACTIVE, SILENT, at(20)), LaneStep::Write);
 }
 
+/// Every repeat would begin the wait for the frame of the queue anew.
+#[test]
+fn whatever_happens_before_the_first_write_does_not_put_it_off() {
+    let mut duty = LaneDuty::default();
+    let stalled = Heard {
+        is_clear: false,
+        ..SILENT
+    };
+    assert_eq!(duty.next(ACTIVE, stalled, at(0)), LaneStep::Hold);
+    duty.note_change(LinkState::Up);
+    assert_eq!(duty.next(ACTIVE, stalled, at(20)), LaneStep::Write);
+    duty.note_change(LinkState::Up);
+    let refused = duty.next(ACTIVE, stalled, at(21));
+    assert_eq!(refused, LaneStep::Write, "the connection did not take it");
+    duty.note_written();
+    assert_eq!(duty.progress(), Some((FIRST, LaneProgress::Sent)));
+}
+
+#[test]
+fn a_stop_that_was_not_written_yet_gives_way_to_the_next_one_without_another_wait() {
+    let mut duty = LaneDuty::default();
+    assert_eq!(duty.next(RELEASED, SILENT, at(0)), LaneStep::Hold);
+    let second = Some(StopOrder::Active(FIRST.next()));
+    assert_eq!(duty.next(second, SILENT, at(1)), LaneStep::Write);
+    duty.note_written();
+    assert_eq!(duty.progress(), Some((FIRST.next(), LaneProgress::Sent)));
+}
+
 #[test]
 fn a_connection_that_changes_without_a_stop_writes_none() {
     let mut duty = LaneDuty::default();

@@ -98,6 +98,12 @@ impl FakeStation {
         self.lock().queue = queue;
     }
 
+    /// Whether the writer of the queue stands still in the middle of a frame.
+    #[must_use]
+    pub fn is_frame_stalled(&self) -> bool {
+        self.lock().is_frame_stalled
+    }
+
     /// Switches the track power at the command station itself.
     pub fn switch_by_hand(&self, power: TrackPower) {
         let mut station = self.lock();
@@ -234,7 +240,7 @@ impl FakeStation {
     /// Lets the writer of a frame wait as long as the queue is stalled, while nobody holds the
     /// command station.
     pub(super) fn await_flow(&self) {
-        while self.lock().queue == QueueFlow::Stalled {
+        while self.lock().stall_frame() {
             thread::sleep(STALL_POLL);
         }
     }

@@ -16,6 +16,7 @@ use spwk_testkit::api::Answers;
 use spwk_testkit::api::FakeBackend;
 use spwk_testkit::api::FakeStation;
 use spwk_testkit::api::PeerFrame;
+use spwk_testkit::api::QueueFlow;
 use spwk_ui::api::LastStop as _;
 use spwk_ui::api::OperationDesk as _;
 use spwk_ui::api::StopDesk as _;
@@ -206,6 +207,35 @@ fn a_stop_that_is_asked_for_again_reaches_the_command_station_again() {
         operation.trigger.trigger(StopInput::Shortcut);
         wait_until(|| stops(&station) == 2);
         assert_eq!(operation.stop.state().stop, stop, "it is the same stop");
+    });
+}
+
+/// Lets the writer of the queue stand still in the middle of the frame that switches the power.
+fn stall_frame(operation: &mut Operation<SystemClock>, station: &FakeStation, power: TrackPower) {
+    station.set_queue(QueueFlow::Stalled);
+    let switch = Request::SwitchTrackPower(power);
+    assert_eq!(operation.runtime.ask(switch), Ok(()));
+    wait_until(|| station.is_frame_stalled());
+}
+
+/// The user holds the keys down while the queue does not finish its frame.
+#[test]
+fn a_stop_that_is_asked_for_again_and_again_arrives_all_the_same() {
+    let station = FakeStation::new(TrackPower::Off);
+    operate(&station, TrackPower::On, |operation| {
+        stall_frame(operation, &station, TrackPower::Off);
+        let end = Instant::now() + PATIENCE;
+        while stops(&station) == 0 {
+            operation.trigger.trigger(StopInput::Shortcut);
+            if Instant::now() > end {
+                station.set_queue(QueueFlow::Free);
+                panic!("no stop arrived");
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(station.track_power(), TrackPower::Off);
+        station.set_queue(QueueFlow::Free);
+        wait_for_confirmation(operation);
     });
 }
 

@@ -117,6 +117,13 @@ impl LaneDuty {
         let is_renewed = mem::take(&mut self.is_renewed);
         let held = match &mut self.held {
             Some(held) if held.number == number && !is_renewed => held,
+            // The lane has waited for the frame of the queue already, and the stop that it writes
+            // now answers everyone who has asked for one meanwhile.
+            Some(held) if held.progress == LaneProgress::Sending => {
+                held.number = number;
+                held.writes_at = None;
+                held
+            }
             held => {
                 *held = Some(Held::new(number));
                 return LaneStep::Hold;

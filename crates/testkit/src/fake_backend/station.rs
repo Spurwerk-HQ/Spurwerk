@@ -52,6 +52,8 @@ pub(super) struct Station {
     reported_power: Option<TrackPower>,
     pub(super) answers: Answers,
     pub(super) queue: QueueFlow,
+    /// Whether the writer of the queue stands still in the middle of a frame.
+    pub(super) is_frame_stalled: bool,
     pub(super) frames: Vec<PeerFrame>,
     /// When the last command went out.
     taken_at: Option<Timestamp>,
@@ -99,6 +101,7 @@ impl Station {
             reported_power: None,
             answers: Answers::default(),
             queue: QueueFlow::default(),
+            is_frame_stalled: false,
             frames: Vec::new(),
             taken_at: None,
             stops: Vec::new(),
@@ -192,6 +195,12 @@ impl Station {
                 _ => true,
             },
         }
+    }
+
+    /// Notes whether the writer has to stand still in the middle of its frame, and returns it.
+    pub(super) fn stall_frame(&mut self) -> bool {
+        self.is_frame_stalled = self.queue == QueueFlow::Stalled;
+        self.is_frame_stalled
     }
 
     pub(super) fn take(&mut self, command: Command) {
