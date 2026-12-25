@@ -45,6 +45,10 @@ impl BackendFixture for FakePeer {
         self.station.track_power()
     }
 
+    fn power_changed_at(&self) -> Option<Timestamp> {
+        self.station.power_changed_at()
+    }
+
     fn motion(&self, address: LocomotiveAddress) -> Motion {
         self.station.motion(address)
     }

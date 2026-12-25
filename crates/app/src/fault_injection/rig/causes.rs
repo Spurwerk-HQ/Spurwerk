@@ -55,6 +55,20 @@ impl Cause {
             | Self::Silence(_) => (peers, &[]),
         }
     }
+
+    /// Those of `peers` that do at once what the stop says; one that hangs only takes it in.
+    pub(super) fn obeying<'a, F: Peer>(self, peers: &'a [&'a F; 2]) -> &'a [&'a F] {
+        match self {
+            Self::LostConnection | Self::SilentPeer => &peers[..1],
+            Self::Quit => &[],
+            Self::Control
+            | Self::Shortcut
+            | Self::StopKey
+            | Self::End
+            | Self::SystemEnd
+            | Self::Silence(_) => peers,
+        }
+    }
 }
 
 impl<F: Peer> Rig<'_, F> {

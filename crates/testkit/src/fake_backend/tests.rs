@@ -112,9 +112,25 @@ fn a_station_that_waits_for_heartbeats_stops_without_them() {
     );
     clock.advance(HEARTBEAT_LIMIT / 2);
     assert_eq!(lane.write_heartbeat(), Ok(()));
+    station.settle();
     clock.advance(HEARTBEAT_LIMIT / 2);
     assert_eq!(station.track_power(), TrackPower::On);
     clock.advance(HEARTBEAT_LIMIT / 2);
+    assert_eq!(station.track_power(), TrackPower::Off);
+}
+
+/// Nobody looks at the command station between the end of its time and the next heartbeat.
+#[test]
+fn a_heartbeat_that_comes_too_late_does_not_hide_the_silence_before_it() {
+    let clock = FakeClock::default();
+    let station = FakeStation::new(TrackPower::On).with_watchdog(ConnectionWatchdog::WithHeartbeat);
+    let (mut backend, mut lane, _raised) = connect(&station, &clock);
+    let switched = send(&mut backend, Command::SwitchOnConnectionWatchdog);
+    assert_eq!(switched, Ok(()));
+    let held = station.lock();
+    clock.advance(HEARTBEAT_LIMIT);
+    assert_eq!(lane.write_heartbeat(), Ok(()));
+    drop(held);
     assert_eq!(station.track_power(), TrackPower::Off);
 }
 
@@ -165,7 +181,6 @@ fn the_lane_writes_while_the_queue_holds_the_command_station() {
     let clock = FakeClock::default();
     let station = FakeStation::new(TrackPower::On);
     let (_backend, mut lane, _raised) = connect(&station, &clock);
-    let arrived_at = clock.now();
     thread::scope(|scope| {
         let held = station.lock();
         let writer = scope.spawn(move || {
@@ -177,8 +192,12 @@ fn the_lane_writes_while_the_queue_holds_the_command_station() {
         // It would never end if it waited for the command station.
         let lane = writer.join().unwrap();
         clock.advance(HEARTBEAT_LIMIT);
+        let taken_at = clock.now();
+        assert_eq!(held.track_power, TrackPower::On);
         drop(held);
-        assert_eq!(station.stops(), [arrived_at]);
+        // It counts from when the command station took it in, not from when it was sent.
+        assert_eq!(station.stops(), [taken_at]);
+        assert_eq!(station.track_power(), TrackPower::Off);
         assert_eq!(lane.confirmation(), Confirmation::Received);
     });
 }

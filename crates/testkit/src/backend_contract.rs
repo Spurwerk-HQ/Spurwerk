@@ -70,6 +70,10 @@ pub trait BackendFixture {
     /// The power that the track of the peer has.
     fn track_power(&self) -> TrackPower;
 
+    /// When the power of the track of the peer last changed, by the clock that the backend got, or
+    /// `None` while it has not.
+    fn power_changed_at(&self) -> Option<Timestamp>;
+
     /// How the locomotive at `address` moves.
     fn motion(&self, address: LocomotiveAddress) -> Motion;
 
@@ -91,8 +95,8 @@ pub trait BackendFixture {
     /// Everything that reached the peer, in its order.
     fn frames(&self) -> Vec<PeerFrame>;
 
-    /// When the stop of every locomotive arrived at the peer, each time by the clock that the
-    /// backend got.
+    /// When the peer took in the stop of every locomotive, each time by the clock that the backend
+    /// got. The peer notes it itself; when the backend wrote the stop says nothing about it.
     fn stops(&self) -> Vec<Timestamp>;
 
     /// When the peer last answered the backend, by the clock that the backend got.

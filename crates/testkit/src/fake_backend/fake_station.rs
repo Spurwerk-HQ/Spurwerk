@@ -107,7 +107,7 @@ impl FakeStation {
     /// Switches the track power at the command station itself.
     pub fn switch_by_hand(&self, power: TrackPower) {
         let mut station = self.lock();
-        station.track_power = power;
+        station.power(power);
         station.report_power();
     }
 
@@ -186,6 +186,13 @@ impl FakeStation {
         self.lock().track_power
     }
 
+    /// When the power of its track last changed, by the clock of the backend, or `None` while it has
+    /// not.
+    #[must_use]
+    pub fn power_changed_at(&self) -> Option<Timestamp> {
+        self.lock().power_changed_at
+    }
+
     /// How the locomotive at `address` moves.
     #[must_use]
     pub fn motion(&self, address: LocomotiveAddress) -> Motion {
@@ -210,7 +217,7 @@ impl FakeStation {
         self.lock().frames.clone()
     }
 
-    /// When the stop of every locomotive arrived, each time by the clock of the backend.
+    /// When it took in the stop of every locomotive, each time by the clock of the backend.
     #[must_use]
     pub fn stops(&self) -> Vec<Timestamp> {
         self.lock().stops.clone()

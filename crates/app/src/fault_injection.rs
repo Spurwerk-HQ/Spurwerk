@@ -83,6 +83,8 @@ enum Failure {
     NoStart,
     /// The stop did not arrive in [`ARRIVAL_LIMIT`].
     Lost,
+    /// A track kept its power although the stop had arrived.
+    NoEffect,
     /// A stop arrived before its cause.
     Early,
     /// A command reached a command station between the stop and its release.

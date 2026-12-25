@@ -104,7 +104,6 @@ impl FakeBackend {
         let confirmed = Arc::default();
         let lane = FakeLane {
             gate: Arc::clone(&gate),
-            clock: Arc::clone(&clock),
             heard_at: Arc::clone(&heard_at),
             frames,
             couriers: threads.clone(),

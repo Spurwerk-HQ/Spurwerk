@@ -35,7 +35,6 @@ use crate::fake_backend::PeerFrame;
 use crate::fake_backend::QueueFlow;
 use crate::fake_backend::fake_lane::ConfirmedStop;
 use crate::fake_backend::fake_lane::LaneFrame;
-use crate::fake_backend::fake_lane::LaneFrameKind;
 use crate::fake_backend::fake_locomotives::Locomotives;
 use crate::fake_backend::fake_track::Track;
 use crate::fake_backend::post::News;
@@ -48,6 +47,8 @@ mod link;
 #[derive(Debug)]
 pub(super) struct Station {
     pub(super) track_power: TrackPower,
+    /// When that last changed.
+    pub(super) power_changed_at: Option<Timestamp>,
     /// The track power that the backend heard of last, or `None` while it does not know it.
     reported_power: Option<TrackPower>,
     pub(super) answers: Answers,
@@ -98,6 +99,7 @@ impl Station {
     pub(super) fn new(track_power: TrackPower) -> Self {
         Self {
             track_power,
+            power_changed_at: None,
             reported_power: None,
             answers: Answers::default(),
             queue: QueueFlow::default(),
@@ -140,15 +142,17 @@ impl Station {
         self.watch();
     }
 
-    fn take_lane_frame(&mut self, LaneFrame { at, kind }: LaneFrame) {
+    fn take_lane_frame(&mut self, frame: LaneFrame) {
         if self.cable == Cable::Cut {
             return;
         }
-        match kind {
-            LaneFrameKind::Stop(hold) => self.stop(hold, at),
-            LaneFrameKind::Heartbeat => {
+        match frame {
+            LaneFrame::Stop(hold) => self.stop(hold),
+            LaneFrame::Heartbeat => {
+                // One that comes too late does not hide the silence before it.
+                self.watch();
                 self.frames.push(PeerFrame::Heartbeat);
-                self.watchdog.heard_at = at;
+                self.watchdog.heard_at = self.now().unwrap_or_default();
             }
         }
     }
@@ -163,7 +167,15 @@ impl Station {
         let silence = |ways: &Ways| ways.clock.now().since(heard_at);
         let is_silent = self.ways.as_ref().map(silence) >= Some(HEARTBEAT_LIMIT);
         if is_waiting && is_silent {
-            self.track_power = TrackPower::Off;
+            self.power(TrackPower::Off);
+        }
+    }
+
+    /// Gives the track this power, whoever asked for it.
+    pub(super) fn power(&mut self, power: TrackPower) {
+        if self.track_power != power {
+            self.track_power = power;
+            self.power_changed_at = self.now();
         }
     }
 
@@ -216,7 +228,7 @@ impl Station {
         }
         self.hear();
         match command {
-            Command::SwitchTrackPower(power) => self.track_power = power,
+            Command::SwitchTrackPower(power) => self.power(power),
             Command::SwitchOnConnectionWatchdog => {
                 self.watchdog.heard_at = self.now().unwrap_or_default();
                 self.watchdog.state = WatchdogState::On;
@@ -243,18 +255,17 @@ impl Station {
         }
     }
 
-    /// Takes the stop that arrived `at` this time, after the lane had taken the connection `hold`
-    /// times.
-    fn stop(&mut self, hold: u64, at: Timestamp) {
+    /// Takes the stop that the lane wrote after it had taken the connection `hold` times.
+    fn stop(&mut self, hold: u64) {
         let stop = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
         self.frames.extend(stop);
-        self.stops.push(at);
+        self.stops.extend(self.now());
         if self.answers != Answers::AtOnce {
             return;
         }
         self.hear();
         self.locomotives.stop();
-        self.track_power = TrackPower::Off;
+        self.power(TrackPower::Off);
         self.report(Report::Stopped);
         if let Some(ways) = &self.ways {
             ways.confirmed.confirm(hold);
@@ -264,7 +275,7 @@ impl Station {
     /// Stops the layout with the stop key of the command station itself.
     pub(super) fn hold_own_stop(&mut self) {
         self.locomotives.stop();
-        self.track_power = TrackPower::Off;
+        self.power(TrackPower::Off);
         if self.link != Link::Lost {
             self.raise(AlarmKind::StopHeld);
         }

@@ -53,7 +53,8 @@ struct Rig<'a, F: Peer> {
 
 /// Runs the program with `peers`, whose tracks have power, breaks something at the first, causes a
 /// stop and releases it. Returns the longest time that a command station waited for the stop: from
-/// its cause, or from the return of a connection that was gone.
+/// its cause, or from the return of a connection that was gone, until the command station has taken it
+/// in and, where it does what it is told, until its track has no power.
 pub(super) fn measure<F: Peer>(
     peers: [&F; 2],
     scene: Scene,
@@ -135,6 +136,9 @@ impl<F: Peer> Rig<'_, F> {
         for peer in reachable {
             latency = latency.max(layout::arrival(*peer, 0, caused_at)?);
         }
+        for peer in scene.cause.obeying(&self.peers) {
+            latency = latency.max(layout::effect(*peer, caused_at)?);
+        }
 
         if scene.repair == Repair::BeforeRelease {
             self.repair();
@@ -154,7 +158,9 @@ impl<F: Peer> Rig<'_, F> {
             let before = peer.stops().len();
             let returned_at = self.clock.now();
             peer.restore();
-            latency = latency.max(layout::arrival(*peer, before, returned_at)?);
+            latency = latency
+                .max(layout::arrival(*peer, before, returned_at)?)
+                .max(layout::effect(*peer, returned_at)?);
         }
         thread::sleep(AFTERMATH);
         layout::expect_rest(self.peers, scene.fault)?;

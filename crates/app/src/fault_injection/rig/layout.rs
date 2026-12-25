@@ -70,6 +70,13 @@ pub(super) fn arrival<F: Peer>(
     Ok(arrived_at.since(cause))
 }
 
+/// How long after `cause` the track of `peer` lost its power for good, or no time when it had none.
+pub(super) fn effect<F: Peer>(peer: &F, cause: Timestamp) -> Result<Duration, Failure> {
+    wait_until(|| peer.track_power() == TrackPower::Off, Failure::NoEffect)?;
+    let ended_at = peer.power_changed_at();
+    Ok(ended_at.map_or(Duration::ZERO, |ended_at| ended_at.since(cause)))
+}
+
 /// Releases every stop until none is left.
 pub(super) fn release(operation: &mut Running) -> Result<(), Failure> {
     wait_until(|| operation.stop.state().stop.is_some(), Failure::NoRelease)?;

@@ -3,8 +3,8 @@
 
 //! The priority lane of a command station in memory.
 //!
-//! What it writes arrives at once, whoever holds the command station meanwhile, and waits there
-//! until the command station takes it in.
+//! What it writes is on its way at once, whoever holds the command station meanwhile. It arrives
+//! when the command station takes it in.
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
@@ -16,19 +16,12 @@ use spwk_hal::api::Confirmation;
 use spwk_hal::api::FrameGate;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::StopLane;
-use spwk_shared_kernel::api::Clock;
 use spwk_shared_kernel::api::TimeSlot;
 use spwk_shared_kernel::api::Timestamp;
 
-/// What the lane wrote, with the time of its arrival.
+/// What the lane wrote.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct LaneFrame {
-    pub(super) at: Timestamp,
-    pub(super) kind: LaneFrameKind,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(super) enum LaneFrameKind {
+pub(super) enum LaneFrame {
     /// The stop, after the lane has taken the connection so many times.
     Stop(u64),
     Heartbeat,
@@ -56,7 +49,6 @@ impl ConfirmedStop {
 #[derive(Debug)]
 pub struct FakeLane {
     pub(super) gate: Arc<FrameGate>,
-    pub(super) clock: Arc<dyn Clock>,
     pub(super) heard_at: Arc<TimeSlot>,
     pub(super) frames: Sender<LaneFrame>,
     /// Those who let the command station take in what arrives.
@@ -67,9 +59,8 @@ pub struct FakeLane {
 }
 
 impl FakeLane {
-    fn write(&self, kind: LaneFrameKind) -> Result<(), NotWritten> {
-        let at = self.clock.now();
-        let sent = self.frames.send(LaneFrame { at, kind });
+    fn write(&self, frame: LaneFrame) -> Result<(), NotWritten> {
+        let sent = self.frames.send(frame);
         self.couriers.iter().for_each(Thread::unpark);
         sent.map_err(|_unsent| NotWritten)
     }
@@ -86,7 +77,7 @@ impl StopLane for FakeLane {
     }
 
     fn write_stop(&mut self) -> Result<(), NotWritten> {
-        self.write(LaneFrameKind::Stop(self.holds))
+        self.write(LaneFrame::Stop(self.holds))
     }
 
     fn confirmation(&self) -> Confirmation {
@@ -103,7 +94,7 @@ impl StopLane for FakeLane {
     }
 
     fn write_heartbeat(&mut self) -> Result<(), NotWritten> {
-        self.write(LaneFrameKind::Heartbeat)
+        self.write(LaneFrame::Heartbeat)
     }
 
     fn release(&mut self) {
