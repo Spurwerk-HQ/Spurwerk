@@ -115,7 +115,7 @@ flowchart TB
     subgraph L3["3 Adapters and backends"]
         store["format-article, format-project, store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
-        ix["import-xtrackcad, import-wintrack, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
+        ix["import-xtrackcad, import-wintrack, import-anyrail, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
         ext["packages, extension-host"]
         hw["backend-z21, backend-jmri, backend-link,<br/>link-device-sim, transport;<br/>after 1.0: further backend-*"]
@@ -240,6 +240,7 @@ types only, no I/O.
 | `extension-host` | Extensions (ADR-0008, ADR-0057, [08](08-extension-system.md)): runs each in the sandbox, `wasmtime` with its Pulley interpreter, in a process of its own with limits (the app's own program in another role, connected over a local socket, ADR-0058), starts and ends these processes on demand, reads their messages as untrusted input, checks interface version, granted capabilities and everything they return, and adapts each extension to the port it implements (check rule, importer, exporter, assistant, rule condition or action, simulation model, UI contribution), to the facets and object kinds it defines (§4.6) and to the services it offers other extensions. Never on the UI or runtime thread. Split before extension stage 1 (08 §15) into the sandbox with its limits, the crate that loads the bundled interpreter's bytecode (the only `unsafe` of our crates, ADR-0058 rule 3; no crate but these two names `wasmtime`), the handling of the processes, the capability broker with the services between extensions, and one adapter crate per extension point. |
 | `import-xtrackcad` | XTrackCAD parameter files to Catalogue entries; XTrackCAD layouts to Projects (R-IO-1, R-IO-2). |
 | `import-wintrack` | WinTrack plans to Projects (R-IO-8a, ADR-0060, ADR-0062, ADR-0064). |
+| `import-anyrail` | AnyRail plans to Projects, and the articles of their track to Catalogue entries (R-IO-8b, ADR-0068). |
 | `import-jmri` | JMRI decoder definitions, roster entries and signal systems from the user's JMRI installation (R-IO-4). |
 | `import-csv` | CSV imports of lists and the Collection (R-IO-7, R-COL-2), and JSON imports of rolling-stock data (R-COL-7). |
 | `import-dxf` | DXF imports of a room outline and of manufacturer turnout templates (R-IO-6). |
@@ -744,7 +745,7 @@ connections of ADR-0058 rule 5.
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
-- **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
+- **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack and AnyRail plans (import),
   OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
   of the layout (export); later JMRI panel files, the JMRI roster and operations files, timetables
@@ -805,7 +806,8 @@ writes (ADR-0024) are listed as well.
 | STL | No specification by a standards body found | Verified when built; an ADR if none exists (rule 2 of ADR-0013) | – | 3D printing (R-BLD-11) |
 | TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, theme token files, manifests (ADR-0006, ADR-0010) |
 | Fluent | Project Fluent syntax | Fluent Syntax 1.0 (2019-04-17), the current edition | The pack check (R-L10N-7) | Translation template (ADR-0006) |
-| OMRIF, JMRI and Rocrail panel files, FPLedit | Their owners' published specifications | Verified when built | Verified when built | R-IO-3, R-IO-9, R-IO-10 |
+| OMRIF | DRail Software, omrif.com, with its JSON Schema | 1.0 (pages of 2026-12-02 and 2026-12-03), checked 2026-12-25 | The published schema in the tests | Track plans (R-IO-3) |
+| JMRI and Rocrail panel files, FPLedit | Their owners' published specifications | Verified when built | Verified when built | R-IO-9, R-IO-10 |
 
 Corrected 2026-12-08: the glTF row named R-BLD-11 (3D printing, written as STL and 3MF) as its
 use; glTF serves the layout export of R-SCN-8 and the vehicle models of R-SCN-4.

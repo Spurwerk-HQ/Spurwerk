@@ -63,10 +63,10 @@ GPL-3.0-only, from which ADR-0004 rule 1 takes no code either.
 | Trainmaster, BTrain | MIT | Ideas, small code |
 | JCS | Apache-2.0 | Ideas, small code |
 | `dcc-rs` (Rust) | MPL-2.0 | DCC packet code |
-| OMRIF schema | "free to use", no named licence | The format (free to implement anyway) |
+| OMRIF format, schema and scripts | `MIT`, "Copyright (c) DRail Software" (omrif.com, checked 2026-12-25; read on 2026-12-08 as "free to use" without a named licence) | The format, and the schema for tests |
 | railML | CC BY-NC-ND (CC BY-ND after certification) | Not usable as data or schema in an open product |
 | Rocrail | Proprietary since 2015 per Wikipedia (until then GPL-3.0); unverified, because the project's own pages on rocrail-wiki.net refused automated access on 2026-12-08 | Ideas only |
-| AnyRail (inspiration tool, 02 §1.4) | Proprietary; no EULA on its website, the installer's terms not read (checked 2026-12-08) | Ideas only; its OMRIF format (above); its libraries never |
+| AnyRail (inspiration tool, 02 §1.4) | Proprietary; no EULA on its website, the installer's terms not read (checked 2026-12-08) | Ideas only; its OMRIF format (above); the format of its plans from plan files alone (ADR-0068); its libraries never |
 | Trackplanner.io (02 §1.5) | Proprietary, no source published; its terms of 2026-12-01, as read by the survey on 2026-12-08, forbid systematic extraction, access by scripts, crawlers or AI agents beyond normal use, and using the service or its data to develop a competing product | Nothing: not evaluated, no ideas, data or descriptions of its functions taken (O-65) |
 | Commercial tools (TrainController, Win-Digipet, iTrain, SCARM, WinTrack, EEP, MBControl, …) | proprietary | Ideas only |
 

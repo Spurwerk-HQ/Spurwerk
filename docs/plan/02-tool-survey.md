@@ -440,6 +440,8 @@ crossing points, sections (blocks), stretches and vertical clearance points. It 
 manufacturer or article number, scale, gauge, layer, scenery, benchwork or wiring, so an import
 gives free track pieces and an export loses the Catalogue articles. AnyRail exports it since 7.24
 and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import, none has it yet.
+Corrected 2026-12-25: omrif.com states the MIT licence, "Copyright (c) DRail Software", for the format,
+the schema and the scripts.
 
 **Decisions:**
 
@@ -477,6 +479,7 @@ and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import
 | Printing at scale and 1:1 on tiled pages with marks, page grid and preview | Offered | R-BLD-5, R-IO-5, R-UI-7 |
 | PDF; DXF of the track outline | Offered | R-IO-5, R-IO-6, R-BLD-4 |
 | OMRIF export | Offered, with import | R-IO-3 |
+| Plans of AnyRail itself (`.any`) | Imported, learnt from plan files alone (ADR-0068) | R-IO-8b |
 | JMRI layout file | Offered | R-IO-10 |
 | TrainPlayer file | Not offered: the format is not published; TrainPlayer has announced OMRIF import | R-IO-3 |
 | Autosave with recovery | Offered | R-NF-7 |
