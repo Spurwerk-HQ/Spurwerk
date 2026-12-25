@@ -30,6 +30,8 @@ const CONTROL_FILE: &str = "DEBIAN/control";
 const MAINTAINER: &str = "Lucas Greuloch <lucas.greuloch@gmail.com>";
 /// Opens the user guide in the browser.
 const BROWSER_OPENER: &str = "xdg-utils";
+/// Shows the dialogs for files.
+const FILE_DIALOGS: &str = "xdg-desktop-portal";
 /// Draws the window; every driver for Vulkan provides the second name.
 const GRAPHICS_DRIVER: &str = "mesa-vulkan-drivers | vulkan-driver";
 const BLOCK: usize = 1024;
@@ -85,7 +87,7 @@ fn control(
         .map(|file| file.content.len().div_ceil(BLOCK))
         .sum();
     let recommended: Vec<_> = shared_library::debian_window_packages()
-        .chain([GRAPHICS_DRIVER, BROWSER_OPENER])
+        .chain([GRAPHICS_DRIVER, BROWSER_OPENER, FILE_DIALOGS])
         .collect();
     let recommended = recommended.join(", ");
     Ok(format!(
@@ -139,7 +141,12 @@ mod tests {
             .lines()
             .find(|line| line.starts_with("Recommends: "));
         let recommended = recommended.unwrap();
-        for package in ["libwayland-client0", "xdg-utils", "vulkan-driver"] {
+        for package in [
+            "libwayland-client0",
+            "xdg-utils",
+            "xdg-desktop-portal",
+            "vulkan-driver",
+        ] {
             assert!(recommended.contains(package), "{package}");
         }
     }

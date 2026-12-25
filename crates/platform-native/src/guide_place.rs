@@ -19,7 +19,7 @@ pub fn locate_guide() -> Option<FileLocation> {
 }
 
 /// Beside the program in a package for Windows, in the resources of the bundle on macOS, in the
-/// shared data elsewhere.
+/// documentation elsewhere, the only shared data that Firefox as a Snap reads.
 fn guide_of(program_folder: &Path) -> Option<PathBuf> {
     if cfg!(windows) {
         return Some(program_folder.join("guide"));
@@ -27,7 +27,7 @@ fn guide_of(program_folder: &Path) -> Option<PathBuf> {
     let folder = if cfg!(target_os = "macos") {
         "Resources/guide"
     } else {
-        "share/spurwerk/guide"
+        "share/doc/spurwerk/guide"
     };
     Some(program_folder.parent()?.join(folder))
 }

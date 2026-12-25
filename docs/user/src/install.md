@@ -8,7 +8,10 @@ processors. They need no administrator rights.
 The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky
 Linux 10, on the same processors. It needs no installation and no administrator rights.
 
-The disk image for macOS runs on macOS 26 and later, on Macs with Apple Silicon.
+The Flatpak runs on the same systems and processors and on other Linux distributions with Flatpak. It
+brings what it needs, except for the runtime that Flatpak downloads from Flathub.
+
+The app for macOS runs on macOS 26 and later, on Macs with Apple Silicon.
 
 The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10
 and Rocky Linux 10, on the same processors. Installing them needs administrator rights.
@@ -77,11 +80,11 @@ Your data in `spurwerk-data` stays as it is.
 Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder
 `spurwerk-data` first.
 
-## Install Spurwerk on macOS {#dmg}
+## Install Spurwerk on macOS {#macos}
 
-1. Download the disk image, a file that ends in `.dmg`, and open it.
-2. Drag *Spurwerk* onto *Applications* in the window that opens.
-3. Eject the disk image, then start Spurwerk from the folder *Applications*.
+1. Download the ZIP file whose name ends in `-aarch64.zip`, without the word `portable`.
+2. Open it in the Finder if your browser has not unpacked it already.
+3. Drag *Spurwerk* into the folder *Applications* and start it from there.
 
 Spurwerk is not registered with Apple, so macOS refuses to open it the first time. Only go on if you
 downloaded the file from the project's own release page:
@@ -93,7 +96,7 @@ downloaded the file from the project's own release page:
 
 macOS remembers this for the version that you installed.
 
-To update Spurwerk, quit it and drag the newer version onto *Applications* in the same way. To remove
+To update Spurwerk, quit it and drag the newer version into *Applications* in the same way. To remove
 it, move *Spurwerk* from *Applications* to the bin. Your data stays in the
 [data folder](data.md#where).
 
@@ -142,6 +145,50 @@ place finds it again.
 
 The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a
 drive with FAT32 the AppImage does not start.
+
+## Install the Flatpak on Linux {#flatpak}
+
+1. Install Flatpak if your distribution does not bring it, on Debian and Ubuntu with
+   `sudo apt install flatpak`.
+2. Download the file for your processor: `x86_64` for most computers, `aarch64` for computers with
+   an Arm processor.
+3. Open a terminal in the folder with the file and install it for your account. With a newer version,
+   the same command updates Spurwerk:
+
+   ```text
+   flatpak install --user --or-update ./Spurwerk-*.flatpak
+   ```
+
+4. Start Spurwerk from the menu of your desktop, or with `flatpak run org.spurwerk.spurwerk`.
+
+Spurwerk runs in a sandbox and reaches only the files that you choose in its dialogs. It keeps this
+access when you start it again.
+
+The program without a window:
+
+```text
+flatpak run --command=spurwerk-headless org.spurwerk.spurwerk
+```
+
+A pre-release installs beside a release. If both are installed, add `--branch=beta` after
+`flatpak run` to start the pre-release and `--branch=stable` to start the release.
+
+### If the user guide stays empty {#flatpak-guide}
+
+A browser that is a Flatpak or a Snap itself, such as the Firefox of Ubuntu, sees only the first page
+of the guide in the Flatpak and in the AppImage, which leads nowhere there. Use another browser or
+the DEB package.
+
+### Remove the Flatpak {#remove-flatpak}
+
+This removes Spurwerk with your data:
+
+```text
+flatpak uninstall --user --delete-data org.spurwerk.spurwerk
+```
+
+Without `--delete-data` your data stays. The list of the files that you opened, which your desktop
+keeps for the sandbox, stays in both cases.
 
 ## Install the DEB package on Debian and Ubuntu {#deb}
 

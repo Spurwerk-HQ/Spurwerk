@@ -3,7 +3,6 @@
 
 //! The interface of this crate.
 
-use eframe::EventLoopBuilderHook;
 use eframe::NativeOptions;
 use eframe::Renderer;
 use eframe::egui::Vec2;
@@ -14,6 +13,7 @@ use spwk_theme::api::MIN_WINDOW_WIDTH;
 use spwk_ui_kit::api::Platform;
 #[cfg(target_os = "macos")]
 use winit::platform::macos::EventLoopBuilderExtMacOS as _;
+use winit::window::Window;
 
 #[cfg(target_os = "linux")]
 use crate::display::Display;
@@ -80,16 +80,17 @@ pub enum WindowError {
 
 /// Opens the main window with what `setup` gives it and runs it until the user closes it.
 ///
+/// `opened` gets the window once, before it shows anything.
+///
 /// Must be called on the main thread.
 ///
 /// # Errors
 ///
 /// Returns [`WindowError`] when the platform gives no window or no graphics device, or when the
 /// source language is not among the languages.
-pub fn run(setup: Setup) -> Result<(), WindowError> {
+pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<(), WindowError> {
     let has_x11 = setup.has_x11;
     let mut workbench = Workbench::new(setup, Platform::current())?;
-    let event_loop_builder = event_loop_builder(&mut workbench, has_x11);
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let mut viewport = ViewportBuilder::default()
         .with_title(TITLE)
@@ -97,20 +98,23 @@ pub fn run(setup: Setup) -> Result<(), WindowError> {
     if let Some(place) = workbench.window_place() {
         viewport = viewport.with_inner_size(Vec2::from(place.size) * workbench.zoom());
     }
-    let options = NativeOptions {
+    let mut options = NativeOptions {
         viewport,
         renderer: Renderer::Wgpu,
         system_font_fallback: false,
-        event_loop_builder,
         ..NativeOptions::default()
     };
+    prepare_event_loop(&mut options, &mut workbench, has_x11);
     eframe::run_native(
         TITLE,
         options,
         Box::new(move |creation| {
             workbench.install(&creation.egui_ctx);
-            if let Some((window, place)) = creation.winit_window().zip(workbench.window_place()) {
-                desktop::restore(window, place, workbench.zoom());
+            if let Some(window) = creation.winit_window() {
+                if let Some(place) = workbench.window_place() {
+                    desktop::restore(window, place, workbench.zoom());
+                }
+                opened(window);
             }
             Ok(Box::new(workbench))
         }),
@@ -133,32 +137,34 @@ pub fn try_x11() -> Result<(), WindowError> {
 
 /// Follows the choice of the user between Wayland and X11, as far as there is one.
 #[cfg(target_os = "linux")]
-fn event_loop_builder(
+fn prepare_event_loop(
+    options: &mut NativeOptions,
     workbench: &mut Workbench,
     has_x11: fn() -> bool,
-) -> Option<EventLoopBuilderHook> {
+) {
     let display = Display::for_process(workbench.display_path(), has_x11);
     if display == Display::NoX11 {
         workbench.note_missing_x11();
     }
-    display.event_loop_builder()
+    options.event_loop_builder = display.event_loop_builder();
 }
 
 /// Leaves the menu bar to the one of `Setup`, which winit would fill with a menu of its own.
 #[cfg(target_os = "macos")]
-fn event_loop_builder(
+fn prepare_event_loop(
+    options: &mut NativeOptions,
     _workbench: &mut Workbench,
     _has_x11: fn() -> bool,
-) -> Option<EventLoopBuilderHook> {
-    Some(Box::new(|builder| {
+) {
+    options.event_loop_builder = Some(Box::new(|builder| {
         builder.with_default_menu(false);
-    }))
+    }));
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-const fn event_loop_builder(
+const fn prepare_event_loop(
+    _options: &mut NativeOptions,
     _workbench: &mut Workbench,
     _has_x11: fn() -> bool,
-) -> Option<EventLoopBuilderHook> {
-    None
+) {
 }

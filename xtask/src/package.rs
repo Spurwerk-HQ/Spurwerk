@@ -5,13 +5,15 @@
 
 mod app_bundle;
 mod app_icon;
+mod app_metadata;
 mod appimage;
 mod archive;
 mod deb;
-mod dmg;
+mod flatpak;
 mod guid;
 mod import_table;
 mod linux;
+mod macos_app;
 mod msi;
 mod msi_trial;
 mod notices;
@@ -34,6 +36,7 @@ use crate::folder::FolderError;
 use crate::guide::GuideError;
 use crate::package::app_icon::IconError;
 use crate::package::archive::ArchiveError;
+use crate::package::flatpak::BundleError;
 use crate::package::import_table::ImportError;
 use crate::package::msi::CompoundFileError;
 use crate::package::notices::Dependencies;
@@ -48,7 +51,9 @@ use crate::repository::cargo_command;
 pub(crate) use crate::package::appimage::build as build_appimage;
 pub(crate) use crate::package::archive::Archive;
 pub(crate) use crate::package::deb::build as build_deb;
-pub(crate) use crate::package::dmg::build as build_dmg;
+pub(crate) use crate::package::flatpak::build as build_flatpak;
+pub(crate) use crate::package::flatpak::seal as seal_flatpak;
+pub(crate) use crate::package::macos_app::build as build_macos_app;
 pub(crate) use crate::package::msi::build as build_msi;
 pub(crate) use crate::package::msi::check as try_msi;
 pub(crate) use crate::package::portable::build as build_portable;
@@ -104,6 +109,8 @@ pub(crate) enum PackageError {
     SourceTime(String),
     #[error("the source for WiX could not be written: {0}")]
     Source(#[from] fmt::Error),
+    #[error(transparent)]
+    Bundle(#[from] BundleError),
     #[error(transparent)]
     Installer(#[from] CompoundFileError),
     #[error(transparent)]

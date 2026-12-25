@@ -66,7 +66,7 @@ mod tests {
     fn every_package_names_what_it_holds() {
         let always = ["rust-standard-library", "noto-sans", "noto-sans-mono"];
         assert_eq!(parts_of("Spurwerk-1.0.0-x86_64-portable.zip"), always);
-        assert_eq!(parts_of("Spurwerk-1.0.0-aarch64.dmg"), always);
+        assert_eq!(parts_of("Spurwerk-1.0.0-aarch64.zip"), always);
         let installer = parts_of("Spurwerk-1.0.0-x86_64.msi");
         assert_eq!(installer[3..], ["msi-path-guard-wix", "wix-dialogs"]);
         for architecture in ["x86_64", "aarch64"] {

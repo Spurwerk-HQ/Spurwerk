@@ -31,6 +31,10 @@ concurrency:
 env:
   CARGO_CYCLONEDX_VERSION: 0.5.10
   CARGO_TERM_COLOR: always
+  # The keycode of F1. For the name, `xdotool` holds Alt as well with the keyboard data of Ubuntu.
+  F1: 67
+  FLATHUB_SHA256: 3371dd250e61d9e1633630073fefda153cd4426f72f4afa0c3373ae2e8fea03a
+  FLATPAK_RUNTIME: "26.08"
   MDBOOK_I18N_HELPERS_VERSION: 0.4.0
   MDBOOK_VERSION: 0.5.4
 
@@ -374,12 +378,14 @@ jobs:
           fi
           cargo xtask package deb
           cargo xtask package appimage
+          cargo xtask package flatpak
           cargo xtask package rpm
           git log -1 --format=%ct > out/source-date-epoch
           tar --create --file "$RUNNER_TEMP/deb.tar" --directory out \
             deb deb-libraries.txt source-date-epoch
           tar --create --file "$RUNNER_TEMP/appimage.tar" --directory out \
             appimage appimage-name source-date-epoch
+          tar --create --file "$RUNNER_TEMP/flatpak.tar" --directory out flatpak source-date-epoch
           tar --create --file "$RUNNER_TEMP/rpm.tar" --directory out rpm source-date-epoch
       - name: Hand the content of the DEB package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -393,6 +399,13 @@ jobs:
         with:
           name: ${{ matrix.build }}-content-appimage-${{ matrix.architecture }}
           path: ${{ runner.temp }}/appimage.tar
+          if-no-files-found: error
+          retention-days: 1
+      - name: Hand the content of the Flatpak on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-content-flatpak-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/flatpak.tar
           if-no-files-found: error
           retention-days: 1
       - name: Hand the content of the RPM package on
@@ -651,8 +664,8 @@ jobs:
           apt-get update
           apt-get install --yes --no-install-recommends \
             libegl1 libvulkan1 libwayland-client0 libwayland-egl1 libx11-6 libx11-xcb1 libxcb1 \
-            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers procps x11-apps \
-            xauth xdotool xvfb
+            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers procps xauth \
+            xdotool xvfb
           mkdir drive home temporary
           mv package/*.AppImage drive/
           chmod +x drive/*.AppImage
@@ -670,7 +683,7 @@ jobs:
           # The runtime leaves the extracted files behind (ADR-0015 rule 9).
           ls temporary
           extracted="$(echo temporary/appimage_extracted_*)"
-          test -f "$extracted/usr/share/spurwerk/guide/en-GB/index.html"
+          test -f "$extracted/usr/share/doc/spurwerk/guide/en-GB/index.html"
           rm -r home temporary
           mkdir home temporary
       - name: Start it mounted with FUSE
@@ -701,35 +714,15 @@ jobs:
           for _ in $(seq 10); do
             sleep 5
             xdotool search --onlyvisible --name '^(Untitled|Spurwerk)' windowfocus --sync || continue
-            xdotool getwindowfocus getwindowname
-            xdotool key F1
+            xdotool key "$F1"
             sleep 2
             test ! -s "$OPENED" || break
           done
-          if ! test -s "$OPENED"; then
-            xwd -root -silent -out screen.xwd
-          fi
           kill "$program"
           wait
           END
           PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh || true
-          if ! page="$(grep --max-count 1 '/usr/share/spurwerk/guide/' opened.txt)"; then
-            apt-get install --yes --no-install-recommends imagemagick tesseract-ocr tesseract-ocr-eng
-            convert xwd:screen.xwd -resize 300% screen.png
-            tesseract screen.png -
-            find home -type f -print -name '*.log' -exec cat {} +
-            # What the X server tells the program about its window.
-            apt-get install --yes --no-install-recommends x11-utils xtrace
-            PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum \
-              "$(dpkg-query --listfiles xtrace | grep --max-count 1 '/bin/')" \
-              -o events.txt bash press.sh > attempt.txt 2>&1 || true
-            tail --lines=20 attempt.txt
-            grep --extended-regexp --max-count 150 \
-              '(Map|Unmap|Visibility|Expose|Focus|Configure|Generic)[A-Za-z]*\(|MapWindow|UnmapWindow' events.txt \
-              | cut --characters=1-220
-            xvfb-run --auto-servernum timeout 5 xev 2>&1 | head --lines=60
-            exit 1
-          fi
+          page="$(grep --max-count 1 '/usr/share/doc/spurwerk/guide/' opened.txt)"
           echo "$page"
           rm -r home
           mkdir home
@@ -760,7 +753,7 @@ jobs:
       - name: Install what packing needs
         run: |
           dnf --assumeyes --quiet install \
-            desktop-file-utils gzip redhat-rpm-config rpm-build tar
+            desktop-file-utils gzip libappstream-glib redhat-rpm-config rpm-build tar
       - name: Fetch the content
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -784,8 +777,9 @@ jobs:
           pack -ba package
           sed --in-place 's/^\(Release: *\)1/\12/' spurwerk.spec
           pack -bb newer
-          mkdir packed packed-newer
+          mkdir packed packed-newer packed-source
           mv package/RPMS/*/*.rpm packed
+          mv package/SRPMS/*.rpm packed-source
           mv newer/RPMS/*/*.rpm packed-newer
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -803,6 +797,50 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
+      - name: Hand the source package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-source-rpm-${{ matrix.architecture }}
+          path: content/rpm/packed-source/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  # rpmlint is the only tool from EPEL (O-98), so it stays out of the job that packs.
+  lint-rpm:
+    name: Rules for the RPM package for ${{ matrix.architecture }}
+    needs: rpm
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 15
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: packaging/linux
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-rpm-${{ matrix.architecture }}
+          path: package
+      - name: Fetch the source package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-source-rpm-${{ matrix.architecture }}
+          path: package
+      - name: Install rpmlint
+        run: |
+          dnf --assumeyes --quiet install epel-release
+          dnf --assumeyes --enablerepo=crb install rpmlint-2.8.0-2.el10_2
+      - name: Check both packages
+        run: rpmlint --strict --config packaging/linux/rpmlint.toml package/*.rpm
 
   try-rocky:
     name: RPM package and AppImage for ${{ matrix.architecture }} on Rocky Linux 10
@@ -929,7 +967,7 @@ jobs:
           test -f opened
 
   macos:
-    name: Disk image for macOS, ${{ matrix.build }} build on ${{ matrix.runner }}
+    name: App for macOS, ${{ matrix.build }} build on ${{ matrix.runner }}
     needs: tag
     strategy:
       fail-fast: false
@@ -965,24 +1003,24 @@ jobs:
         run: |
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Build the disk image
+      - name: Build the app
         run: |
           xcodebuild -version
           if test "$BUILD" = second; then
             export CARGO_HOME="$RUNNER_TEMP/another cargo home"
           fi
-          cargo xtask package dmg
+          cargo xtask package macos-app
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.build }}-package-macos
-          path: ${{ matrix.folder }}/out/package/*.dmg
+          path: ${{ matrix.folder }}/out/package/*.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
 
-  try-dmg:
-    name: Disk image on macos-26
+  try-macos-app:
+    name: App on macos-26
     needs: macos
     runs-on: macos-26
     timeout-minutes: 15
@@ -995,11 +1033,10 @@ jobs:
         with:
           name: first-package-macos
           path: package
-      - name: Open the disk image
+      - name: Unpack the app
         run: |
-          hdiutil attach -readonly package/*.dmg
-          test -L /Volumes/Spurwerk/Applications
-          plutil -lint /Volumes/Spurwerk/Spurwerk.app/Contents/Info.plist
+          ditto -x -k package/*.zip unpacked
+          plutil -lint unpacked/Spurwerk.app/Contents/Info.plist
           cat > start.sh <<'END'
           # Starts the app as the Finder does; it has to run until it is stopped.
           data="$PWD/data"
@@ -1012,8 +1049,8 @@ jobs:
           "$1/Contents/MacOS/spurwerk-headless" --data-root "$data"
           rm -rf "$data"
           END
-      - name: Start the app from the disk image
-        run: bash -ex start.sh /Volumes/Spurwerk/Spurwerk.app
+      - name: Start the app where it was unpacked
+        run: bash -ex start.sh "$PWD/unpacked/Spurwerk.app"
       - name: Start the app from the Applications folder
         run: |
           cat > list-files.sh <<'END'
@@ -1021,7 +1058,7 @@ jobs:
           find /Applications "$HOME" -path "$PWD" -prune -o -print 2> /dev/null | LC_ALL=C sort -u
           END
           bash list-files.sh > files-before.txt
-          cp -R /Volumes/Spurwerk/Spurwerk.app /Applications/
+          mv unpacked/Spurwerk.app /Applications/
           bash -ex start.sh /Applications/Spurwerk.app
       - name: Show what macOS says about the signature
         run: |
@@ -1037,9 +1074,286 @@ jobs:
           (grep -i spurwerk new.txt || true) | tee leftovers.txt
           test ! -s leftovers.txt
 
+  flatpak:
+    name: Flatpak for ${{ matrix.architecture }}, ${{ matrix.build }} build
+    needs: linux-programs
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [first, second]
+        architecture: [amd64, arm64]
+        include:
+          - architecture: amd64
+            flatpak_architecture: x86_64
+            builder_commit: ab7228c7a3d54befa26a0b822a22c6b9762908b37ce08f3e438a8aec01a55d59
+          - architecture: arm64
+            flatpak_architecture: aarch64
+            builder_commit: e74e20971540cb45d7af1a1e97db86849ae41bf6e280276f911a17fd620c2e96
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 45
+    env:
+      ARCH: ${{ matrix.flatpak_architecture }}
+      BUILDER_COMMIT: ${{ matrix.builder_commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install Flatpak and add Flathub, whose key is checked against its checksum
+        run: &add-flathub |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends dbus-daemon flatpak
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+            --output flathub.flatpakrepo https://dl.flathub.org/repo/flathub.flatpakrepo
+          echo "$FLATHUB_SHA256  flathub.flatpakrepo" | sha256sum --check --strict
+          flatpak remote-add --user --from flathub flathub.flatpakrepo
+      - name: Install flatpak-builder at the pinned commit
+        run: |
+          flatpak install --user --noninteractive flathub \
+            org.flatpak.Builder//stable \
+            "org.freedesktop.Platform//$FLATPAK_RUNTIME" "org.freedesktop.Sdk//$FLATPAK_RUNTIME"
+          flatpak update --user --noninteractive --commit="$BUILDER_COMMIT" org.flatpak.Builder
+          test "$(flatpak info --user --show-commit org.flatpak.Builder)" = "$BUILDER_COMMIT"
+      - name: Fetch the content
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.build }}-content-flatpak-${{ matrix.architecture }}
+          path: content
+      - name: Pack it
+        run: |
+          tar --extract --preserve-permissions --file content/flatpak.tar --directory content
+          SOURCE_DATE_EPOCH="$(cat content/source-date-epoch)"
+          export SOURCE_DATE_EPOCH
+          name="$(cat content/flatpak/name)"
+          branch="$(cat content/flatpak/branch)"
+          cat > pack.sh <<END
+          set -e
+          flatpak run --user org.flatpak.Builder --user --arch="$ARCH" --default-branch="$branch" \
+            --disable-rofiles-fuse --override-source-date-epoch="$SOURCE_DATE_EPOCH" \
+            --repo=repository unpacked content/flatpak/org.spurwerk.spurwerk.json
+          bundle() {
+            flatpak run --user --command=flatpak org.flatpak.Builder build-bundle --arch="$ARCH" \
+              --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+              repository "\$1" org.spurwerk.spurwerk "$branch"
+          }
+          bundle "package/$name"
+          # The same content as a later version, for the check of an update.
+          ref="app/org.spurwerk.spurwerk/$ARCH/$branch"
+          flatpak run --user --command=flatpak org.flatpak.Builder build-commit-from --force \
+            --subject=newer --timestamp="$(date --iso-8601=seconds)" --src-ref="\$ref" \
+            repository "\$ref"
+          bundle "newer/$name"
+          END
+          mkdir package newer
+          dbus-run-session bash pack.sh
+          cargo xtask package seal-flatpak "package/$name"
+      - name: Hand the package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-package-flatpak-${{ matrix.architecture }}
+          path: package/*.flatpak
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Hand the newer package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-newer-flatpak-${{ matrix.architecture }}
+          path: newer/*.flatpak
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  try-flatpak:
+    name: Flatpak for ${{ matrix.architecture }} on Ubuntu 26.04
+    needs: flatpak
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 45
+    env:
+      APP: org.spurwerk.spurwerk
+    steps:
+      - name: Install Flatpak and add Flathub, whose key is checked against its checksum
+        run: *add-flathub
+      - name: Install what a desktop brings and the tools of the checks
+        run: |
+          sudo apt-get install --yes --no-install-recommends \
+            at-spi2-core dbus-x11 desktop-file-utils gir1.2-atspi-2.0 libglib2.0-bin mutter \
+            python3-gi xauth xdg-desktop-portal xdg-desktop-portal-gtk xdg-utils xdotool xvfb \
+            xwayland-run
+          flatpak install --user --noninteractive flathub \
+            "org.freedesktop.Platform//$FLATPAK_RUNTIME"
+          runtime="$(mktemp --directory)"
+          echo "XDG_RUNTIME_DIR=$runtime" >> "$GITHUB_ENV"
+          mkdir --parents ~/.config/xdg-desktop-portal ~/.local/share/applications
+          printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-flatpak-${{ matrix.architecture }}
+          path: package
+      - name: Fetch the newer package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-newer-flatpak-${{ matrix.architecture }}
+          path: newer
+      - name: Install it and check its permissions and what it exports
+        run: |
+          flatpak install --user --noninteractive package/*.flatpak
+          flatpak info --user --show-permissions "$APP" | tee permissions.txt
+          cat > expected.txt <<'END'
+          [Context]
+          shared=network;
+          sockets=x11;wayland;
+          devices=dri;all;
+
+          [Session Bus Policy]
+          org.a11y.Bus=talk
+          END
+          diff <(sort permissions.txt) <(sort expected.txt)
+          exports=~/.local/share/flatpak/exports/share
+          desktop-file-validate "$exports/applications/$APP.desktop"
+          test -s "$exports/icons/hicolor/scalable/apps/$APP.svg"
+      - name: Start the program without a window
+        run: dbus-run-session flatpak run --command=spurwerk-headless "$APP"
+      - name: Open the window under X11 and under Wayland
+        run: |
+          # `timeout` ends with 124 when the program still ran.
+          cat > open.sh <<'END'
+          status=0
+          timeout 20 flatpak run "$@" "$APP" || status=$?
+          test "$status" -eq 124 && touch opened
+          END
+          xvfb-run --auto-servernum dbus-run-session bash open.sh --nosocket=wayland
+          test -f opened
+          rm opened
+          dbus-run-session wlheadless-run -c mutter -- bash open.sh --nosocket=x11
+          test -f opened
+          test -d ~/.var/app/"$APP"/data/spurwerk
+      - name: Read the window as a screen reader does
+        run: |
+          cat > read.py <<'END'
+          import sys
+
+          import gi
+
+          gi.require_version("Atspi", "2.0")
+          from gi.repository import Atspi
+
+          def walk(node, depth):
+              if node is None:
+                  return
+              print("  " * depth + node.get_role_name() + ": " + (node.get_name() or ""))
+              for index in range(node.get_child_count()):
+                  walk(node.get_child_at_index(index), depth + 1)
+
+          Atspi.init()
+          walk(Atspi.get_desktop(0), 0)
+          END
+          cat > listen.sh <<'END'
+          gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+            --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'
+          timeout 60 flatpak run "$APP" &
+          for _ in $(seq 10); do
+            sleep 5
+            python3 -I read.py > tree.txt || true
+            ! grep --extended-regexp '(button|menu item).*: .+' tree.txt || break
+          done
+          kill %1
+          wait
+          END
+          xvfb-run --auto-servernum dbus-run-session bash listen.sh || true
+          cat tree.txt
+          grep --extended-regexp --quiet '(button|menu item).*: .+' tree.txt
+      - name: Open the user guide in a browser outside the sandbox
+        run: |
+          # Stands for the browser and notes the address that it is given.
+          cat > browser.sh <<END
+          #!/bin/sh
+          echo "\$1" >> "$PWD/opened.txt"
+          END
+          chmod +x browser.sh
+          cat > ~/.local/share/applications/browser.desktop <<END
+          [Desktop Entry]
+          Type=Application
+          Name=Browser
+          Exec=$PWD/browser.sh %u
+          MimeType=text/html;
+          END
+          update-desktop-database ~/.local/share/applications
+          xdg-mime default browser.desktop text/html
+          cat > press.sh <<'END'
+          timeout 90 flatpak run "$APP" &
+          for _ in $(seq 10); do
+            sleep 5
+            xdotool search --onlyvisible --name '^(Untitled|Spurwerk)' windowfocus --sync || continue
+            xdotool key "$F1"
+            sleep 3
+            test ! -s opened.txt || break
+          done
+          kill %1
+          wait
+          END
+          xvfb-run --auto-servernum dbus-run-session bash press.sh || true
+          cat opened.txt
+          page="$(head --lines=1 opened.txt)"
+          page="${page#file://}"
+          grep --quiet '/share/doc/spurwerk/guide/en-GB/help-workbench.html$' <<< "$page"
+          test -s "$page"
+          # The page leads on to another one beside it.
+          test -s "$(dirname "$page")/workbench.html"
+      - name: Save a Project through the dialog for files and keep the access to it
+        run: |
+          mkdir projects
+          cat > save.sh <<'END'
+          timeout 120 flatpak run "$APP" &
+          for _ in $(seq 10); do
+            sleep 5
+            xdotool search --onlyvisible --name '^(Untitled|Spurwerk)' windowfocus --sync || continue
+            xdotool key ctrl+s
+            sleep 5
+            xdotool search --onlyvisible --name '.' getwindowname %@ || true
+            xdotool type --delay 50 "$PWD/projects/layout.spwk"
+            xdotool key Return
+            sleep 5
+            test ! -s projects/layout.spwk || break
+            xdotool key Escape
+          done
+          kill %1
+          wait
+          END
+          xvfb-run --auto-servernum dbus-run-session bash save.sh || true
+          ls -l projects
+          test -s projects/layout.spwk
+          # A new session starts the document portal anew, as after a restart of the computer.
+          cat > again.sh <<'END'
+          flatpak documents --columns=id,origin,permissions "$APP" | tee documents.txt
+          document="$(cut --fields=1 documents.txt | head --lines=1)"
+          flatpak run --command=sh "$APP" -c "test -w \"\$XDG_RUNTIME_DIR/doc/$document/layout.spwk\""
+          END
+          dbus-run-session bash again.sh
+      - name: Update it and keep the data
+        run: |
+          data=~/.var/app/"$APP"/data/spurwerk
+          find "$data" -type f -exec sha256sum {} + > before.txt
+          test -s before.txt
+          old="$(flatpak info --user --show-commit "$APP")"
+          flatpak install --user --noninteractive --or-update newer/*.flatpak
+          test "$(flatpak info --user --show-commit "$APP")" != "$old"
+          sha256sum --check before.txt
+      - name: Remove it with its data and look for leftovers
+        run: |
+          dbus-run-session flatpak uninstall --user --noninteractive --delete-data "$APP"
+          find ~ -path "$GITHUB_WORKSPACE" -prune -o -name "*$APP*" -print \
+            -o -iname '*spurwerk*' -print | tee leftovers.txt
+          test ! -s leftovers.txt
   compare:
     name: Compare both builds
-    needs: [appimage, deb, macos, rpm, windows]
+    needs: [appimage, deb, flatpak, macos, rpm, windows]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -1139,7 +1453,8 @@ jobs:
 
   assemble:
     name: Assemble the release
-    needs: [compare, sboms, try-appimage, try-deb, try-dmg, try-msi, try-rocky]
+    needs:
+      [compare, lint-rpm, sboms, try-appimage, try-deb, try-flatpak, try-macos-app, try-msi, try-rocky]
     outputs:
       packages: ${{ steps.packages.outputs.packages }}
     runs-on: ubuntu-26.04
@@ -1158,9 +1473,10 @@ jobs:
             ls release/Spurwerk-*-"$architecture".msi
             ls release/Spurwerk-*-"$architecture"-portable.zip
             ls release/Spurwerk-*-"$architecture".AppImage
+            ls release/Spurwerk-*-"$architecture".flatpak
             ls release/spurwerk-*."$architecture".rpm
           done
-          ls release/Spurwerk-*-aarch64.dmg
+          ls release/Spurwerk-*-aarch64.zip
           for architecture in amd64 arm64; do
             ls release/spurwerk_*_"$architecture".deb
           done

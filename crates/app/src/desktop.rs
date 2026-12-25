@@ -4,20 +4,23 @@
 //! The program with a window.
 
 use std::sync::Arc;
+use std::sync::mpsc;
 use std::thread;
 
 use spwk_format_project::api::ProjectFile;
+use spwk_platform_native::api::FileDialogs;
 use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
+use spwk_ports_platform::api::FileQuestion;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::file_chooser_thread::FileChooserThread;
 use crate::guide_opener::GuideOpener;
 use crate::log::event::Event;
 use crate::model_thread::ModelThread;
-use crate::no_file_chooser::NoFileChooser;
 use crate::operation;
 use crate::preference_map;
 use crate::session::Session;
@@ -60,7 +63,9 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         for refusal in &operation.refused {
             session.log.record(stop_priority_refused(refusal));
         }
-        Ok(spwk_ui::api::run(Setup {
+        let (window, opened) = mpsc::channel();
+        let chooser = FileChooserThread::start(opened)?;
+        let setup = Setup {
             languages,
             themes: (theme, user_themes),
             workspaces: (workspaces::FIRST, workspaces::others()),
@@ -72,10 +77,15 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             stop: Box::new(operation.stop),
             stop_trigger: Arc::new(operation.trigger),
             supervision: Box::new(operation.windows),
-            chooser: Box::new(NoFileChooser),
+            chooser: Box::new(chooser),
             menu_bar: spwk_platform_native::api::native_menu_bar(),
             guide: Box::new(guide),
             has_x11,
+        };
+        Ok(spwk_ui::api::run(setup, move |main| {
+            let dialogs = FileDialogs::new(main);
+            // Without the thread the chooser says that there are no dialogs.
+            let _received = window.send(move |question: &FileQuestion| dialogs.choose(question));
         })?)
     })
 }

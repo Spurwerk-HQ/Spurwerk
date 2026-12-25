@@ -1,6 +1,6 @@
 [
   {
-    "packages": ["appimage", "deb", "dmg", "msi", "portable", "rpm"],
+    "packages": ["appimage", "deb", "flatpak", "macos-app", "msi", "portable", "rpm"],
     "component": {
       "type": "library",
       "bom-ref": "rust-standard-library",
@@ -11,7 +11,7 @@
     }
   },
   {
-    "packages": ["appimage", "deb", "dmg", "msi", "portable", "rpm"],
+    "packages": ["appimage", "deb", "flatpak", "macos-app", "msi", "portable", "rpm"],
     "component": {
       "type": "file",
       "bom-ref": "noto-sans",
@@ -23,7 +23,7 @@
     }
   },
   {
-    "packages": ["appimage", "deb", "dmg", "msi", "portable", "rpm"],
+    "packages": ["appimage", "deb", "flatpak", "macos-app", "msi", "portable", "rpm"],
     "component": {
       "type": "file",
       "bom-ref": "noto-sans-mono",

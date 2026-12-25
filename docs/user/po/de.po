@@ -120,8 +120,12 @@ msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat En
 msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
 
 #: src/install.md
-msgid "The disk image for macOS runs on macOS 26 and later, on Macs with Apple Silicon."
-msgstr "Das Festplattenabbild für macOS läuft ab macOS 26 auf Macs mit Apple-Chip."
+msgid "The Flatpak runs on the same systems and processors and on other Linux distributions with Flatpak. It brings what it needs, except for the runtime that Flatpak downloads from Flathub."
+msgstr "Das Flatpak läuft auf denselben Systemen und Prozessoren und auf anderen Linux-Distributionen mit Flatpak. Es bringt mit, was es braucht, außer der Laufzeitumgebung, die Flatpak von Flathub herunterlädt."
+
+#: src/install.md
+msgid "The app for macOS runs on macOS 26 and later, on Macs with Apple Silicon."
+msgstr "Die App für macOS läuft ab macOS 26 auf Macs mit Apple-Chip."
 
 #: src/install.md
 msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights."
@@ -232,16 +236,16 @@ msgid "Install Spurwerk on macOS"
 msgstr "Spurwerk unter macOS installieren"
 
 #: src/install.md
-msgid "Download the disk image, a file that ends in `.dmg`, and open it."
-msgstr "Lade das Festplattenabbild herunter, eine Datei mit der Endung `.dmg`, und öffne es."
+msgid "Download the ZIP file whose name ends in `-aarch64.zip`, without the word `portable`."
+msgstr "Lade die ZIP-Datei herunter, deren Name auf `-aarch64.zip` endet und das Wort `portable` nicht enthält."
 
 #: src/install.md
-msgid "Drag _Spurwerk_ onto _Applications_ in the window that opens."
-msgstr "Ziehe im Fenster, das sich öffnet, _Spurwerk_ auf _Applications_."
+msgid "Open it in the Finder if your browser has not unpacked it already."
+msgstr "Öffne sie im Finder, falls dein Browser sie nicht schon entpackt hat."
 
 #: src/install.md
-msgid "Eject the disk image, then start Spurwerk from the folder _Applications_."
-msgstr "Wirf das Festplattenabbild aus und starte Spurwerk dann aus dem Ordner _Programme_."
+msgid "Drag _Spurwerk_ into the folder _Applications_ and start it from there."
+msgstr "Ziehe _Spurwerk_ in den Ordner _Programme_ und starte es von dort."
 
 #: src/install.md
 msgid "Spurwerk is not registered with Apple, so macOS refuses to open it the first time. Only go on if you downloaded the file from the project's own release page:"
@@ -264,8 +268,8 @@ msgid "macOS remembers this for the version that you installed."
 msgstr "macOS merkt sich das für die Version, die du installiert hast."
 
 #: src/install.md
-msgid "To update Spurwerk, quit it and drag the newer version onto _Applications_ in the same way. To remove it, move _Spurwerk_ from _Applications_ to the bin. Your data stays in the [data folder](data.md#where)."
-msgstr "Zum Aktualisieren beende Spurwerk und ziehe die neuere Version ebenso auf _Applications_. Zum Entfernen lege _Spurwerk_ aus dem Ordner _Programme_ in den Papierkorb. Deine Daten bleiben im [Datenordner](data.md#where)."
+msgid "To update Spurwerk, quit it and drag the newer version into _Applications_ in the same way. To remove it, move _Spurwerk_ from _Applications_ to the bin. Your data stays in the [data folder](data.md#where)."
+msgstr "Um Spurwerk zu aktualisieren, beende es und ziehe die neuere Version ebenso in den Ordner _Programme_. Um es zu entfernen, lege _Spurwerk_ aus dem Ordner _Programme_ in den Papierkorb. Deine Daten bleiben im [Datenordner](data.md#where)."
 
 #: src/install.md
 msgid "The program without a window is inside the app:"
@@ -318,6 +322,54 @@ msgstr "Lege neben dem AppImage eine leere Datei mit dem Namen `spurwerk.portabl
 #: src/install.md
 msgid "The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a drive with FAT32 the AppImage does not start."
 msgstr "Das Laufwerk braucht ein Dateisystem, von dem Linux Programme startet, etwa exFAT, NTFS oder ext4. Von einem Laufwerk mit FAT32 startet das AppImage nicht."
+
+#: src/install.md
+msgid "Install the Flatpak on Linux"
+msgstr "Das Flatpak unter Linux installieren"
+
+#: src/install.md
+msgid "Install Flatpak if your distribution does not bring it, on Debian and Ubuntu with `sudo apt install flatpak`."
+msgstr "Installiere Flatpak, falls deine Distribution es nicht mitbringt, unter Debian und Ubuntu mit `sudo apt install flatpak`."
+
+#: src/install.md
+msgid "Open a terminal in the folder with the file and install it for your account. With a newer version, the same command updates Spurwerk:"
+msgstr "Öffne ein Terminal im Ordner mit der Datei und installiere sie für dein Konto. Mit einer neueren Version aktualisiert derselbe Befehl Spurwerk:"
+
+#: src/install.md
+msgid "Start Spurwerk from the menu of your desktop, or with `flatpak run org.spurwerk.spurwerk`."
+msgstr "Starte Spurwerk über das Menü deiner Arbeitsumgebung oder mit `flatpak run org.spurwerk.spurwerk`."
+
+#: src/install.md
+msgid "Spurwerk runs in a sandbox and reaches only the files that you choose in its dialogs. It keeps this access when you start it again."
+msgstr "Spurwerk läuft in einer Sandbox und erreicht nur die Dateien, die du in seinen Dialogen auswählst. Diesen Zugriff behält es, wenn du es erneut startest."
+
+#: src/install.md
+msgid "The program without a window:"
+msgstr "Das Programm ohne Fenster:"
+
+#: src/install.md
+msgid "A pre-release installs beside a release. If both are installed, add `--branch=beta` after `flatpak run` to start the pre-release and `--branch=stable` to start the release."
+msgstr "Eine Vorabversion wird neben einer Release-Version installiert. Sind beide installiert, ergänze nach `flatpak run` die Option `--branch=beta`, um die Vorabversion zu starten, und `--branch=stable`, um die Release-Version zu starten."
+
+#: src/install.md
+msgid "If the user guide stays empty"
+msgstr "Wenn die Anleitung leer bleibt"
+
+#: src/install.md
+msgid "A browser that is a Flatpak or a Snap itself, such as the Firefox of Ubuntu, sees only the first page of the guide in the Flatpak and in the AppImage, which leads nowhere there. Use another browser or the DEB package."
+msgstr "Ein Browser, der selbst ein Flatpak oder ein Snap ist, wie der Firefox von Ubuntu, sieht beim Flatpak und beim AppImage nur die erste Seite der Anleitung, die dort ins Leere führt. Nimm einen anderen Browser oder das DEB-Paket."
+
+#: src/install.md
+msgid "Remove the Flatpak"
+msgstr "Das Flatpak entfernen"
+
+#: src/install.md
+msgid "This removes Spurwerk with your data:"
+msgstr "So entfernst du Spurwerk mit deinen Daten:"
+
+#: src/install.md
+msgid "Without `--delete-data` your data stays. The list of the files that you opened, which your desktop keeps for the sandbox, stays in both cases."
+msgstr "Ohne `--delete-data` bleiben deine Daten erhalten. Die Liste der Dateien, die du geöffnet hast, führt deine Arbeitsumgebung für die Sandbox; sie bleibt in beiden Fällen."
 
 #: src/install.md
 msgid "Install the DEB package on Debian and Ubuntu"
@@ -700,8 +752,8 @@ msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
 msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
 
 #: src/projects.md
-msgid "This version cannot show the dialog for choosing a file yet. _Open…_ and _Save as…_ say so, and a new Project cannot be saved."
-msgstr "Diese Version kann den Dialog zum Auswählen einer Datei noch nicht zeigen. _Öffnen …_ und _Speichern unter …_ weisen darauf hin, und ein neues Projekt lässt sich nicht speichern."
+msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_. If Spurwerk says that there is no dialog for files, install the package `xdg-desktop-portal` and the portal for your desktop."
+msgstr "_Öffnen…_ und _Speichern unter…_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn dein Desktop über _XDG Desktop Portal_ bereit. Meldet Spurwerk, dass es keinen Dateidialog gibt, installiere das Paket `xdg-desktop-portal` und das Portal für deinen Desktop."
 
 #: src/projects.md
 msgid "Undo"
@@ -820,8 +872,16 @@ msgid "`~/Library/Application Support/org.spurwerk.spurwerk`"
 msgstr "`~/Library/Application Support/org.spurwerk.spurwerk`"
 
 #: src/data.md
-msgid "Linux"
-msgstr "Linux"
+msgid "Flatpak"
+msgstr "Flatpak"
+
+#: src/data.md
+msgid "`~/.var/app/org.spurwerk.spurwerk/data/spurwerk`"
+msgstr "`~/.var/app/org.spurwerk.spurwerk/data/spurwerk`"
+
+#: src/data.md
+msgid "Linux, other packages"
+msgstr "Linux, andere Pakete"
 
 #: src/data.md
 msgid "`$XDG_DATA_HOME/spurwerk`, usually `~/.local/share/spurwerk`"
@@ -882,6 +942,10 @@ msgstr "Starte Spurwerk mit der Option `--data-root` und dem Pfad des Ordners:"
 #: src/data.md
 msgid "Instead of the option you can set the environment variable `SPWK_DATA_ROOT`. The option goes before the variable. The folder must be missing, empty or a data folder of Spurwerk already, so that no other files are mixed with it."
 msgstr "Statt der Option kannst du die Umgebungsvariable `SPWK_DATA_ROOT` setzen. Die Option geht der Variablen vor. Der Ordner muss fehlen, leer sein oder schon ein Datenordner von Spurwerk sein, damit sich keine anderen Dateien darunter mischen."
+
+#: src/data.md
+msgid "The Flatpak reaches such a folder only after you allow it, with `flatpak override --user --filesystem=<folder> org.spurwerk.spurwerk`."
+msgstr "Das Flatpak erreicht einen solchen Ordner erst, wenn du es erlaubst, mit `flatpak override --user --filesystem=<folder> org.spurwerk.spurwerk`."
 
 #: src/data.md
 msgid "Move or save your data"

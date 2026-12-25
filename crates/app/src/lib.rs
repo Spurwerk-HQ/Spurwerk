@@ -13,6 +13,8 @@ mod desktop;
 #[cfg(feature = "desktop")]
 mod fault_injection;
 #[cfg(feature = "desktop")]
+mod file_chooser_thread;
+#[cfg(feature = "desktop")]
 mod guide_opener;
 #[cfg(feature = "desktop")]
 mod latest_value;
@@ -21,8 +23,6 @@ mod log;
 mod model;
 #[cfg(feature = "desktop")]
 mod model_thread;
-#[cfg(feature = "desktop")]
-mod no_file_chooser;
 #[cfg(feature = "desktop")]
 mod operation;
 #[cfg(feature = "desktop")]

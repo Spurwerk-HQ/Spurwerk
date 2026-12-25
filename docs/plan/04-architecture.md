@@ -222,7 +222,7 @@ types only, no I/O.
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
-| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), workers and timers. A browser build adds a second implementation (§8). |
+| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), the dialogs for files (`rfd` on Windows and macOS, the desktop portal on Linux), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
 | `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime; a button assigned as a stop reaches the latch through `input-stop-devices`, never through the runtime. |
@@ -600,6 +600,7 @@ connections of ADR-0058 rule 5.
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, console endpoint, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
 | Project file thread | Reading and writing Project files through `format-project` and the file service, one job after another | Jobs of the model thread, with an immutable snapshot to write | What was read or written, to the model thread |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
+| Dialog thread | The dialogs for files, one after another; it may outlive the window, as a dialog may | Questions from the UI, once the window exists | The chosen file, by channel |
 | Settings writer | Writing the settings file through `store-settings` | Changed settings from the UI; it writes the newest one waiting | Saved or not, by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
@@ -1106,7 +1107,8 @@ spikes.
     in the MSI. Its uninstall runs the app's removal command (§8.1). The portable version is a ZIP
     archive. Every Windows program links the MSVC runtime statically, so neither the MSI nor the
     ZIP ships a runtime DLL (ADR-0043 rule 6).
-  - **macOS:** a DMG made with `hdiutil`, holding the app and a link to Applications; no portable
+  - **macOS:** a ZIP archive of the app written by `cargo xtask`, because two builds of a DMG
+    differ (ADR-0035 rule 3, checked on 2026-12-25); no portable
     version, because Gatekeeper's translocation hides a folder next to the app.
 - **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
   @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
@@ -1163,7 +1165,8 @@ spikes.
     only the C library (2.39) and `libgcc_s`; the window loads the eleven libraries that
     `xtask/src/package/shared_library.rs` lists with their packages, and the build of a package
     fails when a program names another library or no longer names one of them. The DEB package also
-    recommends a Vulkan driver, and `xdg-utils`, which opens the user guide (ADR-0063).
+    recommends a Vulkan driver, `xdg-utils`, which opens the user guide (ADR-0063), and
+    `xdg-desktop-portal`, which shows the dialogs for files.
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
   Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
@@ -1176,7 +1179,7 @@ spikes.
   for both architectures, from which WiX derives its UpgradeCode, and
   `org.spurwerk.spurwerk.prerelease` for pre-releases; the Windows and macOS artefacts are
   `Spurwerk-<version>-<arch>.msi`, `Spurwerk-<version>-<arch>-portable.zip` and
-  `Spurwerk-<version>-aarch64.dmg` (ADR-0035 rules 1 and 2).
+  `Spurwerk-<version>-aarch64.zip` (ADR-0035 rules 1 to 3).
 - **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
   at M2. At M6 an operator must be able to install the headless build and use it to create,
   edit, save and reconcile records. The operator starts `spurwerk-headless serve` by hand, which
@@ -1475,6 +1478,9 @@ workspace with the features this table names and no others.
 | Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
 | Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide in the browser (ADR-0063), and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
 | Priority of the stop threads | `thread-priority` | 3.1.1 | Only with a window, in `app`, for the latch and the lanes; the choice that ADR-0011 rule 3 leaves to M0c. It sets `THREAD_PRIORITY_HIGHEST` on Windows, without privileges. On Linux it asks for the lowest niceness of the thread, which the kernel grants only with `CAP_SYS_NICE` or a raised `RLIMIT_NICE`, so on most systems the threads keep the normal priority; on macOS it asks for the highest priority of the policy the thread has. A refusal goes into the log and changes nothing else. Read at source on 2026-12-25: MIT, `rust-version` 1.85, no `build.rs`, no threads or connections of its own; `unsafe` only around the calls of the platform, covered by the system-bindings row of §11; every crate it depends on was in the tree already |
+| Dialogs for files on Windows and macOS | `rfd` | 0.18.0 | Only on Windows and macOS, without default features, in `platform-native`; chosen by @greluc on 2026-12-25. Read on 2026-12-25: MIT, `rust-version` 1.92, no compiled native code; its `build.rs` only links AppKit. On Windows the blocking call runs on the dialog thread of `app` (§5.4), because the asynchronous one starts a thread of its own; on macOS that thread waits while the sheet runs on the main thread, which `rfd` supports once a window runs, although it recommends to start from the main thread; not yet seen on a Mac (O-74). New in the tree is `objc2-uniform-type-identifiers` 0.3.2. Not used on Linux, where it loads `libdbus` or starts `zenity`; covered by the system-bindings row of §11 |
+| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.0, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
+| Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
 | Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows), which @greluc kept on 2026-12-21 as the fallback for machines without Vulkan, DX12 or Metal |
@@ -1547,7 +1553,7 @@ The dependency set, its features and the native-code rows below are decided with
 | Crate | Native code | Licence | Why | Approved | Re-check |
 |---|---|---|---|---|---|
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source on 2026-12-21: libzstd is upstream tag v1.6.0; upstream offers BSD or GPL-2.0 and Spurwerk takes BSD-3-Clause; on x86-64 Linux and macOS `huf_decompress_amd64.S` is assembled too; the BSD-2-Clause part is the legacy decoders, left out without default features; `ZSTD_SYS_USE_PKG_CONFIG` stays unset in CI, as it switches to a system libzstd. Again when a stable pure-Rust encoder with comparable levels exists |
-| System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal, `muda` 0.22.3 for the macOS menu bar) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2` (`muda` too, read 2026-12-23), whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform, the menu bar on macOS | @greluc, 2026-12-21, for the parts read on that day, wgpu's GLES backend included, and 2026-12-23 for `muda` (ADR-0056); certificates and serial ports with their own candidates ([Remaining crate candidates of 04 §10 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/195)) | M0, and with every update of these crates |
+| System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal, `muda` 0.22.3 for the macOS menu bar, `rfd` 0.18.0 for the dialogs for files on Windows and macOS) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2` (`muda` too, read 2026-12-23), whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform, the menu bar on macOS | @greluc, 2026-12-21, for the parts read on that day, wgpu's GLES backend included, 2026-12-23 for `muda` (ADR-0056) and 2026-12-25 for `rfd`; certificates and serial ports with their own candidates ([Remaining crate candidates of 04 §10 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/195)) | M0, and with every update of these crates |
 | `cpal` 0.18.2 without features, for `audio` (R-CTL-14, R-SIM-14) | Links `libasound.so.2` on Linux through `alsa` 0.11.0 and `alsa-sys` 0.4.0 (pkg-config at build time); WASAPI through `windows` 0.62 on Windows; CoreAudio through `objc2` on macOS; no bundled C; the `asio` feature stays off, as its `build.rs` downloads the Steinberg ASIO SDK | Apache-2.0 (read 2026-12-21) | Announcements and simulated sound | @greluc, 2026-12-21 | Before M7 and with every update |
 | `gilrs` 0.11.2 with its default `wgi` feature, for `input-controllers` (R-CTL-20) and stop buttons of game controllers (O-69) | Links `libudev` on Linux through `libudev-sys` 0.1.4 (last released 2018), and in the Flatpak watches `/dev/input` with inotify; Windows.Gaming.Input on Windows; IOKit on macOS; compiles SDL's game-controller database (Zlib) into the binary, which goes into the third-party notices | Apache-2.0 OR MIT; the SDL database Zlib (read 2026-12-21) | Game controllers as throttles and stop buttons | @greluc, 2026-12-21 | Before M8b and with every update |
 | `faer` 0.24.4 with `pulp` 0.22.3 and `private-gemm-x86` 0.1.22, for the quantitative electrical analysis (M3) | x86-64 assembler that `pulp`'s `build.rs` always generates and embeds with `global_asm!`, and matrix-multiplication kernels in assembler that `private-gemm-x86` generates, enabled by `faer`'s `std` feature; no C and no system library | `faer`: MIT (read 2026-12-21); `pulp` and `private-gemm-x86` read when pinned before M3 | Sparse LU with fill-in-reducing ordering, which no pure-Rust crate read on 2026-12-21 offers | @greluc, 2026-12-21, subject to a check at source before M3 | Before M3 and with every update |
@@ -1710,8 +1716,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The desktop packages are built with pinned tools (ADR-0035 rules 2 to 5): WiX Toolset 7 as a .NET
   tool at an exact version, with `-acceptEula wix7` after @greluc's acceptance of the OSMF EULA;
   `hdiutil`; `dpkg-deb` in a Debian 13 container pinned by digest; `rpmbuild` in the Rocky Linux 10
-  container, with `desktop-file-validate`, `appstream-util` and `rpmlint` from its own repositories
-  (ADR-0037); `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
+  container, with `desktop-file-validate` and `appstream-util` from its own repositories and
+  `rpmlint` from EPEL 10 in a job of its own (ADR-0037, O-98); `flatpak-builder` from Flathub's
+  `org.flatpak.Builder`, pinned by commit;
   `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
   bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
   every MSI with `wix msi validate`. Built so far: `cargo xtask package portable` builds both
@@ -1725,11 +1732,19 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   and removes it on Debian 13 and Ubuntu 26.04. `cargo xtask package appimage` lays out the same files
   without the headless program, and the release workflow packs them with `appimagetool` and the
   pinned runtime, whose digest and signature it checks. It then starts the AppImage without FUSE,
-  mounted and as the portable version, and opens the user guide out of it. `cargo xtask package rpm`
+  mounted and as the portable version, and opens the user guide out of it. `cargo xtask package
+  flatpak` lays out the Flatpak with both programs; `flatpak-builder` packs it. `OSTree` writes the
+  current time into the bundle (its source, read on 2026-12-25), so `cargo xtask package seal-flatpak`
+  replaces it with that of the source. Pre-releases have the branch `beta`, releases `stable`. The
+  release workflow checks the permissions, opens the window under X11 and Wayland, reads it through
+  the accessibility bus, opens the user guide in a browser on the host, saves a Project through the
+  portal, updates and removes it. `cargo xtask package rpm`
   collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
   Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
-  under X11 and Wayland, updates and removes it. `rpmlint` waits for O-98, the AppStream file for
-  O-97. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
+  under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it
+  fails on every message that `packaging/linux/rpmlint.toml` does not accept. All four
+  Linux packages carry the AppStream file with the version and the date of the package (ADR-0065);
+  `appstream-util` checks it in `%check` of the RPM package. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
   read on 2026-12-25. `cargo xtask package msi` builds the installer for Windows with WiX 7.0.1 and
   validates it. A pre-release `1.0.0-alpha.N`, `-beta.N` or `-rc.N` has the `ProductVersion` `0.1.N`,
   `0.2.N` or `0.3.N`; a release has its own three numbers, and no other pre-release has one yet. After
@@ -1739,11 +1754,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   removes the installer on hosted runners for x64 and arm64, through its dialogs as well, which
   fails until O-99 is decided
   (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
-  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package dmg`
-  draws the app icon from its master, lets `iconutil` pack it, lays out the app bundle and packs it
-  with `hdiutil`. Both builds use Xcode 26.3, the newest version that the images `macos-26` and
-  `macos-15` share (read on 2026-12-25). The release workflow starts the app from the disk image and
-  from the Applications folder. What the packages hold besides the programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
+  macos-app` draws the app icon from its master, lets `iconutil` pack it and writes the app bundle
+  into a ZIP archive. Both builds use Xcode 26.3, the newest version that the images `macos-26` and
+  `macos-15` share (read on 2026-12-25). The release workflow starts the app where it
+  was unpacked and from the Applications folder. What the packages hold besides the programs lies in
+  `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,

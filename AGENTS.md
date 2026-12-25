@@ -433,7 +433,11 @@ comments; both short and precise, describing only the current state.
   workflow does.
 - `cargo xtask package appimage` lays out the AppImage on Linux; `appimagetool` packs it in the
   release workflow.
-- `cargo xtask package dmg` builds the disk image for macOS on a Mac with Apple Silicon.
+- `cargo xtask package flatpak` lays out the Flatpak on Linux; `flatpak-builder` packs it in the
+  release workflow, and `cargo xtask package seal-flatpak <file>` gives the bundle the time of the
+  source.
+- `cargo xtask package macos-app` builds the app for macOS on a Mac with Apple Silicon and packs it
+  into a ZIP archive.
 - `cargo xtask package rpm` collects the source and the spec file of the RPM package on Linux;
   `rpmbuild` packs it in the release workflow.
 - `cargo xtask compare <first> <second>` compares the packages of two builds and names what differs.
