@@ -5,6 +5,7 @@
 
 use eframe::egui::Event;
 use eframe::egui::Id;
+use eframe::egui::Key;
 use eframe::egui::PointerButton;
 use eframe::egui::Rect;
 use eframe::egui::Response;
@@ -14,6 +15,7 @@ use eframe::egui::StrokeKind;
 use eframe::egui::TouchPhase;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
+use eframe::egui::accesskit::Action;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
@@ -88,8 +90,7 @@ impl<'a> EmergencyStopControl<'a> {
         let (_, rect) = ui.allocate_space(size);
         let response = ui.interact(rect, id(ui), Sense::click());
         let is_pressed = is_pressed_in(ui, rect);
-        let is_released = ui.input(|input| input.pointer.any_released());
-        let is_activated = response.clicked() && !is_released;
+        let is_activated = is_activated(ui, &response);
         if is_pressed || is_activated {
             response.request_focus();
             keys::take_activation(ui);
@@ -149,6 +150,17 @@ fn is_pressed_in(ui: &Ui, rect: Rect) -> bool {
     };
     ui.input(|input| input.events.iter().any(is_press))
 }
+
+/// Whether the keyboard or assistive technology activates the control. The click of a pointer is not
+/// meant: its press has triggered the stop already.
+fn is_activated(ui: &Ui, response: &Response) -> bool {
+    let has_focus = response.has_focus();
+    ui.input(|input| {
+        has_focus && (input.key_pressed(Key::Space) || input.key_pressed(Key::Enter))
+            || input.has_accesskit_action_request(response.id, Action::Click)
+    })
+}
+
 /// The control of the window that `ui` belongs to.
 pub(crate) fn id(ui: &Ui) -> Id {
     Id::unique(("emergency-stop", ui.viewport_id()))
@@ -156,7 +168,6 @@ pub(crate) fn id(ui: &Ui) -> Id {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::Key;
     use eframe::egui::Modifiers;
     use eframe::egui::TouchDeviceId;
     use eframe::egui::TouchId;
@@ -253,6 +264,30 @@ mod tests {
             harness.get_by_label(label).click_accesskit();
             harness.run();
             assert_eq!(*harness.state(), 3, "{state:?}");
+        }
+    }
+
+    #[test]
+    fn answers_the_keyboard_and_assistive_technology_beside_every_pointer_button() {
+        for button in [PointerButton::Secondary, PointerButton::Primary] {
+            let mut harness = open(StopState::Ready);
+            harness.run();
+            harness.get_by_label("Stop").focus();
+            harness.run();
+            let release = Event::PointerButton {
+                pos: harness.get_by_label("Stop").rect().center(),
+                button,
+                pressed: false,
+                modifiers: Modifiers::NONE,
+            };
+            harness.key_press(Key::Enter);
+            harness.input_mut().events.push(release.clone());
+            harness.run();
+            assert_eq!(*harness.state(), 1, "{button:?}");
+            harness.get_by_label("Stop").click_accesskit();
+            harness.input_mut().events.push(release);
+            harness.run();
+            assert_eq!(*harness.state(), 2, "{button:?}");
         }
     }
 
