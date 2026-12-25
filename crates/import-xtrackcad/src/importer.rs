@@ -10,6 +10,7 @@ use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::GeometryOrigin;
 use spwk_catalogue::api::ImportedSet;
+use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin as ArticleOrigin;
 use spwk_catalogue::api::ThirdPartySource;
@@ -131,7 +132,7 @@ fn track(entry: &Entry, own: &[OwnScale]) -> Result<TrackArticle, SkipReason> {
         scale,
         gauge,
         systems: Vec::new(),
-        measures: shape::measures(&geometry),
+        measures: Measures::of_shape(&geometry),
         geometry,
         geometry_origin: GeometryOrigin::Stated(None),
     })

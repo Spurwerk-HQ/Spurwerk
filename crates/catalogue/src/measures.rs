@@ -3,10 +3,12 @@
 
 //! The measures by which makers describe track.
 
+use spwk_geometry::api::Shape;
 use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
+use crate::track_geometry::TrackGeometry;
 use crate::value::Value;
 
 /// The measures of a track article by its kind. They serve display and parts lists; the plan is
@@ -100,6 +102,27 @@ pub enum Measures {
     },
     /// Track that no other kind describes, such as a three-way turnout.
     Other,
+}
+
+impl Measures {
+    /// The measures that a shape shows by itself: those of a single straight or curve.
+    #[must_use]
+    pub fn of_shape(shape: &TrackGeometry) -> Self {
+        let curves = shape.curves();
+        let ([curve], [_, _]) = (curves.as_slice(), shape.endpoints()) else {
+            return Self::Other;
+        };
+        match curve.shape() {
+            Shape::Straight => Self::Straight {
+                length: Value::plain(curve.length()),
+            },
+            Shape::Arc { radius, angle, .. } => Self::Curve {
+                radius: Value::plain(radius),
+                angle: Value::plain(angle),
+            },
+            Shape::Clothoid { .. } | Shape::Bezier(_) => Self::Other,
+        }
+    }
 }
 
 /// How many curves a slip has.
