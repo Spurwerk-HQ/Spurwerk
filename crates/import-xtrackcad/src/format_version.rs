@@ -10,7 +10,8 @@ pub(crate) struct FormatVersion(u32);
 impl FormatVersion {
     /// The newest version that is known, which XTrackCAD 5.4 writes.
     pub(crate) const NEWEST: Self = Self(13);
-    const OLDEST: Self = Self(1);
+    /// The oldest version, whose files may not tell it.
+    pub(crate) const OLDEST: Self = Self(1);
 
     /// The version with this number, or `None` if it is not known.
     pub(crate) fn new(number: u32) -> Option<Self> {
@@ -23,6 +24,11 @@ impl FormatVersion {
     /// Whether objects lie on layers and have options.
     pub(crate) const fn has_layers(self) -> bool {
         self.0 >= 3
+    }
+
+    /// Whether a building has options and a pattern of its lines.
+    pub(crate) const fn has_options_of_buildings(self) -> bool {
+        self.0 >= 6
     }
 
     /// Whether the file describes its layers.

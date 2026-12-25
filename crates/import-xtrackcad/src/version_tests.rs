@@ -109,6 +109,7 @@ fn drawings_and_texts_of_every_version_stand_in_their_place() {
     for (version, head) in [
         (2, "DRAW 1 5 1 90"),
         (8, "DRAW 1 0 0 0 5 1 90"),
+        (8, "DRAW 1 0 0 0 0 5 1 90"),
         (13, "DRAW 1 0 0 0 0 5 1 0 90"),
     ] {
         let [from, to] = line(&layout(version, &format!("{head}{body}")));
@@ -126,7 +127,9 @@ fn drawings_and_texts_of_every_version_stand_in_their_place() {
     }
     for (version, head, colour) in [
         (2, "TEXT 3 4 \"Yard\" 72", [0; 3]),
+        (2, "TEXT 3 4 90 \"Yard\" 72", [0; 3]),
         (8, "TEXT 1 0 0 0 0 3 4 \"Yard\" 72", [0; 3]),
+        (8, "TEXT 1 0 0 0 0 3 4 90 \"Yard\" 72", [0; 3]),
         (13, "TEXT 1 0 255 0 0 3 4 90 \"Yard\" 72", [0, 0, 255]),
     ] {
         let layout = layout(version, head);
@@ -137,6 +140,75 @@ fn drawings_and_texts_of_every_version_stand_in_their_place() {
         assert_eq!(look.colour, Some(Colour(colour)), "{version}");
         assert_eq!(layout.left_out.get(&LeftOut::View), None, "{version}");
     }
+}
+
+#[test]
+fn a_building_of_every_version_stands_in_its_place() {
+    let body = "\n\tL 255 0 0 0 2 0\n\tEND";
+    for (version, head) in [
+        (2, "STRUCTURE 1 HO 1 5 1 90 \"M\tShed\t9\""),
+        (3, "STRUCTURE 1 0 0 0 HO 2 5 1 90 \"M\tShed\t9\""),
+        (5, "STRUCTURE 1 0 0 0 HO 2 5 1 90 \"M\tShed\t9\""),
+        (6, "STRUCTURE 1 0 0 0 0 HO 2 5 1 90 \"M\tShed\t9\""),
+        (13, "STRUCTURE 1 0 0 0 0 HO 2 5 1 0 90 \"M\tShed\t9\""),
+    ] {
+        let layout = layout(version, &format!("{head}{body}"));
+        assert_eq!(layout.problems, [], "{version}");
+        let DrawingShape::Group(group) = &layout.drawings[0].drawing.shape else {
+            panic!("{version}: {:?}", layout.drawings);
+        };
+        assert_eq!(group.imported_as.as_ref().unwrap().name, "Shed");
+        let DrawingShape::Line([from, _]) = group.figures[0].shape else {
+            panic!("{version}: {group:?}");
+        };
+        assert!(is_near(from, [5.0, 1.0]), "{version}: {from}");
+    }
+}
+
+#[test]
+fn the_third_number_of_a_building_tells_the_pattern_of_its_lines() {
+    let line = |numbers: &str| {
+        let lines = format!(
+            "STRUCTURE 1 0 {numbers} HO 2 5 1 0 90 \"M\tShed\t9\"\n\tL 255 0 0 0 2 0\n\tEND$SEGS"
+        );
+        let layout = layout(12, &lines);
+        let DrawingShape::Group(group) = &layout.drawings[0].drawing.shape else {
+            panic!("{:?}", layout.drawings);
+        };
+        let is_told = layout.left_out.contains_key(&LeftOut::View);
+        (group.figures[0].look.line, is_told)
+    };
+    assert_eq!(line("0 0 0"), (LineType::Solid, false));
+    assert_eq!(line("0 0 1"), (LineType::Dashed, false));
+    assert_eq!(line("2 0 0"), (LineType::Solid, true));
+}
+
+#[test]
+fn a_layout_without_a_version_is_one_of_the_oldest() {
+    let file =
+        "# A comment\nTITLE1 Old\nSCALE HO\nSTRAIGHT 1 HO 1\n\tE 0 0 270\n\tE 4 0 90\n\tEND\nEND\n";
+    let layout = XtrackcadLayoutImporter.read(file.as_bytes()).unwrap();
+    assert_eq!(layout.title, "Old");
+    assert_eq!(layout.problems, []);
+    assert!((length(&layout, 0) - 4.0).abs() < 1e-6);
+    for other in [
+        "CONTENTS Track\n",
+        "TURNOUT HO \"M\tS\t1\"\n\tEND\n",
+        "Hello\n",
+    ] {
+        let refused = XtrackcadLayoutImporter.read(other.as_bytes());
+        assert_eq!(refused, Err(ImportError::OtherKind), "{other}");
+    }
+}
+
+#[test]
+fn lines_of_an_object_need_no_indentation() {
+    let lines = "STRAIGHT 1 0 0 0 0 HO 2\nE4 0 0 270 0 0 0 0 0 0 0 0\n# between\nE 4 0 90\nEND$SEGS\n\
+        DRAW 2 0 0 0 0 0 0 0 0\nF3 0 0 3\n0 0 0\n4 0 0\n4 4 0\nEND$SEGS";
+    let layout = layout(12, lines);
+    assert_eq!(layout.problems, []);
+    assert!((length(&layout, 0) - 4.0).abs() < 1e-6);
+    assert_eq!(layout.drawings.len(), 1);
 }
 
 #[test]

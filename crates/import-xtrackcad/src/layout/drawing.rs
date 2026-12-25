@@ -28,8 +28,8 @@ use crate::words::Words;
 /// The keywords of drawings.
 pub(super) const KEYWORDS: [&str; 5] = ["DRAW", STRUCTURE, "BZRLIN", "TABLEEDGE", TEXT];
 const STRUCTURE: &str = "STRUCTURE";
-/// The bits of the options that tell the pattern of the lines.
-const PATTERN: u32 = 0b111;
+/// How many numbers `x y angle` are.
+const PLACE_AND_ANGLE: usize = 3;
 const TEXT: &str = "TEXT";
 
 /// What a record draws.
@@ -84,8 +84,8 @@ impl DrawingRecord {
         Some(read)
     }
 
-    /// Reads the pattern, two numbers without a meaning, `x y [height] angle` and the segments,
-    /// which lie about that origin.
+    /// Reads the pattern, numbers without a meaning, `x y [height] angle` and the segments, which lie
+    /// about that origin. Old files have two or three such numbers and no pattern.
     fn drawing(&mut self, words: &mut Words<'_>, record: &Record<'_>) -> Option<()> {
         let version = record.version;
         let line = if version.has_heights() {
@@ -93,8 +93,14 @@ impl DrawingRecord {
         } else {
             LineType::Solid
         };
-        if version.has_layers() {
+        if version.has_heights() {
             let _unused: [f64; 2] = words.numbers()?;
+        } else {
+            let mut ahead = *words;
+            let count = std::iter::from_fn(|| ahead.number()).count();
+            for _ in PLACE_AND_ANGLE..count {
+                let _unused = words.number()?;
+            }
         }
         let placement = origin(words, version)?;
         self.segments(record, line, placement);
@@ -104,17 +110,18 @@ impl DrawingRecord {
         Some(())
     }
 
-    /// Reads `[options 0 0] scale visibility x y [height] angle "title"` and the segments, which
-    /// lie about that origin.
+    /// Reads `[options 0 pattern] scale visibility x y [height] angle "title"` and the segments,
+    /// which lie about that origin. The oldest layers have two numbers without a meaning there.
     fn building(&mut self, words: &mut Words<'_>, record: &Record<'_>) -> Option<()> {
         let version = record.version;
         let mut line = LineType::Solid;
-        if version.has_layers() {
+        if version.has_options_of_buildings() {
             let options = words.index()?;
-            line = segment::pattern(options & PATTERN).unwrap_or_default();
-            if options & !PATTERN != 0 {
-                self.left_out.push(LeftOut::View);
-            }
+            self.left_out
+                .extend((options != 0).then_some(LeftOut::View));
+            let _position = words.number()?;
+            line = segment::pattern(words.index()?)?;
+        } else if version.has_layers() {
             let _unused: [f64; 2] = words.numbers()?;
         }
         let _scale = words.word()?;

@@ -16,6 +16,9 @@ use crate::words::Words;
 /// that are not used.
 const NUMBERS_BEHIND_PRICES: usize = 9;
 
+/// The bit of the options that tells about a note.
+const HAS_NOTE: u32 = 256;
+
 /// A vehicle of the file.
 #[derive(Debug)]
 pub(super) struct CarRecord {
@@ -28,10 +31,7 @@ impl CarRecord {
     /// Reads a record with a vehicle; `None` if it is damaged or tells the vehicle from no other.
     pub(super) fn read(record: &Record<'_>) -> Option<Self> {
         let mut words = record.head;
-        let _number = words.index()?;
-        let _scale = words.word()?;
-        let title = words.escaped_text()?;
-        let _options = words.index()?;
+        let (title, _options) = title_and_options(&mut words)?;
         let _kind = words.index()?;
         let [length, width] = words.numbers()?;
         let _place_of_the_body: [f64; 2] = words.numbers()?;
@@ -59,6 +59,19 @@ impl CarRecord {
             has_values,
         })
     }
+}
+
+/// Whether the note about the vehicle that begins with `head` stands in the lines behind it, as in old
+/// files.
+pub(super) fn has_note(mut head: Words<'_>) -> bool {
+    title_and_options(&mut head).is_some_and(|(_, options)| options & HAS_NOTE != 0)
+}
+
+/// Reads `number scale "title" options`.
+fn title_and_options(words: &mut Words<'_>) -> Option<(String, u32)> {
+    let _number = words.index()?;
+    let _scale = words.word()?;
+    Some((words.escaped_text()?, words.index()?))
 }
 
 /// Reads up to the note; returns whether price, value, condition or a date is known.

@@ -146,10 +146,10 @@ fn a_text_keeps_its_size_and_direction() {
     assert_eq!(turned.text, "Two\nlines");
     assert!(is_near(turned.start.position, [6.0, 42.0]));
     assert!((turned.start.direction.degrees() + 90.0).abs() < 1e-9);
-    assert!((turned.text_size.inches() - 0.125).abs() < 1e-9);
+    assert!((turned.text_size.inches() - 0.25).abs() < 1e-9);
     let loose = label(14);
     assert_eq!(loose.text, "Loose text");
-    assert!((loose.text_size.inches() - 0.5).abs() < 1e-9);
+    assert!((loose.text_size.inches() - 1.0).abs() < 1e-9);
 }
 
 #[test]
@@ -300,7 +300,7 @@ fn a_building_is_one_object_that_keeps_its_name() {
 
     let one = DRAWINGS.replace(
         "TEXT 9 0 255",
-        "STRUCTURE 20 0 1 0 0 HO 2 0 0 0 0 \"\"\n\tL3 0 0 0 0 0 1 0 0\n\tEND$SEGS\nTEXT 9 0 255",
+        "STRUCTURE 20 0 0 0 1 HO 2 0 0 0 0 \"\"\n\tL3 0 0 0 0 0 1 0 0\n\tEND$SEGS\nTEXT 9 0 255",
     );
     let layout = read(&one);
     let mut buildings = layout.drawings.iter().map(|drawn| &drawn.drawing);

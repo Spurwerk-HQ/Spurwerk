@@ -33,6 +33,10 @@ use crate::format_version::FormatVersion;
 use crate::format_version::shown;
 use crate::scales;
 
+/// The keyword of the version.
+const VERSION: &str = "VERSION";
+/// The keywords with which a layout without a version begins.
+const BEGINNINGS: [&str; 5] = ["TITLE1", "TITLE2", "SCALE", "MAPSCALE", "ROOMSIZE"];
 /// The most objects of a file.
 const MOST_OBJECTS: usize = 500_000;
 /// The most curves that the paths of all turnouts name, since a path may repeat them.
@@ -70,7 +74,15 @@ struct Drawn {
 /// The error says that the text is no layout, has an unknown version or is too large.
 pub(crate) fn read(text: &str) -> Result<ImportedLayout, ImportError> {
     let mut records = Records::new(text);
-    let version = version(records.next())?;
+    let first = records.next().ok_or(ImportError::OtherKind)?;
+    let version = if first.keyword == VERSION {
+        version(&first)?
+    } else if BEGINNINGS.contains(&first.keyword) {
+        records = Records::new(text);
+        FormatVersion::OLDEST
+    } else {
+        return Err(ImportError::OtherKind);
+    };
     records.set_version(version);
     let mut reader = Reader::default();
     let mut is_closed = false;
@@ -87,13 +99,9 @@ pub(crate) fn read(text: &str) -> Result<ImportedLayout, ImportError> {
     Ok(reader.finish(is_closed))
 }
 
-fn version(first: Option<Record<'_>>) -> Result<FormatVersion, ImportError> {
-    let first = first.filter(|record| record.keyword == "VERSION");
-    let version = first.and_then(|record| {
-        let mut head = record.head;
-        head.word()
-    });
-    let version = version.ok_or(ImportError::OtherKind)?;
+fn version(record: &Record<'_>) -> Result<FormatVersion, ImportError> {
+    let mut head = record.head;
+    let version = head.word().ok_or(ImportError::OtherKind)?;
     let number = version.parse().ok();
     number
         .and_then(FormatVersion::new)

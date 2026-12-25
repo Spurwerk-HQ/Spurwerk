@@ -34,7 +34,7 @@ use crate::track_body::Arc;
 use crate::words::Words;
 
 /// How many points of the font size are an inch on the layout.
-const POINTS_PER_INCH: f64 = 144.0;
+const POINTS_PER_INCH: f64 = 72.0;
 /// The type of a polygon whose ends are not joined.
 const OPEN: i64 = 2;
 
@@ -240,7 +240,7 @@ fn text(words: &mut Words<'_>) -> Option<Segment> {
 }
 
 /// Reads `[colour 0 0] x y [rotation] "text" size`. Before the version with heights the texts were
-/// black and level.
+/// black.
 pub(super) fn single_text(words: &mut Words<'_>, version: FormatVersion) -> Option<Segment> {
     let mut colour = Colour([0; 3]);
     if version.has_layers() {
@@ -250,17 +250,17 @@ pub(super) fn single_text(words: &mut Words<'_>, version: FormatVersion) -> Opti
         }
         let _unused: [f64; 2] = words.numbers()?;
     }
-    let start = if version.has_heights() {
-        text_start(words)?
-    } else {
-        Pose::new(track_body::point_of(words, false)?, Angle::ZERO)
-    };
+    let start = text_start(words)?;
     let text = words.escaped_text()?;
     Some(label(start, text, words.number()?, colour))
 }
 fn text_start(words: &mut Words<'_>) -> Option<Pose> {
     let position = track_body::point_of(words, false)?;
-    let clockwise = words.number()?;
+    let clockwise = if words.is_at_text() {
+        0.0
+    } else {
+        words.number()?
+    };
     Some(Pose::new(position, Angle::from_degrees(-clockwise)))
 }
 

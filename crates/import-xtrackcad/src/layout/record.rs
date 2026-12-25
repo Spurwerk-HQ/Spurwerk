@@ -7,13 +7,18 @@ use std::iter::Peekable;
 use std::ops::RangeFrom;
 use std::str::Lines;
 
+use super::car;
 use crate::format_version::FormatVersion;
+use crate::track_body;
 use crate::words::Words;
 
 /// The most lines of a record.
 const MOST_LINES: usize = 100_000;
 
 const COMMENT: char = '#';
+/// The beginning of an end that names what it closes.
+const NAMED_END: &str = "END$";
+const END_OF_FILE: &str = "END$TRACKS";
 const NOTE: &str = "NOTE";
 const VEHICLE: &str = "CAR";
 
@@ -65,11 +70,11 @@ impl<'a> Records<'a> {
         }
     }
 
-    /// The indented lines up to an end or to the next record.
-    fn indented(&mut self, record: &mut Record<'a>) {
+    /// The lines up to an end or to the next record.
+    fn parts(&mut self, record: &mut Record<'a>) {
         while let Some((line, _)) = self
             .lines
-            .next_if(|(line, _)| is_indented(line) || is_passed_over(line))
+            .next_if(|(line, _)| is_part(line) || is_passed_over(line) || is_end_of_part(line))
         {
             if is_end(line) {
                 return;
@@ -78,17 +83,6 @@ impl<'a> Records<'a> {
                 add(&mut record.body, line, &mut record.is_whole);
             }
         }
-    }
-
-    /// Whether a note about a vehicle comes next, which only differs from a record by its first
-    /// word: a keyword is written in capitals.
-    fn is_at_vehicle_note(&mut self) -> bool {
-        self.lines.peek().is_some_and(|(line, _)| {
-            let word = Words::new(line).word().unwrap_or_default();
-            !is_passed_over(line)
-                && !is_indented(line)
-                && word.contains(|letter: char| !letter.is_ascii_uppercase())
-        })
     }
 }
 
@@ -115,10 +109,10 @@ impl<'a> Iterator for Records<'a> {
         if has_loose_notes && keyword == NOTE {
             self.free_text(&mut record);
         } else {
-            if has_loose_notes && keyword == VEHICLE && self.is_at_vehicle_note() {
+            if has_loose_notes && keyword == VEHICLE && car::has_note(record.head) {
                 self.free_text(&mut record);
             }
-            self.indented(&mut record);
+            self.parts(&mut record);
         }
         Some(record)
     }
@@ -149,10 +143,27 @@ fn is_indented(line: &str) -> bool {
     line.starts_with(char::is_whitespace)
 }
 
+/// Whether a line can only belong to the record before it: it is indented, a segment such as `L3 …`
+/// or the corner of a polygon.
+fn is_part(line: &str) -> bool {
+    let is_segment = |line: &str| {
+        let word = Words::new(line).word().unwrap_or_default();
+        let version = word.strip_prefix(|letter: char| letter.is_ascii_uppercase());
+        version.is_some_and(|version| version.bytes().all(|digit| digit.is_ascii_digit()))
+    };
+    is_indented(line) || track_body::is_corner(line) || is_segment(line)
+}
+
+/// Whether a line closes a record even without an indentation. A bare `END` there closes the file.
+fn is_end_of_part(line: &str) -> bool {
+    let line = line.trim();
+    line.starts_with(NAMED_END) && line != END_OF_FILE
+}
+
 /// Whether a line closes a record or the file: `END`, or `END$…` since version 12.
 fn is_end(line: &str) -> bool {
     let line = line.trim();
-    line == "END" || line.starts_with("END$")
+    line == "END" || line.starts_with(NAMED_END)
 }
 
 #[cfg(test)]
@@ -191,7 +202,8 @@ mod tests {
 
     #[test]
     fn a_vehicle_of_an_old_file_may_have_a_note() {
-        let text = "CAR 1\nWell used\nSTRAIGHT\n  END\n\tE 1\n\tEND\nCAR 2\nCAR 3\n\tE 1\n\tEND\n";
+        let text = "CAR 1 HO \"\" 768\nWell used\nSTRAIGHT\n  END\n\tE 1\n\tEND\nCAR 2 HO \"\" 0\n\
+            CAR 3 HO \"\" 512\n\tE 1\n\tEND\n";
         let expected = [(1, "CAR", 3), (7, "CAR", 0), (8, "CAR", 1)];
         assert_eq!(records(text, 10), expected);
     }

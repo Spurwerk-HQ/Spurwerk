@@ -81,6 +81,24 @@ fn a_vehicle_keeps_its_note_in_every_version() {
 }
 
 #[test]
+fn the_options_of_an_old_vehicle_tell_whether_a_note_follows() {
+    let car = "CAR 1 HO \"Maker\tWagon\"";
+    let behind = "1 5 1 0 0 3 6 0";
+    let layout = read(&format!(
+        "VERSION 10\nSCALE HO\n{car} 256 {behind}\nTITLE1 IN CAPITALS\n    END\n\
+         {car} 768 {behind}\nTITLE1 AGAIN\n    END\n\tE 1 0 90\n\tEND\n{car} 0 {behind}\n\
+         TITLE1 Yard\nEND\n"
+    ));
+    assert_eq!(layout.problems, []);
+    let notes: Vec<_> = vehicles(&layout)
+        .into_iter()
+        .map(|one| &*one.note)
+        .collect();
+    assert_eq!(notes, ["TITLE1 IN CAPITALS", "TITLE1 AGAIN", ""]);
+    assert_eq!(layout.title, "Yard");
+}
+
+#[test]
 fn a_description_that_names_the_prototype_is_the_whole_name() {
     let layout = with_vehicle("Maker\tClass 4\tLoco Class 4\t1\t\t\t", "2 1 5 1 0 0 3 6 0");
     assert_eq!(vehicles(&layout)[0].name, "Loco Class 4");
