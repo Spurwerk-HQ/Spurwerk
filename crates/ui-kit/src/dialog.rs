@@ -183,7 +183,7 @@ impl<'a, A> Dialog<'a, A> {
             });
         opened.size = modal.response.rect.size();
         if room.place(opened.size) != opened.place {
-            ui.request_discard("the dialog moves");
+            ui.request_discard("dialog-moves");
         }
 
         let mut answer = modal.inner;
