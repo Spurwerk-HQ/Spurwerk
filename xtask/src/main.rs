@@ -23,6 +23,7 @@ mod yaml;
 use std::env;
 use std::io;
 use std::io::Write;
+use std::path::Path;
 use std::process::ExitCode;
 
 use crate::comparison::ComparisonError;
@@ -67,10 +68,20 @@ const USAGE: &str = "usage: cargo xtask <command>
   guide check <axe-core> <browser>
                          check the built guide with the given script of axe-core in a Chromium
   guide update           bring the texts in the German PO file in line with the pages
+  package appimage       build what the AppImage holds, for `appimagetool`; needs what
+                         `package deb` needs
   package deb            build what the DEB package holds, for `dpkg-deb`; needs Linux, readelf,
                          gzip and what `guide build` needs
+  package msi <folder>   build the installer for the architecture of this computer and two more for
+                         the checks; needs Windows, WiX with its UI extension, the folder with the
+                         WiX files of msi-path-guard and what `guide build` needs
   package portable       build the portable version for the architecture of this computer; needs
                          Windows and what `guide build` needs
+  package rpm            build what the RPM package holds, for `rpmbuild`; needs what
+                         `package deb` needs
+  package try-msi <foreign>
+                         install, update and remove the built installers; runs only on GitHub's own
+                         runners; <foreign> is the installer for the other architecture
   package try <file>     unpack a portable version, start its programs and check what they write
   release-tag <tag>      check that the tag matches the version of the workspace";
 
@@ -101,8 +112,14 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
             Ok(guide::check_accessibility(&repository, axe, browser, out)?)
         }
         ["guide", "update"] => Ok(guide::update(&repository)?),
+        ["package", "appimage"] => Ok(package::build_appimage(&repository, out)?),
         ["package", "deb"] => Ok(package::build_deb(&repository, out)?),
+        ["package", "msi", folder] => Ok(package::build_msi(&repository, Path::new(folder), out)?),
         ["package", "portable"] => Ok(package::build_portable(&repository, out)?),
+        ["package", "rpm"] => Ok(package::build_rpm(&repository, out)?),
+        ["package", "try-msi", foreign] => {
+            Ok(package::try_msi(&repository, Path::new(foreign), out)?)
+        }
         ["package", "try", file] => Ok(package::try_portable(file, out)?),
         ["release-tag", tag] => Ok(release_tag::check(tag, out)?),
         _ => {

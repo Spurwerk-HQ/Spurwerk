@@ -70,6 +70,7 @@ lyon = "1.0.19"
 insta = { version = "1.49.0", default-features = false }
 jsonschema = { version = "0.67.0", default-features = false }
 miniz_oxide = "0.9.1"
+msi-path-guard = "=0.1.0"
 pdf-writer = "0.16.0"
 png = "0.18.1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }

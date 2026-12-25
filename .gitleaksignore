@@ -1,0 +1,3 @@
+# The checksum of the public key that signs appimagetool, which a variable named KEY_SHA256 held.
+# It is no secret. Check this exception again by 2027-06-25.
+b692eff2539ac9e7c5a2fd403f5c17cb1d4e84197273c8d6d5eee16e58cc1d4c:.github/workflows/release.yml:generic-api-key:375
