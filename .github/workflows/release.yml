@@ -1208,7 +1208,9 @@ jobs:
             xwayland-run
           flatpak install --user --noninteractive flathub \
             "org.freedesktop.Platform//$FLATPAK_RUNTIME"
-          runtime="$(mktemp --directory)"
+          # The sandbox knows the folder under this name only, and the portal answers with paths in it.
+          runtime="/run/user/$(id --user)"
+          sudo install --directory --owner="$(id --user)" --group="$(id --group)" --mode=700 "$runtime"
           echo "XDG_RUNTIME_DIR=$runtime" >> "$GITHUB_ENV"
           mkdir --parents ~/.config/xdg-desktop-portal ~/.local/share/applications
           printf '[preferred]\ndefault=gtk\n' > ~/.config/xdg-desktop-portal/portals.conf
@@ -1335,6 +1337,8 @@ jobs:
         run: |
           mkdir projects
           cat > save.sh <<'END'
+          gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+            --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'
           timeout 120 flatpak run "$APP" &
           for _ in $(seq 10); do
             sleep 5
@@ -1347,6 +1351,7 @@ jobs:
             xdotool key Return
             sleep 5
             test ! -s projects/layout.spwk || break
+            python3 -I read.py
             xdotool key Escape
           done
           kill %1
