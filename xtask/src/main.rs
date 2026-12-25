@@ -82,10 +82,10 @@ const USAGE: &str = "usage: cargo xtask <command>
                          `package deb` needs
   package deb            build what the DEB package holds, for `dpkg-deb`; needs Linux, readelf,
                          gzip and what `guide build` needs
-  package dmg            build the disk image for macOS; needs macOS on Apple Silicon and what
-                         `guide build` needs
   package flatpak        build what the Flatpak holds, for `flatpak-builder`; needs what
                          `package deb` needs
+  package macos-app      build the app for macOS; needs macOS on Apple Silicon and what
+                         `guide build` needs
   package msi <folder>   build the installer for the architecture of this computer and two more for
                          the checks; needs Windows, WiX with its UI extension, the folder with the
                          WiX files of msi-path-guard and what `guide build` needs
@@ -136,7 +136,7 @@ fn run(arguments: &[&str], out: &mut impl Write) -> Result<Verdict, CommandError
         ["guide", "update"] => Ok(guide::update(&repository)?),
         ["package", "appimage"] => Ok(package::build_appimage(&repository, out)?),
         ["package", "deb"] => Ok(package::build_deb(&repository, out)?),
-        ["package", "dmg"] => Ok(package::build_dmg(&repository, out)?),
+        ["package", "macos-app"] => Ok(package::build_macos_app(&repository, out)?),
         ["package", "flatpak"] => Ok(package::build_flatpak(&repository, out)?),
         ["package", "seal-flatpak", file] => {
             Ok(package::seal_flatpak(&repository, Path::new(file))?)

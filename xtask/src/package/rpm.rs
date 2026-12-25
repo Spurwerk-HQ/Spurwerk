@@ -25,13 +25,14 @@ const SPEC_FILE: &str = "spurwerk.spec";
 const TEMPLATE: &str = "packaging/linux/spurwerk.spec";
 /// Draw the window, open the user guide in the browser and show the dialogs for files.
 const RECOMMENDED: [&str; 3] = ["mesa-vulkan-drivers", "xdg-utils", "xdg-desktop-portal"];
-/// The licences of what the package holds besides crates: Spurwerk, its icon, the fonts and the
-/// standard library of Rust.
-const LICENCES: [&str; 4] = [
+/// The licences of what the package holds besides crates: Spurwerk, its icon, the fonts, the
+/// standard library of Rust and the `AppStream` file.
+const LICENCES: [&str; 5] = [
     "GPL-3.0-or-later",
     "CC-BY-SA-4.0",
     "OFL-1.1",
     "(MIT OR Apache-2.0)",
+    "MIT",
 ];
 
 /// Builds the user guide and both programs, writes the spec file and collects the source that

@@ -58,7 +58,7 @@ const PROPERTIES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 "#;
 
 /// Builds both programs and collects them with the guide, which has to be built already, and the
-/// `icon` in the format of macOS.
+/// `icon` in the format of macOS. The paths start in the bundle.
 pub(super) fn files(
     repository: &Repository,
     dependencies: &Dependencies,
@@ -97,7 +97,7 @@ pub(super) fn files(
 }
 
 fn file(path: &str, kind: FileKind, content: Vec<u8>) -> InstalledFile {
-    InstalledFile::new(format!("{BUNDLE}/Contents/{path}"), kind, content)
+    InstalledFile::new(format!("Contents/{path}"), kind, content)
 }
 
 fn resource(path: &str, content: Vec<u8>) -> InstalledFile {
