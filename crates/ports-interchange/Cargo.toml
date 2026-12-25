@@ -22,6 +22,7 @@ spwk-geometry.workspace = true
 spwk-ports-component.workspace = true
 spwk-prices.workspace = true
 spwk-project.workspace = true
+spwk-rolling-stock.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-track.workspace = true
 thiserror.workspace = true

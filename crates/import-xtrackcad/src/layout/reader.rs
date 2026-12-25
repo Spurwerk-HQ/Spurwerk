@@ -11,12 +11,14 @@ use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
+use spwk_ports_interchange::api::ImportedVehicle;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
 use spwk_track::api::NewDrawing;
 
+use super::car::CarRecord;
 use super::drawing;
 use super::drawing::DrawingRecord;
 use super::joints;
@@ -46,6 +48,7 @@ struct Reader {
     layers: BTreeMap<u32, ImportedLayer>,
     tracks: Vec<TrackObject>,
     drawings: Vec<Drawn>,
+    vehicles: Vec<ImportedVehicle>,
     problems: Vec<LayoutProblem>,
     left_out: BTreeMap<LeftOut, usize>,
     steps: usize,
@@ -125,7 +128,7 @@ impl Reader {
             keyword if track_object::KEYWORDS.contains(&keyword) => self.add_track(record)?,
             keyword if drawing::KEYWORDS.contains(&keyword) => self.add_drawing(record),
             "NOTE" => self.add_note(record),
-            "CAR" => self.leave_out(LeftOut::Vehicles),
+            "CAR" => self.add_vehicle(record),
             "BLOCK" | "CONTROL" | "SENSOR" | "SIGNAL" | "SWITCHMOTOR" => {
                 self.leave_out(LeftOut::Controls);
             }
@@ -180,6 +183,16 @@ impl Reader {
         }
     }
 
+    fn add_vehicle(&mut self, record: &Record<'_>) {
+        let Some(car) = CarRecord::read(record) else {
+            return self.tell(record.line, LayoutProblemKind::Damaged);
+        };
+        if car.has_values {
+            self.leave_out(LeftOut::VehicleValues);
+        }
+        self.vehicles.push(car.vehicle);
+    }
+
     fn draw(&mut self, line: usize, layer: u32, drawing: NewDrawing) {
         self.drawings.push(Drawn {
             line,
@@ -206,6 +219,7 @@ impl Reader {
             mut layers,
             tracks,
             drawings,
+            vehicles,
             mut problems,
             left_out,
             steps: _,
@@ -252,6 +266,7 @@ impl Reader {
             gauge: scale.map(|(_, gauge)| gauge),
             pieces: pieces.collect(),
             drawings: drawings.collect(),
+            vehicles,
             layers: layers.into_values().collect(),
             joints,
             problems,

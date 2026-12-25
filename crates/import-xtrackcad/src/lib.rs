@@ -34,4 +34,6 @@ mod real_layouts;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod vehicle_tests;
+#[cfg(test)]
 mod version_tests;

@@ -3,6 +3,7 @@
 
 //! What a layout file says, in our terms.
 
+mod car;
 mod corners;
 mod drawing;
 mod joints;

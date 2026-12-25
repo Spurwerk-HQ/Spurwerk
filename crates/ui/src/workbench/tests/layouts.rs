@@ -149,7 +149,7 @@ fn preview() -> Arc<LayoutPreview> {
             ),
         ],
         drawings: drawings(),
-        left_out: BTreeMap::from([(LeftOut::Heights, 12), (LeftOut::Vehicles, 3)]),
+        left_out: BTreeMap::from([(LeftOut::Heights, 12), (LeftOut::VehicleValues, 3)]),
         ..ImportedLayout::default()
     };
     Arc::new(LayoutPreview {

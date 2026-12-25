@@ -17,6 +17,8 @@ use spwk_track::api::Insulation;
 use spwk_track::api::NewDrawing;
 use spwk_track::api::TrackBed;
 
+use crate::imported_vehicles::ImportedVehicle;
+
 /// A layout as a file describes it. Points are in millimetres on the layout.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ImportedLayout {
@@ -34,6 +36,8 @@ pub struct ImportedLayout {
     pub pieces: Vec<ImportedPiece>,
     /// The drawings, texts and notes, the lowest first.
     pub drawings: Vec<ImportedDrawing>,
+    /// The vehicles of its user, which belong to no layout.
+    pub vehicles: Vec<ImportedVehicle>,
     /// The ends that are joined, each in one joint at most.
     pub joints: Vec<ImportedJoint>,
     /// What the user has to know, in the order of the file.
@@ -198,8 +202,8 @@ pub enum LayoutProblemKind {
 pub enum LeftOut {
     /// Heights that the Project has no place for, such as those of drawings.
     Heights,
-    /// Vehicles.
-    Vehicles,
+    /// Prices, condition and dates of vehicles.
+    VehicleValues,
     /// Signals, sensors, blocks and other parts of the control.
     Controls,
     /// Drawings and texts of which nothing can be seen.

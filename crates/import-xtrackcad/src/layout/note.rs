@@ -64,7 +64,7 @@ impl NoteRecord {
             let text = texts.escaped_text()?;
             Content::new(kind, text, &texts.escaped_text().unwrap_or_default())
         } else {
-            Content::unquoted(record.body.join("\n").trim())
+            Content::unquoted(record.text.join("\n").trim())
         };
         let is_empty = content.text.is_empty() && content.link.is_none();
         let shape = DrawingShape::Note(Note {

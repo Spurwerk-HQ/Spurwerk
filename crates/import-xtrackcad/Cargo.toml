@@ -21,6 +21,7 @@ spwk-catalogue.workspace = true
 spwk-geometry.workspace = true
 spwk-ports-component.workspace = true
 spwk-ports-interchange.workspace = true
+spwk-rolling-stock.workspace = true
 spwk-shared-kernel.workspace = true
 spwk-track.workspace = true
 zip.workspace = true

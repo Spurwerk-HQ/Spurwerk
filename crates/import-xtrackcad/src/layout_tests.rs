@@ -146,7 +146,7 @@ fn what_is_left_out_is_counted() {
     assert_eq!(
         left_out,
         [
-            (LeftOut::Vehicles, 2),
+            (LeftOut::VehicleValues, 1),
             (LeftOut::TextFrames, 1),
             (LeftOut::LayerSettings, 1),
             (LeftOut::Room, 1),

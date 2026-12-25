@@ -121,7 +121,7 @@ pub(crate) const fn result(group: &PieceGroup) -> MessageId {
 pub(crate) const fn left_out(kind: LeftOut) -> MessageId {
     match kind {
         LeftOut::Heights => MessageId::new("layout-heights"),
-        LeftOut::Vehicles => MessageId::new("layout-vehicles"),
+        LeftOut::VehicleValues => MessageId::new("layout-vehicle-values"),
         LeftOut::Controls => MessageId::new("layout-controls"),
         LeftOut::Drawings => MessageId::new("layout-unseen-drawings"),
         LeftOut::Timber => MessageId::new("layout-timber"),

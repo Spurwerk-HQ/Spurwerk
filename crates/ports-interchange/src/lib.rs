@@ -10,5 +10,6 @@ mod document_exporter;
 mod export_loss;
 mod exporter;
 mod imported_layout;
+mod imported_vehicles;
 mod layout_importer;
 mod list_importer;

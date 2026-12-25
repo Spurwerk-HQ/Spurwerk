@@ -27,6 +27,8 @@ pub(super) struct Record<'a> {
     pub(super) keyword: &'a str,
     /// What follows the keyword.
     pub(super) head: Words<'a>,
+    /// The text in unquoted lines, which only old files have.
+    pub(super) text: Vec<&'a str>,
     /// The other lines.
     pub(super) body: Vec<&'a str>,
     /// Whether all lines were read.
@@ -59,7 +61,7 @@ impl<'a> Records<'a> {
             if is_indented(line) && is_end(line) {
                 return;
             }
-            record.add(line);
+            add(&mut record.text, line, &mut record.is_whole);
         }
     }
 
@@ -73,7 +75,7 @@ impl<'a> Records<'a> {
                 return;
             }
             if !is_passed_over(line) {
-                record.add(line);
+                add(&mut record.body, line, &mut record.is_whole);
             }
         }
     }
@@ -102,6 +104,7 @@ impl<'a> Iterator for Records<'a> {
             line: number,
             keyword,
             head: Words::new(head),
+            text: Vec::new(),
             body: Vec::new(),
             is_whole: true,
         };
@@ -121,18 +124,19 @@ impl<'a> Iterator for Records<'a> {
     }
 }
 
-impl<'a> Record<'a> {
+impl Record<'_> {
     /// Whether the record closes the file.
     pub(super) fn is_end(&self) -> bool {
         is_end(self.keyword)
     }
+}
 
-    fn add(&mut self, line: &'a str) {
-        if self.body.len() < MOST_LINES {
-            self.body.push(line);
-        } else {
-            self.is_whole = false;
-        }
+/// Adds `line` to `lines` unless there are too many.
+fn add<'a>(lines: &mut Vec<&'a str>, line: &'a str, is_whole: &mut bool) {
+    if lines.len() < MOST_LINES {
+        lines.push(line);
+    } else {
+        *is_whole = false;
     }
 }
 
@@ -160,7 +164,10 @@ mod tests {
         let mut records = Records::new(text);
         records.set_version(FormatVersion::new(version).unwrap());
         records
-            .map(|record| (record.line, record.keyword, record.body.len()))
+            .map(|record| {
+                let lines = record.text.len() + record.body.len();
+                (record.line, record.keyword, lines)
+            })
             .collect()
     }
 

@@ -118,6 +118,7 @@ fn real_layouts_are_read_whole_and_stay_connected() {
             ("joints", joints),
             ("drawings", import.drawings()),
             ("notes", import.notes()),
+            ("vehicles", layout.vehicles.len()),
             ("left out for their shape", import.unshaped().len()),
         ] {
             *counts.entry(what.to_owned()).or_default() += count;

@@ -98,8 +98,8 @@ layout-suggested = { $piece }, probably { $brand } { $number }
 layout-nameless = Track without a name
 # Heights that belong to no end of track, such as those of buildings.
 layout-heights = Heights beside the track
-# Locomotives and cars that stand on the track.
-layout-vehicles = Vehicles
+# What the file says about vehicles beside their name and size: what they cost, how worn they are, when they were bought and serviced.
+layout-vehicle-values = Prices, condition and dates of vehicles
 # Signals, sensors, switch motors and blocks.
 layout-controls = Signals and control
 # Lines, areas, dimensions and texts.
