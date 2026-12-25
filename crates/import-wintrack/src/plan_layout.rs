@@ -23,6 +23,7 @@ use spwk_track::api::Cover;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Marker;
 use spwk_track::api::TrackBed;
+use spwk_track::api::is_height;
 
 use crate::heights;
 use crate::joints::Joints;
@@ -179,11 +180,14 @@ impl PlanLayout<'_> {
             })
         });
         self.numbers.push(numbers.collect());
-        let heights = if self.has_heights {
+        let mut heights = if self.has_heights {
             heights::of_ends(object, ends)
         } else {
             BTreeMap::new()
         };
+        for _senseless in heights.extract_if(.., |_, height| !is_height(*height)) {
+            self.leave_out(LeftOut::Heights);
+        }
         self.layout.pieces.push(ImportedPiece {
             line,
             label: Some(suggestion::label(object.article, own)),

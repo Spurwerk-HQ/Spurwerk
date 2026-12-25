@@ -242,6 +242,15 @@ fn a_grade_lifts_the_far_ends_of_a_turnout_within_the_rounding_of_the_file() {
 }
 
 #[test]
+fn a_height_that_makes_no_sense_is_left_out() {
+    let mut plan = station();
+    plan.objects[1].heights = [i16::MAX, 6];
+    let layout = read(&plan);
+    assert_eq!(heights(&layout, 1), [(1, 6.0)]);
+    assert_eq!(layout.left_out.get(&LeftOut::Heights), Some(&1));
+}
+
+#[test]
 fn layers_in_use_keep_their_names_and_visibility() {
     let layout = read(&station());
     let layers: Vec<_> = layout
