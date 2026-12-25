@@ -192,12 +192,68 @@ msgid "What you need"
 msgstr "Was du brauchst"
 
 #: src/install.md
-msgid "The portable version runs on 64-bit Windows, on x86-64 and on arm64 processors. It needs no administrator rights."
-msgstr "Die portable Version läuft unter 64-Bit-Windows auf Prozessoren mit x86-64 und arm64. Sie braucht keine Administratorrechte."
+msgid "The installer and the portable version for Windows run on 64-bit Windows, on x86-64 and on arm64 processors. They need no administrator rights."
+msgstr "Das Installationsprogramm und die portable Version für Windows laufen unter 64-Bit-Windows, auf x86-64- und auf arm64-Prozessoren. Sie brauchen keine Administratorrechte."
 
 #: src/install.md
-msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, on the same processors. Installing it needs administrator rights. Installers for Windows, macOS and other Linux distributions are not available yet."
-msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04 auf denselben Prozessoren. Die Installation braucht Administratorrechte. Installationsprogramme für Windows, macOS und andere Linux-Distributionen gibt es noch nicht."
+msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. It needs no installation and no administrator rights."
+msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
+
+#: src/install.md
+msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights. An installer for macOS is not available yet."
+msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Die Installation braucht Administratorrechte. Ein Installationsprogramm für macOS gibt es noch nicht."
+
+#: src/install.md
+msgid "Install Spurwerk on Windows"
+msgstr "Spurwerk unter Windows installieren"
+
+#: src/install.md
+msgid "Download the installer for your processor, a file that ends in `.msi`: `x86_64` for most computers, `aarch64` for Windows on Arm."
+msgstr "Lade das Installationsprogramm für deinen Prozessor herunter, eine Datei mit der Endung `.msi`: `x86_64` für die meisten Computer, `aarch64` für Windows auf Arm."
+
+#: src/install.md
+msgid "Open it and follow its steps. It installs Spurwerk for your account only."
+msgstr "Öffne es und folge seinen Schritten; seine Fenster sind auf Englisch. Es installiert Spurwerk nur für dein Konto."
+
+#: src/install.md
+msgid "Start Spurwerk from the Start menu, or with `spurwerk` in a terminal that you open afterwards."
+msgstr "Starte Spurwerk über das Startmenü oder mit `spurwerk` in einem Terminal, das du danach öffnest."
+
+#: src/install.md
+msgid "The installer carries no signature of a certificate authority. Windows may therefore warn you when you open it. Only go on if you downloaded the file from the project's own release page."
+msgstr "Das Installationsprogramm trägt keine Signatur einer Zertifizierungsstelle. Windows kann dich deshalb beim Öffnen warnen. Fahre nur fort, wenn du die Datei von der Release-Seite des Projekts heruntergeladen hast."
+
+#: src/install.md
+msgid "To update Spurwerk, open the installer of the newer version. Your data stays as it is. An older version does not replace a newer one."
+msgstr "Zum Aktualisieren öffnest du das Installationsprogramm der neueren Version. Deine Daten bleiben, wie sie sind. Eine ältere Version ersetzt keine neuere."
+
+#: src/install.md
+msgid "To remove Spurwerk, use Windows' list of installed apps. Your data stays in the [data folder](data.md#where)."
+msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If both are installed, `spurwerk` in a terminal starts the one you installed last."
+msgstr "Eine Vorabversion wird neben einer Version installiert, mit eigenem Ordner und eigenem Eintrag im Startmenü. Sind beide installiert, startet `spurwerk` in einem Terminal die zuletzt installierte."
+
+#: src/install.md
+msgid "What stays in the registry"
+msgstr "Was in der Registry bleibt"
+
+#: src/install.md
+msgid "The installer adds the program's folder to your `PATH`, the list of folders in which a terminal looks for programs, and removes it with the program. If the folder was in the list before, it stays there. So that the list is exactly the same afterwards, the installer notes the values before and after its last change in the registry, below `HKEY_CURRENT_USER\\Software\\Spurwerk-Installer`, for a pre-release below `HKEY_CURRENT_USER\\Software\\SpurwerkPrerelease-Installer`. These notes stay when you remove Spurwerk."
+msgstr "Das Installationsprogramm trägt den Ordner des Programms in deinen `PATH` ein, die Liste der Ordner, in denen ein Terminal nach Programmen sucht, und entfernt ihn mit dem Programm. Stand der Ordner schon vorher in der Liste, bleibt er dort. Damit die Liste danach genau dieselbe ist, merkt sich das Installationsprogramm die Werte vor und nach seiner letzten Änderung in der Registry, unter `HKEY_CURRENT_USER\\Software\\Spurwerk-Installer`, bei einer Vorabversion unter `HKEY_CURRENT_USER\\Software\\SpurwerkPrerelease-Installer`. Diese Einträge bleiben, wenn du Spurwerk entfernst."
+
+#: src/install.md
+msgid "Install without questions"
+msgstr "Ohne Rückfragen installieren"
+
+#: src/install.md
+msgid "In a terminal in the folder with the installer:"
+msgstr "In einem Terminal im Ordner mit dem Installationsprogramm:"
+
+#: src/install.md
+msgid "With `/x` instead of `/i`, the same command removes Spurwerk."
+msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk."
 
 #: src/install.md
 msgid "Use the portable version on Windows"
@@ -248,6 +304,54 @@ msgid "Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your 
 msgstr "Beende Spurwerk und lösche den Ordner `Spurwerk`. Wenn du deine Einstellungen behalten möchtest, kopiere vorher den Ordner `spurwerk-data`."
 
 #: src/install.md
+msgid "Use the AppImage on Linux"
+msgstr "Das AppImage unter Linux verwenden"
+
+#: src/install.md
+msgid "Download the file for your processor: `x86_64` for most computers, `aarch64` for computers with an Arm processor."
+msgstr "Lade die Datei für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Computer mit Arm-Prozessor."
+
+#: src/install.md
+msgid "Allow your computer to run it. A browser saves it without that permission, and the file manager then does nothing when you open the file. In a terminal in the folder with the file:"
+msgstr "Erlaube deinem Computer, sie auszuführen. Ein Browser speichert sie ohne diese Berechtigung, und der Dateimanager tut dann nichts, wenn du die Datei öffnest. In einem Terminal im Ordner mit der Datei:"
+
+#: src/install.md
+msgid "Open the file in the file manager, or start it in the terminal."
+msgstr "Öffne die Datei im Dateimanager oder starte sie im Terminal."
+
+#: src/install.md
+msgid "To update Spurwerk, download the new file and delete the old one. To remove Spurwerk, delete the file. Your data stays in the [data folder](data.md#where)."
+msgstr "Um Spurwerk zu aktualisieren, lade die neue Datei herunter und lösche die alte. Um Spurwerk zu entfernen, lösche die Datei. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "If it does not start"
+msgstr "Wenn es nicht startet"
+
+#: src/install.md
+msgid "The AppImage needs FUSE 3. If a message says that no suitable `fusermount` was found, install the package `fuse3`: with `sudo apt install fuse3` on Debian and Ubuntu, with `sudo dnf install fuse3` on Red Hat Enterprise Linux and Rocky Linux."
+msgstr "Das AppImage braucht FUSE 3. Meldet es, dass kein passendes `fusermount` gefunden wurde, installiere das Paket `fuse3`: mit `sudo apt install fuse3` unter Debian und Ubuntu, mit `sudo dnf install fuse3` unter Red Hat Enterprise Linux und Rocky Linux."
+
+#: src/install.md
+msgid "Without FUSE, start it in a terminal with an option that unpacks it first:"
+msgstr "Ohne FUSE startest du es in einem Terminal mit einer Option, die es zuerst entpackt:"
+
+#: src/install.md
+msgid "This leaves a folder whose name begins with `appimage_extracted_` in the folder for temporary files, usually `/tmp`. You can delete it once you have quit Spurwerk."
+msgstr "Dabei bleibt im Ordner für temporäre Dateien, meist `/tmp`, ein Ordner zurück, dessen Name mit `appimage_extracted_` beginnt. Du kannst ihn löschen, sobald du Spurwerk beendet hast."
+
+#: src/install.md
+msgid "Keep your data beside the file"
+msgstr "Deine Daten neben der Datei behalten"
+
+#: src/install.md
+msgid "Create an empty file named `spurwerk.portable` beside the AppImage. Spurwerk then keeps your data in the folder `spurwerk-data` beside it, for example on a USB drive, and a newer AppImage in the same place finds it again."
+msgstr "Lege neben dem AppImage eine leere Datei mit dem Namen `spurwerk.portable` an. Spurwerk legt deine Daten dann im Ordner `spurwerk-data` daneben ab, zum Beispiel auf einem USB-Laufwerk, und ein neueres AppImage am selben Ort findet sie wieder."
+
+#: src/install.md
+msgid "The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a drive with FAT32 the AppImage does not start."
+msgstr "Das Laufwerk braucht ein Dateisystem, von dem Linux Programme startet, etwa exFAT, NTFS oder ext4. Von einem Laufwerk mit FAT32 startet das AppImage nicht."
+
+#: src/install.md
 msgid "Install the DEB package on Debian and Ubuntu"
 msgstr "Das DEB-Paket unter Debian und Ubuntu installieren"
 
@@ -274,6 +378,22 @@ msgstr "Das DEB-Paket entfernen"
 #: src/install.md
 msgid "This leaves the data folder of every user, because a package cannot know whether you still need it. Delete it yourself if you do not; [Your data](data.md#where) says where it is."
 msgstr "Dabei bleibt der Datenordner jedes Benutzers erhalten, weil ein Paket nicht wissen kann, ob du ihn noch brauchst. Lösche ihn selbst, wenn du ihn nicht mehr brauchst; [Deine Daten](data.md#where) sagt, wo er liegt."
+
+#: src/install.md
+msgid "Install the RPM package on Red Hat Enterprise Linux and Rocky Linux"
+msgstr "Das RPM-Paket unter Red Hat Enterprise Linux und Rocky Linux installieren"
+
+#: src/install.md
+msgid "Download the package for your processor: `x86_64` for most computers, `aarch64` for computers with an Arm processor."
+msgstr "Lade das Paket für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Computer mit Arm-Prozessor."
+
+#: src/install.md
+msgid "On a computer without a desktop, add `--setopt=install_weak_deps=False` to the command. There you use `spurwerk-headless`, the program without a window."
+msgstr "Auf einem Computer ohne Desktop ergänzt du den Befehl um `--setopt=install_weak_deps=False`. Dort verwendest du `spurwerk-headless`, das Programm ohne Fenster."
+
+#: src/install.md
+msgid "To remove the package, use `sudo dnf remove spurwerk`. This leaves the data folder of every user, as with the DEB package."
+msgstr "Zum Entfernen des Pakets verwendest du `sudo dnf remove spurwerk`. Der Datenordner jedes Benutzers bleibt dabei erhalten, wie beim DEB-Paket."
 
 #: src/install.md
 msgid "What Spurwerk cannot remove"
@@ -2434,6 +2554,14 @@ msgstr "Portable Version für Windows"
 #: src/data.md
 msgid "`spurwerk-data`, beside the program"
 msgstr "`spurwerk-data`, neben dem Programm"
+
+#: src/data.md
+msgid "AppImage with the file `spurwerk.portable` beside it"
+msgstr "AppImage mit der Datei `spurwerk.portable` daneben"
+
+#: src/data.md
+msgid "`spurwerk-data`, beside the AppImage"
+msgstr "`spurwerk-data`, neben dem AppImage"
 
 #: src/data.md
 msgid "Windows"

@@ -7,6 +7,7 @@ Spurwerk keeps everything it stores for you in one folder, the data folder.
 | Version | Data folder |
 |---|---|
 | Portable version for Windows | `spurwerk-data`, beside the program |
+| AppImage with the file `spurwerk.portable` beside it | `spurwerk-data`, beside the AppImage |
 | Windows | `%LOCALAPPDATA%\Spurwerk` |
 | macOS | `~/Library/Application Support/org.spurwerk.spurwerk` |
 | Linux | `$XDG_DATA_HOME/spurwerk`, usually `~/.local/share/spurwerk` |

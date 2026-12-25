@@ -51,8 +51,8 @@ jobs:
 
   # Every package is built twice. The second build shares nothing with the first but the source and
   # the pinned tools; Windows on arm64 has one hosted image, which both builds use.
-  windows-portable:
-    name: Portable version, ${{ matrix.build }} build on ${{ matrix.runner }}
+  windows:
+    name: Windows packages, ${{ matrix.build }} build on ${{ matrix.runner }}
     needs: tag
     strategy:
       fail-fast: false
@@ -84,6 +84,11 @@ jobs:
       run:
         working-directory: ${{ matrix.folder }}
     env:
+      PATH_GUARD_SHA256: b13520d7c9b99dfb4cd9a97e11f7cd551bcda9a38801d62f1dd91b0de6beb9bd
+      PATH_GUARD_VERSION: 0.1.0
+      WIX_SHA512: nHKhfUNeDGQvK6bXhCSklSb810PMLQS9HgU9Hsri3RLWP6piAceVd0kON3Vmd/Wo199/VJjmS/mWAY6+F7N9cA==
+      WIX_DIALOGS_SHA512: trPpDmpbLB/IUmpt76tpsgB8+YTpmvAJx0ihxy9HU5192fhTxXrFOE1rnC3qqd/+L+N9DjUdf1deW+Ao3pEdBw==
+      WIX_VERSION: 7.0.1
       ARCHITECTURE: ${{ matrix.architecture }}
       BUILD: ${{ matrix.build }}
       MSVC_TARGET: ${{ matrix.msvc_target }}
@@ -106,7 +111,48 @@ jobs:
         run: |
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Build the package with the pinned linker and check what its programs import
+      - name: Install WiX with its standard dialogs, checked against their checksums
+        shell: pwsh
+        run: |
+          $packages = "$env:RUNNER_TEMP\wix-packages"
+          New-Item -ItemType Directory $packages | Out-Null
+          function Save-Package([string] $name, [string] $checksum) {
+            $file = "$packages\$name.$env:WIX_VERSION.nupkg"
+            $source = "https://api.nuget.org/v3-flatcontainer/$name/$env:WIX_VERSION"
+            Invoke-WebRequest "$source/$name.$env:WIX_VERSION.nupkg" -OutFile $file
+            $expected = [Convert]::ToHexString([Convert]::FromBase64String($checksum))
+            if ((Get-FileHash $file -Algorithm SHA512).Hash -ne $expected) {
+              throw "Wrong checksum of $name."
+            }
+          }
+          Save-Package wix $env:WIX_SHA512
+          Save-Package wixtoolset.ui.wixext $env:WIX_DIALOGS_SHA512
+          # Both tools read this file and take packages from nowhere else.
+          Set-Location $packages
+          Set-Content nuget.config @"
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="checked" value="$packages" />
+            </packageSources>
+          </configuration>
+          "@
+          dotnet tool install wix --version $env:WIX_VERSION --tool-path "$env:RUNNER_TEMP\wix" `
+            --configfile nuget.config
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$env:RUNNER_TEMP\wix" >> $env:GITHUB_PATH
+          $extension = "WixToolset.UI.wixext/$env:WIX_VERSION"
+          & "$env:RUNNER_TEMP\wix\wix.exe" extension add --global -acceptEula wix7 $extension
+      - name: Fetch the WiX files of msi-path-guard, checked against their checksum
+        shell: pwsh
+        run: |
+          $archive = "msi-path-guard-$env:PATH_GUARD_VERSION-wix.zip"
+          $release = "https://github.com/greluc/msi-path-guard/releases/download"
+          $file = "$env:RUNNER_TEMP\$archive"
+          Invoke-WebRequest "$release/v$env:PATH_GUARD_VERSION/$archive" -OutFile $file
+          if ((Get-FileHash $file).Hash -ne $env:PATH_GUARD_SHA256) { throw 'Wrong checksum.' }
+          Expand-Archive $file "$env:RUNNER_TEMP\path-guard"
+      - name: Build the packages with the pinned linker and check what their programs import
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -120,6 +166,9 @@ jobs:
           "MSVC $env:VCToolsVersion, Windows SDK $env:WindowsSDKVersion"
           if ($env:BUILD -eq 'second') { $env:CARGO_HOME = "$env:RUNNER_TEMP\another cargo home" }
           cargo xtask package portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $include = Get-ChildItem "$env:RUNNER_TEMP\path-guard" -Recurse -Filter path-guard.wxi
+          cargo xtask package msi $include.DirectoryName
       - name: Start the programs of the package and check what they write
         if: matrix.build == 'first'
         shell: bash
@@ -127,12 +176,107 @@ jobs:
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.build }}-package-windows-portable-${{ matrix.architecture }}
-          path: ${{ matrix.folder }}/out/package/*.zip
+          name: ${{ matrix.build }}-package-windows-${{ matrix.architecture }}
+          path: |
+            ${{ matrix.folder }}/out/package/*.msi
+            ${{ matrix.folder }}/out/package/*.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
+      - name: Hand the installers for the checks on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-check-msi-${{ matrix.architecture }}
+          path: |
+            ${{ matrix.folder }}/out/msi/check/*.msi
+            ${{ matrix.folder }}/out/package/*.msi
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
 
+  # Installers change PATH and the registry, so they run only on computers that GitHub throws away.
+  try-msi:
+    name: Installer for ${{ matrix.architecture }} on ${{ matrix.runner }}
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            architecture: x86_64
+            foreign: aarch64
+          - runner: windows-11-arm
+            architecture: aarch64
+            foreign: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-check-msi-${{ matrix.architecture }}
+          path: out
+      - name: Fetch the installers for the other architecture
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-check-msi-${{ matrix.foreign }}
+          path: out/foreign
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install, repair, update and remove it
+        shell: pwsh
+        env:
+          SPWK_MSI_TRIAL: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: cargo xtask package try-msi (Get-Item out\foreign\package\*.msi).FullName
+      - name: Install and remove it through its dialogs
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $element = [Windows.Automation.AutomationElement]
+          $scope = [Windows.Automation.TreeScope]
+          $anything = [Windows.Automation.Condition]::TrueCondition
+          function Press-Button([string] $name) {
+            $button = [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name)
+            $end = (Get-Date).AddMinutes(2)
+            while ((Get-Date) -lt $end) {
+              $windows = $element::RootElement.FindAll($scope::Children, $anything)
+              foreach ($window in $windows) {
+                if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+                $found = $window.FindFirst($scope::Descendants, $button)
+                if ($found -and $found.Current.IsEnabled) {
+                  $found.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                  Start-Sleep -Seconds 2
+                  return
+                }
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            throw "There is no button '$name'."
+          }
+          function Complete-Dialogs([string[]] $buttons) {
+            $file = (Get-Item out\package\*.msi).FullName
+            $installer = Start-Process msiexec "/i `"$file`" /l*v out\dialogs.log" -PassThru
+            foreach ($button in $buttons) { Press-Button $button }
+            if (-not $installer.WaitForExit(60000)) { throw 'The installer does not end.' }
+            if ($installer.ExitCode) { throw "The installer ends with $($installer.ExitCode)." }
+          }
+          $program = "$env:LOCALAPPDATA\Programs\Spurwerk\spurwerk.exe"
+          Complete-Dialogs Next, Install, Finish
+          if (-not (Test-Path $program)) { throw 'The dialogs installed nothing.' }
+          Complete-Dialogs Next, Remove, Remove, Finish
+          if (Test-Path $program) { throw 'The dialogs removed nothing.' }
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-msi-${{ matrix.architecture }}
+          path: |
+            out/dialogs.log
+            out/msi-trial/*.log
+          retention-days: 7
   linux-programs:
     name: Linux programs, ${{ matrix.build }} build on ${{ matrix.runner }}
     needs: tag
@@ -205,7 +349,7 @@ jobs:
           cd "$FOLDER"
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Build what the DEB package holds
+      - name: Build what the packages for Linux hold
         run: |
           cd "$FOLDER"
           if [ "$BUILD" = second ]; then
@@ -213,13 +357,33 @@ jobs:
             umask 077
           fi
           cargo xtask package deb
+          cargo xtask package appimage
+          cargo xtask package rpm
           git log -1 --format=%ct > out/source-date-epoch
-          tar --create --file "$RUNNER_TEMP/deb.tar" --directory out deb deb-libraries.txt source-date-epoch
-      - name: Hand the content on
+          tar --create --file "$RUNNER_TEMP/deb.tar" --directory out \
+            deb deb-libraries.txt source-date-epoch
+          tar --create --file "$RUNNER_TEMP/appimage.tar" --directory out \
+            appimage appimage-name source-date-epoch
+          tar --create --file "$RUNNER_TEMP/rpm.tar" --directory out rpm source-date-epoch
+      - name: Hand the content of the DEB package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.build }}-content-deb-${{ matrix.architecture }}
           path: ${{ runner.temp }}/deb.tar
+          if-no-files-found: error
+          retention-days: 1
+      - name: Hand the content of the AppImage on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-content-appimage-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/appimage.tar
+          if-no-files-found: error
+          retention-days: 1
+      - name: Hand the content of the RPM package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-content-rpm-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/rpm.tar
           if-no-files-found: error
           retention-days: 1
 
@@ -333,9 +497,351 @@ jobs:
             -prune -o -iname '*spurwerk*' -print | tee leftovers.txt
           test ! -s leftovers.txt
 
+  appimage:
+    name: AppImage for ${{ matrix.architecture }}, ${{ matrix.build }} build
+    needs: linux-programs
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [first, second]
+        architecture: [amd64, arm64]
+        include:
+          - architecture: amd64
+            appimage_architecture: x86_64
+            tool_sha256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+            runtime_sha256: 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
+          - architecture: arm64
+            appimage_architecture: aarch64
+            tool_sha256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
+            runtime_sha256: 9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 15
+    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+    defaults:
+      run:
+        shell: bash
+    env:
+      ARCH: ${{ matrix.appimage_architecture }}
+      TOOL_VERSION: 1.9.1
+      TOOL_SHA256: ${{ matrix.tool_sha256 }}
+      RUNTIME_SHA256: ${{ matrix.runtime_sha256 }}
+      SIGNER_SHA256: db8b615eb5bbf5e8418d52906b4a492960926370e2c5041ad6acaccda56ef0c6
+    steps:
+      - name: Install what fetching and packing need
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            ca-certificates curl desktop-file-utils file gnupg
+      - name: Fetch the content
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.build }}-content-appimage-${{ matrix.architecture }}
+          path: content
+      # The project replaces the files of the release `continuous`; the digest then no longer
+      # matches until the pin is moved.
+      - name: Fetch appimagetool and the runtime, checked against their checksums
+        run: |
+          fetch() {
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+              --output "$1" "https://github.com/AppImage/$2"
+          }
+          runtime=type2-runtime/releases/download/continuous
+          fetch appimagetool "appimagetool/releases/download/$TOOL_VERSION/appimagetool-$ARCH.AppImage"
+          fetch runtime "$runtime/runtime-$ARCH"
+          fetch runtime.sig "$runtime/runtime-$ARCH.sig"
+          fetch signing-key.asc "$runtime/signing-pubkey.asc"
+          sha256sum --check --strict <<END
+          $TOOL_SHA256  appimagetool
+          $RUNTIME_SHA256  runtime
+          $SIGNER_SHA256  signing-key.asc
+          END
+          chmod +x appimagetool
+      - name: Check the signature of the runtime
+        run: |
+          GNUPGHOME="$(mktemp --directory)"
+          export GNUPGHOME
+          gpg --batch --import signing-key.asc
+          gpg --batch --verify runtime.sig runtime
+      - name: Pack it
+        run: |
+          tar --extract --preserve-permissions --file content/appimage.tar --directory content
+          SOURCE_DATE_EPOCH="$(cat content/source-date-epoch)"
+          export SOURCE_DATE_EPOCH
+          mkdir package
+          ./appimagetool --appimage-extract-and-run --runtime-file runtime \
+            content/appimage "package/$(cat content/appimage-name)"
+      - name: Hand the package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-package-appimage-${{ matrix.architecture }}
+          path: package/*.AppImage
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  try-appimage:
+    name: AppImage for ${{ matrix.architecture }} on ${{ matrix.system }}
+    needs: appimage
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+        system: [Debian 13, Ubuntu 26.04]
+        include:
+          - system: Debian 13
+            image: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+          - system: Ubuntu 26.04
+            image: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 30
+    container:
+      image: ${{ matrix.image }}
+      # FUSE needs its device and the right to mount.
+      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      # Graphics drivers keep their own files there, which no program can prevent.
+      MESA_SHADER_CACHE_DISABLE: "true"
+    steps:
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-appimage-${{ matrix.architecture }}
+          path: package
+      - name: Install what a desktop brings, but no FUSE
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            libegl1 libvulkan1 libwayland-client0 libwayland-egl1 libx11-6 libx11-xcb1 libxcb1 \
+            libxcursor1 libxi6 libxkbcommon-x11-0 libxkbcommon0 mesa-vulkan-drivers xauth xdotool \
+            xvfb
+          mkdir drive home temporary
+          mv package/*.AppImage drive/
+          chmod +x drive/*.AppImage
+          cat > start.sh <<'END'
+          # Starts the program with folders of its own; it has to run until it is stopped.
+          status=0
+          HOME="$PWD/home" TMPDIR="$PWD/temporary" \
+            xvfb-run --auto-servernum timeout 20 drive/*.AppImage "$@" || status=$?
+          test "$status" -eq 124
+          END
+      - name: Start it without FUSE
+        run: |
+          bash start.sh --appimage-extract-and-run
+          test -d home/.local/share/spurwerk
+          # The runtime leaves the extracted files behind (ADR-0015 rule 9).
+          ls temporary
+          extracted="$(echo temporary/appimage_extracted_*)"
+          test -f "$extracted/usr/share/spurwerk/guide/en-GB/index.html"
+          rm -r home temporary
+          mkdir home temporary
+      - name: Start it mounted with FUSE
+        run: |
+          apt-get install --yes --no-install-recommends fuse3
+          bash start.sh &
+          sleep 10
+          grep AppImage /proc/mounts
+          wait $!
+          test -d home/.local/share/spurwerk
+          rm -r home
+          mkdir home
+      - name: Open the user guide out of the mounted file
+        run: |
+          mkdir commands
+          # Stands for the browser and notes a page that it can read.
+          cat > commands/xdg-open <<'END'
+          #!/bin/sh
+          test -s "$1" && echo "$1" > "$OPENED"
+          END
+          chmod +x commands/xdg-open
+          export OPENED="$PWD/opened.txt"
+          cat > press.sh <<'END'
+          HOME="$PWD/home" TMPDIR="$PWD/temporary" timeout 25 drive/*.AppImage &
+          sleep 12
+          xdotool search --onlyvisible --name Spurwerk windowfocus --sync
+          sleep 1
+          xdotool key F1
+          wait
+          END
+          PATH="$PWD/commands:$PATH" xvfb-run --auto-servernum bash press.sh
+          grep '/usr/share/spurwerk/guide/' opened.txt
+          rm -r home
+          mkdir home
+      - name: Use it as the portable version and look for files elsewhere
+        run: |
+          touch drive/spurwerk.portable
+          bash start.sh
+          test -d drive/spurwerk-data
+          find home temporary -type f -print | tee elsewhere.txt
+          test ! -s elsewhere.txt
+          test "$(find drive -mindepth 1 -maxdepth 1 | wc --lines)" -eq 3
+
+  rpm:
+    name: RPM package for ${{ matrix.architecture }}, ${{ matrix.build }} build
+    needs: linux-programs
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [first, second]
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 15
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install what packing needs
+        run: |
+          dnf --assumeyes --quiet install \
+            desktop-file-utils gzip redhat-rpm-config rpm-build tar
+      - name: Fetch the content
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.build }}-content-rpm-${{ matrix.architecture }}
+          path: content
+      - name: Pack it and a newer one for the check of the update
+        run: |
+          tar --extract --preserve-permissions --file content/rpm.tar --directory content
+          SOURCE_DATE_EPOCH="$(cat content/source-date-epoch)"
+          export SOURCE_DATE_EPOCH
+          cd content/rpm
+          source="$(echo spurwerk-*)"
+          tar --create --gzip --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="@$SOURCE_DATE_EPOCH" --file "$source.tar.gz" "$source"
+          pack() {
+            touch --date="@$SOURCE_DATE_EPOCH" ./*.spec ./*.tar.gz
+            rpmbuild "$1" --define "_topdir $PWD/$2" --define "_sourcedir $PWD" \
+              --define '_buildhost localhost' --define 'use_source_date_epoch_as_buildtime 1' \
+              --define 'clamp_mtime_to_source_date_epoch 1' spurwerk.spec
+          }
+          pack -ba package
+          sed --in-place 's/^\(Release: *\)1/\12/' spurwerk.spec
+          pack -bb newer
+          mkdir packed packed-newer
+          mv package/RPMS/*/*.rpm packed
+          mv newer/RPMS/*/*.rpm packed-newer
+      - name: Hand the package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-package-rpm-${{ matrix.architecture }}
+          path: content/rpm/packed/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Hand the newer package on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-newer-rpm-${{ matrix.architecture }}
+          path: content/rpm/packed-newer/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  try-rocky:
+    name: RPM package and AppImage for ${{ matrix.architecture }} on Rocky Linux 10
+    needs: [appimage, rpm]
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    runs-on: ${{ matrix.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 30
+    container: rockylinux/rockylinux:10@sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-rpm-${{ matrix.architecture }}
+          path: package
+      - name: Install it without a desktop and start the program without a window
+        run: |
+          dnf --assumeyes --setopt=install_weak_deps=False install ./package/*.rpm
+          spurwerk-headless
+          dnf --assumeyes remove spurwerk
+      - name: Install it with its recommended packages
+        run: dnf --assumeyes install ./package/*.rpm
+      - name: Fetch the content of the DEB package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-content-deb-${{ matrix.architecture }}
+          path: content
+      - name: Check that the programs are those of the DEB package
+        run: |
+          tar --extract --file content/deb.tar --directory content
+          for program in spurwerk spurwerk-headless; do
+            cmp "/usr/bin/$program" "content/deb/usr/bin/$program"
+          done
+      - name: Check that every library of the window is installed
+        run: |
+          ldconfig --print-cache > libraries.txt
+          test -s content/deb-libraries.txt
+          while read -r library; do
+            grep --fixed-strings --quiet "$library " libraries.txt || {
+              echo "$library is not installed"
+              exit 1
+            }
+          done < content/deb-libraries.txt
+      - name: Open the window under X11 and under Wayland
+        run: |
+          dnf --assumeyes --quiet install mutter xwayland-run
+          XDG_RUNTIME_DIR="$(mktemp --directory)"
+          export XDG_RUNTIME_DIR
+          # `timeout` ends with 124 when the program still ran.
+          cat > open.sh <<'END'
+          status=0
+          timeout 20 "$@" || status=$?
+          test "$status" -eq 124 && touch opened
+          END
+          for desktop in xwfb-run wlheadless-run; do
+            rm --force opened
+            "$desktop" -c mutter -- bash open.sh spurwerk
+            test -f opened
+          done
+      - name: Fetch the newer package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-newer-rpm-${{ matrix.architecture }}
+          path: newer
+      - name: Update it and keep the data
+        run: |
+          data="$HOME/.local/share/spurwerk"
+          find "$data" -type f -exec sha256sum {} + > before.txt
+          test -s before.txt
+          dnf --assumeyes install ./newer/*.rpm
+          rpm --query --queryformat '%{RELEASE}' spurwerk | grep '^2'
+          sha256sum --check before.txt
+      - name: Remove it and look for leftovers
+        run: |
+          dnf --assumeyes remove spurwerk
+          find / -xdev \( -path /proc -o -path "$HOME/.local/share/spurwerk" -o -path "$PWD" \
+            -o -path /var/cache -o -path /var/lib/dnf \) \
+            -prune -o -iname '*spurwerk*' -print | tee leftovers.txt
+          test ! -s leftovers.txt
+      - name: Fetch the AppImage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-package-appimage-${{ matrix.architecture }}
+          path: appimage
+      - name: Open the window of the AppImage
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp --directory)"
+          export XDG_RUNTIME_DIR
+          chmod +x appimage/*.AppImage
+          rm opened
+          wlheadless-run -c mutter -- \
+            bash open.sh appimage/*.AppImage --appimage-extract-and-run
+          test -f opened
+
   compare:
     name: Compare both builds
-    needs: [deb, windows-portable]
+    needs: [appimage, deb, rpm, windows]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -368,7 +874,7 @@ jobs:
 
   assemble:
     name: Assemble the release
-    needs: [compare, try-deb]
+    needs: [compare, try-appimage, try-deb, try-msi, try-rocky]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -382,7 +888,10 @@ jobs:
         run: |
           ls -l release
           for architecture in x86_64 aarch64; do
+            ls release/Spurwerk-*-"$architecture".msi
             ls release/Spurwerk-*-"$architecture"-portable.zip
+            ls release/Spurwerk-*-"$architecture".AppImage
+            ls release/spurwerk-*."$architecture".rpm
           done
           for architecture in amd64 arm64; do
             ls release/spurwerk_*_"$architecture".deb

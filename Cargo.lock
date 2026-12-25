@@ -2087,6 +2087,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "msi-path-guard"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e3357ca2348284f65b3f2f2c963c34ff80c9edf7ce44beb2feeaafd4d913b84"
+dependencies = [
+ "getrandom",
+ "windows-sys 0.61.2",
+ "winreg",
+]
+
+[[package]]
 name = "naga"
 version = "30.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3818,6 +3829,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-path-helper"
+version = "0.0.0"
+dependencies = [
+ "msi-path-guard",
+]
+
+[[package]]
 name = "spwk-plan-check"
 version = "0.0.0"
 dependencies = [
@@ -5210,6 +5228,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "winreg"
+version = "0.56.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
+dependencies = [
+ "cfg-if",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

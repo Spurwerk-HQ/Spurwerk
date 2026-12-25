@@ -6,6 +6,7 @@
 use crate::folder;
 use crate::guide;
 use crate::package::FONT_LICENCE;
+use crate::package::LICENCE;
 use crate::package::PackageError;
 use crate::package::Program;
 use crate::package::notices;
@@ -55,16 +56,32 @@ impl InstalledFile {
 #[derive(Debug)]
 pub(super) struct Installation {
     pub(super) files: Vec<InstalledFile>,
-    /// The oldest C library that both programs run with.
+    /// The oldest C library that the programs run with.
     pub(super) c_library: Version,
 }
 
-/// Builds both programs and collects them with the guide, which has to be built already.
+/// Where a package installs `program`.
+pub(super) fn program_path(program: Program) -> String {
+    format!("usr/bin/{program}")
+}
+
+/// Where a package installs the launcher entry.
+pub(super) fn launcher_path() -> String {
+    format!("usr/share/applications/{APP_ID}.desktop")
+}
+
+/// Where a package installs the icon that the launcher entry names.
+pub(super) fn icon_path() -> String {
+    format!("usr/share/icons/hicolor/scalable/apps/{APP_ID}.svg")
+}
+
+/// Builds `programs` and collects them with the guide, which has to be built already.
 pub(super) fn installation(
     repository: &Repository,
     dependencies: &Dependencies,
+    programs: &[Program],
 ) -> Result<Installation, PackageError> {
-    let (mut files, c_library) = programs(repository, dependencies)?;
+    let (mut files, c_library) = build(repository, dependencies, programs)?;
     let guide = repository.root().join(guide::GUIDE_FOLDER);
     for (name, path) in folder::files(&guide)? {
         let path_in_package = format!("{GUIDE}/{name}");
@@ -74,12 +91,12 @@ pub(super) fn installation(
             read(&path)?,
         ));
     }
-    for (file, path, kind) in resources() {
+    for (file, path, kind) in resources(programs) {
         let content = read(&repository.root().join(file))?;
         files.push(InstalledFile::new(path, kind, content));
     }
     for (name, content) in [
-        ("crates.txt", dependencies.notices()?.into_bytes()),
+        ("crates.txt", dependencies.notices(&[])?.into_bytes()),
         ("rust-standard-library.html", notices::of_rust(repository)?),
     ] {
         let path = format!("{DOCUMENTS}/{name}");
@@ -88,37 +105,36 @@ pub(super) fn installation(
     Ok(Installation { files, c_library })
 }
 
-fn programs(
+fn build(
     repository: &Repository,
     dependencies: &Dependencies,
+    programs: &[Program],
 ) -> Result<(Vec<InstalledFile>, Version), PackageError> {
     let mut files = Vec::new();
     let mut c_library = Version::OLDEST;
-    for program in Program::ALL {
+    for &program in programs {
         let content = program.build(repository, dependencies)?;
         let needed = shared_library::c_library(program, &program.path(dependencies))
             .map_err(|source| PackageError::Libraries { program, source })?;
         c_library = c_library.max(needed);
-        let path = format!("usr/bin/{program}");
-        files.push(InstalledFile::new(path, FileKind::Program, content));
+        files.push(InstalledFile::new(
+            program_path(program),
+            FileKind::Program,
+            content,
+        ));
     }
     Ok((files, c_library))
 }
 
-/// Files of the repository with their path in the package.
-fn resources() -> Vec<(String, String, FileKind)> {
-    let launcher = format!("{APP_ID}.desktop");
+/// Files of the repository with their path in a package with `programs`.
+fn resources(programs: &[Program]) -> Vec<(String, String, FileKind)> {
     let mut resources = vec![
         (
-            format!("{SOURCE}/{launcher}"),
-            format!("usr/share/applications/{launcher}"),
+            format!("{SOURCE}/{APP_ID}.desktop"),
+            launcher_path(),
             FileKind::Data,
         ),
-        (
-            ICON.to_owned(),
-            format!("usr/share/icons/hicolor/scalable/apps/{APP_ID}.svg"),
-            FileKind::Data,
-        ),
+        (ICON.to_owned(), icon_path(), FileKind::Data),
         (
             format!("{SOURCE}/copyright"),
             format!("{DOCUMENTS}/copyright"),
@@ -135,7 +151,7 @@ fn resources() -> Vec<(String, String, FileKind)> {
             FileKind::Packed,
         ),
     ];
-    resources.extend(Program::ALL.map(|program| {
+    resources.extend(programs.iter().map(|program| {
         (
             format!("{SOURCE}/{program}.1"),
             format!("usr/share/man/man1/{program}.1"),
@@ -145,14 +161,45 @@ fn resources() -> Vec<(String, String, FileKind)> {
     resources
 }
 
+/// The version for `dpkg` and `rpm`, which sort `1.0.0~beta.2` before `1.0.0`.
+pub(super) fn package_version(version: &str) -> Result<String, PackageError> {
+    let allowed = |byte: u8| byte.is_ascii_alphanumeric() || b".-".contains(&byte);
+    let (release, pre_release) = version.split_once('-').unwrap_or((version, ""));
+    if !version.bytes().all(allowed) || pre_release.contains('-') {
+        return Err(PackageError::Version(version.to_owned()));
+    }
+    Ok(if pre_release.is_empty() {
+        release.to_owned()
+    } else {
+        format!("{release}~{pre_release}")
+    })
+}
+
+/// The full text of Spurwerk's licence, which Debian brings itself.
+pub(super) fn licence(repository: &Repository) -> Result<InstalledFile, PackageError> {
+    let path = format!("{DOCUMENTS}/{LICENCE}");
+    let content = read(&repository.root().join(LICENCE))?;
+    Ok(InstalledFile::new(path, FileKind::Data, content))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    fn a_pre_release_comes_before_its_release() {
+        let version = |text| package_version(text).unwrap();
+        assert_eq!(version("1.0.0"), "1.0.0");
+        assert_eq!(version("1.0.0-beta.2"), "1.0.0~beta.2");
+        for wrong in ["1.0.0-a-b", "1.0.0+build", "1.0 0"] {
+            assert!(package_version(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
     fn every_resource_is_in_the_repository() {
         let repository = Repository::of_this_crate();
-        for (file, _, _) in resources() {
+        for (file, _, _) in resources(&Program::ALL) {
             assert!(repository.root().join(&file).is_file(), "{file}");
         }
     }

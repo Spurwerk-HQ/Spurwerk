@@ -2,12 +2,53 @@
 
 ## What you need {#requirements}
 
-The portable version runs on 64-bit Windows, on x86-64 and on arm64 processors. It needs no
-administrator rights.
+The installer and the portable version for Windows run on 64-bit Windows, on x86-64 and on arm64
+processors. They need no administrator rights.
 
-The DEB package runs on Debian 13 and Ubuntu 26.04, on the same processors. Installing it
-needs administrator rights. Installers for Windows, macOS and other Linux distributions are not
-available yet.
+The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky
+Linux 10, on the same processors. It needs no installation and no administrator rights.
+
+The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10
+and Rocky Linux 10, on the same processors. Installing them needs administrator rights. An
+installer for macOS is not available yet.
+
+## Install Spurwerk on Windows {#msi}
+
+1. Download the installer for your processor, a file that ends in `.msi`: `x86_64` for most
+   computers, `aarch64` for Windows on Arm.
+2. Open it and follow its steps. It installs Spurwerk for your account only.
+3. Start Spurwerk from the Start menu, or with `spurwerk` in a terminal that you open afterwards.
+
+The installer carries no signature of a certificate authority. Windows may therefore warn you when you
+open it. Only go on if you downloaded the file from the project's own release page.
+
+To update Spurwerk, open the installer of the newer version. Your data stays as it is. An older
+version does not replace a newer one.
+
+To remove Spurwerk, use Windows' list of installed apps. Your data stays in the
+[data folder](data.md#where).
+
+A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If
+both are installed, `spurwerk` in a terminal starts the one you installed last.
+
+### What stays in the registry {#msi-registry}
+
+The installer adds the program's folder to your `PATH`, the list of folders in which a terminal looks
+for programs, and removes it with the program. If the folder was in the list before, it stays there.
+So that the list is exactly the same afterwards, the installer notes the values before and after its
+last change in the registry, below `HKEY_CURRENT_USER\Software\Spurwerk-Installer`, for a pre-release
+below `HKEY_CURRENT_USER\Software\SpurwerkPrerelease-Installer`. These notes stay when you remove
+Spurwerk.
+
+### Install without questions {#msi-unattended}
+
+In a terminal in the folder with the installer:
+
+```text
+msiexec /i Spurwerk-<version>-x86_64.msi /qn
+```
+
+With `/x` instead of `/i`, the same command removes Spurwerk.
 
 ## Use the portable version on Windows {#portable}
 
@@ -35,6 +76,46 @@ Your data in `spurwerk-data` stays as it is.
 Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder
 `spurwerk-data` first.
 
+## Use the AppImage on Linux {#appimage}
+
+1. Download the file for your processor: `x86_64` for most computers, `aarch64` for computers with
+   an Arm processor.
+2. Allow your computer to run it. A browser saves it without that permission, and the file manager
+   then does nothing when you open the file. In a terminal in the folder with the file:
+
+   ```text
+   chmod +x Spurwerk-*.AppImage
+   ```
+
+3. Open the file in the file manager, or start it in the terminal.
+
+To update Spurwerk, download the new file and delete the old one. To remove Spurwerk, delete the
+file. Your data stays in the [data folder](data.md#where).
+
+### If it does not start {#appimage-fuse}
+
+The AppImage needs FUSE 3. If a message says that no suitable `fusermount` was found, install the
+package `fuse3`: with `sudo apt install fuse3` on Debian and Ubuntu, with `sudo dnf install fuse3` on
+Red Hat Enterprise Linux and Rocky Linux.
+
+Without FUSE, start it in a terminal with an option that unpacks it first:
+
+```text
+./Spurwerk-*.AppImage --appimage-extract-and-run
+```
+
+This leaves a folder whose name begins with `appimage_extracted_` in the folder for temporary files,
+usually `/tmp`. You can delete it once you have quit Spurwerk.
+
+### Keep your data beside the file {#appimage-portable}
+
+Create an empty file named `spurwerk.portable` beside the AppImage. Spurwerk then keeps your data in
+the folder `spurwerk-data` beside it, for example on a USB drive, and a newer AppImage in the same
+place finds it again.
+
+The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a
+drive with FAT32 the AppImage does not start.
+
 ## Install the DEB package on Debian and Ubuntu {#deb}
 
 1. Download the package for your processor: `amd64` for most computers, `arm64` for computers with
@@ -59,6 +140,25 @@ sudo apt remove spurwerk
 
 This leaves the data folder of every user, because a package cannot know whether you still need it.
 Delete it yourself if you do not; [Your data](data.md#where) says where it is.
+
+## Install the RPM package on Red Hat Enterprise Linux and Rocky Linux {#rpm}
+
+1. Download the package for your processor: `x86_64` for most computers, `aarch64` for computers with
+   an Arm processor.
+2. Open a terminal in the folder with the package and install it. With a newer version, the same
+   command updates Spurwerk:
+
+   ```text
+   sudo dnf install ./spurwerk-*.rpm
+   ```
+
+3. Start Spurwerk from the menu of your desktop, or with `spurwerk` in a terminal.
+
+On a computer without a desktop, add `--setopt=install_weak_deps=False` to the command. There you use
+`spurwerk-headless`, the program without a window.
+
+To remove the package, use `sudo dnf remove spurwerk`. This leaves the data folder of every user, as
+with the DEB package.
 
 ## What Spurwerk cannot remove {#leftovers}
 

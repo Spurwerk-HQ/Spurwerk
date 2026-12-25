@@ -5,9 +5,11 @@ What the packages of the desktop variant hold besides the programs, the user gui
 
 | Path | What belongs there |
 |---|---|
-| `linux/org.spurwerk.spurwerk.desktop` | The launcher entry of the DEB package, in English and German |
+| `linux/org.spurwerk.spurwerk.desktop` | The launcher entry of the Linux packages, in English and German |
 | `linux/spurwerk.1`, `linux/spurwerk-headless.1` | The manual pages of the programs |
-| `linux/copyright` | Who holds which rights in the DEB package, in Debian's machine-readable form |
+| `linux/spurwerk.spec` | The template of the spec file of the RPM package (ADR-0037) |
+| `windows/spurwerk.wxs` | The installer for Windows as WiX source: folders, Start menu, dialogs and the `PATH` helper (ADR-0043) |
+| `linux/copyright` | Who holds which rights in the Linux packages, in Debian's machine-readable form |
 
 The icons come from [`branding/`](../branding/README.md), the guide from
 [`docs/user/`](../docs/user/README.md).

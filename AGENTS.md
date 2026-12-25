@@ -425,8 +425,15 @@ comments; both short and precise, describing only the current state.
   ([`docs/user/README.md`](docs/user/README.md)).
 - `cargo xtask package portable` builds the portable version for Windows, with the guide, and
   `cargo xtask package try <file>` starts its programs and checks what they write.
+- `cargo xtask package msi <folder>` builds the installer for Windows with WiX 7; `<folder>` holds the
+  WiX files of msi-path-guard. `cargo xtask package try-msi` installs and removes it, changes `PATH`
+  and the registry and runs only on GitHub's own runners.
 - `cargo xtask package deb` lays out the DEB package on Linux; `dpkg-deb` packs it, as the release
   workflow does.
+- `cargo xtask package appimage` lays out the AppImage on Linux; `appimagetool` packs it in the
+  release workflow.
+- `cargo xtask package rpm` collects the source and the spec file of the RPM package on Linux;
+  `rpmbuild` packs it in the release workflow.
 - `cargo xtask compare <first> <second>` compares the packages of two builds and names what differs.
 - `cargo xtask release-tag <tag>` checks a tag against the version of the workspace.
 - Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
