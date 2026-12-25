@@ -11,5 +11,7 @@ What the packages of the desktop variant hold besides the programs, the user gui
 | `windows/spurwerk.wxs` | The installer for Windows as WiX source: folders, Start menu, dialogs and the `PATH` helper (ADR-0043) |
 | `linux/copyright` | Who holds which rights in the Linux packages, in Debian's machine-readable form |
 
+The app bundle for macOS has no file here: `xtask/src/package/app_bundle.rs` writes its properties.
+
 The icons come from [`branding/`](../branding/README.md), the guide from
 [`docs/user/`](../docs/user/README.md).

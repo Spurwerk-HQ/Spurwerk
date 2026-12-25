@@ -9,48 +9,23 @@ use crate::package::FONT_LICENCE;
 use crate::package::LICENCE;
 use crate::package::PackageError;
 use crate::package::Program;
+use crate::package::app_icon;
 use crate::package::notices;
 use crate::package::notices::Dependencies;
 use crate::package::read;
 use crate::package::shared_library;
 use crate::package::shared_library::Version;
+use crate::package::tree::FileKind;
+use crate::package::tree::InstalledFile;
 use crate::repository::Repository;
 
 const SOURCE: &str = "packaging/linux";
 /// The identifier of the desktop application (ADR-0017).
 const APP_ID: &str = "org.spurwerk.spurwerk";
-const ICON: &str = "branding/spurwerk-app-icon.svg";
 const CHANGELOG: &str = "CHANGELOG.md";
 /// Where the program looks for the guide, seen from its own folder `usr/bin`.
 const GUIDE: &str = "usr/share/spurwerk/guide";
 const DOCUMENTS: &str = "usr/share/doc/spurwerk";
-
-/// How a file is installed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum FileKind {
-    Program,
-    Data,
-    /// Data that `gzip` packs, which adds `.gz` to its name.
-    Packed,
-}
-
-/// A file with its path below the root of the system.
-#[derive(Debug)]
-pub(super) struct InstalledFile {
-    pub(super) path: String,
-    pub(super) content: Vec<u8>,
-    pub(super) kind: FileKind,
-}
-
-impl InstalledFile {
-    pub(super) const fn new(path: String, kind: FileKind, content: Vec<u8>) -> Self {
-        Self {
-            path,
-            content,
-            kind,
-        }
-    }
-}
 
 /// Everything that a package installs.
 #[derive(Debug)]
@@ -134,7 +109,7 @@ fn resources(programs: &[Program]) -> Vec<(String, String, FileKind)> {
             launcher_path(),
             FileKind::Data,
         ),
-        (ICON.to_owned(), icon_path(), FileKind::Data),
+        (app_icon::MASTER.to_owned(), icon_path(), FileKind::Data),
         (
             format!("{SOURCE}/copyright"),
             format!("{DOCUMENTS}/copyright"),
