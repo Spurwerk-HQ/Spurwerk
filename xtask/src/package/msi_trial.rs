@@ -59,7 +59,7 @@ struct Trial<'a> {
 pub(crate) fn run(
     installers: &Installers,
     foreign: &Path,
-    work: PathBuf,
+    work: &Path,
 ) -> Result<Vec<String>, TrialError> {
     check_consent()?;
     let mut trial = Trial {

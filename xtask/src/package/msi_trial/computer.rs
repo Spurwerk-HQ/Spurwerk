@@ -38,8 +38,8 @@ pub(super) struct Computer {
 }
 
 impl Computer {
-    pub(super) fn new(work: PathBuf) -> Result<Self, TrialError> {
-        fs::create_dir_all(&work)?;
+    pub(super) fn new(work: &Path) -> Result<Self, TrialError> {
+        fs::create_dir_all(work)?;
         let data = PathBuf::from(variable("APPDATA")?);
         Ok(Self {
             local_data: variable("LOCALAPPDATA")?.into(),

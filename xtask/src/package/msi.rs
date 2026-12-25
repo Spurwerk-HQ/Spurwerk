@@ -159,7 +159,7 @@ pub(crate) fn check(
     let dependencies = Dependencies::load(repository)?;
     let installers = Installers::of(repository.root(), dependencies.version());
     let work = repository.root().join(TRIAL_FOLDER);
-    let problems = msi_trial::run(&installers, foreign, work)?;
+    let problems = msi_trial::run(&installers, foreign, &work)?;
     for problem in &problems {
         writeln!(out, "{problem}").map_err(PackageError::Output)?;
     }
