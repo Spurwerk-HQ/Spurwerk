@@ -3534,6 +3534,7 @@ dependencies = [
  "anyhow",
  "eframe",
  "egui_kittest",
+ "rustix 1.1.7",
  "spwk-data-root",
  "spwk-emergency-stop",
  "spwk-format-project",
