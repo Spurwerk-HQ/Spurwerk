@@ -28,6 +28,8 @@ use crate::value::Value;
 const MOST_DEPTH: usize = 150;
 /// How many objects a file may hold.
 const MOST_OBJECTS: usize = 1_000_000;
+/// The bytes of the longest name that a class can have.
+const LONGEST_NAME: usize = 64;
 /// The class number of a pointer that leads nowhere.
 const NOWHERE: i16 = -1;
 
@@ -150,6 +152,9 @@ impl Reader<'_> {
         let number = usize::try_from(number).map_err(|_error| ImportError::Damaged)?;
         if number == self.classes.len() {
             let name = self.bytes.text()?;
+            if name.len() > LONGEST_NAME {
+                return Err(ImportError::Damaged);
+            }
             let class = NAMED.iter().find(|class| class.name == name);
             let class = class.ok_or(ImportError::OtherVersion(name))?;
             if self.number(Type::Object(class)) != number {

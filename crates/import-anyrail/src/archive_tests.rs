@@ -78,6 +78,32 @@ fn another_version_is_refused_by_its_name() {
 }
 
 #[test]
+fn an_unknown_class_is_named_unless_its_name_is_endless() {
+    let edition = Edition {
+        word: Word::Four,
+        ..Edition::LAST
+    };
+    let file = edition.file(&station().object());
+    let text = |name: &str| {
+        let count = u32::try_from(name.len()).unwrap().to_le_bytes();
+        [&count, name.as_bytes()].concat()
+    };
+    let known = text("CPart");
+    let place = file.windows(known.len()).position(|bytes| *bytes == known);
+    let (before, after) = file.split_at(place.unwrap());
+    let with_class = |name: &str| {
+        let file = [before, &text(name), &after[known.len()..]].concat();
+        AnyrailLayoutImporter.read(&file).unwrap_err()
+    };
+    let short = "CTurntable";
+    assert_eq!(
+        with_class(short),
+        ImportError::OtherVersion(short.to_owned())
+    );
+    assert_eq!(with_class(&"C".repeat(1000)), ImportError::Damaged);
+}
+
+#[test]
 fn a_damaged_file_is_refused() {
     let file = Edition::LAST.file(&station().object());
     for size in 0..file.len() {
