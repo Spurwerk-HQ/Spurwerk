@@ -97,6 +97,8 @@ operations require `If-Match` on that record with the same quoted token as the b
 revision. Reject a weak, missing or wildcard precondition. Require `Idempotency-Key`
 equal to `operation` on each mutation. Use opaque IDs of 1–64 ASCII letters, digits,
 underscores or hyphens. Keep the same request bytes and key for a retry.
+Check [request and body agreement](checks.md#record-retry-comparison) before journal lookup.
+Check [receipt targets](checks.md#receipt-target-comparison) before reviewing an outcome.
 
 The limits are starting values: 1 MiB per JSON body, depth 16, 100 records per page,
 120 characters per search term, a 15 second deadline per JSON request, and one active
@@ -105,9 +107,19 @@ after 100 pending operations and keep local edits available. M2 measures the lim
 against the real service; a change is a new contract version. Enforce schema limits
 before allocation. Reject duplicate names, invalid Unicode, non-finite numbers and
 oversized input. Require UTF-8 I-JSON. Never auto-follow a reference in a response. Use
-`Cache-Control: no-store` throughout.
+`Cache-Control: no-store` throughout. Corrected 2026-12-22. The description omitted this
+field on inventory and file responses, including shared errors. Require it also on
+bodyless responses and interim upload messages. Rechecked
+[RFC 9111 §5.2.2.5](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5)
+and [OpenAPI 3.2.1 response headers](https://spec.openapis.org/oas/v3.2.1.html#response-object)
+on that date. Test [the response policy](wire-check/README.md#response-headers) separately
+from the body. Corrected 2026-12-22. Check [complete HTTP field values](checks.md#complete-http-field-values)
+and the [request parameter sets](wire-check/README.md#request-parameters-and-file-responses).
+The former end assertion accepted a final line feed in the offline validator.
 
-For inventory and file operations report errors as `application/problem+json`.
+For inventory and file operations report errors as `application/problem+json`
+when the method permits response content. A `HEAD` response has no content,
+including on failure. Use the status and headers alone.
 The [authorisation profile](authorisation.md#refusing-new-attempts) defines its own
 errors and empty admission refusals. Map `urn:spurwerk:depot:` suffixes to
 `invalid` or `digest` (400), `authentication` (401), `denied` (403), `unavailable` (404,
@@ -119,6 +131,14 @@ after rechecking read access. Otherwise conceal the record. Retrieve the current
 fields before merging. Only retry temporary faults within the safe window and respect
 `Retry-After`. Bound retries to three, then require review. Never continue on revoked
 rights.
+
+Corrected 2026-12-22. The three explicitly named problem responses
+accepted any problem body in the OpenAPI description. Restrict an
+append offset mismatch (409) to `offset`, a stale edit or stock request
+(412) to `stale` and an unsatisfiable download range (416) to `range`.
+The [problem checks](checks.md#problem-responses) exercise the type
+and its status together. For a default response also compare the body
+status with the actual HTTP status before acting on the problem.
 
 ## File transfer
 
@@ -134,21 +154,40 @@ Uploads follow
 [`draft-ietf-httpbis-resumable-upload-16`](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-resumable-upload-16)
 as written; a later revision or RFC is adopted only with a new contract version.
 
+Corrected 2026-12-22. The description omitted the draft identification and
+append progress response. Rechecked [draft 16 Appendix B](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#appendix-B)
+and [§12](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-12).
+Both clients send `Upload-Draft-Interop-Version: 11` on creation, offset retrieval,
+append and cancellation. The draft revision and the interop value are distinct.
+Send a `104` only for a matching request and include the same version on that
+response. Both clients ignore a `104` with a missing or different version.
+No interim message confirms a stored file.
+
 1. `POST files/{category}` creates the upload (draft §6). It carries the file's media type
    as `Content-Type`, `Upload-Length`, `Upload-Complete`, `Idempotency-Key` and
-   `Repr-Digest` with the SHA-256 of the whole file (RFC 9530 §3). The draft makes
+   `Repr-Digest` with the SHA-256 of the whole file (RFC 9530 §3).
+   Corrected 2026-12-22. The [JSON receipt check](checks.md#offline-validator)
+   accepted a trailing line feed. Require exactly 64 lower-case hexadecimal
+   characters in the upload result's `sha256` field. The draft makes
    `Upload-Length` optional; this contract requires it. Depot may send
    `104 (Upload Resumption Supported)` and answers `201` with the upload resource in
    `Location` and `Upload-Limit` set to `max-size` 20971520 for a photo or 52428800 for a
    document, `max-append-size=1048576` and `max-age=86400`. A retry with the same key and
-   bytes gets the same upload resource.
+   bytes gets the same upload resource. A creation announcement may also carry
+   `Upload-Offset`. Keep the same upload address across progress reports. The
+   final response for a completed file identifies the stored file instead.
 2. Accept only an upload resource on the confirmed origin and of the same inventory. Do
    not follow a redirect on it.
 3. `PATCH` on the upload resource appends a piece of at most 1 MiB as
    `application/partial-upload` with `Upload-Offset` and `Upload-Complete` (draft §8).
-   An offset that does not match gets `offset` (409) with the current `Upload-Offset`.
-4. After an interruption `HEAD` on the upload resource returns `Upload-Offset` (draft §7);
-   continue from there. `DELETE` cancels the upload (draft §9).
+   An authorised request with a mismatched offset gets `offset` (409) with
+   the current `Upload-Offset` and `Upload-Complete: ?0`, even on a final piece.
+   Do not disclose progress before checking access. During an append an optional
+   `104` reports the current `Upload-Offset` and must omit `Location` (draft §8.2).
+4. After an interruption wait for any active write to end. Query the upload resource
+   using `HEAD` (draft §7). Resume only from a valid `Upload-Offset` in a successful
+   response and only if the matching bytes are available. `DELETE` cancels the
+   upload (draft §9).
 5. With the last piece Depot checks size, type and SHA-256, stores the file and answers
    `201` with `Upload-Complete: ?1`, the file in `Location` and an `upload` document. A
    wrong SHA-256 gives `digest` (400) and stores nothing. An upload not completed within
@@ -160,6 +199,12 @@ as written; a later revision or RFC is adopted only with a new contract version.
 `Repr-Digest` still covers the whole file. A file that changed in between comes back
 whole with `200`. An unsatisfiable range gives `range` (416). Check the SHA-256 over the
 complete file before storing it.
+
+Corrected 2026-12-22. The draft described a problem body on failed offset
+queries and omitted the incomplete flag on an offset mismatch. See the
+[recovery checks](upload-comparison.md), [RFC 9110 §9.3.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.2)
+and [upload draft 16 §§7–8](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-resumable-upload-16#section-7),
+rechecked on that date.
 
 ## Saving, delivery and recovery
 

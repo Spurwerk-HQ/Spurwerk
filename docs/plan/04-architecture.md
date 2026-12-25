@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-24.
+> accepted on 2026-12-20). Last reviewed: 2026-12-25.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -282,6 +282,14 @@ Support crates: `testkit` (fakes of every port, the contract suite of every exte
 builders for test layouts, the virtual layout in fast-forward), `xtask` (repository checks), fuzz
 targets (§12), and a crate named in M0b whose two binaries are the Windows MSI's `PATH` helpers on
 msi-path-guard, one per installer ID, without `unsafe` of their own (§8, §11, ADR-0043 rule 1).
+
+The [draft.2 JSON body trial](../spec/depot/0.1.0-draft.2/wire-check/README.md)
+is an isolated support example under ADR-0004 rule 12. Its dependencies are confined to tests.
+It uses no application crates. The owner approved Rust 1.100.1 for its
+synthetic tests on 21 December 2026 and for the [isolated draft.3 comparison](../spec/depot/0.1.0-draft.3/state-checks.md)
+on 23 December 2026. The compiler exception expired on 24 December 2026.
+The [draft.3 procedure](../spec/depot/0.1.0-draft.3/comparison-setup.md) uses Rust 1.101.0
+under O-76. The renewed dependency approval only covers this offline comparison.
 
 ### 3.7 Components and extension points
 
@@ -740,7 +748,7 @@ JSON, JSON Schema, CSV and PNG again on 2026-12-20 (ADR-0013);
 "verified when built" means the edition is read at the source before the writer is written.
 The formats of our own that others read or write, such as the Project format, packages and
 language and theme packs, have their specification and JSON Schemas in `docs/spec/` (ADR-0016).
-For the [Depot interface](../spec/depot/0.1.0-draft.2/README.md) the main project
+For the [Depot interface](../spec/depot/0.1.0-draft.3/README.md) the main project
 publishes the versioned specification,
 schemas, examples and validators. Depot consumes the released contract independently, including
 for pre-releases (ADR-0016 rules 2 to 5).
@@ -751,7 +759,7 @@ writes (ADR-0024) are listed as well.
 |---|---|---|---|---|
 | PDF | ISO 32000-2 (PDF 2.0); ISO 19005-4 (PDF/A-4, with PDF/A-4f on request); ISO 14289-2 (PDF/UA-2); Well-Tagged PDF (WTPDF) at its accessibility and reuse levels | ISO 32000-2:2020 with the PDF Association's Errata Collection 3 (2026-06-01), adopted by @greluc on 2026-12-20; its Amendment 1 approved for registration as FDIS (2025-11-07); ISO 19005-4:2020, its revision ISO/DIS 19005-4.2 approved for registration as FDIS (2026-12-15); ISO 14289-2:2024 with ISO/TS 32005:2023, confirmed 2026-12-14; WTPDF 1.0.0 (2024-02), a dot release announced; checked 2026-12-20 | veraPDF 1.30.4 (ADR-0034, O-39) | Every document of R-IO-12; the export check of ADR-0013 rule 9 comes first |
 | JSON | RFC 8259 (STD 90) with ECMA-404, in the I-JSON profile (RFC 7493) | RFC 8259 (2017-12), whose erratum 5318 on the unescaped solidus is not followed (§6); RFC 7493 (2015-03); ECMA-404 3rd edition (2026-12), adopted by @greluc on 2026-12-20; checked 2026-12-20 | Schema validation in tests | Project parts (ADR-0005), Collection parts (ADR-0023), including Depot links and pending changes (ADR-0029), the Catalogue's data sets (ADR-0054), the package registry (§2), package manifests and indexes (ADR-0024), session recordings (R-SIM-9), backup manifests (R-NF-17), interchange, list exports |
-| [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-17 | [Schema and fixture checks](../spec/depot/0.1.0-draft.2/checks.md) | The [Depot contract](../spec/depot/0.1.0-draft.2/openapi.json), a pre-release draft (ADR-0029) |
+| [OpenAPI](https://spec.openapis.org/oas/v3.2.1.html) | OpenAPI Initiative | 3.2.1, checked 2026-12-23 | [Schema and fixture checks](../spec/depot/0.1.0-draft.3/checks.md) | The [Depot contract](../spec/depot/0.1.0-draft.3/openapi.json), a pre-release draft (ADR-0029 and ADR-0050) |
 | JSON Schema | JSON Schema specification (json-schema.org) | 2020-12, the current version, checked 2026-12-20; a stable release is planned | Meta-schema validation | Published schemas (R-DOC-3) |
 | CycloneDX | ECMA-424 (CycloneDX) | 1.7, patch 1.7.2 (2026-09-17), which ECMA-424 2nd edition (2025-12) matches; checked 2026-12-09 | JSON Schema validation against the published `bom-1.7.schema.json` | The SBOM of every release (R-SEC-6, O-46), written by the release pipeline |
 | ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file uses the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
@@ -1367,6 +1375,8 @@ approve any write access.
 @greluc approved the proof fields of D7 on 2026-12-23 under O-94, with
 [ADR-0050](../adr/0050-depot-credentials-bound-to-a-pairing-key.md): every Depot credential is bound
 to a key per pairing. Proofs, keys, their thumbprints and nonces never enter a log or report.
+[Draft.3](../spec/depot/0.1.0-draft.3/README.md) specifies that binding for offline checks.
+Keep [draft.2](../spec/depot/0.1.0-draft.2/README.md) only for the earlier comparisons.
 
 Corrected 2026-12-17: decide the TLS provider (O-14, §11) and check whether the OS verifier
 behind `rustls-platform-verifier` fetches revocation data or intermediate certificates (O-54)
@@ -1473,6 +1483,7 @@ The dependency set, its features and the native-code rows below are decided with
 
 | Crate | Native code | Licence | Why | Approved | Re-check |
 |---|---|---|---|---|---|
+| [`zmij` 1.0.23](https://github.com/dtolnay/zmij/tree/7b7cc48b58028e8af7be87e94c0c1c8936f1a57c) | Empty inline assembly as compiler barriers on x86-64 and AArch64 | MIT | Only through `serde_json` 1.0.157 in the [isolated draft.2 body checks](../spec/depot/0.1.0-draft.2/wire-check/README.md) and the [draft.3 inventory comparison](../spec/depot/0.1.0-draft.3/state-checks.md) including [synthetic reply bytes](../spec/depot/0.1.0-draft.3/raw-replies.md), no application use | @greluc, 2026-12-21, extended 2026-12-23, renewed 2026-12-25 only for the isolated draft.3 comparison on Rust 1.101.0 | Until the next version change or I0 completion, whichever comes first. Recheck before any scope change |
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source on 2026-12-21: libzstd is upstream tag v1.6.0; upstream offers BSD or GPL-2.0 and Spurwerk takes BSD-3-Clause; on x86-64 Linux and macOS `huf_decompress_amd64.S` is assembled too; the BSD-2-Clause part is the legacy decoders, left out without default features; `ZSTD_SYS_USE_PKG_CONFIG` stays unset in CI, as it switches to a system libzstd. Again when a stable pure-Rust encoder with comparable levels exists |
 | System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal, `muda` 0.22.3 for the macOS menu bar) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2` (`muda` too, read 2026-12-23), whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform, the menu bar on macOS | @greluc, 2026-12-21, for the parts read on that day, wgpu's GLES backend included, and 2026-12-23 for `muda` (ADR-0056); certificates and serial ports with their own candidates ([Remaining crate candidates of 04 §10 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/195)) | M0, and with every update of these crates |
 | `cpal` 0.18.2 without features, for `audio` (R-CTL-14, R-SIM-14) | Links `libasound.so.2` on Linux through `alsa` 0.11.0 and `alsa-sys` 0.4.0 (pkg-config at build time); WASAPI through `windows` 0.62 on Windows; CoreAudio through `objc2` on macOS; no bundled C; the `asio` feature stays off, as its `build.rs` downloads the Steinberg ASIO SDK | Apache-2.0 (read 2026-12-21) | Announcements and simulated sound | @greluc, 2026-12-21 | Before M7 and with every update |

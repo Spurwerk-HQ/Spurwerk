@@ -796,7 +796,7 @@
                   "from": { "$ref": "#/$defs/id" },
                   "to": { "$ref": "#/$defs/id" },
                   "operation": { "$ref": "#/$defs/id" },
-                  "quantity": { "$ref": "#/$defs/quantity" }
+                  "quantity": { "$ref": "#/$defs/positiveQuantity" }
                 },
                 "required": ["from", "to", "quantity"]
               },
@@ -898,6 +898,24 @@
         "operation": { "$ref": "#/$defs/id" }
       },
       "required": ["kind", "record", "revision", "archived"],
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "lot" } } },
+          "else": {
+            "properties": {
+              "fields": { "properties": { "placements": false } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "definition" } } },
+          "else": {
+            "properties": {
+              "fields": { "properties": { "definitionVersion": false, "valueType": false } }
+            }
+          }
+        }
+      ],
       "if": {
         "properties": {
           "archived": {
@@ -1087,7 +1105,9 @@
         },
         "sha256": {
           "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
         }
       },
       "required": ["context", "operation", "fileId", "category", "mediaType", "size", "sha256"],

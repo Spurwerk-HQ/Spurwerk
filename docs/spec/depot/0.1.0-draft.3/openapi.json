@@ -1,0 +1,1611 @@
+{
+  "openapi": "3.2.1",
+  "info": {
+    "title": "Spurwerk Depot inventory exchange",
+    "version": "0.1.0-draft.3",
+    "description": "Offline draft under O-87 and ADR-0050. Direct hybrid TLS. No live endpoint.",
+    "license": {
+      "name": "MIT or Apache 2.0",
+      "identifier": "MIT OR Apache-2.0"
+    }
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "https://depot.invalid"
+    }
+  ],
+  "security": [
+    {
+      "installation": [],
+      "proof": []
+    }
+  ],
+  "paths": {
+    "/v0/oauth/device": {
+      "post": {
+        "operationId": "requestDeviceCode",
+        "summary": "Request a short-lived pairing challenge",
+        "security": [
+          {
+            "proof": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "./authorisation.json#/$defs/deviceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request a short-lived pairing challenge",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./authorisation.json#/$defs/challenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Authorisation protocol error. Only use_dpop_nonce permits a fresh proof retry.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./authorisation.json#/$defs/deviceFailure"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rolling start limit reached. Wait for Retry-After and a new user action. No challenge or body.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/admissionDelay"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/oauthBusy"
+          }
+        }
+      }
+    },
+    "/v0/oauth/token": {
+      "post": {
+        "operationId": "exchangeDeviceCodeOrRenew",
+        "summary": "Poll for approval or rotate a renewal credential",
+        "security": [
+          {
+            "proof": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "./authorisation.json#/$defs/tokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Poll for approval or rotate a renewal credential",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./authorisation.json#/$defs/issued"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Authorisation protocol error. Only use_dpop_nonce permits a fresh proof retry.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./authorisation.json#/$defs/failure"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/oauthBusy"
+          }
+        }
+      }
+    },
+    "/v0/oauth/revoke": {
+      "post": {
+        "operationId": "revokePairing",
+        "summary": "Revoke a grant without revealing whether the credential existed",
+        "security": [
+          {
+            "proof": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "./authorisation.json#/$defs/revoke"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revoked or already invalid",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "400": {
+            "description": "Authorisation protocol error. Only use_dpop_nonce permits a fresh proof retry.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/noCache"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./authorisation.json#/$defs/revokeFailure"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/oauthBusy"
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/records": {
+      "get": {
+        "operationId": "snapshot",
+        "summary": "Search or continue a stable inventory snapshot",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised page",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/page"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      },
+      "post": {
+        "operationId": "create",
+        "summary": "Create a new article, object or stock lot",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/receipt"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./exchange.json#/$defs/create"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/records/{record}": {
+      "get": {
+        "operationId": "preview",
+        "summary": "Read an authorised record",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/record"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "edit",
+        "summary": "Apply only authorised fields of a saved change",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/receipt"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/stale"
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./exchange.json#/$defs/edit"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "applyStock",
+        "summary": "Move, allocate, split or archive against the selected record",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/receipt"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/stale"
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./exchange.json#/$defs/stock"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/changes": {
+      "get": {
+        "operationId": "changes",
+        "summary": "Fetch ordered authorised changes",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorised page",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/page"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/operations/{operation}": {
+      "get": {
+        "operationId": "outcome",
+        "summary": "Reconcile an operation after an uncertain response",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "operation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "generation",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorised result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/receipt"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "description": "Quoted revision of the returned record",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/files/{category}": {
+      "post": {
+        "operationId": "uploadCreate",
+        "summary": "Create a resumable upload of a photo or document (draft-ietf-httpbis-resumable-upload-16 §6)",
+        "description": "The content type is the file's media type: for `photo` one of image/jpeg, image/png, image/webp or image/heic, at most 20971520 bytes; for `document` one of the document types below, at most 52428800 bytes. Location must name the upload resource or, on completion, the stored file in this inventory on the confirmed origin.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/uploadDraft"
+          },
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "photo",
+                "document"
+              ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "Upload-Complete",
+            "in": "header",
+            "required": true,
+            "description": "Structured Field Boolean (draft-16 §4.2)",
+            "schema": {
+              "enum": [
+                "?0",
+                "?1"
+              ]
+            }
+          },
+          {
+            "name": "Upload-Length",
+            "in": "header",
+            "required": true,
+            "description": "Length of the whole file in bytes (draft-16 §4.3)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 52428800
+            }
+          },
+          {
+            "name": "Repr-Digest",
+            "in": "header",
+            "required": true,
+            "description": "SHA-256 of the whole file (RFC 9530 §3), checked when the upload completes",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha-256=:[A-Za-z0-9+/]{43}=:(?![\\s\\S])"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {},
+            "image/png": {},
+            "image/webp": {},
+            "image/heic": {},
+            "application/pdf": {},
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+            "application/vnd.oasis.opendocument.text": {},
+            "application/vnd.oasis.opendocument.spreadsheet": {}
+          }
+        },
+        "responses": {
+          "104": {
+            "description": "Upload Resumption Supported (draft-16 §12)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Upload-Draft-Interop-Version": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "const": 11
+                }
+              },
+              "Upload-Offset": {
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 52428800
+                }
+              },
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Upload-Limit": {
+                "required": true,
+                "description": "Structured Field Dictionary (draft-16 §5.1): max-size 20971520 for photos or 52428800 for documents, max-append-size 1048576, max-age 86400",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "With Upload-Complete ?0 the upload resource was created and Location names it; with ?1 the file was stored after its type, size and SHA-256 passed, Location names the file and the body is an `upload` document",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Upload-Complete": {
+                "required": true,
+                "schema": {
+                  "enum": [
+                    "?0",
+                    "?1"
+                  ]
+                }
+              },
+              "Upload-Limit": {
+                "required": true,
+                "description": "As in the interim response",
+                "schema": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/upload"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/uploads/{upload}": {
+      "head": {
+        "operationId": "uploadOffset",
+        "summary": "Read the offset of an unfinished upload (draft-16 §7)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/uploadDraft"
+          },
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Current offset",
+            "headers": {
+              "Upload-Offset": {
+                "required": true,
+                "description": "Structured Field Integer (draft-16 §4.1)",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 52428800
+                }
+              },
+              "Upload-Limit": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "default": {
+            "description": "Offset retrieval failed. Use the status and headers. HEAD never returns a response body.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/offsetAuthentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/offsetBusy"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "uploadAppend",
+        "summary": "Append the next piece of at most 1 MiB (draft-16 §8)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/uploadDraft"
+          },
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "Upload-Offset",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 52428800
+            }
+          },
+          {
+            "name": "Upload-Complete",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "enum": [
+                "?0",
+                "?1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/partial-upload": {}
+          }
+        },
+        "responses": {
+          "104": {
+            "description": "Progress on the current upload (draft-16 §8.2). Location must be absent.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Upload-Draft-Interop-Version": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "const": 11
+                }
+              },
+              "Upload-Offset": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 52428800
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The last piece: the file is stored after its type, size and SHA-256 passed",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Location": {
+                "required": true,
+                "description": "The stored file",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Upload-Complete": {
+                "required": true,
+                "schema": {
+                  "const": "?1"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/upload"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Piece received; more follows",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Upload-Complete": {
+                "required": true,
+                "schema": {
+                  "const": "?0"
+                }
+              },
+              "Upload-Offset": {
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 52428800
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "409": {
+            "description": "Offset mismatch (`offset`). The stored prefix is unchanged, including on a final append.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "Upload-Complete": {
+                "required": true,
+                "schema": {
+                  "const": "?0"
+                }
+              },
+              "Upload-Offset": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 52428800
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/problem",
+                  "properties": {
+                    "type": {
+                      "const": "urn:spurwerk:depot:offset"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "uploadCancel",
+        "summary": "Cancel an unfinished upload (draft-16 §9)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/uploadDraft"
+          },
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Upload cancelled",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      }
+    },
+    "/v0/inventories/{inventory}/files/{category}/{file}": {
+      "get": {
+        "operationId": "download",
+        "summary": "Read an authorised file, resumable with Range (RFC 9110 §14)",
+        "parameters": [
+          {
+            "name": "inventory",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "description": "Receipts and warranty files need their own grants and stay read-only",
+            "schema": {
+              "enum": [
+                "photo",
+                "document",
+                "receipt",
+                "warranty"
+              ]
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./exchange.json#/$defs/id"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "description": "One byte range (RFC 9110 §14.2)",
+            "schema": {
+              "type": "string",
+              "pattern": "^bytes=[0-9]{1,8}-[0-9]{0,8}(?![\\s\\S])"
+            }
+          },
+          {
+            "name": "If-Range",
+            "in": "header",
+            "required": false,
+            "description": "The strong entity tag of the first response (RFC 9110 §13.1.5)",
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole file",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "description": "Strong entity tag of the file",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "Repr-Digest": {
+                "required": true,
+                "description": "SHA-256 of the whole file (RFC 9530 §3)",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^sha-256=:[A-Za-z0-9+/]{43}=:(?![\\s\\S])"
+                }
+              },
+              "Accept-Ranges": {
+                "required": true,
+                "schema": {
+                  "const": "bytes"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {},
+              "image/heic": {},
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "application/vnd.oasis.opendocument.text": {},
+              "application/vnd.oasis.opendocument.spreadsheet": {}
+            }
+          },
+          "206": {
+            "description": "The requested range (RFC 9110 §15.3.7); Repr-Digest still covers the whole file",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "ETag": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+                }
+              },
+              "Repr-Digest": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^sha-256=:[A-Za-z0-9+/]{43}=:(?![\\s\\S])"
+                }
+              },
+              "Content-Range": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^bytes [0-9]{1,8}-[0-9]{1,8}/[0-9]{1,8}(?![\\s\\S])"
+                }
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {},
+              "image/heic": {},
+              "application/pdf": {},
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+              "application/vnd.oasis.opendocument.text": {},
+              "application/vnd.oasis.opendocument.spreadsheet": {}
+            }
+          },
+          "416": {
+            "description": "Range not satisfiable (`range`, RFC 9110 §15.5.17)",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/noStore"
+              },
+              "DPoP-Nonce": {
+                "$ref": "#/components/headers/nextNonce"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "./exchange.json#/$defs/problem",
+                  "properties": {
+                    "type": {
+                      "const": "urn:spurwerk:depot:range"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/authentication"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "uploadDraft": {
+        "name": "Upload-Draft-Interop-Version",
+        "in": "header",
+        "required": true,
+        "description": "Interoperability version of the pinned upload draft (draft-16 Appendix B).",
+        "schema": {
+          "type": "integer",
+          "const": 11
+        }
+      }
+    },
+    "headers": {
+      "admissionDelay": {
+        "description": "Minimum wait in whole seconds from receipt before a user may request a new challenge.",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "noStore": {
+        "required": true,
+        "schema": {
+          "const": "no-store"
+        }
+      },
+      "noCache": {
+        "required": true,
+        "schema": {
+          "const": "no-cache"
+        }
+      },
+      "nextNonce": {
+        "required": true,
+        "description": "Latest nonce for this target role only.",
+        "schema": {
+          "$ref": "./proof.json#/$defs/nonce"
+        }
+      },
+      "busyDelay": {
+        "required": true,
+        "description": "Minimum delay in whole seconds. Never replay a proof.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "authenticate": {
+        "required": true,
+        "description": "Only use_dpop_nonce can permit a proof retry.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "DPoP",
+            "DPoP error=\"invalid_token\"",
+            "DPoP error=\"invalid_dpop_proof\"",
+            "DPoP error=\"use_dpop_nonce\""
+          ]
+        }
+      }
+    },
+    "securitySchemes": {
+      "installation": {
+        "type": "http",
+        "scheme": "DPoP",
+        "description": "Access credential bound to the pairing key. Send once in the Authorization header with the DPoP scheme."
+      },
+      "proof": {
+        "type": "apiKey",
+        "name": "DPoP",
+        "in": "header",
+        "description": "One fresh ES256 DPoP proof in compact JWS form. Never a reusable API key. Verify its decoded data against proof.json and apply ADR-0050."
+      }
+    },
+    "responses": {
+      "problem": {
+        "description": "Request refused. Check status and the stable problem type.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "./exchange.json#/$defs/problem"
+            }
+          }
+        }
+      },
+      "stale": {
+        "description": "Stale base. Include the current authorised revision only after checking read rights.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "ETag": {
+            "required": true,
+            "description": "Current authorised record revision",
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[A-Za-z0-9_-]{1,64}\"(?![\\s\\S])"
+            }
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "./exchange.json#/$defs/problem",
+              "properties": {
+                "type": {
+                  "const": "urn:spurwerk:depot:stale"
+                }
+              }
+            }
+          }
+        }
+      },
+      "authentication": {
+        "description": "Missing access or invalid credential or proof. Examine WWW-Authenticate.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "WWW-Authenticate": {
+            "$ref": "#/components/headers/authenticate"
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "./exchange.json#/$defs/problem",
+              "properties": {
+                "type": {
+                  "const": "urn:spurwerk:depot:authentication"
+                }
+              }
+            }
+          }
+        }
+      },
+      "busy": {
+        "description": "Service busy or proof capacity exhausted. No action.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/busyDelay"
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "./exchange.json#/$defs/problem",
+              "properties": {
+                "type": {
+                  "const": "urn:spurwerk:depot:busy"
+                }
+              }
+            }
+          }
+        }
+      },
+      "offsetAuthentication": {
+        "description": "HEAD authentication failure without a body.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "WWW-Authenticate": {
+            "$ref": "#/components/headers/authenticate"
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        }
+      },
+      "offsetBusy": {
+        "description": "HEAD busy without a body.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/busyDelay"
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        }
+      },
+      "oauthBusy": {
+        "description": "No proof capacity or pending slot. No action or body.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/noStore"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/busyDelay"
+          },
+          "Pragma": {
+            "$ref": "#/components/headers/noCache"
+          },
+          "DPoP-Nonce": {
+            "$ref": "#/components/headers/nextNonce"
+          }
+        }
+      }
+    }
+  }
+}

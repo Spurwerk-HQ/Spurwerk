@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spurwerk.org/schemas/depot/0.1.0-draft.3/proof.json",
+  "title": "Spurwerk Depot · decoded DPoP inputs for a nonce-bearing request",
+  "description": "Internal validation view of one protected header and payload. Never transmit this wrapper or infer signature validity from it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "header",
+    "claims"
+  ],
+  "properties": {
+    "header": {
+      "$ref": "#/$defs/header"
+    },
+    "claims": {
+      "$ref": "#/$defs/claims"
+    }
+  },
+  "$defs": {
+    "nonce": {
+      "type": "string",
+      "pattern": "^[\\x21\\x23-\\x5B\\x5D-\\x7E]+(?![\\s\\S])"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{42}[AEIMQUYcgkosw048](?![\\s\\S])"
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kty",
+        "crv",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "kty": {
+          "const": "EC"
+        },
+        "crv": {
+          "const": "P-256"
+        },
+        "x": {
+          "$ref": "#/$defs/hash"
+        },
+        "y": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "typ",
+        "alg",
+        "jwk"
+      ],
+      "properties": {
+        "typ": {
+          "const": "dpop+jwt"
+        },
+        "alg": {
+          "const": "ES256"
+        },
+        "jwk": {
+          "$ref": "#/$defs/key"
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jti",
+        "htm",
+        "htu",
+        "iat",
+        "nonce"
+      ],
+      "properties": {
+        "jti": {
+          "type": "string",
+          "minLength": 1
+        },
+        "htm": {
+          "enum": [
+            "GET",
+            "POST",
+            "HEAD",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "htu": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^/?#@\\s]+/v0/(?:oauth|inventories)/[^?#\\s]+(?![\\s\\S])"
+        },
+        "iat": {
+          "type": "integer"
+        },
+        "nonce": {
+          "$ref": "#/$defs/nonce"
+        },
+        "ath": {
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "if": {
+        "properties": {
+          "htu": {
+            "pattern": "^https://[^/]+/v0/inventories/"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "ath"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "ath"
+          ]
+        },
+        "properties": {
+          "htm": {
+            "const": "POST"
+          },
+          "htu": {
+            "pattern": "^https://[^/]+/v0/oauth/(?:device|token|revoke)(?![\\s\\S])"
+          }
+        }
+      }
+    }
+  }
+}
