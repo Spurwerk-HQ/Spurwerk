@@ -96,7 +96,7 @@ pub(super) fn installation(
         files.push(InstalledFile::new(path, kind, content));
     }
     for (name, content) in [
-        ("crates.txt", dependencies.notices()?.into_bytes()),
+        ("crates.txt", dependencies.notices(&[])?.into_bytes()),
         ("rust-standard-library.html", notices::of_rust(repository)?),
     ] {
         let path = format!("{DOCUMENTS}/{name}");

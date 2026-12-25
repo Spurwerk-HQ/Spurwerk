@@ -2,15 +2,53 @@
 
 ## What you need {#requirements}
 
-The portable version runs on 64-bit Windows, on x86-64 and on arm64 processors. It needs no
-administrator rights.
+The installer and the portable version for Windows run on 64-bit Windows, on x86-64 and on arm64
+processors. They need no administrator rights.
 
 The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky
 Linux 10, on the same processors. It needs no installation and no administrator rights.
 
 The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10
-and Rocky Linux 10, on the same processors. Installing them needs administrator rights. Installers
-for Windows and macOS are not available yet.
+and Rocky Linux 10, on the same processors. Installing them needs administrator rights. An
+installer for macOS is not available yet.
+
+## Install Spurwerk on Windows {#msi}
+
+1. Download the installer for your processor, a file that ends in `.msi`: `x86_64` for most
+   computers, `aarch64` for Windows on Arm.
+2. Open it and follow its steps. It installs Spurwerk for your account only.
+3. Start Spurwerk from the Start menu, or with `spurwerk` in a terminal that you open afterwards.
+
+The installer carries no signature of a certificate authority. Windows may therefore warn you when you
+open it. Only go on if you downloaded the file from the project's own release page.
+
+To update Spurwerk, open the installer of the newer version. Your data stays as it is. An older
+version does not replace a newer one.
+
+To remove Spurwerk, use Windows' list of installed apps. Your data stays in the
+[data folder](data.md#where).
+
+A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If
+both are installed, `spurwerk` in a terminal starts the one you installed last.
+
+### What stays in the registry {#msi-registry}
+
+The installer adds the program's folder to your `PATH`, the list of folders in which a terminal looks
+for programs, and removes it with the program. If the folder was in the list before, it stays there.
+So that the list is exactly the same afterwards, the installer notes the values before and after its
+last change in the registry, below `HKEY_CURRENT_USER\Software\Spurwerk-Installer`, for a pre-release
+below `HKEY_CURRENT_USER\Software\SpurwerkPrerelease-Installer`. These notes stay when you remove
+Spurwerk.
+
+### Install without questions {#msi-unattended}
+
+In a terminal in the folder with the installer:
+
+```text
+msiexec /i Spurwerk-<version>-x86_64.msi /qn
+```
+
+With `/x` instead of `/i`, the same command removes Spurwerk.
 
 ## Use the portable version on Windows {#portable}
 

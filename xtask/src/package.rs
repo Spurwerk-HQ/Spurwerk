@@ -8,12 +8,15 @@ mod archive;
 mod deb;
 mod import_table;
 mod linux;
+mod msi;
+mod msi_trial;
 mod notices;
 mod portable;
 mod rpm;
 mod shared_library;
 mod tree;
 mod trial;
+mod windows;
 
 use std::env;
 use std::fmt;
@@ -26,16 +29,20 @@ use crate::folder::FolderError;
 use crate::guide::GuideError;
 use crate::package::archive::ArchiveError;
 use crate::package::import_table::ImportError;
+use crate::package::msi::CompoundFileError;
 use crate::package::notices::Dependencies;
 use crate::package::notices::NoticeError;
 use crate::package::shared_library::LibraryError;
 use crate::package::trial::TrialError;
 use crate::repository::Repository;
+use crate::repository::RepositoryError;
 use crate::repository::cargo_command;
 
 pub(crate) use crate::package::appimage::build as build_appimage;
 pub(crate) use crate::package::archive::Archive;
 pub(crate) use crate::package::deb::build as build_deb;
+pub(crate) use crate::package::msi::build as build_msi;
+pub(crate) use crate::package::msi::check as try_msi;
 pub(crate) use crate::package::portable::build as build_portable;
 pub(crate) use crate::package::portable::check as try_portable;
 pub(crate) use crate::package::rpm::build as build_rpm;
@@ -78,6 +85,18 @@ pub(crate) enum PackageError {
     },
     #[error("the version `{0}` has no form for this package")]
     Version(String),
+    #[error("the installer does not pass the checks of Windows Installer:\n{0}")]
+    Validation(String),
+    #[error("`{0}` is no time in seconds")]
+    SourceTime(String),
+    #[error("the source for WiX could not be written: {0}")]
+    Source(#[from] fmt::Error),
+    #[error(transparent)]
+    Installer(#[from] CompoundFileError),
+    #[error(transparent)]
+    InstallerTrial(#[from] msi_trial::TrialError),
+    #[error(transparent)]
+    Repository(#[from] RepositoryError),
     #[error(transparent)]
     Folder(#[from] FolderError),
     #[error(transparent)]

@@ -51,8 +51,8 @@ jobs:
 
   # Every package is built twice. The second build shares nothing with the first but the source and
   # the pinned tools; Windows on arm64 has one hosted image, which both builds use.
-  windows-portable:
-    name: Portable version, ${{ matrix.build }} build on ${{ matrix.runner }}
+  windows:
+    name: Windows packages, ${{ matrix.build }} build on ${{ matrix.runner }}
     needs: tag
     strategy:
       fail-fast: false
@@ -84,6 +84,9 @@ jobs:
       run:
         working-directory: ${{ matrix.folder }}
     env:
+      PATH_GUARD_SHA256: b13520d7c9b99dfb4cd9a97e11f7cd551bcda9a38801d62f1dd91b0de6beb9bd
+      PATH_GUARD_VERSION: 0.1.0
+      WIX_VERSION: 7.0.1
       ARCHITECTURE: ${{ matrix.architecture }}
       BUILD: ${{ matrix.build }}
       MSVC_TARGET: ${{ matrix.msvc_target }}
@@ -106,8 +109,23 @@ jobs:
         run: |
           cargo install --locked "mdbook@${MDBOOK_VERSION}"
           cargo install --locked "mdbook-i18n-helpers@${MDBOOK_I18N_HELPERS_VERSION}"
-      - name: Build the package with the pinned linker and check what its programs import
+      - name: Install WiX with its standard dialogs
         shell: pwsh
+        run: |
+          dotnet tool install wix --version $env:WIX_VERSION --tool-path "$env:RUNNER_TEMP\wix"
+          "$env:RUNNER_TEMP\wix" >> $env:GITHUB_PATH
+          $extension = "WixToolset.UI.wixext/$env:WIX_VERSION"
+          & "$env:RUNNER_TEMP\wix\wix.exe" extension add --global -acceptEula wix7 $extension
+      - name: Fetch the WiX files of msi-path-guard, checked against their checksum
+        shell: pwsh
+        run: |
+          $archive = "msi-path-guard-$env:PATH_GUARD_VERSION-wix.zip"
+          $release = "https://github.com/greluc/msi-path-guard/releases/download"
+          $file = "$env:RUNNER_TEMP\$archive"
+          Invoke-WebRequest "$release/v$env:PATH_GUARD_VERSION/$archive" -OutFile $file
+          if ((Get-FileHash $file).Hash -ne $env:PATH_GUARD_SHA256) { throw 'Wrong checksum.' }
+          Expand-Archive $file "$env:RUNNER_TEMP\path-guard"
+      - name: Build the packages with the pinned linker and check what their programs import        shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $visualStudio = & $vswhere -latest -property installationPath
@@ -120,6 +138,9 @@ jobs:
           "MSVC $env:VCToolsVersion, Windows SDK $env:WindowsSDKVersion"
           if ($env:BUILD -eq 'second') { $env:CARGO_HOME = "$env:RUNNER_TEMP\another cargo home" }
           cargo xtask package portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $include = Get-ChildItem "$env:RUNNER_TEMP\path-guard" -Recurse -Filter path-guard.wxi
+          cargo xtask package msi $include.DirectoryName
       - name: Start the programs of the package and check what they write
         if: matrix.build == 'first'
         shell: bash
@@ -127,12 +148,107 @@ jobs:
       - name: Hand the package on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.build }}-package-windows-portable-${{ matrix.architecture }}
-          path: ${{ matrix.folder }}/out/package/*.zip
+          name: ${{ matrix.build }}-package-windows-${{ matrix.architecture }}
+          path: |
+            ${{ matrix.folder }}/out/package/*.msi
+            ${{ matrix.folder }}/out/package/*.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
+      - name: Hand the installers for the checks on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.build }}-check-msi-${{ matrix.architecture }}
+          path: |
+            ${{ matrix.folder }}/out/msi/check/*.msi
+            ${{ matrix.folder }}/out/package/*.msi
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
 
+  # Installers change PATH and the registry, so they run only on computers that GitHub throws away.
+  try-msi:
+    name: Installer for ${{ matrix.architecture }} on ${{ matrix.runner }}
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            architecture: x86_64
+            foreign: aarch64
+          - runner: windows-11-arm
+            architecture: aarch64
+            foreign: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-check-msi-${{ matrix.architecture }}
+          path: out
+      - name: Fetch the installers for the other architecture
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: first-check-msi-${{ matrix.foreign }}
+          path: out/foreign
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - name: Install, repair, update and remove it
+        shell: pwsh
+        env:
+          SPWK_MSI_TRIAL: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: cargo xtask package try-msi (Get-Item out\foreign\package\*.msi).FullName
+      - name: Install and remove it through its dialogs
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $element = [Windows.Automation.AutomationElement]
+          $scope = [Windows.Automation.TreeScope]
+          $anything = [Windows.Automation.Condition]::TrueCondition
+          function Press-Button([string] $name) {
+            $button = [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name)
+            $end = (Get-Date).AddMinutes(2)
+            while ((Get-Date) -lt $end) {
+              $windows = $element::RootElement.FindAll($scope::Children, $anything)
+              foreach ($window in $windows) {
+                if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+                $found = $window.FindFirst($scope::Descendants, $button)
+                if ($found -and $found.Current.IsEnabled) {
+                  $found.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                  Start-Sleep -Seconds 2
+                  return
+                }
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            throw "There is no button '$name'."
+          }
+          function Complete-Dialogs([string[]] $buttons) {
+            $file = (Get-Item out\package\*.msi).FullName
+            $installer = Start-Process msiexec "/i `"$file`" /l*v out\dialogs.log" -PassThru
+            foreach ($button in $buttons) { Press-Button $button }
+            if (-not $installer.WaitForExit(60000)) { throw 'The installer does not end.' }
+            if ($installer.ExitCode) { throw "The installer ends with $($installer.ExitCode)." }
+          }
+          $program = "$env:LOCALAPPDATA\Programs\Spurwerk\spurwerk.exe"
+          Complete-Dialogs Next, Install, Finish
+          if (-not (Test-Path $program)) { throw 'The dialogs installed nothing.' }
+          Complete-Dialogs Next, Remove, Remove, Finish
+          if (Test-Path $program) { throw 'The dialogs removed nothing.' }
+      - name: Keep the logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-msi-${{ matrix.architecture }}
+          path: |
+            out/dialogs.log
+            out/msi-trial/*.log
+          retention-days: 7
   linux-programs:
     name: Linux programs, ${{ matrix.build }} build on ${{ matrix.runner }}
     needs: tag
@@ -697,7 +813,7 @@ jobs:
 
   compare:
     name: Compare both builds
-    needs: [appimage, deb, rpm, windows-portable]
+    needs: [appimage, deb, rpm, windows]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -730,7 +846,7 @@ jobs:
 
   assemble:
     name: Assemble the release
-    needs: [compare, try-appimage, try-deb, try-rocky]
+    needs: [compare, try-appimage, try-deb, try-msi, try-rocky]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -744,6 +860,7 @@ jobs:
         run: |
           ls -l release
           for architecture in x86_64 aarch64; do
+            ls release/Spurwerk-*-"$architecture".msi
             ls release/Spurwerk-*-"$architecture"-portable.zip
             ls release/Spurwerk-*-"$architecture".AppImage
             ls release/spurwerk-*."$architecture".rpm

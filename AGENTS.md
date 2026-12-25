@@ -424,6 +424,9 @@ comments; both short and precise, describing only the current state.
   ([`docs/user/README.md`](docs/user/README.md)).
 - `cargo xtask package portable` builds the portable version for Windows, with the guide, and
   `cargo xtask package try <file>` starts its programs and checks what they write.
+- `cargo xtask package msi <folder>` builds the installer for Windows with WiX 7; `<folder>` holds the
+  WiX files of msi-path-guard. `cargo xtask package try-msi` installs and removes it, changes `PATH`
+  and the registry and runs only on GitHub's own runners.
 - `cargo xtask package deb` lays out the DEB package on Linux; `dpkg-deb` packs it, as the release
   workflow does.
 - `cargo xtask package appimage` lays out the AppImage on Linux; `appimagetool` packs it in the

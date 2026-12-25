@@ -47,6 +47,7 @@ fluent-bundle = "0.16.0"
 glam = { version = "0.34.3", default-features = false, features = ["f64", "std"] }
 kurbo = { version = "0.13.2", default-features = false, features = ["std"] }
 jsonschema = { version = "0.67.0", default-features = false }
+msi-path-guard = "=0.1.0"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 serde = { version = "1.0.230", features = ["derive"] }
 schemars = "1.2.3"

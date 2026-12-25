@@ -131,8 +131,9 @@ impl Dependencies {
         &self.metadata.target_directory
     }
 
-    /// The crates of others that go into the programs, by name and version.
-    fn foreign(&self) -> Vec<&Package> {
+    /// The crates of others that go into the programs and into the crates `further` of the
+    /// workspace, by name and version.
+    fn foreign(&self, further: &[&str]) -> Vec<&Package> {
         let nodes: BTreeMap<_, _> = self
             .metadata
             .resolve
@@ -140,8 +141,11 @@ impl Dependencies {
             .iter()
             .map(|node| (node.id.as_str(), node))
             .collect();
-        let program = self.metadata.packages.get(self.program);
-        let mut waiting: Vec<&str> = program.map(|one| one.id.as_str()).into_iter().collect();
+        let packages = self.metadata.packages.iter().enumerate();
+        let ours = packages.filter(|(index, package)| {
+            *index == self.program || further.contains(&package.name.as_str())
+        });
+        let mut waiting: Vec<&str> = ours.map(|(_, package)| package.id.as_str()).collect();
         let mut used = BTreeSet::new();
         while let Some(id) = waiting.pop() {
             if !used.insert(id) {
@@ -161,21 +165,22 @@ impl Dependencies {
 
     /// The names and versions of the crates of others in the programs, sorted.
     pub(crate) fn crates(&self) -> impl Iterator<Item = (&str, &str)> {
-        let foreign = self.foreign().into_iter();
+        let foreign = self.foreign(&[]).into_iter();
         foreign.map(|package| (package.name.as_str(), package.version.as_str()))
     }
 
     /// The licence expressions of these crates, each once.
     pub(crate) fn licences(&self) -> Result<Vec<String>, NoticeError> {
-        let foreign = self.foreign().into_iter();
+        let foreign = self.foreign(&[]).into_iter();
         let licences: Result<BTreeSet<_>, _> = foreign.map(Package::licence).collect();
         Ok(licences?.into_iter().map(str::to_owned).collect())
     }
 
-    /// One text with the licence of every crate and the notices that its package holds.
-    pub(crate) fn notices(&self) -> Result<String, NoticeError> {
+    /// One text with the licence of every crate and the notices that its package holds, for the
+    /// programs and the crates `further` of the workspace.
+    pub(crate) fn notices(&self, further: &[&str]) -> Result<String, NoticeError> {
         let mut parts = vec!["The programs contain these Rust crates.".to_owned()];
-        for package in self.foreign() {
+        for package in self.foreign(further) {
             parts.push(package.notice()?);
         }
         Ok(parts.join(SEPARATOR) + "\n")
@@ -292,10 +297,12 @@ mod tests {
         let metadata = metadata(folder.path()).to_string();
         let dependencies = Dependencies::parse(metadata.as_bytes()).unwrap();
         assert_eq!(dependencies.version(), "1.2.3");
-        let notices = dependencies.notices().unwrap();
+        let notices = dependencies.notices(&[]).unwrap();
         let parts: Vec<_> = notices.split(SEPARATOR).skip(1).collect();
         let of = |name| format!("{name} 1.2.3\nLicence: MIT\nAuthors: Ada\n\nThe terms");
         assert_eq!(parts, [of("deep"), of("linked") + "\n"]);
+        let notices = dependencies.notices(&["tool"]).unwrap();
+        assert!(notices.contains(&of("tool")));
     }
 
     #[test]
@@ -304,7 +311,7 @@ mod tests {
         let mut metadata = metadata(folder.path());
         metadata["packages"][3]["license"] = Value::Null;
         let dependencies = Dependencies::parse(metadata.to_string().as_bytes()).unwrap();
-        let result = dependencies.notices();
+        let result = dependencies.notices(&[]);
         assert!(matches!(result, Err(NoticeError::NoLicence(name)) if name == "deep"));
     }
 }

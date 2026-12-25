@@ -112,16 +112,68 @@ msgid "What you need"
 msgstr "Was du brauchst"
 
 #: src/install.md
-msgid "The portable version runs on 64-bit Windows, on x86-64 and on arm64 processors. It needs no administrator rights."
-msgstr "Die portable Version läuft unter 64-Bit-Windows auf Prozessoren mit x86-64 und arm64. Sie braucht keine Administratorrechte."
+msgid "The installer and the portable version for Windows run on 64-bit Windows, on x86-64 and on arm64 processors. They need no administrator rights."
+msgstr "Das Installationsprogramm und die portable Version für Windows laufen unter 64-Bit-Windows, auf x86-64- und auf arm64-Prozessoren. Sie brauchen keine Administratorrechte."
 
 #: src/install.md
 msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. It needs no installation and no administrator rights."
 msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
 
 #: src/install.md
-msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights. Installers for Windows and macOS are not available yet."
-msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Die Installation braucht Administratorrechte. Installationsprogramme für Windows und macOS gibt es noch nicht."
+msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights. An installer for macOS is not available yet."
+msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Die Installation braucht Administratorrechte. Ein Installationsprogramm für macOS gibt es noch nicht."
+
+#: src/install.md
+msgid "Install Spurwerk on Windows"
+msgstr "Spurwerk unter Windows installieren"
+
+#: src/install.md
+msgid "Download the installer for your processor, a file that ends in `.msi`: `x86_64` for most computers, `aarch64` for Windows on Arm."
+msgstr "Lade das Installationsprogramm für deinen Prozessor herunter, eine Datei mit der Endung `.msi`: `x86_64` für die meisten Computer, `aarch64` für Windows auf Arm."
+
+#: src/install.md
+msgid "Open it and follow its steps. It installs Spurwerk for your account only."
+msgstr "Öffne es und folge seinen Schritten; seine Fenster sind auf Englisch. Es installiert Spurwerk nur für dein Konto."
+
+#: src/install.md
+msgid "Start Spurwerk from the Start menu, or with `spurwerk` in a terminal that you open afterwards."
+msgstr "Starte Spurwerk über das Startmenü oder mit `spurwerk` in einem Terminal, das du danach öffnest."
+
+#: src/install.md
+msgid "The installer carries no signature of a certificate authority. Windows may therefore warn you when you open it. Only go on if you downloaded the file from the project's own release page."
+msgstr "Das Installationsprogramm trägt keine Signatur einer Zertifizierungsstelle. Windows kann dich deshalb beim Öffnen warnen. Fahre nur fort, wenn du die Datei von der Release-Seite des Projekts heruntergeladen hast."
+
+#: src/install.md
+msgid "To update Spurwerk, open the installer of the newer version. Your data stays as it is. An older version does not replace a newer one."
+msgstr "Zum Aktualisieren öffnest du das Installationsprogramm der neueren Version. Deine Daten bleiben, wie sie sind. Eine ältere Version ersetzt keine neuere."
+
+#: src/install.md
+msgid "To remove Spurwerk, use Windows' list of installed apps. Your data stays in the [data folder](data.md#where)."
+msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If both are installed, `spurwerk` in a terminal starts the one you installed last."
+msgstr "Eine Vorabversion wird neben einer Version installiert, mit eigenem Ordner und eigenem Eintrag im Startmenü. Sind beide installiert, startet `spurwerk` in einem Terminal die zuletzt installierte."
+
+#: src/install.md
+msgid "What stays in the registry"
+msgstr "Was in der Registry bleibt"
+
+#: src/install.md
+msgid "The installer adds the program's folder to your `PATH`, the list of folders in which a terminal looks for programs, and removes it with the program. If the folder was in the list before, it stays there. So that the list is exactly the same afterwards, the installer notes the values before and after its last change in the registry, below `HKEY_CURRENT_USER\\Software\\Spurwerk-Installer`, for a pre-release below `HKEY_CURRENT_USER\\Software\\SpurwerkPrerelease-Installer`. These notes stay when you remove Spurwerk."
+msgstr "Das Installationsprogramm trägt den Ordner des Programms in deinen `PATH` ein, die Liste der Ordner, in denen ein Terminal nach Programmen sucht, und entfernt ihn mit dem Programm. Stand der Ordner schon vorher in der Liste, bleibt er dort. Damit die Liste danach genau dieselbe ist, merkt sich das Installationsprogramm die Werte vor und nach seiner letzten Änderung in der Registry, unter `HKEY_CURRENT_USER\\Software\\Spurwerk-Installer`, bei einer Vorabversion unter `HKEY_CURRENT_USER\\Software\\SpurwerkPrerelease-Installer`. Diese Einträge bleiben, wenn du Spurwerk entfernst."
+
+#: src/install.md
+msgid "Install without questions"
+msgstr "Ohne Rückfragen installieren"
+
+#: src/install.md
+msgid "In a terminal in the folder with the installer:"
+msgstr "In einem Terminal im Ordner mit dem Installationsprogramm:"
+
+#: src/install.md
+msgid "With `/x` instead of `/i`, the same command removes Spurwerk."
+msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk."
 
 #: src/install.md
 msgid "Use the portable version on Windows"
