@@ -61,6 +61,7 @@ have a `content` with the `size` in bytes and the `sha256` as 64 lower-case hexa
 | Part | Content |
 |---|---|
 | `settings` | The settings |
+| `collection` | [The Collection](../../collection/1/README.md) as the user last saved it; its `schemaVersion` is 1 plus the number of changes to the version of its archive and of its parts |
 | `catalogue` | The articles that the user imported or entered |
 | `prices` | The prices of the user |
 | `languages` | The language packs that the user installed, [each in a folder](../../language-pack/1/README.md) |

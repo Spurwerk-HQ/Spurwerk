@@ -83,7 +83,7 @@ fn contents() -> BackupContents {
             day: 24,
         }),
         version: "1.2.0".to_owned(),
-        parts: DataPart::ALL.into_iter().zip([1, 0, 1, 12, 3]).collect(),
+        parts: DataPart::ALL.into_iter().zip([1, 1, 0, 1, 12, 3]).collect(),
         projects: vec![project("harbour.spwk"), project("yard.spwk")],
     }
 }
@@ -184,6 +184,7 @@ fn the_keyboard_alone_saves_chosen_parts_and_projects() {
         target: file("/backups/new.zip"),
         parts: vec![
             DataPart::Settings,
+            DataPart::Collection,
             DataPart::Catalogue,
             DataPart::Languages,
             DataPart::Themes,
@@ -249,6 +250,7 @@ fn a_restore_shows_the_contents_first_and_leaves_empty_parts_out() {
         BackupRequest::Restore(RestoreJob {
             parts: vec![
                 DataPart::Settings,
+                DataPart::Collection,
                 DataPart::Prices,
                 DataPart::Languages,
                 DataPart::Themes,

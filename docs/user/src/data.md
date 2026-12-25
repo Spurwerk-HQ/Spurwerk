@@ -52,13 +52,14 @@ between the installed and the portable version.
 3. Choose *Choose file and save…* and a place for the file. Take another disk if you can, so that you
    still have the backup if this one fails.
 
-Projects go into the backup as you last saved them. The place cannot be in the data folder.
+Projects and the Collection go into the backup as you last saved them. The place cannot be in the data
+folder.
 
 A backup leaves out:
 
 - passwords and keys,
 - the folders that you chose with `--data-root`,
-- the earlier versions of your Projects, the logs and other files that Spurwerk makes by itself,
+- the earlier versions of your Projects and of the Collection, the logs and other files that Spurwerk makes by itself,
 - files whose names other systems do not allow; Spurwerk names them.
 
 It does hold the paths of your Projects and the names of computers in your settings. Think of that
@@ -74,8 +75,8 @@ A backup holds at most 10,000 files and 4 GB, and no file larger than 256 MB.
 3. Choose what you want back, and *Restore*. For Projects you then choose a folder. If it has a Project
    with the same name, you can keep that one, or restore the other and give yours a number after its
    name.
-4. Your settings, articles, prices, languages and themes are replaced when Spurwerk starts next. Choose
-   *Quit now* and start it again.
+4. Your settings, Collection, articles, prices, languages and themes are replaced when Spurwerk starts
+   next. Choose *Quit now* and start it again.
 
 If the restored data is not what you wanted, choose *File > Restore data…* again and *Undo the last
 restore*. Spurwerk keeps the data that the last restore replaced until you restore something else.
@@ -108,7 +109,7 @@ step 2 describes. With every other version, delete your data before you remove t
    own. If a backup fails, nothing is deleted.
 4. Choose *Delete*. Spurwerk then says what it deleted, and what it left and why.
 
-Project files outside these folders stay. The earlier versions of your Projects are deleted.
+Project files outside these folders stay. Your Collection and all earlier versions are deleted.
 
 What remains is the program itself:
 

@@ -29,6 +29,8 @@ pub trait BackupDesk: Debug {
 pub enum DataPart {
     /// The settings.
     Settings,
+    /// What the user owns.
+    Collection,
     /// What the user added to the Catalogue.
     Catalogue,
     /// The prices of the user.
@@ -41,8 +43,9 @@ pub enum DataPart {
 
 impl DataPart {
     /// Every part in the order in which the user reads them.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Settings,
+        Self::Collection,
         Self::Catalogue,
         Self::Prices,
         Self::Languages,

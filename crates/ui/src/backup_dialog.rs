@@ -93,7 +93,12 @@ impl BackupDialog {
             Section::new("data", &text(MessageId::new("backup-data"))).show(ui, kit, |ui| {
                 for (part, mark) in &mut self.parts {
                     let label = text(backup_text::part(*part));
-                    let check = CheckBox::new(*part, &label);
+                    let hint = (*part == DataPart::Collection)
+                        .then(|| text(MessageId::new("backup-collection-hint")));
+                    let mut check = CheckBox::new(*part, &label);
+                    if let Some(hint) = &hint {
+                        check = check.hint(hint);
+                    }
                     *mark = check.show(ui, kit, *mark).unwrap_or(*mark);
                 }
             });

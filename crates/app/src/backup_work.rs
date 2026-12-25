@@ -273,6 +273,10 @@ fn section_of(part: DataPart) -> Option<(Section, u32)> {
             Section::Settings,
             spwk_store_settings::api::schema_version(),
         )),
+        DataPart::Collection => Some((
+            Section::Collection,
+            spwk_store_collection::api::schema_version(),
+        )),
         DataPart::Catalogue => Some((
             Section::Catalogue,
             spwk_store_catalogue::api::SCHEMA_VERSION,

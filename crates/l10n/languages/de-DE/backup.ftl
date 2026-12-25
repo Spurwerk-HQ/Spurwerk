@@ -17,6 +17,8 @@ backup-add-folder = Projekte eines Ordners hinzufügen …
 backup-add-folder-title = Ordner mit Projekten
 
 data-settings = Einstellungen
+data-collection = Sammlung
+backup-collection-hint = So, wie du sie zuletzt gespeichert hast
 data-catalogue = Eigene Artikel
 data-prices = Eigene Preise
 data-languages = Eigene Sprachen

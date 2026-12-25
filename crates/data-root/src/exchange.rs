@@ -31,8 +31,9 @@ const ORDER_FILE: &str = "restore.toml";
 const ORDER_LIMIT: ByteLimit = ByteLimit::new(4096);
 
 /// The sections that can be exchanged.
-const SECTIONS: [Section; 5] = [
+const SECTIONS: [Section; 6] = [
     Section::Settings,
+    Section::Collection,
     Section::Catalogue,
     Section::Prices,
     Section::Languages,

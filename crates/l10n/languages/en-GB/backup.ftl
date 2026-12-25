@@ -29,6 +29,10 @@ backup-add-folder-title = Folder with Projects
 
 # Parts of the program's data, as names of check boxes.
 data-settings = Settings
+# The vehicles that the user owns.
+data-collection = Collection
+# Below the check box of the Collection while a backup is saved.
+backup-collection-hint = As you last saved it
 # The articles that the user imported or entered, not those that come with the program.
 data-catalogue = Your own articles
 # The prices of articles that the user entered or imported.

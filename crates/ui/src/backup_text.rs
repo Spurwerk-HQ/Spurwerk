@@ -23,6 +23,7 @@ const NAMES_SHOWN: usize = 5;
 pub(crate) const fn part(part: DataPart) -> MessageId {
     match part {
         DataPart::Settings => MessageId::new("data-settings"),
+        DataPart::Collection => MessageId::new("data-collection"),
         DataPart::Catalogue => MessageId::new("data-catalogue"),
         DataPart::Prices => MessageId::new("data-prices"),
         DataPart::Languages => MessageId::new("data-languages"),

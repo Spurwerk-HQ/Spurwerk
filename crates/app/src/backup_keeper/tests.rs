@@ -4,11 +4,18 @@
 use std::fs;
 use std::path::Path;
 
+use spwk_collection::api::Collection;
+use spwk_collection::api::CollectionCommand;
+use spwk_collection::api::CollectionEditor;
 use spwk_data_root::api::DataRoot;
 use spwk_data_root::api::Exchanged;
 use spwk_data_root::api::ProgramVersion;
+use spwk_data_root::api::Section;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::FileLocation;
+use spwk_rolling_stock::api::NewVehicle;
+use spwk_rolling_stock::api::VehicleData;
+use spwk_store_collection::api::CollectionStore;
 use spwk_testkit::api::TestFolder;
 use spwk_ui::api::BackupContents;
 use spwk_ui::api::BackupJob;
@@ -25,8 +32,9 @@ mod moves;
 
 const VERSION: &str = "1.2.0";
 /// A file in every part, with a content of its own in each data root.
-const FILES: [&str; 5] = [
+const FILES: [&str; DataPart::ALL.len()] = [
     "settings/settings.toml",
+    "collection/collection.zip",
     "catalogue/mine/set.json",
     "prices/prices.json",
     "languages/nl-NL/language.toml",
@@ -66,7 +74,7 @@ impl Computer {
         (Self { folder, data_root }, exchanged)
     }
 
-    fn words(&self) -> [String; 5] {
+    fn words(&self) -> [String; FILES.len()] {
         FILES.map(|file| fs::read_to_string(self.folder.path().join("root").join(file)).unwrap())
     }
 }
@@ -151,11 +159,11 @@ fn all_data_moves_to_another_computer_and_back() {
     assert_eq!(ask(&mut keeper, BackupRequest::Restore(job)), restored);
     let project = fs::read_to_string(new.folder.path().join("harbour.spwk"));
     assert_eq!(project.unwrap(), "a harbour");
-    assert_eq!(new.words(), ["new"; 5]);
+    assert_eq!(new.words(), ["new"; FILES.len()]);
 
     let (new, exchanged) = new.restart();
     assert_eq!(exchanged, Exchanged::Done);
-    assert_eq!(new.words(), ["old"; 5]);
+    assert_eq!(new.words(), ["old"; FILES.len()]);
     let mut keeper = new.keeper();
     let state = RestoreState {
         is_due: false,
@@ -165,7 +173,7 @@ fn all_data_moves_to_another_computer_and_back() {
     assert_eq!(look, BackupAnswer::State(state));
     assert_eq!(ask(&mut keeper, BackupRequest::Undo), AT_NEXT_START);
     let (new, _) = new.restart();
-    assert_eq!(new.words(), ["new"; 5]);
+    assert_eq!(new.words(), ["new"; FILES.len()]);
 }
 
 #[test]
@@ -189,15 +197,13 @@ fn a_part_comes_back_without_the_others_and_can_be_called_off() {
     opened(&mut keeper, &backup);
     assert_eq!(ask(&mut keeper, prices), AT_NEXT_START);
     let (computer, _) = computer.restart();
-    assert_eq!(computer.words(), ["new", "new", "old", "new", "new"]);
+    assert_eq!(computer.words(), ["new", "new", "new", "old", "new", "new"]);
 }
 
 #[test]
 fn a_backup_never_lies_among_the_data() {
     let computer = Computer::new("old");
-    let target = computer
-        .data_root
-        .section(spwk_data_root::api::Section::Logs);
+    let target = computer.data_root.section(Section::Logs);
     let request = BackupRequest::Save(BackupJob {
         source: None,
         target: target.unwrap().join("backup.zip"),
@@ -276,4 +282,67 @@ fn projects_are_found_by_file_and_by_folder() {
     };
     let names: Vec<_> = files.iter().map(FileLocation::name).collect();
     assert_eq!(names, ["a.spwk", "b.spwk", "b.spwk"]);
+}
+
+/// Keeps one vehicle in the Collection of `data_root` and returns the Collection.
+fn own_vehicle(data_root: &DataRoot, name: &str) -> Collection {
+    let vehicle = NewVehicle::new(VehicleData {
+        name: name.to_owned(),
+        ..VehicleData::default()
+    });
+    let mut editor = CollectionEditor::default();
+    let added = CollectionCommand::AddVehicles(vec![vehicle.unwrap()]);
+    editor.execute(added).unwrap();
+    let folder = data_root.section(Section::Collection).unwrap();
+    let mut store = CollectionStore::open(&NativeFileService, &folder, VERSION).store;
+    store.save(&NativeFileService, editor.collection()).unwrap();
+    Collection::clone(editor.collection())
+}
+
+fn collection_of(data_root: &DataRoot) -> Collection {
+    let folder = data_root.section(Section::Collection).unwrap();
+    let opened = CollectionStore::open(&NativeFileService, &folder, VERSION);
+    assert!(opened.problem.is_none(), "{:?}", opened.problem);
+    opened.collection
+}
+
+#[test]
+fn the_collection_alone_comes_back_and_the_restore_can_be_undone() {
+    let folder = TestFolder::new();
+    let data_root = open(&folder);
+    let saved = own_vehicle(&data_root, "Shunter");
+    let computer = Computer { folder, data_root };
+    let backup = computer.folder.location("backup.zip");
+    let mut keeper = computer.keeper();
+    save(&mut keeper, &backup, Vec::new());
+    let present = own_vehicle(&computer.data_root, "Railcar");
+    let contents = opened(&mut keeper, &backup);
+    assert!(contents.parts.contains(&(DataPart::Collection, 1)));
+    let restore = data_only(&[DataPart::Collection]);
+    assert_eq!(ask(&mut keeper, restore), AT_NEXT_START);
+    assert_eq!(collection_of(&computer.data_root), present);
+
+    let (computer, _) = computer.restart();
+    assert_eq!(collection_of(&computer.data_root), saved);
+    let undone = ask(&mut computer.keeper(), BackupRequest::Undo);
+    assert_eq!(undone, AT_NEXT_START);
+    let (computer, _) = computer.restart();
+    assert_eq!(collection_of(&computer.data_root), present);
+}
+
+#[test]
+fn a_backup_before_the_removal_holds_every_part() {
+    let computer = Computer::new("old");
+    let backup = computer.folder.location("backup.zip");
+    let places = BackupPlaces::for_removal(computer.data_root.kept_data(), VERSION);
+    let request = BackupRequest::Save(BackupJob {
+        source: Some(computer.folder.location("root")),
+        target: backup.clone(),
+        parts: DataPart::ALL.into(),
+        projects: Vec::new(),
+    });
+    let answer = ask(&mut BackupKeeper::new(places), request);
+    assert!(matches!(answer, BackupAnswer::Saved { .. }), "{answer:?}");
+    let contents = opened(&mut computer.keeper(), &backup);
+    assert_eq!(contents.parts, DataPart::ALL.map(|part| (part, 1)));
 }

@@ -77,6 +77,13 @@ impl Storage for CollectionFile {
     }
 }
 
+/// The version of the whole file, which rises with that of its archive and that of any part.
+#[must_use]
+pub fn schema_version() -> u32 {
+    const ARCHIVE_CHANGES: u32 = Manifest::CONTAINER_VERSION - 1;
+    VEHICLES.history.version().saturating_add(ARCHIVE_CHANGES)
+}
+
 /// The file that holds this manifest and the part `vehicles` as they are, or `None` if a bound
 /// forbids it.
 #[cfg(any(test, feature = "fuzzing"))]

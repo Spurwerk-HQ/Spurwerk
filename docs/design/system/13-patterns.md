@@ -433,8 +433,9 @@ Both are commands in the File menu, in a group of their own before "Quit". Each 
 dialog after another, and "Cancel" leaves everything as it was.
 
 - **Backing up:** the dialog says first what private data a backup holds and what is never in it. All
-  parts of the data are ticked. The recent Projects stand below with their folders, and a button adds
-  those of a folder. The dialog for the file comes last, and a refused place leads back to the choice.
+  parts of the data are ticked, and the Collection's says that it goes in as last saved. The recent
+  Projects stand below with their folders, and a button adds those of a folder. The dialog for the file
+  comes last, and a refused place leads back to the choice.
 - **Restoring:** choosing the file comes first. The program checks all of it, then shows the day, the
   version and the contents; nothing has changed until the user presses "Restore". A part without
   files is not ticked, since restoring it would only empty the present one.

@@ -21,7 +21,7 @@ const PROJECT_CONTENT: &[u8] =
     include_bytes!("../../../../../docs/spec/project/1/examples/small-layout/project.json");
 
 /// What the filled data root holds: a file and its content.
-const DATA: [(&str, &str); 9] = [
+const DATA: [(&str, &str); 10] = [
     (
         "settings/settings.toml",
         "schema = 1\nlanguage = \"de-AT\"\ntheme = \"night\"\n",
@@ -34,6 +34,7 @@ const DATA: [(&str, &str); 9] = [
         "catalogue/imported.json",
         include_str!("../../../../../docs/spec/catalogue/1/examples/imported.json"),
     ),
+    ("collection/collection.zip", "vehicles"),
     ("prices/prices.json", "{}\n"),
     (
         "languages/de-AT/language.toml",
@@ -104,7 +105,14 @@ impl Program {
     /// The data of the user by file, without what the data root keeps for itself.
     fn data(&self) -> BTreeMap<String, Vec<u8>> {
         let root = self.folder.path().join(self.kind);
-        let sections = ["settings", "catalogue", "prices", "languages", "themes"];
+        let sections = [
+            "settings",
+            "collection",
+            "catalogue",
+            "prices",
+            "languages",
+            "themes",
+        ];
         let mut found = BTreeMap::new();
         let mut folders: Vec<PathBuf> = sections.map(|section| root.join(section)).into();
         while let Some(folder) = folders.pop() {
