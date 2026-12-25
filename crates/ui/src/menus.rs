@@ -11,6 +11,8 @@ use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
+use spwk_ports_platform::api::PlatformAction;
+use spwk_ports_platform::api::PlatformItem;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_canvas::api::GridDots;
 use spwk_ui_canvas::api::GridSnap;
@@ -21,6 +23,7 @@ use crate::arrange_command::ArrangeCommand;
 use crate::command::Command;
 use crate::drawing_command::DrawingCommand;
 use crate::key_map::KeyMap;
+use crate::menu_reach::MenuReach;
 use crate::plan_command::PlanCommand;
 use crate::project_flow::FileCommand;
 use crate::project_text;
@@ -29,9 +32,10 @@ use crate::situation::Situation;
 use crate::tool_command::DRAWING_TOOLS;
 use crate::tool_command::MEASURING_TOOLS;
 use crate::track_command::TrackCommand;
+use crate::workbench::TITLE;
 
 /// The menu for files; between its groups stands nothing.
-const FILE_MENU: [Option<Command>; 19] = [
+const FILE_MENU: [Option<Command>; 16] = [
     Some(Command::File(FileCommand::New)),
     Some(Command::File(FileCommand::Open)),
     Some(Command::File(FileCommand::Versions)),
@@ -48,9 +52,6 @@ const FILE_MENU: [Option<Command>; 19] = [
     Some(Command::File(FileCommand::Prices)),
     Some(Command::UpdateArticles),
     Some(Command::ProjectSettings),
-    Some(Command::Settings),
-    None,
-    Some(Command::Quit),
 ];
 
 /// Describes the menus in the language of `translator`.
@@ -59,9 +60,11 @@ pub(crate) fn describe(
     platform: Platform,
     key_map: &KeyMap,
     state: Situation<'_>,
+    reach: MenuReach,
 ) -> Vec<Menu> {
     let item = |command: Command| {
         let keys = key_map.shortcut(command);
+        let keys = keys.filter(|keys| reach.leaves(*keys));
         MenuEntry::Item(MenuItem {
             command: command.id(),
             label: label(command, translator, platform, state),
@@ -70,7 +73,7 @@ pub(crate) fn describe(
                 text: shortcut_text::text(keys, platform, translator),
             }),
             mark: mark(command, state),
-            availability: if command.is_available(&state) {
+            availability: if command.is_available(&state) && reach.allows(command) {
                 Availability::Available
             } else {
                 Availability::Unavailable
@@ -84,8 +87,19 @@ pub(crate) fn describe(
     };
     let commands = key_map.commands().iter().copied();
     let workspaces = commands.filter(|command| matches!(command, Command::Show(_)));
-    vec![
-        menu(MessageId::new("menu-file"), FILE_MENU.map(entry).into()),
+    let mut file: Vec<_> = FILE_MENU.map(entry).into();
+    let mut menus = Vec::new();
+    if platform == Platform::MacOs {
+        menus.push(program_menu(translator, item));
+    } else {
+        file.extend([
+            item(Command::Settings),
+            MenuEntry::Separator,
+            item(Command::Quit),
+        ]);
+    }
+    menus.extend([
+        menu(MessageId::new("menu-file"), file),
         menu(
             MessageId::new("menu-edit"),
             [
@@ -139,7 +153,33 @@ pub(crate) fn describe(
                 .collect(),
         ),
         menu(MessageId::new("menu-help"), vec![item(Command::Guide)]),
-    ]
+    ]);
+    menus
+}
+
+/// The menu that macOS calls by the name of the program.
+fn program_menu(translator: &Translator, item: impl Fn(Command) -> MenuEntry) -> Menu {
+    let platform_item = |action, label: MessageId| {
+        MenuEntry::Platform(PlatformItem {
+            action,
+            label: translator.text(label).into_owned(),
+        })
+    };
+    Menu {
+        title: TITLE.to_owned(),
+        entries: vec![
+            item(Command::Settings),
+            MenuEntry::Separator,
+            platform_item(PlatformAction::Hide, MessageId::new("menu-hide")),
+            platform_item(
+                PlatformAction::HideOthers,
+                MessageId::new("menu-hide-others"),
+            ),
+            platform_item(PlatformAction::ShowAll, MessageId::new("menu-show-all")),
+            MenuEntry::Separator,
+            item(Command::Quit),
+        ],
+    }
 }
 
 /// Whether the state that a command stands for holds.
@@ -238,11 +278,17 @@ mod tests {
                     list_import: Ability::Given,
                 },
             };
-            let menus = describe(&translator, platform, &key_map, state);
+            let menus = describe(
+                &translator,
+                platform,
+                &key_map,
+                state,
+                MenuReach::Everything,
+            );
             let entries = menus.iter().flat_map(|menu| &menu.entries);
             let items = entries.filter_map(|entry| match entry {
                 MenuEntry::Item(item) => Some(item.command),
-                MenuEntry::Separator | _ => None,
+                MenuEntry::Separator | MenuEntry::Platform(_) | _ => None,
             });
             assert_eq!(items.collect::<BTreeSet<_>>(), expected, "{platform:?}");
         }

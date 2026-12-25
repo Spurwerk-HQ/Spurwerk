@@ -65,6 +65,8 @@ pub(crate) struct DockContext<'a> {
 pub(crate) enum DockKeys<'a> {
     /// They start the commands of this map.
     Commands(&'a KeyMap),
+    /// The menu bar of the platform starts the commands by its shortcuts.
+    Platform,
     /// A dialog over the main window keeps them.
     Held,
 }
@@ -80,6 +82,8 @@ pub(crate) struct DockEvents {
     pub(crate) has_floated: bool,
     /// The part beside the panels that is to take the focus.
     pub(crate) entered: Option<Stop>,
+    /// Whether the user types text in a floating window.
+    pub(crate) is_typing: bool,
 }
 
 /// The panels of one workspace and the windows they are in.
@@ -221,6 +225,7 @@ impl Docks {
                     }
                 }
                 self.show_window(ui, context, window, fill);
+                self.events.is_typing |= ui.text_edit_focused();
                 self.show_full_screen(ui, context, key);
             });
             self.follow_floating(ui, key);
@@ -275,7 +280,7 @@ impl Docks {
     ) {
         self.frames.follow(ui, window);
         if self.dialog.is_none()
-            && matches!(context.keys, DockKeys::Commands(_))
+            && !matches!(context.keys, DockKeys::Held)
             && let Some(cycle) = Cycle::take(ui, context.kit)
             && let Some(next) = cycle.next(&self.stops(window, context.stops), self.current)
         {

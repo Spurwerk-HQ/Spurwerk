@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::fmt::Write as _;
 
-use crate::package::msi::guid;
+use crate::package::guid;
 use crate::package::msi::product::Product;
 
 /// The folder of the programs, as `packaging/windows/spurwerk.wxs` names it.

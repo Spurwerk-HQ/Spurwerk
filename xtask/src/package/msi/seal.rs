@@ -5,12 +5,12 @@
 
 use std::ops::Range;
 
+use crate::package::guid;
 use crate::package::msi::compound_file::CompoundFile;
 use crate::package::msi::compound_file::CompoundFileError;
 use crate::package::msi::compound_file::length;
 use crate::package::msi::compound_file::number;
 use crate::package::msi::compound_file::number_16;
-use crate::package::msi::guid;
 
 const SUMMARY: &str = "\u{5}SummaryInformation";
 /// The properties of the summary information that hold the `PackageCode`, the time of creation and the

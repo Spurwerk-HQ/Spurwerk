@@ -20,6 +20,7 @@ use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
+use spwk_ports_platform::api::NativeMenuBar;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
@@ -59,6 +60,7 @@ mod parts;
 mod parts_file;
 mod paths;
 mod plan;
+mod platform_menus;
 mod prices;
 mod project;
 mod project_settings;
@@ -124,6 +126,7 @@ struct Start {
     exporters: Exporters,
     size: Vec2,
     monitors: Vec<Monitor>,
+    menu_bar: Option<Box<dyn NativeMenuBar>>,
 }
 
 impl Default for Start {
@@ -140,6 +143,7 @@ impl Default for Start {
             exporters: exports::exporters(),
             size: smallest(1.0),
             monitors: Vec::new(),
+            menu_bar: None,
         }
     }
 }
@@ -184,6 +188,7 @@ impl Start {
             layout_importers: vec![layouts::IMPORTER],
             list_importers: vec![prices::IMPORTER],
             today: exports::today,
+            menu_bar: self.menu_bar,
             browser: Box::new(FakeBrowser {
                 opened: Rc::clone(&opened),
                 state: self.page,
@@ -197,6 +202,7 @@ impl Start {
         };
         let workbench = Workbench::new(setup, self.platform).unwrap();
         let kit = workbench.kit.clone();
+        let mut is_installed = false;
         let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
@@ -208,6 +214,12 @@ impl Start {
             })
             .build_ui_state(
                 move |ui, workbench: &mut Workbench| {
+                    if !is_installed {
+                        workbench.install(ui);
+                        // An image must not depend on the phase of the text cursor.
+                        ui.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
+                        is_installed = true;
+                    }
                     let monitors = || monitors.clone();
                     CentralPanel::default().show(ui, |ui| workbench.show(ui, &monitors));
                 },
@@ -385,19 +397,6 @@ fn a_shortcut_closes_an_open_menu() {
     window.press(Modifiers::COMMAND, Key::Comma);
     assert!(window.has_dialog());
     assert!(window.harness.query_by_role(Role::Menu).is_none());
-}
-
-#[test]
-fn only_macos_leaves_the_menus_to_the_platform() {
-    for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
-        let window = Start {
-            platform,
-            ..Start::default()
-        };
-        let window = window.open();
-        let bar = window.harness.query_by_role(Role::MenuBar);
-        assert_eq!(bar.is_none(), platform == Platform::MacOs, "{platform:?}");
-    }
 }
 
 #[test]

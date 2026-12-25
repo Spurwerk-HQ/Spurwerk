@@ -22,6 +22,7 @@ use std::path::Path;
 use std::process::ExitStatus;
 
 use self::link::Targets;
+use crate::changelog_fragment;
 use crate::changelog_fragment::Fragment;
 use crate::changelog_fragment::FragmentError;
 use crate::finding::Finding;
@@ -36,9 +37,6 @@ use crate::workspace;
 use crate::workspace::Crate;
 use crate::workspace::Kind;
 use crate::workspace::WorkspaceError;
-
-const FRAGMENT_FOLDER: &str = "changelog.d/";
-const FRAGMENT_README: &str = "README.md";
 
 const FORM_FOLDER: &str = ".github/ISSUE_TEMPLATE/";
 const FORM_CONFIG: &str = "config.yml";
@@ -291,15 +289,9 @@ fn check_issue_forms(repository: &Repository) -> Result<(), StepError> {
 
 fn check_changelog_fragments(repository: &Repository) -> Result<(), StepError> {
     let mut findings = Vec::new();
-    for file in repository.files()? {
-        let Some(name) = file.strip_prefix(FRAGMENT_FOLDER) else {
-            continue;
-        };
-        if name == FRAGMENT_README {
-            continue;
-        }
-        if let Err(error) = Fragment::parse(name, &repository.read(&file)?) {
-            findings.push(fragment_finding(file, error));
+    for file in changelog_fragment::files(repository)? {
+        if let Err(error) = Fragment::parse(file.name(), &repository.read(file.path())?) {
+            findings.push(fragment_finding(file.path().to_owned(), error));
         }
     }
     into_result(findings)

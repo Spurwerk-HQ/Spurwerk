@@ -1,6 +1,6 @@
 # Runbook
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 Operational procedures: how the project's machines are set up for a measurement or a check, and
 how a release, a security review or a hardware test is carried out. Each procedure says what it
@@ -16,3 +16,4 @@ needs, its steps, and how its result is checked.
 | [Check of exported PDFs](pdf-check.md) | A layout book of every document kind, checked by a person (ADR-0013 rule 7) |
 | [Hardware-test procedure](hardware-test.md) | Asking for, running and recording an opt-in test on real hardware, and capturing its traffic (O-69) |
 | [Test machines](test-machines.md) | The machine, runner or container behind each minimum version of the platform table, and the gaps (O-40, O-68) |
+| [Registering the media types](media-types.md) | The drafts of the two IANA registrations and their submission (ADR-0038, O-91) |

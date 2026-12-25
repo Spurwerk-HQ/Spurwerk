@@ -12,6 +12,8 @@ use spwk_l10n::api::LanguageError;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 use spwk_ui_kit::api::Platform;
+#[cfg(target_os = "macos")]
+use winit::platform::macos::EventLoopBuilderExtMacOS as _;
 
 #[cfg(target_os = "linux")]
 use crate::display::Display;
@@ -163,7 +165,18 @@ fn event_loop_builder(
     display.event_loop_builder()
 }
 
-#[cfg(not(target_os = "linux"))]
+/// Leaves the menu bar to the one of `Setup`, which winit would fill with a menu of its own.
+#[cfg(target_os = "macos")]
+fn event_loop_builder(
+    _workbench: &mut Workbench,
+    _has_x11: fn() -> bool,
+) -> Option<EventLoopBuilderHook> {
+    Some(Box::new(|builder| {
+        builder.with_default_menu(false);
+    }))
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 const fn event_loop_builder(
     _workbench: &mut Workbench,
     _has_x11: fn() -> bool,

@@ -5,11 +5,9 @@
 
 mod component;
 mod compound_file;
-mod guid;
 mod product;
 mod seal;
 
-use std::env;
 use std::env::consts;
 use std::fs;
 use std::io::Write;
@@ -21,17 +19,18 @@ use crate::guide;
 use crate::package::PACKAGE_FOLDER;
 use crate::package::PackageError;
 use crate::package::at;
-use crate::package::msi::product::Product;
 use crate::package::msi_trial;
 use crate::package::notices::Dependencies;
 use crate::package::package_folder;
 use crate::package::read;
+use crate::package::source_time;
 use crate::package::windows;
 use crate::repository::Repository;
 use crate::repository::cargo_command;
 use crate::verdict::Verdict;
 
 pub(crate) use crate::package::msi::compound_file::CompoundFileError;
+pub(in crate::package) use crate::package::msi::product::Product;
 
 const TEMPLATE: &str = "packaging/windows/spurwerk.wxs";
 /// Holds what WiX reads and the installers that only the checks use; Git ignores it.
@@ -43,8 +42,6 @@ const DIALOGS: &str = "WixToolset.UI.wixext";
 const PATH_GUARD_INCLUDE: &str = "path-guard.wxi";
 const PATH_GUARD_SCRIPT: &str = "Set-PathGuardPackageCode.ps1";
 const HELPER_CRATE: &str = "spwk-path-helper";
-/// Names the time of the source in seconds since 1970.
-const SOURCE_TIME: &str = "SOURCE_DATE_EPOCH";
 
 /// The installers that one run builds. Only the first is a package.
 #[derive(Debug)]
@@ -259,17 +256,6 @@ fn build_helpers(
         windows::check_imports(name, &read(&file)?)?;
     }
     Ok(folder)
-}
-
-/// The time that the packages name: `SOURCE_DATE_EPOCH`, or that of the commit.
-fn source_time(repository: &Repository) -> Result<u64, PackageError> {
-    let time = match env::var(SOURCE_TIME) {
-        Ok(time) => time,
-        Err(_) => repository.git(&["log", "-1", "--format=%ct"])?,
-    };
-    let time = time.trim();
-    time.parse()
-        .map_err(|_not_a_number| PackageError::SourceTime(time.to_owned()))
 }
 
 const fn wix_architecture() -> &'static str {

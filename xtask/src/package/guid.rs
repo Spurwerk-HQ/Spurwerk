@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! GUIDs that depend only on what they name.
+//! GUIDs, also called UUIDs, that depend only on what they name.
 
 /// The parameters of the hash FNV-1a with 128 bits.
 const OFFSET_BASIS: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
@@ -15,14 +15,19 @@ const VARIANT_MASK: u128 = 0b11 << 62;
 
 /// The GUID of `content` in braces, with capital letters as Windows Installer asks.
 pub(super) fn of(content: &[u8]) -> String {
+    format!("{{{}}}", uuid(content).to_uppercase())
+}
+
+/// The UUID of `content` as RFC 9562 writes it, with small letters.
+pub(super) fn uuid(content: &[u8]) -> String {
     let hash = content.iter().fold(OFFSET_BASIS, |hash, byte| {
         (hash ^ u128::from(*byte)).wrapping_mul(PRIME)
     });
     let bits = (hash & !VERSION_MASK & !VARIANT_MASK) | VERSION | VARIANT;
-    let digits = format!("{bits:032X}");
+    let digits = format!("{bits:032x}");
     let mut digits = digits.chars();
     let groups = [8, 4, 4, 4, 12].map(|length| digits.by_ref().take(length).collect::<String>());
-    format!("{{{}}}", groups.join("-"))
+    groups.join("-")
 }
 
 #[cfg(test)]

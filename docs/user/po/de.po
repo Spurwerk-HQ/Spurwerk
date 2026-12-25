@@ -440,8 +440,8 @@ msgid "What Spurwerk cannot remove"
 msgstr "Was Spurwerk nicht entfernen kann"
 
 #: src/install.md
-msgid "The driver of your graphics card may keep files of its own for every program that it draws, usually in your user profile. Spurwerk cannot remove them."
-msgstr "Der Treiber deiner Grafikkarte legt vielleicht für jedes Programm, das er zeichnet, eigene Dateien an, meist in deinem Benutzerprofil. Spurwerk kann sie nicht entfernen."
+msgid "The driver of your graphics card may keep files of its own for every program that it draws, usually in your user profile, on Linux in `~/.cache/mesa_shader_cache`. Spurwerk cannot remove them."
+msgstr "Der Treiber deiner Grafikkarte legt möglicherweise für jedes Programm, das er zeichnet, eigene Dateien ab, meist in deinem Benutzerprofil, unter Linux in `~/.cache/mesa_shader_cache`. Spurwerk kann sie nicht entfernen."
 
 #: src/tutorial.md
 msgid "This tutorial takes you from an empty Project to a printed plan and a list of parts. You lay an oval with a siding. The first way uses the mouse, the [second](#keyboard) the keyboard alone."
@@ -628,8 +628,8 @@ msgid "A screen reader says at which end the piece in your hand joins and how fa
 msgstr "Ein Screenreader sagt, an welchem Ende das Stück in deiner Hand ansetzt und wie weit es gedreht ist. [Mit Tastatur oder Screenreader arbeiten](plan.md#keyboard) listet alle Tasten des Plans auf."
 
 #: src/workbench.md
-msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window."
-msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs."
+msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen."
+msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
 msgid "Workspaces"

@@ -60,6 +60,8 @@ impl Workbench {
             translator,
             keys: if is_modal {
                 DockKeys::Held
+            } else if self.platform_menus.is_some() {
+                DockKeys::Platform
             } else {
                 DockKeys::Commands(&self.key_map)
             },
@@ -88,6 +90,7 @@ impl Workbench {
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
             self.shown = *workspace;
         }
+        self.types_beside = events.is_typing;
         self.follow_docks(ui, events);
         self.follow_views(ui);
         events.command

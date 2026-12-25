@@ -44,8 +44,10 @@ use crate::floating_notice::NoticeState;
 use crate::join_dialog::JoinDialog;
 use crate::key_map::KeyMap;
 use crate::layout_views::LayoutViews;
+use crate::menu_reach::MenuReach;
 use crate::parallel_dialog::ParallelDialog;
 use crate::paste_dialog::PasteDialog;
+use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
 use crate::preferences::FloatingNotice;
@@ -127,6 +129,10 @@ pub(crate) struct Workbench {
     translator: Translator,
     kit: Kit,
     key_map: KeyMap,
+    /// The menu bar of the platform; without it the window has one.
+    platform_menus: Option<PlatformMenus>,
+    /// Whether the user types text in a floating window.
+    types_beside: bool,
     shown: Workspace,
     notices: Vec<String>,
     /// The dialog that the user opened from the menus.
@@ -178,6 +184,8 @@ impl Workbench {
             translator,
             kit: Kit::new(theme, platform),
             key_map,
+            platform_menus: setup.menu_bar.map(PlatformMenus::new),
+            types_beside: false,
             shown,
             notices: setup.notices,
             dialog: None,
@@ -210,10 +218,15 @@ impl Workbench {
     }
 
     /// Gives `context` the look and the scale that the user chose.
-    pub(crate) fn install(&self, context: &Context) {
+    pub(crate) fn install(&mut self, context: &Context) {
         self.kit.install(context);
         context.options_mut(|options| options.zoom_with_keyboard = false);
         context.set_zoom_factor(self.zoom());
+        if let Some(menus) = &mut self.platform_menus {
+            let commands = self.key_map.commands().iter();
+            menus.install(commands.map(|command| command.id()).collect(), context);
+            self.follow_platform_menus(context, MenuReach::Everything);
+        }
     }
 
     /// Where the main window was last.
@@ -248,10 +261,19 @@ impl Workbench {
         self.views.follow(self.project.state());
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
-        if !is_modal {
-            command = self.pressed_command(ui);
-        }
-        if self.kit.platform() != Platform::MacOs {
+        if self.platform_menus.is_some() {
+            let reach = if is_modal {
+                MenuReach::BehindDialog
+            } else if self.types_beside || ui.text_edit_focused() {
+                MenuReach::BesideText
+            } else {
+                MenuReach::Everything
+            };
+            command = self.follow_platform_menus(ui, reach);
+        } else {
+            if !is_modal {
+                command = self.pressed_command(ui);
+            }
             command = self.menu_bar(ui).or(command);
         }
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
@@ -384,6 +406,7 @@ impl App for Workbench {
 
 mod commands;
 mod help;
+mod menus;
 mod panels;
 mod settings;
 

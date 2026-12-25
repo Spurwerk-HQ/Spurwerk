@@ -9,6 +9,7 @@ use spwk_ports_interchange::api::CatalogueImporterDescriptor;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_ports_interchange::api::ListImporterDescriptor;
 use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::NativeMenuBar;
 use spwk_theme::api::InstalledTheme;
 
 use crate::browser::Browser;
@@ -52,6 +53,8 @@ pub struct Setup {
     pub today: fn() -> Option<Date>,
     /// Opens the user guide and pages of the web.
     pub browser: Box<dyn Browser>,
+    /// The menu bar of the platform, where it takes the place of the one in the window.
+    pub menu_bar: Option<Box<dyn NativeMenuBar>>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.
     pub has_x11: fn() -> bool,
 }

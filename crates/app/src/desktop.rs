@@ -101,6 +101,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             list_importers,
             today,
             browser: Box::new(browser),
+            menu_bar: spwk_platform_native::api::native_menu_bar(),
             has_x11,
         })?)
     })

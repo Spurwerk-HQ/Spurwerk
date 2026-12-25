@@ -23,5 +23,12 @@ spwk-shared-kernel.workspace = true
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+muda.workspace = true
+
 [dev-dependencies]
 spwk-testkit.workspace = true
+
+[[test]]
+name = "menu_bar"
+harness = false
