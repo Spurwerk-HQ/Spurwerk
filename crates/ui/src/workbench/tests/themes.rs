@@ -43,13 +43,13 @@ fn every_bundled_theme_can_be_chosen() {
 #[cfg(windows)]
 #[test]
 fn light_looks_as_agreed() {
-    open_in_theme("light").harness.snapshot("theme-light");
+    draw_alone(|| open_in_theme("light").harness.snapshot("theme-light"));
 }
 
 #[cfg(windows)]
 #[test]
 fn dimmed_looks_as_agreed() {
-    open_in_theme("dimmed").harness.snapshot("theme-dimmed");
+    draw_alone(|| open_in_theme("dimmed").harness.snapshot("theme-dimmed"));
 }
 
 #[cfg(windows)]
@@ -59,7 +59,7 @@ fn high_contrast_dark_looks_as_agreed() {
     let settings = SettingsDialog::default();
     window.harness.state_mut().dialog = Some(OpenDialog::Settings(settings));
     window.harness.run();
-    window.harness.snapshot("theme-high-contrast-dark");
+    draw_alone(|| window.harness.snapshot("theme-high-contrast-dark"));
 }
 
 #[cfg(windows)]
@@ -69,5 +69,5 @@ fn high_contrast_light_looks_as_agreed() {
     let settings = SettingsDialog::default();
     window.harness.state_mut().dialog = Some(OpenDialog::Settings(settings));
     window.harness.run();
-    window.harness.snapshot("theme-high-contrast-light");
+    draw_alone(|| window.harness.snapshot("theme-high-contrast-light"));
 }

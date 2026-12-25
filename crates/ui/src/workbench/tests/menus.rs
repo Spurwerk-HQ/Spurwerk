@@ -250,5 +250,5 @@ fn the_context_menu_looks_like_its_reference() {
     let straight = window.harness.get_all_by_role(Role::GraphicsObject);
     straight.last().unwrap().click_secondary();
     window.harness.run();
-    window.harness.snapshot("context-menu");
+    draw_alone(|| window.harness.snapshot("context-menu"));
 }

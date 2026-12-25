@@ -23,6 +23,8 @@ use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
 use spwk_ports_platform::api::PlatformLook;
+#[cfg(windows)]
+use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
@@ -915,14 +917,14 @@ fn settings_look() {
     }
     .open();
     window.open_settings("settings-general");
-    window.harness.snapshot("settings-general");
+    draw_alone(|| window.harness.snapshot("settings-general"));
     window.press(Modifiers::NONE, Key::ArrowDown);
-    window.harness.snapshot("settings-appearance");
+    draw_alone(|| window.harness.snapshot("settings-appearance"));
     window.press(Modifiers::NONE, Key::ArrowDown);
-    window.harness.snapshot("settings-saving");
+    draw_alone(|| window.harness.snapshot("settings-saving"));
     window.press(Modifiers::NONE, Key::ArrowDown);
     window.tab_to("Bauen");
     window.press(Modifiers::NONE, Key::Enter);
     window.press(Modifiers::COMMAND, Key::Num1);
-    window.harness.snapshot("settings-shortcuts");
+    draw_alone(|| window.harness.snapshot("settings-shortcuts"));
 }

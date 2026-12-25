@@ -174,7 +174,7 @@ fn a_file_that_is_no_list_is_told_with_help() {
 fn the_import_of_parts_looks_as_agreed() {
     let mut window = open("de-DE", smallest(1.0));
     window.import_parts(list());
-    window.harness.snapshot("parts-import-small");
+    draw_alone(|| window.harness.snapshot("parts-import-small"));
 }
 
 #[cfg(windows)]
@@ -182,7 +182,7 @@ fn the_import_of_parts_looks_as_agreed() {
 fn both_lists_look_as_agreed_beside_each_other() {
     let mut window = open("de-DE", Vec2::new(1280.0, 700.0));
     window.open_list();
-    window.harness.snapshot("parts-file");
+    draw_alone(|| window.harness.snapshot("parts-file"));
     window.pick("parts-file-view", "parts-file-view-comparison");
-    window.harness.snapshot("parts-comparison");
+    draw_alone(|| window.harness.snapshot("parts-comparison"));
 }

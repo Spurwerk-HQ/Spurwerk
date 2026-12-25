@@ -352,7 +352,7 @@ fn the_dialogs_look() {
     };
     let packs = vec![refused, pack(PackKind::Theme, "night", "1.0.0")];
     let mut window = open(start, packs);
-    window.harness.snapshot("packs");
+    draw_alone(|| window.harness.snapshot("packs"));
 }
 
 #[cfg(windows)]
@@ -383,7 +383,7 @@ fn the_report_looks() {
         replaces: Some("1.0.0".to_owned()),
         findings: findings.map(PackFinding::Language).to_vec(),
     });
-    window.harness.snapshot("pack-report");
+    draw_alone(|| window.harness.snapshot("pack-report"));
 }
 
 /// A language that names a font.

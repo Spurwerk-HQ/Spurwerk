@@ -219,7 +219,7 @@ fn system_contrast_looks_as_agreed() {
     window.open_settings("settings-appearance");
     window.harness.get_by_label("Reduce motion").hover();
     window.harness.run();
-    window.harness.snapshot("theme-system-contrast");
+    draw_alone(|| window.harness.snapshot("theme-system-contrast"));
 }
 
 #[cfg(windows)]
@@ -235,7 +235,7 @@ fn large_text_looks_as_agreed() {
     .open();
     window.press(Modifiers::COMMAND, Key::Comma);
     window.pick("settings-pages", "settings-appearance");
-    window.harness.snapshot("large-text");
+    draw_alone(|| window.harness.snapshot("large-text"));
 }
 
 #[test]

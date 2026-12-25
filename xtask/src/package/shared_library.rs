@@ -40,8 +40,14 @@ const WINDOW_LIBRARIES: [WindowLibrary; 11] = [
     window("libxkbcommon.so.0", "libxkbcommon0"),
 ];
 
-/// A debugging tool that the graphics crate uses when a developer has loaded it.
-const DEBUGGING_TOOL: &str = "librenderdoc.so";
+/// Names that stand in a program though it loads no such library.
+const NEVER_LOADED: [&str; 2] = [
+    // The graphics crate uses this debugging tool when a developer has loaded it.
+    "librenderdoc.so",
+    // `x11-dl` names it for GLX, which no crate opens. A program that opened it would also name
+    // `libGL.so.1`.
+    "libGL.so",
+];
 
 /// Why the libraries of a program cannot be declared.
 #[derive(Debug, thiserror::Error)]
@@ -191,7 +197,7 @@ fn check_loaded<'names>(
         Program::Headless => &[],
     };
     let mut found = BTreeSet::new();
-    for name in names.filter(|name| *name != DEBUGGING_TOOL) {
+    for name in names.filter(|name| !NEVER_LOADED.contains(&name.as_str())) {
         // Crates also try a name without a version.
         let library = declared
             .iter()
@@ -246,7 +252,7 @@ mod tests {
     fn accepts_exactly_the_declared_libraries() {
         let mut names = window_names();
         names.push("libX11.so".to_owned());
-        names.push(DEBUGGING_TOOL.to_owned());
+        names.extend(NEVER_LOADED.map(str::to_owned));
         assert!(check_loaded(Program::Window, names.iter()).is_ok());
         assert!(check_loaded(Program::Headless, [].iter()).is_ok());
     }
@@ -257,6 +263,10 @@ mod tests {
         names.push("libudev.so.1".to_owned());
         let error = check_loaded(Program::Window, names.iter()).unwrap_err();
         assert!(matches!(error, LibraryError::Loaded(name) if name == "libudev.so.1"));
+        let mut names = window_names();
+        names.push("libGL.so.1".to_owned());
+        let error = check_loaded(Program::Window, names.iter()).unwrap_err();
+        assert!(matches!(error, LibraryError::Loaded(name) if name == "libGL.so.1"));
         let names = ["libX11.so.6".to_owned()];
         let error = check_loaded(Program::Headless, names.iter()).unwrap_err();
         assert!(matches!(error, LibraryError::Loaded(name) if name == "libX11.so.6"));

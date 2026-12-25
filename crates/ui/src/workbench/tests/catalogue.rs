@@ -192,5 +192,5 @@ fn a_project_that_takes_no_track_says_why() {
 fn the_panel_and_the_piece_in_hand_look_as_agreed() {
     let mut window = open(with_articles(), "de-DE");
     window.take("s2");
-    window.harness.snapshot("catalogue");
+    draw_alone(|| window.harness.snapshot("catalogue"));
 }

@@ -386,7 +386,7 @@ fn the_choice_of_what_is_saved_looks_as_designed() {
     }
     .open();
     window.choose_for_backup();
-    window.harness.snapshot("backup");
+    draw_alone(|| window.harness.snapshot("backup"));
 }
 
 #[cfg(windows)]
@@ -399,5 +399,5 @@ fn the_choice_of_what_is_restored_looks_as_designed() {
     }
     .open();
     window.choose_for_restore();
-    window.harness.snapshot("restore");
+    draw_alone(|| window.harness.snapshot("restore"));
 }

@@ -130,7 +130,8 @@ jobs:
           echo "${SHA256}  ${RUNNER_TEMP}/rustup-init" | sha256sum --check --strict
           chmod +x "$RUNNER_TEMP/rustup-init"
           "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          # The image sets no PATH, so the runner would take this entry for the whole of it.
+          echo "$HOME/.cargo/bin:$PATH" >> "$GITHUB_PATH"
       - name: Install the pinned toolchain
         run: rustup toolchain install
       - name: Build the desktop program

@@ -69,7 +69,7 @@ fn the_empty_plan_looks_as_designed() {
         size: smallest(1.0),
         ..Start::default()
     };
-    window.open().harness.snapshot("empty-plan");
+    draw_alone(|| window.open().harness.snapshot("empty-plan"));
 }
 
 #[test]

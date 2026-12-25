@@ -135,5 +135,5 @@ fn the_dialog_looks_as_designed() {
     window.press(Modifiers::COMMAND, Key::S);
     let save = window.text("path-dialog-save");
     window.click(&save);
-    window.harness.snapshot("path-dialog");
+    draw_alone(|| window.harness.snapshot("path-dialog"));
 }

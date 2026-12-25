@@ -24,6 +24,7 @@ use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
+use spwk_testkit::api::draw_alone;
 use spwk_testkit::api::sample_drawings;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
@@ -55,6 +56,10 @@ fn compare(project: Arc<Project>, name: &str) {
 
 /// The same after clicks at these places of the window with `tool`.
 fn compare_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
+    draw_alone(|| draw_after(project, name, tool, clicks));
+}
+
+fn draw_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
     let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
     install(&state);
     let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
@@ -104,6 +109,10 @@ fn compare_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2])
 /// Two plans in one window, each with its own part of it.
 #[test]
 fn two_plans() {
+    draw_alone(draw_two_plans);
+}
+
+fn draw_two_plans() {
     let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
     install(&state);
     let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);

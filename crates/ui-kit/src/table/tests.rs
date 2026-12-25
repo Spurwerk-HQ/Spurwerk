@@ -195,7 +195,7 @@ fn arrows_move_between_cells() {
     press(&mut harness, Modifiers::NONE, Key::Home);
     press(&mut harness, Modifiers::NONE, Key::ArrowUp);
     assert_eq!(current(&harness).as_deref(), Some("Length"));
-    assert_eq!(selected(&harness), []);
+    assert_eq!(selected(&harness), [0_u64; 0]);
 }
 
 #[test]

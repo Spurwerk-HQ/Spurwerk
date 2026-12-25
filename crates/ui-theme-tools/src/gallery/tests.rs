@@ -16,8 +16,6 @@ use egui_kittest::HarnessBuilder;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::Languages;
-use spwk_theme::api::InstalledTheme;
-use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Platform;
 
 use super::*;
@@ -220,14 +218,4 @@ fn every_page_fits_the_smallest_window_in_every_language() {
             }
         }
     }
-}
-
-/// The bundled theme with this ID.
-#[cfg(windows)]
-fn bundled(id: &str) -> Theme {
-    let default = spwk_theme::api::default_theme().unwrap();
-    let others = spwk_theme::api::bundled_themes(&default).unwrap();
-    let mut all = std::iter::once(default).chain(others);
-    let theme: InstalledTheme = all.find(|theme| theme.id() == id).unwrap();
-    theme.theme().clone()
 }

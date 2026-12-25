@@ -10,13 +10,20 @@ use eframe::egui_wgpu::RendererOptions;
 use egui_kittest::wgpu::WgpuTestRenderer;
 use egui_kittest::wgpu::create_render_state;
 use egui_kittest::wgpu::default_wgpu_setup;
+use spwk_testkit::api::draw_alone;
 use spwk_theme::api::HIGH_CONTRAST_DARK;
 use spwk_theme::api::HIGH_CONTRAST_LIGHT;
+use spwk_theme::api::InstalledTheme;
+use spwk_theme::api::Theme;
 
 use super::*;
 
 /// The page in `theme`, as wide as a window and as high as it needs.
 fn compare(page: Page, theme: &str) {
+    draw_alone(|| draw(page, theme));
+}
+
+fn draw(page: Page, theme: &str) {
     let (name, height) = match page {
         Page::Controls => ("controls", 2100.0),
         Page::Fields => ("fields", 1900.0),
@@ -34,6 +41,15 @@ fn compare(page: Page, theme: &str) {
         .renderer(WgpuTestRenderer::from_render_state(state));
     let mut harness = open_with(builder, page, kit, "en-GB");
     harness.snapshot(format!("{name}-{theme}"));
+}
+
+/// The bundled theme with this ID.
+fn bundled(id: &str) -> Theme {
+    let default = spwk_theme::api::default_theme().unwrap();
+    let others = spwk_theme::api::bundled_themes(&default).unwrap();
+    let mut all = std::iter::once(default).chain(others);
+    let theme: InstalledTheme = all.find(|theme| theme.id() == id).unwrap();
+    theme.theme().clone()
 }
 
 /// A test for each page in each theme whose look is compared.

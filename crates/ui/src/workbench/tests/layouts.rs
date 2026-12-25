@@ -285,5 +285,5 @@ fn the_layout_can_be_opened_in_the_smallest_window() {
 fn the_preview_looks_as_designed() {
     let mut window = open("en-GB", Vec2::new(900.0, 600.0));
     window.tell(ProjectMessage::Layout(preview()));
-    window.harness.snapshot("layout-preview");
+    draw_alone(|| window.harness.snapshot("layout-preview"));
 }

@@ -128,5 +128,5 @@ fn the_details_fit_the_smallest_window() {
 fn the_details_look_as_designed() {
     let mut window = open("de-DE", Vec2::new(1200.0, 800.0));
     window.describe("R360");
-    window.harness.snapshot("article-details");
+    draw_alone(|| window.harness.snapshot("article-details"));
 }

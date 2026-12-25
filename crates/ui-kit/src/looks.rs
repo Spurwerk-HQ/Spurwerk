@@ -19,6 +19,7 @@ use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
+use spwk_testkit::api::draw_alone;
 
 use crate::button::Button;
 use crate::button::ButtonVariant;
@@ -89,7 +90,7 @@ fn controls() {
         harness.key_press(Key::Tab);
         harness.run();
     }
-    harness.snapshot("controls");
+    draw_alone(|| harness.snapshot("controls"));
 }
 
 #[test]
@@ -121,7 +122,7 @@ fn menu() {
         harness.key_press(key);
         harness.run();
     }
-    harness.snapshot("menu");
+    draw_alone(|| harness.snapshot("menu"));
 }
 
 #[test]
@@ -142,7 +143,7 @@ fn dialog() {
         .get_by_role_and_label(Role::ComboBox, "Format")
         .click();
     harness.run();
-    harness.snapshot("dialog");
+    draw_alone(|| harness.snapshot("dialog"));
 }
 
 #[test]
@@ -151,7 +152,7 @@ fn toast() {
         let text = "Parts list of the harbour branch.csv is exported.";
         let _shown = Toast::new("toast", text, "Close").show(ui, kit);
     });
-    harness.snapshot("toast");
+    draw_alone(|| harness.snapshot("toast"));
 }
 
 #[test]
@@ -192,7 +193,7 @@ fn table() {
     harness.run();
     harness.hover_at(harness.get_by_label("85,5 mm").rect().center());
     harness.run();
-    harness.snapshot("table");
+    draw_alone(|| harness.snapshot("table"));
 }
 
 #[test]
@@ -237,5 +238,5 @@ fn form() {
     harness.run();
     harness.key_press(Key::Tab);
     harness.run();
-    harness.snapshot("form");
+    draw_alone(|| harness.snapshot("form"));
 }
