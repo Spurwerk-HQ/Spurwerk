@@ -33,7 +33,7 @@ replaces a file.
 
 ## Open a layout of another program {#import}
 
-Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of
+Spurwerk opens the layouts of XTrackCAD, WinTrack and AnyRail and plans in the format OMRIF as Projects. The files of
 XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending
 `.xti`. Import the parameter files with the track that you use first; see
 [Import articles from XTrackCAD](articles.md#import).
@@ -67,6 +67,20 @@ a plan has another one, a message names it.
 - Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps
   that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
   like other drawings.
+
+### Plans from AnyRail
+
+*Import layout…* also opens plans of AnyRail with the ending `.any`. If AnyRail saved a plan in a version of its
+format that Spurwerk does not read, a message names it.
+
+- Older plans do not hold their scale, and Spurwerk does not know every scale that AnyRail offers. The list
+  says so. Set the scale in the [Project settings](#settings).
+- The ends of two joined pieces can lie apart in such a plan. The pieces stay joined, and the list names every
+  gap that is larger than 1.5 mm.
+- Buildings, trees and other parts without track become drawings, each as one object. So do groups. Only the track in
+  a group comes in as single pieces.
+- Lines and areas that let the plan shine through become opaque. Electrical sections and the pictures in areas
+  are left out.
 
 ### Plans in the format OMRIF
 

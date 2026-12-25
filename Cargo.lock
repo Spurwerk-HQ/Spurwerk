@@ -3680,6 +3680,7 @@ dependencies = [
  "spwk-format-project",
  "spwk-geometry",
  "spwk-image-decoder",
+ "spwk-import-anyrail",
  "spwk-import-csv",
  "spwk-import-wintrack",
  "spwk-import-xtrackcad",

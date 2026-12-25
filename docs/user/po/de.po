@@ -984,8 +984,8 @@ msgid "Open a layout of another program"
 msgstr "Eine Anlage aus einem anderen Programm öffnen"
 
 #: src/projects.md
-msgid "Spurwerk opens the layouts of XTrackCAD and WinTrack and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
-msgstr "Spurwerk öffnet Anlagen aus XTrackCAD und WinTrack und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
+msgid "Spurwerk opens the layouts of XTrackCAD, WinTrack and AnyRail and plans in the format OMRIF as Projects. The files of XTrackCAD have the ending `.xtc`, or `.xtce` with their attachments; a part of a layout has the ending `.xti`. Import the parameter files with the track that you use first; see [Import articles from XTrackCAD](articles.md#import)."
+msgstr "Spurwerk öffnet Anlagen aus XTrackCAD, WinTrack und AnyRail und Pläne im Format OMRIF als Projekte. Die Dateien von XTrackCAD haben die Endung `.xtc`, mit ihren Anhängen `.xtce`; ein Teil einer Anlage hat die Endung `.xti`. Importiere zuerst die Parameterdateien mit dem Gleis, das du verwendest; siehe [Artikel aus XTrackCAD importieren](articles.md#import)."
 
 #: src/projects.md
 msgid "Choose _File > Import layout…_ and choose the file."
@@ -1030,6 +1030,30 @@ msgstr "Ein Plan sagt von jedem Stück, wo eines seiner Enden liegt; die anderen
 #: src/projects.md
 msgid "Of a building or a tree, the plan holds only the place and a number. A marker, a diamond with a dot, keeps that place on the plan. The _Inspector_ shows the number under _Imported from_. You can move or delete a marker like other drawings."
 msgstr "Von einem Gebäude oder einem Baum enthält der Plan nur den Ort und eine Nummer. Eine Markierung, eine Raute mit einem Punkt, hält diesen Ort im Plan fest. Das Panel _Eigenschaften_ zeigt die Nummer unter _Importiert aus_. Eine Markierung kannst du wie andere Zeichnungen verschieben oder löschen."
+
+#: src/projects.md
+msgid "Plans from AnyRail"
+msgstr "Pläne aus AnyRail"
+
+#: src/projects.md
+msgid "_Import layout…_ also opens plans of AnyRail with the ending `.any`. If AnyRail saved a plan in a version of its format that Spurwerk does not read, a message names it."
+msgstr "_Anlage importieren …_ öffnet auch Pläne aus AnyRail mit der Endung `.any`. Hat AnyRail einen Plan in einer Version seines Formats gespeichert, die Spurwerk nicht liest, nennt eine Meldung die Version."
+
+#: src/projects.md
+msgid "Older plans do not hold their scale, and Spurwerk does not know every scale that AnyRail offers. The list says so. Set the scale in the [Project settings](#settings)."
+msgstr "Ältere Pläne enthalten ihren Maßstab nicht, und Spurwerk kennt nicht jeden Maßstab von AnyRail. Die Liste sagt das. Stelle den Maßstab dann in den [Projekteinstellungen](#settings) ein."
+
+#: src/projects.md
+msgid "The ends of two joined pieces can lie apart in such a plan. The pieces stay joined, and the list names every gap that is larger than 1.5 mm."
+msgstr "Die Enden zweier verbundener Stücke können in einem solchen Plan auseinanderliegen. Die Stücke bleiben verbunden, und die Liste nennt jede Lücke, die größer als 1,5 mm ist."
+
+#: src/projects.md
+msgid "Buildings, trees and other parts without track become drawings, each as one object. So do groups. Only the track in a group comes in as single pieces."
+msgstr "Gebäude, Bäume und andere Teile ohne Gleis werden zu Zeichnungen, jedes zu einem Objekt. Das gilt auch für Gruppen. Nur das Gleis in einer Gruppe kommt als einzelne Stücke herein."
+
+#: src/projects.md
+msgid "Lines and areas that let the plan shine through become opaque. Electrical sections and the pictures in areas are left out."
+msgstr "Linien und Flächen, die den Plan durchscheinen lassen, werden deckend. Elektrische Abschnitte und die Bilder in Flächen entfallen."
 
 #: src/projects.md
 msgid "Plans in the format OMRIF"

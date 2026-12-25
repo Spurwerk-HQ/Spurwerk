@@ -3,6 +3,7 @@
 
 //! The importers that this build holds.
 
+use spwk_import_anyrail::api::AnyrailLayoutImporter;
 use spwk_import_wintrack::api::WintrackImporter;
 use spwk_import_xtrackcad::api::XtrackcadImporter;
 use spwk_import_xtrackcad::api::XtrackcadLayoutImporter;
@@ -32,6 +33,7 @@ impl Importers {
             layouts: vec![
                 Box::new(XtrackcadLayoutImporter),
                 Box::new(WintrackImporter),
+                Box::new(AnyrailLayoutImporter),
                 Box::new(OmrifImporter),
             ],
         }

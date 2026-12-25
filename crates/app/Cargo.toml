@@ -48,6 +48,7 @@ desktop = [
     "dep:spwk-export-print",
     "dep:spwk-format-project",
     "dep:spwk-image-decoder",
+    "dep:spwk-import-anyrail",
     "dep:spwk-import-csv",
     "dep:spwk-import-wintrack",
     "dep:spwk-import-xtrackcad",
@@ -81,6 +82,7 @@ spwk-export-lists = { workspace = true, optional = true }
 spwk-export-print = { workspace = true, optional = true }
 spwk-format-project = { workspace = true, optional = true }
 spwk-image-decoder = { workspace = true, optional = true }
+spwk-import-anyrail = { workspace = true, optional = true }
 spwk-import-csv = { workspace = true, optional = true }
 spwk-import-wintrack = { workspace = true, optional = true }
 spwk-import-xtrackcad = { workspace = true, optional = true }
