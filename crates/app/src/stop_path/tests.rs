@@ -163,6 +163,41 @@ fn the_latch_works_without_a_command_station() {
     });
 }
 
+#[test]
+fn whoever_must_not_go_on_waits_until_every_station_has_stopped_or_counts_as_lost() {
+    let (hung, sound) = (
+        FakeStation::new(TrackPower::On),
+        FakeStation::new(TrackPower::On),
+    );
+    with_path(&[&hung, &sound], |started, _backends| {
+        let StartedPath {
+            mut path, trigger, ..
+        } = started;
+        hung.set_answers(Answers::Never);
+        assert_eq!(
+            trigger.trigger_and_wait(StopInput::SystemEnd, Duration::from_millis(100)),
+            StopOutcome::Unsettled
+        );
+        let end = trigger.trigger_and_wait(StopInput::SystemEnd, PATIENCE);
+        assert_eq!(end, StopOutcome::Settled);
+        assert_eq!(sound.track_power(), TrackPower::Off);
+        let settled = [LaneProgress::Lost, LaneProgress::Confirmed];
+        wait_for(&mut path, |state| progress(state) == settled);
+        let stop = path.state().stop.unwrap();
+        assert_eq!(stop.cause, StopCause::Input(StopInput::SystemEnd));
+    });
+}
+
+#[test]
+fn without_a_command_station_nobody_waits() {
+    with_path(&[], |started, _backends| {
+        let outcome = started
+            .trigger
+            .trigger_and_wait(StopInput::SystemEnd, PATIENCE);
+        assert_eq!(outcome, StopOutcome::Settled);
+    });
+}
+
 /// How often a thread in a test gives a sign of life.
 const BEAT_PAUSE: Duration = Duration::from_millis(100);
 

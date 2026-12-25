@@ -83,6 +83,7 @@ fn title(cause: StopCause, lanes: &[LaneState], translator: &Translator) -> Stri
         }
         StopCause::Input(StopInput::Shortcut) => MessageId::new("emergency-stop-by-shortcut"),
         StopCause::Input(StopInput::Quit) => MessageId::new("emergency-stop-by-quitting"),
+        StopCause::Input(StopInput::SystemEnd) => MessageId::new("emergency-stop-by-system-end"),
         StopCause::Silence(Watched::Windows) => MessageId::new("emergency-stop-by-window-watchdog"),
         StopCause::Silence(Watched::Runtime) => {
             MessageId::new("emergency-stop-by-runtime-watchdog")

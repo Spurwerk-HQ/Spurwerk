@@ -234,6 +234,15 @@ impl Slots {
         self.inputs.iter().filter_map(CauseSlot::take).chain(alarms)
     }
 
+    /// Whether every lane has the stop and nothing left to do for it.
+    pub(super) fn is_stopped(&self) -> bool {
+        let is_stopped = |lane: &LaneSlot| {
+            let stop = lane.wanted();
+            stop.is_some() && lane.is_settled(stop)
+        };
+        self.lanes.iter().all(is_stopped)
+    }
+
     /// Notes a sign of life. Only the first wakes the latch, which looks at the others when a limit
     /// is over.
     pub(super) fn beat(&self, thread: Watched, at: Timestamp) {

@@ -17,6 +17,8 @@ use spwk_ui::api::OperationDesk as _;
 use spwk_ui::api::StopDesk as _;
 
 use super::*;
+use crate::session_end;
+use crate::stop_path::StopOutcome;
 use crate::system_clock::SystemClock;
 
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -103,4 +105,18 @@ fn the_runtime_knows_of_a_lost_connection_and_of_its_return() {
             thread::sleep(Duration::from_millis(1));
         }
     });
+}
+
+#[test]
+fn the_end_of_the_session_stops_only_a_layout_that_may_run_on() {
+    for (power, expected) in [(TrackPower::On, 1), (TrackPower::Off, 0)] {
+        let station = FakeStation::new(TrackPower::Off);
+        operate(&station, power, |operation| {
+            let layout = operation.runtime.layout();
+            let outcome = session_end::stop_layout(&operation.trigger, &layout);
+            assert_eq!(outcome, StopOutcome::Settled);
+            assert_eq!(stops(&station), expected, "{power:?}");
+            assert_eq!(station.track_power(), TrackPower::Off);
+        });
+    }
 }

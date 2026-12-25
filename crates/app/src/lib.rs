@@ -33,6 +33,8 @@ mod project_files;
 mod runtime_thread;
 mod session;
 #[cfg(feature = "desktop")]
+mod session_end;
+#[cfg(feature = "desktop")]
 mod settings_writer;
 mod start_error;
 #[cfg(feature = "desktop")]

@@ -54,6 +54,9 @@ emergency-stop-by-window-watchdog = The app stopped responding. The watchdog sto
 emergency-stop-by-runtime-watchdog = The operation of the layout stopped responding. The watchdog stopped all locomotives and switched the track power off.
 # Title of the band, read aloud at once: the user quits the program while trains could run.
 emergency-stop-by-quitting = Quitting stopped the layout. All locomotives stopped, track power off.
+# Title of the band, read aloud at once: the operating system ends the program, because the user signs
+# out or the computer shuts down.
+emergency-stop-by-system-end = The end of the session stopped the layout. All locomotives stopped, track power off.
 # Title of the band, read aloud at once: someone stopped the layout at a command station itself, such
 # as with its stop key. $name is the name that the user gave the connection to it.
 emergency-stop-by-station = Emergency stop triggered at { $name }. All locomotives stopped, track power off.

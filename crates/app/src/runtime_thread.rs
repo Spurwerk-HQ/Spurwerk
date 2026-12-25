@@ -40,9 +40,15 @@ const LIFE_PAUSE: Duration = Duration::from_millis(250);
 
 #[derive(Debug)]
 enum Message {
+    Work(Work),
+    End,
+}
+
+/// What the runtime has to handle.
+#[derive(Debug)]
+enum Work {
     Request(Request),
     Event(ConnectionId, Event),
-    End,
 }
 
 /// What the runtime has to learn also when its inbox is full.
@@ -50,6 +56,9 @@ enum Message {
 struct Flags {
     has_lost_events: AtomicBool,
     is_ended: AtomicBool,
+    /// Whether the runtime waits and knows that no track has power. While it works, a command that
+    /// switches the power on may be under way, also when it hangs.
+    is_layout_off: AtomicBool,
 }
 
 /// The way into the runtime, which exists before the runtime does.
@@ -60,14 +69,18 @@ pub(crate) struct RuntimeInbox {
     flags: Arc<Flags>,
 }
 
-/// What the runtime knows of the layout when it ends.
+/// Whether trains may go on without the program.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LayoutAtEnd {
+pub(crate) enum LayoutState {
     /// No track has power.
     Off,
     /// Some track has power or may have it.
     MayRunOn,
 }
+
+/// Tells how the runtime last saw the layout, without waiting for it.
+#[derive(Clone, Debug)]
+pub(crate) struct LayoutWatch(Arc<Flags>);
 
 /// The window's end; the thread ends once it is dropped.
 #[derive(Debug)]
@@ -105,7 +118,7 @@ impl RuntimeThread {
         (clock, heart): (C, Heart<C>),
         inbox: RuntimeInbox,
         connections: Vec<Connection>,
-    ) -> io::Result<(Self, Receiver<LayoutAtEnd>)> {
+    ) -> io::Result<(Self, Receiver<LayoutState>)> {
         let RuntimeInbox {
             messages,
             waiting,
@@ -123,13 +136,8 @@ impl RuntimeThread {
                 };
                 let mut runtime = Runtime::new(connections, clock.now());
                 run(&mut runtime, (&clock, &life), &waiting, &seen, publisher);
-                let layout = if runtime.snapshot().may_run_on() {
-                    LayoutAtEnd::MayRunOn
-                } else {
-                    LayoutAtEnd::Off
-                };
                 // Nobody listens when the program could not start as a whole.
-                let _received = ended.send(layout);
+                let _received = ended.send(LayoutState::of(&runtime.snapshot()));
             })?;
         let thread = Self {
             inbox: messages,
@@ -137,6 +145,31 @@ impl RuntimeThread {
             snapshot,
         };
         Ok((thread, end))
+    }
+
+    pub(crate) fn layout(&self) -> LayoutWatch {
+        LayoutWatch(Arc::clone(&self.flags))
+    }
+}
+
+impl LayoutState {
+    fn of(snapshot: &Snapshot) -> Self {
+        if snapshot.may_run_on() {
+            Self::MayRunOn
+        } else {
+            Self::Off
+        }
+    }
+}
+
+impl LayoutWatch {
+    /// The layout may run on until the runtime knows better.
+    pub(crate) fn state(&self) -> LayoutState {
+        if self.0.is_layout_off.load(Ordering::SeqCst) {
+            LayoutState::Off
+        } else {
+            LayoutState::MayRunOn
+        }
     }
 }
 
@@ -146,7 +179,7 @@ impl OperationDesk for RuntimeThread {
     }
 
     fn ask(&mut self, request: Request) -> Result<(), OperationBusy> {
-        let sent = self.inbox.try_send(Message::Request(request));
+        let sent = self.inbox.try_send(Message::Work(Work::Request(request)));
         sent.map_err(|_unsent| OperationBusy)
     }
 }
@@ -169,7 +202,7 @@ struct ConnectionSink {
 
 impl EventSink for ConnectionSink {
     fn report(&self, event: Event) {
-        let message = Message::Event(self.connection, event);
+        let message = Message::Work(Work::Event(self.connection, event));
         if self.messages.try_send(message).is_err() {
             self.flags.has_lost_events.store(true, Ordering::SeqCst);
         }
@@ -194,14 +227,22 @@ fn run<C: Clock>(
 ) {
     while !flags.is_ended.load(Ordering::SeqCst) {
         life.heart.beat();
-        let offer = publisher.offer(&runtime.snapshot());
+        let snapshot = runtime.snapshot();
+        let is_off = LayoutState::of(&snapshot) == LayoutState::Off;
+        flags.is_layout_off.store(is_off, Ordering::SeqCst);
+        let offer = publisher.offer(&snapshot);
         let deadline = runtime.deadline().map(|end| end.since(clock.now()));
         let wait = offer.into_iter().chain(deadline).chain(life.pause).min();
-        match waiting.recv_timeout(wait.unwrap_or(Duration::MAX)) {
-            Ok(Message::Request(request)) => runtime.request(request, clock.now()),
-            Ok(Message::Event(connection, event)) => runtime.hear(connection, event),
-            Err(RecvTimeoutError::Timeout) => {}
+        let work = match waiting.recv_timeout(wait.unwrap_or(Duration::MAX)) {
+            Ok(Message::Work(work)) => Some(work),
+            Err(RecvTimeoutError::Timeout) => None,
             Ok(Message::End) | Err(RecvTimeoutError::Disconnected) => return,
+        };
+        flags.is_layout_off.store(false, Ordering::SeqCst);
+        match work {
+            Some(Work::Request(request)) => runtime.request(request, clock.now()),
+            Some(Work::Event(connection, event)) => runtime.hear(connection, event),
+            None => {}
         }
         if flags.has_lost_events.swap(false, Ordering::SeqCst) {
             runtime.recover(clock.now());

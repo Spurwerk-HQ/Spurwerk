@@ -105,13 +105,14 @@ pub(crate) fn start<'scope, C: Clock + Clone + 'scope>(
     let windows = WindowSupervision::start(scope, hearts.windows, stations)?;
     let (runtime, runtime_end) =
         RuntimeThread::start(scope, (clock, hearts.runtime), inbox, connections)?;
+    let end = OperationEnd::new(runtime.layout(), runtime_end, trigger.clone(), end);
     Ok(Operation {
         runtime,
         stop,
+        trigger,
         windows,
         refused,
-        end: OperationEnd::new(runtime_end, trigger.clone(), end),
-        trigger,
+        end,
     })
 }
 

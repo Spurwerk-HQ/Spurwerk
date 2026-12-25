@@ -127,8 +127,8 @@ fn a_shared_queue_in_the_path_is_found() {
 }
 
 #[test]
-fn a_stop_at_the_command_station_or_after_a_lost_connection_arrives_under_every_fault() {
-    for cause in [Cause::StopKey, Cause::LostConnection] {
+fn a_stop_that_nobody_pressed_in_the_program_arrives_under_every_fault() {
+    for cause in [Cause::StopKey, Cause::LostConnection, Cause::SystemEnd] {
         for fault in [
             Fault::BlockedWindows,
             Fault::HungRuntime,
@@ -143,7 +143,12 @@ fn a_stop_at_the_command_station_or_after_a_lost_connection_arrives_under_every_
 
 #[test]
 fn the_end_of_the_program_stops_the_layout() {
-    for fault in [Fault::BlockedWindows, Fault::HighLoad, Fault::SlowPeer] {
+    for fault in [
+        Fault::BlockedWindows,
+        Fault::HungRuntime,
+        Fault::HighLoad,
+        Fault::SlowPeer,
+    ] {
         let result = check_cause(station, &as_it_is, (Cause::End, fault));
         assert_eq!(result, Ok(()), "{fault:?}");
     }

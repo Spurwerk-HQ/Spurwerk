@@ -57,9 +57,10 @@ Spurwerk also triggers the emergency stop when
   stop as soon as it answers again.
 - someone stops the layout with the stop key of a command station
 - you quit Spurwerk while the track power is on. Spurwerk asks you first.
+- you sign out or shut the computer down while the track power is on. Spurwerk does not ask then, and
+  the computer waits only a few seconds. Better stop the layout yourself before that.
 
-A computer that goes to sleep watches over nothing. Stop the layout before that. Also quit Spurwerk
-before you sign out or shut the computer down, because that does not stop the layout yet.
+A computer that goes to sleep watches over nothing. Stop the layout before that.
 
 On macOS, the first press or click may only close a menu that is open in the menu bar. Press
 Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach.

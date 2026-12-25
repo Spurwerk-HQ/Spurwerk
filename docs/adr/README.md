@@ -78,6 +78,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) | The import of WinTrack plans comes in M1a, without the legal review | Accepted; supersedes ADR-0060 rule 3 in part | O-21, O-96 (plans of 9.0 and later) |
 | [0063](0063-help-opens-the-guide-through-pages-that-lead-on.md) | The help command opens the guide through pages that lead on | Proposed; completes ADR-0019 rule 4 | O-74 (check on a Mac) |
 | [0065](0065-the-appstream-file-under-mit.md) | The AppStream file of the Linux packages is licensed under MIT | Accepted; supersedes ADR-0004 rule 12 in part | O-41 (a screenshot for Flathub) |
+| [0066](0066-the-end-of-the-session-stops-the-layout.md) | The end of the session stops the layout, on Windows through session-end-guard | Accepted | O-74 (check on a Mac) |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

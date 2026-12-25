@@ -26,6 +26,7 @@ use crate::preference_map;
 use crate::session::Session;
 use crate::session::Started;
 use crate::session::VERSION_NAME;
+use crate::session_end;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
 use crate::system_clock::SystemClock;
@@ -63,6 +64,8 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         for refusal in &operation.refused {
             session.log.record(stop_priority_refused(refusal));
         }
+        let _system_end =
+            session_end::watch(operation.trigger.clone(), operation.runtime.layout())?;
         let (window, opened) = mpsc::channel();
         let chooser = FileChooserThread::start(opened)?;
         let setup = Setup {

@@ -12,6 +12,7 @@ use std::sync::mpsc;
 use std::sync::mpsc::Sender;
 use std::thread;
 use std::thread::Scope;
+use std::time::Duration;
 
 use spwk_emergency_stop::api::Latch;
 use spwk_emergency_stop::api::LatchState;
@@ -38,6 +39,9 @@ mod latch_thread;
 mod priority;
 mod slots;
 mod timer_thread;
+
+/// How often someone who waits for a stop looks at it.
+const SETTLED_POLL: Duration = Duration::from_millis(5);
 
 /// The priority lane of one connection.
 #[derive(Debug)]
@@ -107,6 +111,15 @@ pub(crate) struct Heart<C> {
 pub(crate) struct Trigger<C> {
     slots: Arc<Slots>,
     clock: C,
+}
+
+/// What became of a stop that someone waited for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StopOutcome {
+    /// Every command station has confirmed it or counts as lost.
+    Settled,
+    /// The time was up before that.
+    Unsettled,
 }
 
 impl AlarmInbox {
@@ -245,6 +258,23 @@ impl Drop for LatchEnd<'_> {
 impl<C: Clock> StopTrigger for Trigger<C> {
     fn trigger(&self, input: StopInput) {
         self.slots.trigger(input, self.clock.now());
+    }
+}
+
+impl<C: Clock> Trigger<C> {
+    /// Triggers the stop and waits until it has settled, but no longer than `limit`.
+    ///
+    /// Only the caller waits; the path does not notice.
+    pub(crate) fn trigger_and_wait(&self, input: StopInput, limit: Duration) -> StopOutcome {
+        let end = self.clock.now().after(limit);
+        self.trigger(input);
+        while !self.slots.is_stopped() {
+            if self.clock.now() >= end {
+                return StopOutcome::Unsettled;
+            }
+            thread::sleep(SETTLED_POLL);
+        }
+        StopOutcome::Settled
     }
 }
 

@@ -17,3 +17,4 @@ mod guide_place;
 mod menu_bar;
 #[cfg(any(target_os = "macos", test))]
 mod menu_shape;
+mod system_end;

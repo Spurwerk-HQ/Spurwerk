@@ -46,11 +46,13 @@ pub enum StopInput {
     Shortcut,
     /// The program ends while a layout may run (ADR-0011 rule 11).
     Quit,
+    /// The operating system ends the program, such as at a sign-out or a shutdown (R-SAFE-13).
+    SystemEnd,
 }
 
 impl StopInput {
     /// Every input.
-    pub const ALL: [Self; 3] = [Self::Control, Self::Shortcut, Self::Quit];
+    pub const ALL: [Self; 4] = [Self::Control, Self::Shortcut, Self::Quit, Self::SystemEnd];
 }
 
 /// A thread that the watchdogs listen to.

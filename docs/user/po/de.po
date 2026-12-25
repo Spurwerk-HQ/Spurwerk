@@ -584,8 +584,12 @@ msgid "you quit Spurwerk while the track power is on. Spurwerk asks you first."
 msgstr "du Spurwerk beendest, während die Gleisspannung an ist. Spurwerk fragt dich vorher."
 
 #: src/workbench.md
-msgid "A computer that goes to sleep watches over nothing. Stop the layout before that. Also quit Spurwerk before you sign out or shut the computer down, because that does not stop the layout yet."
-msgstr "Ein Computer im Ruhezustand überwacht nichts. Halte die Anlage vorher an. Beende Spurwerk auch, bevor du dich abmeldest oder den Computer herunterfährst, denn das hält die Anlage noch nicht an."
+msgid "you sign out or shut the computer down while the track power is on. Spurwerk does not ask then, and the computer waits only a few seconds. Better stop the layout yourself before that."
+msgstr "du dich abmeldest oder den Computer herunterfährst, während die Gleisspannung an ist. Spurwerk fragt dann nicht, und der Computer wartet nur wenige Sekunden. Halte die Anlage besser vorher selbst an."
+
+#: src/workbench.md
+msgid "A computer that goes to sleep watches over nothing. Stop the layout before that."
+msgstr "Ein Computer im Ruhezustand überwacht nichts. Halte die Anlage vorher an."
 
 #: src/workbench.md
 msgid "On macOS, the first press or click may only close a menu that is open in the menu bar. Press Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach."

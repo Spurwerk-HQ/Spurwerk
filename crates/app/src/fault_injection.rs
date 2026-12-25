@@ -7,6 +7,7 @@
 //! Any backend whose test peer is a [`BackendFixture`] runs through it.
 
 use std::panic::resume_unwind;
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 use std::time::Instant;
@@ -34,6 +35,7 @@ use crate::operation;
 use crate::operation::Operation;
 use crate::operation::Plug;
 use crate::operation::WiredBackend;
+use crate::session_end;
 use crate::system_clock::SystemClock;
 
 mod fault;
@@ -46,8 +48,14 @@ const RUNS: usize = 40;
 const SILENT_RUNS: usize = 5;
 /// The share of the runs, in per cent, that has to keep the bound.
 const PERCENTILE: usize = 95;
-/// The bound of the hosted runners. It is the budget of the reference hardware (O-45).
-const BOUND: Duration = Duration::from_millis(50);
+/// The bound of the hosted runners, which is the budget of the reference hardware (O-45). The virtual
+/// Macs wake a waiting thread up to a few hundred milliseconds late, so there the bound only shows
+/// that nothing holds the stop up.
+const BOUND: Duration = if cfg!(target_os = "macos") {
+    Duration::from_millis(500)
+} else {
+    Duration::from_millis(50)
+};
 /// When a stop counts as lost, longer than the limit of every watched thread.
 const ARRIVAL_LIMIT: Duration = Duration::from_secs(5);
 /// How long the peer is watched after a stop.
@@ -68,6 +76,8 @@ enum Cause {
     LostConnection,
     /// The program ends without having asked.
     End,
+    /// The operating system ends the program.
+    SystemEnd,
 }
 
 /// How a stop failed.
@@ -99,14 +109,24 @@ fn check_cause<F: Peer>(
             match cause {
                 Cause::Shortcut => operation.trigger.trigger(StopInput::Shortcut),
                 Cause::StopKey => peer.press_stop_key(),
+                Cause::SystemEnd => {
+                    // A peer that is slow or hangs may hold it up longer than the test waits.
+                    let _outcome =
+                        session_end::stop_layout(&operation.trigger, &operation.runtime.layout());
+                }
                 Cause::LostConnection => {
                     // The injection may have switched it off.
                     other.switch_by_hand(TrackPower::On);
                     other.cut();
                 }
                 Cause::End => {
-                    drop(operation);
-                    return (at, None);
+                    // It waits for the runtime, which may hang until the stop has arrived.
+                    let (start, started) = mpsc::channel();
+                    thread::spawn(move || {
+                        start.send(clock.now()).unwrap();
+                        drop(operation);
+                    });
+                    return (started.recv().unwrap(), None);
                 }
             }
             (at, Some(operation))

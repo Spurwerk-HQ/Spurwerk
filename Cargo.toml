@@ -60,9 +60,11 @@ resvg = { version = "0.51.0", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
 rfd = { version = "0.18.0", default-features = false }
 schemars = "1.2.3"
+session-end-guard = "0.1.0"
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 thiserror = "2.0.21"
 thread-priority = "3.1.1"
+tokio = { version = "1.55.0", default-features = false }
 toml = "1.2.3"
 windows = { version = "0.62.2", features = [
     "Storage",

@@ -29,6 +29,7 @@ emergency-stop-by-shortcut = Nothalt über das Tastenkürzel ausgelöst. Alle Lo
 emergency-stop-by-window-watchdog = Die App hat nicht mehr reagiert. Die Überwachung hat alle Lokomotiven angehalten und die Gleisspannung ausgeschaltet.
 emergency-stop-by-runtime-watchdog = Der Betrieb der Anlage hat nicht mehr reagiert. Die Überwachung hat alle Lokomotiven angehalten und die Gleisspannung ausgeschaltet.
 emergency-stop-by-quitting = Das Beenden hat die Anlage angehalten. Alle Lokomotiven angehalten, Gleisspannung aus.
+emergency-stop-by-system-end = Das Ende der Sitzung hat die Anlage angehalten. Alle Lokomotiven angehalten, Gleisspannung aus.
 emergency-stop-by-station = Nothalt an { $name } ausgelöst. Alle Lokomotiven angehalten, Gleisspannung aus.
 emergency-stop-by-lost-connection = Verbindung zu { $name } verloren; die Anlage wurde angehalten.
 emergency-stop-sending = { $name }: wird gesendet
