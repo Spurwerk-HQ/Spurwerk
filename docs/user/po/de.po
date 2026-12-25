@@ -924,8 +924,8 @@ msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
 msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
 
 #: src/projects.md
-msgid "This version cannot show the system's dialog for choosing a file yet. It asks for the path of the file instead: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save, says when the folder does not exist and asks before it replaces a file."
-msgstr "Diese Version kann den Dialog des Systems zum Auswählen einer Datei noch nicht zeigen. Sie fragt stattdessen nach dem Pfad der Datei: Tippe ihn ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
+msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_: the package `xdg-desktop-portal` and the portal for your desktop. Without them, Spurwerk asks for the path of the file: type it, or copy it in the file manager and paste it. Spurwerk adds the ending when you save, says when the folder does not exist and asks before it replaces a file."
+msgstr "_Öffnen …_ und _Speichern unter …_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn dein Desktop über _XDG Desktop Portal_ bereit: mit dem Paket `xdg-desktop-portal` und dem Portal für deinen Desktop. Ohne sie fragt Spurwerk nach dem Pfad der Datei: Tippe ihn ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
 msgid "Open a layout of another program"
