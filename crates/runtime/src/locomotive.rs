@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::Direction;
 use spwk_hal::api::FunctionNumber;
 use spwk_hal::api::FunctionState;
@@ -38,8 +39,6 @@ pub(crate) struct Locomotive {
     wanted: Option<Motion>,
     /// The direction that it takes once it is told to stand.
     turning_to: Option<Direction>,
-    /// When `wanted` and `turning_to` were asked for.
-    asked_at: Timestamp,
     switching: BTreeMap<FunctionNumber, Switching>,
     /// When it is asked for again, because its motion is not known.
     asks_at: Option<Timestamp>,
@@ -49,15 +48,17 @@ pub(crate) struct Locomotive {
 struct Told {
     /// How it moves then, or `None` for a stop while its direction is not known.
     motion: Option<Motion>,
+    number: CommandNumber,
     at: Timestamp,
     /// Whether another motion was reported since, so that someone else may have overridden it.
     is_overridden: bool,
 }
 
 impl Told {
-    const fn new(motion: Option<Motion>, at: Timestamp) -> Self {
+    const fn new(motion: Option<Motion>, number: CommandNumber, at: Timestamp) -> Self {
         Self {
             motion,
+            number,
             at,
             is_overridden: false,
         }
@@ -73,6 +74,7 @@ impl Told {
 #[derive(Clone, Copy, Debug)]
 struct Switching {
     state: FunctionState,
+    number: CommandNumber,
     at: Timestamp,
 }
 
@@ -86,7 +88,6 @@ impl Locomotive {
     pub(crate) fn new(address: LocomotiveAddress) -> Self {
         Self {
             address,
-            asked_at: Timestamp::default(),
             reported: None,
             functions: Functions::unknown(),
             told: None,
@@ -139,7 +140,6 @@ impl Locomotive {
     /// Sets the speed in the present direction; nothing happens while the motion is not known.
     pub(crate) fn set_speed(&mut self, speed: SpeedStep, line: &mut Line<'_>, now: Timestamp) {
         if let Some(target) = self.target() {
-            self.asked_at = now;
             self.turning_to = None;
             self.wanted = Some(Motion { speed, ..target });
             self.tell(line, now);
@@ -155,7 +155,6 @@ impl Locomotive {
             self.turning_to = None;
             return;
         }
-        self.asked_at = now;
         if self.is_moving() {
             self.turning_to = Some(direction);
             self.wanted = Some(target.stopped());
@@ -174,7 +173,7 @@ impl Locomotive {
         self.wanted = None;
         self.turning_to = None;
         let sent = line.send(Command::Locomotive(self.address, LocomotiveCommand::Stop));
-        self.note(sent, Told::new(motion, now));
+        self.note(sent, motion, now);
     }
 
     pub(crate) fn switch(
@@ -188,8 +187,12 @@ impl Locomotive {
             LocomotiveCommand::Switch(function, state),
         ));
         match sent {
-            Ok(()) => {
-                let switching = Switching { state, at: now };
+            Ok(number) => {
+                let switching = Switching {
+                    state,
+                    number,
+                    at: now,
+                };
                 self.switching.insert(function, switching);
             }
             // It stays as it is.
@@ -198,21 +201,21 @@ impl Locomotive {
         }
     }
 
-    /// Takes in what the command station said `at` this time, which may come from someone else who
-    /// drives it. It says nothing about what the locomotive was told since.
+    /// Takes in what the command station said, which may come from someone else who drives it. It says
+    /// nothing about what the locomotive was told after `covers`.
     pub(crate) fn hear_motion(
         &mut self,
         motion: Motion,
-        at: Timestamp,
+        covers: CommandNumber,
         line: &mut Line<'_>,
         now: Timestamp,
     ) {
         self.reported = Some(motion);
         self.asks_at = None;
         self.told
-            .take_if(|told| told.at <= at && told.is_confirmed_by(motion));
+            .take_if(|told| told.number <= covers && told.is_confirmed_by(motion));
         if let Some(told) = &mut self.told {
-            told.is_overridden |= told.at <= at;
+            told.is_overridden |= told.number <= covers;
         }
         if self.told.is_none() && self.wanted.is_none() && motion.speed == SpeedStep::STOP {
             let turn = |direction| Motion {
@@ -224,19 +227,20 @@ impl Locomotive {
         self.tell(line, now);
     }
 
-    pub(crate) fn hear_functions(&mut self, functions: Functions, at: Timestamp) {
+    pub(crate) fn hear_functions(&mut self, functions: Functions, covers: CommandNumber) {
         self.functions = self.functions.updated(functions);
-        self.switching
-            .retain(|number, one| one.at > at || functions.state(*number) != Some(one.state));
+        self.switching.retain(|number, one| {
+            one.number > covers || functions.state(*number) != Some(one.state)
+        });
     }
 
-    /// The emergency stop was in effect `at` this time: it stood, and what was asked for until then
-    /// is void.
-    pub(crate) fn halt(&mut self, at: Timestamp) {
+    /// The emergency stop is in effect: it stands, and every command up to `covers` is void, with
+    /// what waits for its confirmation.
+    pub(crate) fn halt(&mut self, covers: CommandNumber) {
         self.reported = self.reported.map(Motion::stopped);
-        self.told.take_if(|told| told.at <= at);
-        self.switching.retain(|_, one| one.at > at);
-        if self.asked_at <= at {
+        self.told.take_if(|told| told.number <= covers);
+        self.switching.retain(|_, one| one.number > covers);
+        if self.told.is_none() {
             self.wanted = None;
             self.turning_to = None;
         }
@@ -293,20 +297,24 @@ impl Locomotive {
             self.address,
             LocomotiveCommand::Drive(motion),
         ));
-        self.note(sent, Told::new(Some(motion), now));
+        self.note(sent, Some(motion), now);
     }
 
     /// Remembers what it was told. After a refusal nobody knows how it goes on, except that a
     /// stopped layout stays as it is.
-    fn note(&mut self, sent: Result<(), Refusal>, told: Told) {
-        self.told = sent.is_ok().then_some(told);
+    fn note(
+        &mut self,
+        sent: Result<CommandNumber, Refusal>,
+        motion: Option<Motion>,
+        now: Timestamp,
+    ) {
+        self.told = None;
         match sent {
-            Ok(()) => {}
+            Ok(number) => self.told = Some(Told::new(motion, number, now)),
             Err(Refusal::Stopped) => self.turning_to = None,
             Err(_) => {
-                let at = told.at;
                 *self = Self::new(self.address);
-                self.asks_at = Some(at.after(CONFIRMATION_LIMIT));
+                self.asks_at = Some(now.after(CONFIRMATION_LIMIT));
             }
         }
     }

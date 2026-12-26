@@ -78,7 +78,7 @@ fn check_stop<F: BackendFixture>(fixture: &F) -> Result<(), Violation> {
 
     lane.release();
     fixture.set_queue(QueueFlow::Free);
-    let voided = old.map(|old| backend.send(on, old));
+    let voided = old.map(|old| backend.send(on, old).map(drop));
     let expected = Some(Err(if can_switch {
         Refusal::Stopped
     } else {

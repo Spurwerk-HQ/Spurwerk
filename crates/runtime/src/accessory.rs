@@ -6,6 +6,7 @@
 use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::AccessoryCommand;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::TurnoutPosition;
 use spwk_shared_kernel::api::Timestamp;
@@ -28,6 +29,7 @@ pub(crate) struct Accessory {
 #[derive(Clone, Copy, Debug)]
 struct Told {
     position: TurnoutPosition,
+    number: CommandNumber,
     at: Timestamp,
 }
 
@@ -64,17 +66,23 @@ impl Accessory {
 
     pub(crate) fn set(&mut self, position: TurnoutPosition, line: &mut Line<'_>, now: Timestamp) {
         match self.send(line, AccessoryCommand::Set(position)) {
-            Ok(()) => self.told = Some(Told { position, at: now }),
+            Ok(number) => {
+                self.told = Some(Told {
+                    position,
+                    number,
+                    at: now,
+                });
+            }
             // It stays as it is.
             Err(_) => self.told = None,
         }
     }
 
-    /// Takes in what the command station said `at` this time.
-    pub(crate) fn hear(&mut self, position: Option<TurnoutPosition>, at: Timestamp) {
+    /// Takes in what the command station said, taking the commands up to `covers` into account.
+    pub(crate) fn hear(&mut self, position: Option<TurnoutPosition>, covers: CommandNumber) {
         self.reported = position;
         self.told
-            .take_if(|told| Some(told.position) == position && told.at <= at);
+            .take_if(|told| Some(told.position) == position && told.number <= covers);
     }
 
     /// An emergency stop came in between: what was asked for before is void.
@@ -82,9 +90,9 @@ impl Accessory {
         self.told = None;
     }
 
-    /// The emergency stop was in effect `at` this time: what was asked for until then is void.
-    pub(crate) fn void_before(&mut self, at: Timestamp) {
-        self.told.take_if(|told| told.at <= at);
+    /// The emergency stop is in effect: every command up to `covers` is void.
+    pub(crate) fn halt(&mut self, covers: CommandNumber) {
+        self.told.take_if(|told| told.number <= covers);
     }
 
     pub(crate) fn deadline(&self) -> Option<Timestamp> {
@@ -99,7 +107,11 @@ impl Accessory {
         }
     }
 
-    fn send(&self, line: &mut Line<'_>, command: AccessoryCommand) -> Result<(), Refusal> {
+    fn send(
+        &self,
+        line: &mut Line<'_>,
+        command: AccessoryCommand,
+    ) -> Result<CommandNumber, Refusal> {
         line.send(Command::Accessory(self.address, command))
     }
 }

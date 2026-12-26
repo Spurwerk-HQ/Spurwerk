@@ -9,6 +9,7 @@ use spwk_hal::api::AccessorySupport;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Detection;
 use spwk_hal::api::DrivingSupport;
@@ -53,9 +54,10 @@ impl Backend for Recorder {
         self.gate.ticket()
     }
 
-    fn send(&mut self, command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         self.commands.send(command).unwrap();
-        self.answer
+        self.answer?;
+        self.gate.number(ticket).ok_or(Refusal::Stopped)
     }
 }
 
@@ -92,9 +94,20 @@ fn at(seconds: u64) -> Timestamp {
     Timestamp::from_start(Duration::from_secs(seconds))
 }
 
+/// Takes in a report that comes after every command.
 fn hear(runtime: &mut Runtime, report: Report, seconds: u64) {
+    hear_covering(runtime, CommandNumber::new(u64::MAX), report, seconds);
+}
+
+/// Takes in a report that says nothing about the commands after `covers`.
+fn hear_covering(runtime: &mut Runtime, covers: CommandNumber, report: Report, seconds: u64) {
     let now = at(seconds);
-    runtime.hear(ID, Event { at: now, report }, now);
+    let event = Event {
+        at: now,
+        covers,
+        report,
+    };
+    runtime.hear(ID, event, now);
 }
 
 fn report(runtime: &mut Runtime, power: TrackPower, seconds: u64) {
@@ -130,7 +143,8 @@ fn track_power_is_on_only_once_the_command_station_says_so() {
     );
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [ON]);
     assert_eq!(power(&runtime), LayoutPower::SwitchingOn);
-    report(&mut runtime, TrackPower::On, 0);
+    let on = Report::TrackPower(TrackPower::On);
+    hear_covering(&mut runtime, CommandNumber::new(2), on, 1);
     assert_eq!(
         power(&runtime),
         LayoutPower::SwitchingOn,
@@ -537,7 +551,10 @@ fn a_layout_that_was_told_to_switch_on_may_run_on_until_it_confirms_that_it_is_o
     );
     assert_eq!(sent.try_iter().collect::<Vec<_>>(), [ON, OFF]);
     assert!(!is_off(&runtime));
-    report(&mut runtime, TrackPower::Off, 1);
+    // The question at the start and the command to switch it off came first.
+    let on = CommandNumber::new(3);
+    let off = Report::TrackPower(TrackPower::Off);
+    hear_covering(&mut runtime, on, off, 2);
     assert!(!is_off(&runtime), "that was said before the last command");
     report(&mut runtime, TrackPower::Off, 2);
     assert!(is_off(&runtime));
@@ -621,9 +638,9 @@ impl Backend for Interrupted {
         ticket
     }
 
-    fn send(&mut self, command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         self.commands.send(command).unwrap();
-        Ok(())
+        self.gate.number(ticket).ok_or(Refusal::Stopped)
     }
 }
 
@@ -647,7 +664,8 @@ fn a_stop_beside_a_command_voids_it() {
     assert_eq!(sent.try_iter().count(), 0);
 }
 
-/// The answer to the stop before the release may arrive late.
+/// The answer to the stop before the release may arrive late, and the clock may not tell the two
+/// apart.
 #[test]
 fn a_late_report_of_a_stop_leaves_what_was_asked_for_since_unconfirmed() {
     let (mut runtime, sent) = start(TrackPowerSupport::Switched, Ok(()));
@@ -658,7 +676,7 @@ fn a_late_report_of_a_stop_leaves_what_was_asked_for_since_unconfirmed() {
     let on = Request::SwitchTrackPower(TrackPower::On);
     ask(&mut runtime, on, at(2));
     assert_eq!(sent.try_iter().last(), Some(ON));
-    hear(&mut runtime, Report::Stopped, 1);
+    hear_covering(&mut runtime, CommandNumber::new(2), Report::Stopped, 2);
     assert_eq!(power(&runtime), LayoutPower::SwitchingOn);
     assert!(runtime.snapshot().may_run_on());
     assert_eq!(runtime.deadline(), Some(at(5)));
@@ -672,8 +690,10 @@ fn a_late_report_leaves_a_turnout_switching() {
     let (mut runtime, _sent) = start_switching();
     let diverging = Some(TurnoutPosition::Diverging);
     ask(&mut runtime, Request::Switch(TURNOUT, DIVERGE), at(2));
-    hear(&mut runtime, Report::Stopped, 1);
-    hear(&mut runtime, Report::Accessory(TURNOUT, diverging), 1);
+    let before = CommandNumber::default();
+    hear_covering(&mut runtime, before, Report::Stopped, 2);
+    let reported = Report::Accessory(TURNOUT, diverging);
+    hear_covering(&mut runtime, before, reported, 2);
     assert_eq!(turnout(&runtime), (diverging, diverging));
     hear(&mut runtime, Report::Accessory(TURNOUT, diverging), 2);
     assert_eq!(turnout(&runtime), (diverging, None));

@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::Confirmation;
 use spwk_hal::api::NotWritten;
 use spwk_hal::api::Refusal;
@@ -84,7 +85,7 @@ impl Backend for RenewingBackend {
         self.backend.ticket()
     }
 
-    fn send(&mut self, command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, _ticket: Ticket) -> Result<CommandNumber, Refusal> {
         let ticket = self.backend.ticket().ok_or(Refusal::Stopped)?;
         self.backend.send(command, ticket)
     }
@@ -105,7 +106,7 @@ impl Backend for LockedBackend {
         self.backend.ticket()
     }
 
-    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         let _held = self.lock.lock().unwrap();
         self.backend.send(command, ticket)
     }
@@ -169,7 +170,7 @@ impl Backend for QueueBackend {
         self.backend.ticket()
     }
 
-    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         let mut queue = self.queue.lock().unwrap();
         if queue.has_stop {
             let _written = queue.lane.write_stop();

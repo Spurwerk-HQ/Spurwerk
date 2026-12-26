@@ -13,6 +13,7 @@ use std::time::Instant;
 use spwk_hal::api::AccessoryAddress;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::EventSink;
@@ -42,6 +43,7 @@ use crate::fake_clock::FakeClock;
 use crate::message_contract::check_messages;
 use crate::no_alarms::NoAlarms;
 use crate::no_messages::NoMessages;
+use crate::order_contract::check_order;
 use crate::stop_contract::check_stops;
 use crate::track_contract::check_accessories;
 use crate::track_contract::check_feedback;
@@ -122,10 +124,18 @@ pub trait BackendFixture {
     fn restore(&self);
 }
 
-/// Sends `command` with a ticket of this moment.
-pub(crate) fn send(backend: &mut impl Backend, command: Command) -> Result<(), Refusal> {
+/// Sends `command` with a ticket of this moment and returns its number.
+pub(crate) fn send_numbered(
+    backend: &mut impl Backend,
+    command: Command,
+) -> Result<CommandNumber, Refusal> {
     let ticket = backend.ticket().ok_or(Refusal::Stopped)?;
     backend.send(command, ticket)
+}
+
+/// Sends `command` with a ticket of this moment.
+pub(crate) fn send(backend: &mut impl Backend, command: Command) -> Result<(), Refusal> {
+    send_numbered(backend, command).map(drop)
 }
 
 #[derive(Debug)]
@@ -171,6 +181,7 @@ pub fn check_backend<F: BackendFixture>(create: impl Fn() -> F) -> Result<(), Vi
     check_messages(&create())?;
     check_hanging_peer(&create())?;
     check_stops(&create)?;
+    check_order(&create)?;
     check_alarms(create)
 }
 

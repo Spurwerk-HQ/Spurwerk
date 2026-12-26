@@ -11,6 +11,7 @@ use crate::accessory::AccessoryAddress;
 use crate::accessory::AccessoryCommand;
 use crate::accessory::TurnoutPosition;
 use crate::capabilities::Capabilities;
+use crate::command_number::CommandNumber;
 use crate::connection_watchdog::WatchdogState;
 use crate::feedback::Detection;
 use crate::feedback::FeedbackInput;
@@ -34,15 +35,16 @@ pub trait Backend: Debug + Send {
     /// connection.
     fn ticket(&self) -> Option<Ticket>;
 
-    /// Queues `command` behind the ones before it, unless its `ticket` is void. It is written only
-    /// if the ticket is not void by then either.
+    /// Queues `command` behind the ones before it, unless its `ticket` is void, and returns its
+    /// number, which is higher than every one before. It is written only if the ticket is not void
+    /// by then either.
     ///
     /// The command has taken effect only once an event says so (R-SAFE-4).
     ///
     /// # Errors
     ///
     /// Returns [`Refusal`] when the peer will never get the command.
-    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal>;
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal>;
 }
 
 /// What a backend can be asked to do.
@@ -82,6 +84,9 @@ pub enum Refusal {
 pub struct Event {
     /// When the backend received it.
     pub at: Timestamp,
+    /// The last command that it takes into account: each one up to it has taken effect before the
+    /// peer said this, or never will. A backend that cannot tell names an earlier one.
+    pub covers: CommandNumber,
     /// What the peer reported.
     pub report: Report,
 }

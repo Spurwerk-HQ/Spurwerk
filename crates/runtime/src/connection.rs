@@ -10,6 +10,7 @@ use spwk_hal::api::AccessoryCommand;
 use spwk_hal::api::AccessorySupport;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::DrivingSupport;
@@ -61,6 +62,7 @@ pub struct Connection {
 #[derive(Clone, Copy, Debug)]
 struct Pending {
     power: TrackPower,
+    number: CommandNumber,
     /// When it was sent.
     at: Timestamp,
 }
@@ -71,9 +73,9 @@ pub(crate) struct Peer {
     connection: Connection,
     reported: Option<TrackPower>,
     pending: Option<Pending>,
-    /// When it was last told something about its track power, since it was told to switch it on and
-    /// has not confirmed that the track has none.
-    in_doubt_since: Option<Timestamp>,
+    /// The last command about its track power, since it was told to switch it on and has not
+    /// confirmed that the track has none.
+    in_doubt: Option<CommandNumber>,
     watchdog: Option<WatchdogState>,
     link: LinkState,
     /// When it is asked again for its state, because it could not be asked before.
@@ -90,7 +92,7 @@ impl Peer {
             connection,
             reported: None,
             pending: None,
-            in_doubt_since: None,
+            in_doubt: None,
             watchdog: None,
             link: LinkState::Up,
             asks_at: None,
@@ -110,7 +112,7 @@ impl Peer {
             capabilities: self.connection.backend.capabilities(),
             track_power: self.reported,
             switching_to: self.pending.map(|pending| pending.power),
-            may_have_power: self.in_doubt_since.is_some(),
+            may_have_power: self.in_doubt.is_some(),
             connection_watchdog: self.watchdog,
             link: self.link,
             stop_key: self.connection.stop_key,
@@ -130,9 +132,14 @@ impl Peer {
         }
         let mut line = clearance.line(self.connection.backend.as_mut());
         let sent = line.send(Command::SwitchTrackPower(power));
-        self.pending = sent.is_ok().then_some(Pending { power, at: now });
-        if sent.is_ok() && (power == TrackPower::On || self.in_doubt_since.is_some()) {
-            self.in_doubt_since = Some(now);
+        let number = sent.ok();
+        self.pending = number.map(|number| Pending {
+            power,
+            number,
+            at: now,
+        });
+        if power == TrackPower::On || self.in_doubt.is_some() {
+            self.in_doubt = number.or(self.in_doubt);
         }
         // A stopped layout stays as it is; otherwise nobody knows what the peer does next.
         if sent.is_err_and(|refusal| refusal != Refusal::Stopped) {
@@ -245,11 +252,10 @@ impl Peer {
         self.accessories.values_mut().for_each(Accessory::void);
     }
 
-    /// Takes in a report at `now`. It confirms and voids only what was sent before the backend
-    /// heard it.
+    /// Takes in a report at `now`. It confirms and voids only the commands that it covers.
     pub(crate) fn hear(
         &mut self,
-        Event { at, report }: Event,
+        Event { covers, report, .. }: Event,
         clearance: &Clearance,
         now: Timestamp,
     ) {
@@ -257,21 +263,21 @@ impl Peer {
             Report::TrackPower(power) => {
                 self.reported = Some(power);
                 if power == TrackPower::Off {
-                    self.in_doubt_since.take_if(|since| *since <= at);
+                    self.in_doubt.take_if(|number| *number <= covers);
                 }
                 self.pending
-                    .take_if(|pending| pending.power == power && pending.at <= at);
+                    .take_if(|pending| pending.power == power && pending.number <= covers);
             }
             Report::ConnectionWatchdog(state) => self.watchdog = Some(state),
             Report::Stopped => {
                 self.reported = Some(TrackPower::Off);
-                self.pending.take_if(|pending| pending.at <= at);
-                self.in_doubt_since.take_if(|since| *since <= at);
+                self.pending.take_if(|pending| pending.number <= covers);
+                self.in_doubt.take_if(|number| *number <= covers);
                 for locomotive in self.locomotives.values_mut() {
-                    locomotive.halt(at);
+                    locomotive.halt(covers);
                 }
                 for accessory in self.accessories.values_mut() {
-                    accessory.void_before(at);
+                    accessory.halt(covers);
                 }
             }
             Report::Link(link) if link == self.link => {}
@@ -286,17 +292,17 @@ impl Peer {
             Report::Motion(address, motion) => {
                 if let Some(locomotive) = self.locomotives.get_mut(&address) {
                     let line = &mut clearance.line(self.connection.backend.as_mut());
-                    locomotive.hear_motion(motion, at, line, now);
+                    locomotive.hear_motion(motion, covers, line, now);
                 }
             }
             Report::Functions(address, functions) => {
                 if let Some(locomotive) = self.locomotives.get_mut(&address) {
-                    locomotive.hear_functions(functions, at);
+                    locomotive.hear_functions(functions, covers);
                 }
             }
             Report::Accessory(address, position) => {
                 if let Some(accessory) = self.accessories.get_mut(&address) {
-                    accessory.hear(position, at);
+                    accessory.hear(position, covers);
                 }
             }
             Report::Occupancy(input, occupancy) => self.feedback.hear_occupancy(input, occupancy),

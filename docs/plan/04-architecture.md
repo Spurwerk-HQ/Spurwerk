@@ -541,6 +541,14 @@ flowchart LR
 - **Timing from feedback:** a `hal` event carries the time from `Clock` at which its backend
   received it, and automation times brake and stop commands from that time, not from the moment
   the runtime handles the event, so a reaction within R-NF-20 still stops within R-NF-19 (O-52).
+- **Order of commands and reports** (added 2026-12-26): a time does not tell whether a report
+  answers a command, because the two can carry the same one, or an older report can arrive after a
+  newer command. Every command that a backend takes therefore gets a number, and every event names
+  the last command that it covers: each one up to it has taken effect, or never will. The runtime
+  confirms and voids only what an event covers. A stop covers every command before it except the
+  one whose frame was still being written, so a track that was told to switch on counts as powered
+  until an event that covers this command says otherwise. A backend that cannot tell names an
+  earlier command.
 - **Headless:** the same model thread, runtime and latch run without a window as the server
   variant (for example on a Raspberry Pi next to the layout) with `server` and its protocols as
   the interface (R-NF-9, R-NF-12, §8, after 1.0). The headless build before 1.0 has no backend

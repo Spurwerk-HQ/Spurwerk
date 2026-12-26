@@ -22,6 +22,7 @@ pub use crate::capabilities::Capabilities;
 pub use crate::capabilities::DrivingSupport;
 pub use crate::capabilities::FeedbackSupport;
 pub use crate::capabilities::TrackPowerSupport;
+pub use crate::command_number::CommandNumber;
 pub use crate::connection_id::ConnectionId;
 pub use crate::connection_watchdog::CONNECTION_LIMIT;
 pub use crate::connection_watchdog::ConnectionWatchdog;

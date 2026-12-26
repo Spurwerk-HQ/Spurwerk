@@ -10,6 +10,7 @@ mod alarm;
 pub mod api;
 mod backend;
 mod capabilities;
+mod command_number;
 mod connection_id;
 mod connection_watchdog;
 mod feedback;

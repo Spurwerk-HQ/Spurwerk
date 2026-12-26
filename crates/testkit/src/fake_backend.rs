@@ -12,6 +12,7 @@ use spwk_hal::api::AccessorySupport;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::FrameGate;
 use spwk_hal::api::Refusal;
@@ -82,7 +83,15 @@ pub struct FakeBackend {
     station: FakeStation,
     capabilities: Capabilities,
     gate: Arc<FrameGate>,
-    queue: VecDeque<(Ticket, Command)>,
+    queue: VecDeque<Waiting>,
+}
+
+/// A command in the queue.
+#[derive(Clone, Copy, Debug)]
+struct Waiting {
+    ticket: Ticket,
+    number: CommandNumber,
+    command: Command,
 }
 
 impl FakeBackend {
@@ -140,11 +149,13 @@ impl FakeBackend {
     /// Writes what waits, as the queue writer of a real backend does on a thread of its own.
     fn write_queue(&mut self) {
         while self.station.is_ready()
-            && let Some((ticket, command)) = self.queue.pop_front()
+            && let Some(next) = self.queue.pop_front()
         {
-            if let Some(frame) = self.gate.enter(ticket) {
+            if let Some(frame) = self.gate.enter(next.ticket, next.number) {
                 self.station.await_flow();
-                self.station.lock().end_frame(&frame, command);
+                self.station
+                    .lock()
+                    .end_frame(&frame, next.number, next.command);
             }
         }
     }
@@ -159,7 +170,7 @@ impl Backend for FakeBackend {
         self.gate.ticket()
     }
 
-    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         let is_offered = match command {
             Command::SwitchTrackPower(_) => {
                 self.capabilities.track_power == TrackPowerSupport::Switched
@@ -176,20 +187,22 @@ impl Backend for FakeBackend {
         if !is_offered {
             return Err(Refusal::Unsupported);
         }
-        if !self.gate.admits(ticket) {
-            return Err(Refusal::Stopped);
-        }
+        let number = self.gate.number(ticket).ok_or(Refusal::Stopped)?;
         if command == Command::ReportState {
             self.station.lock().report_link();
         }
         // What is void takes no room.
-        self.queue.retain(|(old, _)| *old == ticket);
+        self.queue.retain(|old| old.ticket == ticket);
         if self.queue.len() >= QUEUE_SIZE {
             return Err(Refusal::Full);
         }
-        self.queue.push_back((ticket, command));
+        self.queue.push_back(Waiting {
+            ticket,
+            number,
+            command,
+        });
         self.write_queue();
-        Ok(())
+        Ok(number)
     }
 }
 

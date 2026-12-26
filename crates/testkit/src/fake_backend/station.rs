@@ -15,6 +15,7 @@ use std::thread::Thread;
 use spwk_hal::api::Alarm;
 use spwk_hal::api::AlarmKind;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::ConnectionWatchdog;
 use spwk_hal::api::Event;
 use spwk_hal::api::FrameGate;
@@ -59,6 +60,8 @@ pub(super) struct Station {
     /// Whether a frame that has begun reaches it whatever happens meanwhile.
     pub(super) takes_void_frames: bool,
     pub(super) frames: Vec<PeerFrame>,
+    /// The last command that has reached it or never will.
+    covered: CommandNumber,
     /// When the last command went out.
     taken_at: Option<Timestamp>,
     /// When the stop of every locomotive arrived.
@@ -109,6 +112,7 @@ impl Station {
             is_frame_stalled: false,
             takes_void_frames: false,
             frames: Vec::new(),
+            covered: CommandNumber::default(),
             taken_at: None,
             stops: Vec::new(),
             watchdog: Watchdog {
@@ -129,6 +133,7 @@ impl Station {
     pub(super) fn connect(&mut self, ways: Ways) {
         self.post = Post::default();
         self.reported_power = None;
+        self.covered = CommandNumber::default();
         self.ways = Some(ways);
     }
 
@@ -151,7 +156,7 @@ impl Station {
             return;
         }
         match frame {
-            LaneFrame::Stop(hold) => self.stop(hold),
+            LaneFrame::Stop { hold, covers } => self.stop(hold, covers),
             LaneFrame::Heartbeat => {
                 // One that comes too late does not hide the silence before it.
                 self.watch();
@@ -220,7 +225,13 @@ impl Station {
     }
 
     /// Takes the frame of `command` in, unless its writer has to give it up.
-    pub(super) fn end_frame(&mut self, frame: &FrameMark<'_>, command: Command) {
+    pub(super) fn end_frame(
+        &mut self,
+        frame: &FrameMark<'_>,
+        number: CommandNumber,
+        command: Command,
+    ) {
+        self.covered = self.covered.max(number);
         if frame.is_wanted() || self.takes_void_frames {
             self.take(command);
         }
@@ -266,8 +277,9 @@ impl Station {
         }
     }
 
-    /// Takes the stop that the lane wrote after it had taken the connection `hold` times.
-    fn stop(&mut self, hold: u64) {
+    /// Takes the stop that the lane wrote after it had taken the connection `hold` times, and which
+    /// voids every command up to `covers`.
+    fn stop(&mut self, hold: u64, covers: CommandNumber) {
         let stop = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
         self.frames.extend(stop);
         self.stops.extend(self.now());
@@ -275,6 +287,7 @@ impl Station {
             return;
         }
         self.hear();
+        self.covered = self.covered.max(covers);
         self.locomotives.stop();
         self.power(TrackPower::Off);
         self.report(Report::Stopped);
@@ -356,7 +369,10 @@ impl Station {
 
     fn tell(&mut self, report: Report) {
         if let Some(at) = self.now() {
-            self.post.news.push(News::Event(Event { at, report }));
+            let covers = self.covered;
+            self.post
+                .news
+                .push(News::Event(Event { at, covers, report }));
             self.wake_couriers();
         }
     }

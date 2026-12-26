@@ -12,6 +12,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::Sender;
 use std::thread::Thread;
 
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::Confirmation;
 use spwk_hal::api::FrameGate;
 use spwk_hal::api::NotWritten;
@@ -22,8 +23,12 @@ use spwk_shared_kernel::api::Timestamp;
 /// What the lane wrote.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum LaneFrame {
-    /// The stop, after the lane has taken the connection so many times.
-    Stop(u64),
+    Stop {
+        /// How many times the lane has taken the connection.
+        hold: u64,
+        /// The last command that takes no effect any more.
+        covers: CommandNumber,
+    },
     Heartbeat,
 }
 
@@ -77,7 +82,10 @@ impl StopLane for FakeLane {
     }
 
     fn write_stop(&mut self) -> Result<(), NotWritten> {
-        self.write(LaneFrame::Stop(self.holds))
+        self.write(LaneFrame::Stop {
+            hold: self.holds,
+            covers: self.gate.covered(),
+        })
     }
 
     fn confirmation(&self) -> Confirmation {

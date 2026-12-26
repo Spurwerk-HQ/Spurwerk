@@ -44,7 +44,7 @@ const LATENESS: Duration = Duration::from_millis(500);
 
 fn send(backend: &mut FakeBackend, command: Command) -> Result<(), Refusal> {
     let ticket = backend.ticket().ok_or(Refusal::Stopped)?;
-    backend.send(command, ticket)
+    backend.send(command, ticket).map(drop)
 }
 
 /// Runs `test` with the path to one backend per station.

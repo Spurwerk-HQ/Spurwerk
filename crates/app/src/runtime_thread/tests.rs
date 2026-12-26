@@ -6,6 +6,7 @@ use std::time::Instant;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::FrameGate;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Report;
@@ -48,20 +49,21 @@ impl Backend for EagerBackend {
         self.gate.ticket()
     }
 
-    fn send(&mut self, command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         if command == Command::ReportState {
             self.questions.fetch_add(1, Ordering::SeqCst);
             for _ in 0..3 {
                 self.events.report(power(TrackPower::Off));
             }
         }
-        Ok(())
+        self.gate.number(ticket).ok_or(Refusal::Stopped)
     }
 }
 
 fn power(power: TrackPower) -> Event {
     Event {
         at: SystemClock::new().now(),
+        covers: CommandNumber::default(),
         report: Report::TrackPower(power),
     }
 }
@@ -144,6 +146,7 @@ fn a_full_inbox_refuses_requests_and_remembers_lost_events() {
     };
     sink.report(Event {
         at: SystemClock::new().now(),
+        covers: CommandNumber::default(),
         report: Report::TrackPower(TrackPower::On),
     });
     assert_eq!(flags.lost_events.load(Ordering::SeqCst), 1);
@@ -187,6 +190,7 @@ fn a_report_that_still_waits_ends_the_certainty_that_no_track_has_power() {
     assert_eq!(watch.state(), LayoutState::Off);
     inbox.sink(ID).report(Event {
         at: SystemClock::new().now(),
+        covers: CommandNumber::default(),
         report: Report::TrackPower(TrackPower::On),
     });
     assert_eq!(watch.state(), LayoutState::MayRunOn);

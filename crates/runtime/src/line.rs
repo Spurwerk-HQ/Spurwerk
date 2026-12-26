@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_hal::api::Backend;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Turn;
 use spwk_hal::api::Turns;
@@ -57,8 +58,8 @@ impl Clearance {
 }
 
 impl Line<'_> {
-    /// Sends `command` unless a stop came in between.
-    pub(crate) fn send(&mut self, command: Command) -> Result<(), Refusal> {
+    /// Sends `command` unless a stop came in between, and returns its number.
+    pub(crate) fn send(&mut self, command: Command) -> Result<CommandNumber, Refusal> {
         // The ticket comes first: a stop after this look at the turn voids it.
         let ticket = self.backend.ticket().ok_or(Refusal::Stopped)?;
         if !self.clearance.covers(self.clearance.turns.now()) {

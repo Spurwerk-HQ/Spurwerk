@@ -3,9 +3,10 @@
 
 //! The hand-over of a connection between the queue writer and the priority lane.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 
+use crate::command_number::CommandNumber;
 use crate::turns::Turn;
 use crate::turns::Turns;
 
@@ -19,7 +20,10 @@ use crate::turns::Turns;
 pub struct FrameGate {
     /// Free while the queue has the connection, and a stop while the lane has it.
     turns: Turns,
-    is_in_frame: AtomicBool,
+    /// The number of the last command, or 0.
+    last: AtomicU64,
+    /// The number of the command whose frame is being written, or 0.
+    in_frame: AtomicU64,
 }
 
 /// Lets commands through the gate until the lane next takes the connection or the peer is lost.
@@ -63,11 +67,20 @@ impl FrameGate {
         self.turns.now() == ticket.0
     }
 
-    /// Marks the frame of the command with `ticket`, or returns `None` when the command is void.
+    /// Numbers a new command with `ticket`, or returns `None` when the command is void.
+    #[must_use]
+    pub fn number(&self, ticket: Ticket) -> Option<CommandNumber> {
+        // The number comes first: a stop after this look at the ticket covers it.
+        let number = self.last.fetch_add(1, Ordering::SeqCst) + 1;
+        self.admits(ticket).then(|| CommandNumber::new(number))
+    }
+
+    /// Marks the frame of the command `number` with `ticket`, or returns `None` when the command is
+    /// void.
     ///
     /// Only one queue writer uses the gate.
-    pub fn enter(&self, ticket: Ticket) -> Option<FrameMark<'_>> {
-        self.is_in_frame.store(true, Ordering::SeqCst);
+    pub fn enter(&self, ticket: Ticket, number: CommandNumber) -> Option<FrameMark<'_>> {
+        self.in_frame.store(number.get(), Ordering::SeqCst);
         let mark = FrameMark { gate: self, ticket };
         mark.is_wanted().then_some(mark)
     }
@@ -83,7 +96,16 @@ impl FrameGate {
     /// for that, so what the lane writes beside a frame, it writes again once this says yes.
     #[must_use]
     pub fn is_clear(&self) -> bool {
-        !self.is_in_frame.load(Ordering::SeqCst)
+        self.in_frame.load(Ordering::SeqCst) == 0
+    }
+
+    /// The last command that a stop covers which the lane writes now, while it holds the connection:
+    /// none up to it takes effect any more. The one whose frame is being written is not among them.
+    #[must_use]
+    pub fn covered(&self) -> CommandNumber {
+        let last = self.last.load(Ordering::SeqCst);
+        let in_frame = self.in_frame.load(Ordering::SeqCst);
+        CommandNumber::new(in_frame.checked_sub(1).unwrap_or(last))
     }
 
     /// Gives the connection back to the queue. Only the lane holds and releases it.
@@ -104,7 +126,7 @@ impl FrameGate {
 
 impl Drop for FrameMark<'_> {
     fn drop(&mut self) {
-        self.gate.is_in_frame.store(false, Ordering::SeqCst);
+        self.gate.in_frame.store(0, Ordering::SeqCst);
     }
 }
 
@@ -112,11 +134,13 @@ impl Drop for FrameMark<'_> {
 mod tests {
     use super::*;
 
+    const FIRST: CommandNumber = CommandNumber::new(1);
+
     #[test]
     fn a_frame_that_has_begun_ends_before_the_lane_has_the_connection() {
         let gate = FrameGate::default();
         let ticket = gate.ticket().unwrap();
-        let mark = gate.enter(ticket).unwrap();
+        let mark = gate.enter(ticket, FIRST).unwrap();
         assert!(mark.is_wanted());
         gate.hold();
         assert!(!gate.is_clear());
@@ -128,7 +152,7 @@ mod tests {
     fn a_frame_that_a_stop_or_a_loss_overtakes_is_void_for_good() {
         let gate = FrameGate::default();
         for overtake in [FrameGate::hold, FrameGate::void_tickets] {
-            let mark = gate.enter(gate.ticket().unwrap()).unwrap();
+            let mark = gate.enter(gate.ticket().unwrap(), FIRST).unwrap();
             overtake(&gate);
             assert!(!mark.is_wanted());
             gate.release();
@@ -142,7 +166,7 @@ mod tests {
         let ticket = gate.ticket().unwrap();
         gate.hold();
         gate.hold();
-        assert!(gate.enter(ticket).is_none());
+        assert!(gate.enter(ticket, FIRST).is_none());
         assert!(gate.is_clear());
         assert_eq!(gate.ticket(), None);
     }
@@ -154,9 +178,9 @@ mod tests {
         gate.hold();
         gate.release();
         gate.release();
-        assert!(gate.enter(old).is_none());
+        assert!(gate.enter(old, FIRST).is_none());
         let new = gate.ticket().unwrap();
-        assert!(gate.enter(new).is_some());
+        assert!(gate.enter(new, FIRST).is_some());
     }
 
     #[test]
@@ -165,11 +189,30 @@ mod tests {
         let old = gate.ticket().unwrap();
         gate.void_tickets();
         assert!(!gate.admits(old));
-        assert!(gate.enter(old).is_none());
+        assert!(gate.enter(old, FIRST).is_none());
         let new = gate.ticket().unwrap();
-        assert!(gate.enter(new).is_some());
+        assert!(gate.enter(new, FIRST).is_some());
         gate.hold();
         gate.void_tickets();
         assert_eq!(gate.ticket(), None, "the lane keeps the connection");
+    }
+
+    #[test]
+    fn a_stop_covers_every_command_before_it_but_the_one_in_its_frame() {
+        let gate = FrameGate::default();
+        let old = gate.ticket().unwrap();
+        let first = gate.number(old).unwrap();
+        let second = gate.number(old).unwrap();
+        assert!(second > first);
+        let mark = gate.enter(old, second).unwrap();
+        gate.hold();
+        assert_eq!(gate.covered(), first);
+        drop(mark);
+        assert_eq!(gate.covered(), second);
+        assert_eq!(gate.number(old), None);
+
+        gate.release();
+        let covered = gate.covered();
+        assert!(gate.number(gate.ticket().unwrap()).unwrap() > covered);
     }
 }

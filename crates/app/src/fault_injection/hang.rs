@@ -11,6 +11,7 @@ use std::sync::MutexGuard;
 use spwk_hal::api::Backend;
 use spwk_hal::api::Capabilities;
 use spwk_hal::api::Command;
+use spwk_hal::api::CommandNumber;
 use spwk_hal::api::Refusal;
 use spwk_hal::api::Ticket;
 use spwk_hal::api::TrackPower;
@@ -129,7 +130,7 @@ impl Backend for HangingBackend {
         self.backend.ticket()
     }
 
-    fn send(&mut self, command: Command, ticket: Ticket) -> Result<(), Refusal> {
+    fn send(&mut self, command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
         self.hang.pass(command);
         let result = self.backend.send(command, ticket);
         self.hang.finish();
@@ -164,10 +165,10 @@ mod tests {
             self.gate.ticket()
         }
 
-        fn send(&mut self, _command: Command, _ticket: Ticket) -> Result<(), Refusal> {
+        fn send(&mut self, _command: Command, ticket: Ticket) -> Result<CommandNumber, Refusal> {
             thread::sleep(Duration::from_millis(20));
             self.is_done.store(true, Ordering::Release);
-            Ok(())
+            self.gate.number(ticket).ok_or(Refusal::Stopped)
         }
     }
 
