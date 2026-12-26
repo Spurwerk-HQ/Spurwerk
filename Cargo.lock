@@ -3651,6 +3651,10 @@ dependencies = [
 [[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+dependencies = [
+ "proptest",
+ "toml",
+]
 
 [[package]]
 name = "spwk-store-settings"

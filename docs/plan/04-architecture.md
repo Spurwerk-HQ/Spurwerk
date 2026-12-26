@@ -725,6 +725,13 @@ connections of ADR-0058 rule 5.
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
+  - A TOML file that the program reads (settings, files of the data root, manifests and token files
+    of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
+    and the depth is measured before the file is parsed.
+  - A name that a file gives and the program shows in one line has a largest length and holds no
+    control character, no break of a line and no mark that changes the direction of text
+    (`Bidi_Control` in Unicode). A message that quotes a refused text writes such characters as
+    escapes and cuts it after 64 characters.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
   OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
