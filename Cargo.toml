@@ -57,6 +57,7 @@ spwk-track = { path = "crates/track" }
 spwk-ui-canvas = { path = "crates/ui-canvas" }
 spwk-ui-kit = { path = "crates/ui-kit" }
 spwk-ui = { path = "crates/ui" }
+spwk-zip-reader = { path = "crates/zip-reader" }
 
 anyhow = "1.0.104"
 eframe = { version = "0.38.1", default-features = false, features = [

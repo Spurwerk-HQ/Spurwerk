@@ -27,7 +27,7 @@ rocrail-plan = ["crates/import-rocrail/"]
 theme = ["crates/theme/"]
 wintrack = ["crates/import-wintrack/", "crates/layout-import/"]
 xtrackcad = ["crates/import-xtrackcad/"]
-xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/"]
+xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/", "crates/zip-reader/"]
 
 [dependencies]
 libfuzzer-sys = "0.4.13"

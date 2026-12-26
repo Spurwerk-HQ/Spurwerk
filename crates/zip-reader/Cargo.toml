@@ -1,0 +1,20 @@
+[package]
+name = "spwk-zip-reader"
+description = "Opens ZIP archives that anyone could have made."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 3
+kind = "adapter"
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true
+zip.workspace = true

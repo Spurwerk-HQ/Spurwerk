@@ -647,7 +647,7 @@ dependencies = [
  "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-track",
- "zip",
+ "spwk-zip-reader",
 ]
 
 [[package]]
@@ -831,6 +831,14 @@ dependencies = [
  "spwk-geometry",
  "spwk-shared-kernel",
  "thiserror",
+]
+
+[[package]]
+name = "spwk-zip-reader"
+version = "0.0.0"
+dependencies = [
+ "thiserror",
+ "zip",
 ]
 
 [[package]]

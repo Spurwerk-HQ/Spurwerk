@@ -4,10 +4,9 @@
 //! The archive that holds a layout with its files (`.xtce`).
 
 use std::io::Cursor;
-use std::io::Read;
 
 use spwk_ports_interchange::api::ImportError;
-use zip::ZipArchive;
+use spwk_zip_reader::api::ZipProblem;
 
 /// The most files of an archive.
 const MOST_FILES: usize = 1000;
@@ -37,10 +36,8 @@ pub(crate) struct Unpacked {
 /// hold exactly one layout.
 pub(crate) fn layout(archive: &[u8], limit: u64) -> Result<Unpacked, ImportError> {
     let damaged = |_error| ImportError::Damaged;
-    let mut archive = ZipArchive::new(Cursor::new(archive)).map_err(damaged)?;
-    if archive.len() > MOST_FILES {
-        return Err(ImportError::TooLarge);
-    }
+    let mut archive = spwk_zip_reader::api::open(Cursor::new(archive), MOST_FILES)
+        .map_err(|error| problem(&error))?;
     let mut layouts = Vec::new();
     let mut attachments = 0;
     for name in archive.file_names() {
@@ -54,17 +51,19 @@ pub(crate) fn layout(archive: &[u8], limit: u64) -> Result<Unpacked, ImportError
     let [name] = layouts.as_slice() else {
         return Err(ImportError::OtherKind);
     };
-    let mut layout = Vec::new();
     let file = archive.by_name(name).map_err(damaged)?;
-    let read = file.take(limit.saturating_add(1)).read_to_end(&mut layout);
-    let size = read.map_err(|_error| ImportError::Damaged)?;
-    if u64::try_from(size).map_or(true, |size| size > limit) {
-        return Err(ImportError::TooLarge);
-    }
+    let layout = spwk_zip_reader::api::content(file, limit).map_err(|error| problem(&error))?;
     Ok(Unpacked {
         layout,
         attachments,
     })
+}
+
+fn problem(problem: &ZipProblem) -> ImportError {
+    match problem {
+        ZipProblem::TooManyFiles | ZipProblem::TooLarge => ImportError::TooLarge,
+        ZipProblem::Io(_) | ZipProblem::Damaged | ZipProblem::SameName => ImportError::Damaged,
+    }
 }
 
 #[cfg(test)]
