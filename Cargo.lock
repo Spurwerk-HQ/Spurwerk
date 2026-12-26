@@ -4229,6 +4229,7 @@ version = "0.0.0"
 dependencies = [
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",

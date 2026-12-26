@@ -12,6 +12,7 @@ use spwk_ports_storage::api::Opened;
 use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::Storage;
 use spwk_ports_storage::api::WriteError;
+use spwk_shared_kernel::api::check_toml_depth;
 use toml::Table;
 use toml::Value;
 
@@ -54,6 +55,7 @@ impl Storage for RingStorage {
         if !file.ends_with(b"\n") {
             return Err(ReadError::NotThisKind);
         }
+        check_toml_depth(file).or(Err(ReadError::NotThisKind))?;
         let table: Table = toml::from_slice(file).or(Err(ReadError::NotThisKind))?;
         let schema = table.get(SCHEMA).and_then(Value::as_integer);
         match schema.ok_or(ReadError::NotThisKind)?.cmp(&CURRENT_SCHEMA) {
@@ -100,6 +102,7 @@ fn of_table(table: &Table) -> Option<RingFile> {
 
 #[cfg(test)]
 mod tests {
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
     use spwk_testkit::api::check_storage;
 
     use super::*;
@@ -118,6 +121,8 @@ mod tests {
     #[test]
     fn another_schema_or_a_damaged_file_is_not_read() {
         let refused = ReadError::Refused("a value is missing or wrong");
+        let key = "a.".repeat(MAX_TOML_DEPTH);
+        let deep = format!("schema = 1\nname = \"\"\nsettled = 0\n{key}{key}a = 1\n");
         for (content, problem) in [
             ("schema = 2\nname = \"\"\nsettled = 0\n", ReadError::Newer),
             ("schema = 1\nname = \"\"\nsettled = -1\n", refused.clone()),
@@ -125,6 +130,7 @@ mod tests {
             ("schema = 1\nname = \"\"\nsettled = 0\nfile = 1\n", refused),
             ("schema\n", ReadError::NotThisKind),
             ("", ReadError::NotThisKind),
+            (&deep, ReadError::NotThisKind),
         ] {
             let read = RingStorage.read(content.as_bytes());
             assert_eq!(read, Err(problem), "{content}");
