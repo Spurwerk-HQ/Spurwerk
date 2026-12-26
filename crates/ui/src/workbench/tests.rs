@@ -43,6 +43,7 @@ use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
+use crate::settings_dialog::SettingsDialog;
 
 mod arrange;
 mod article;

@@ -5,7 +5,6 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Duration;
 
 use eframe::App;
 use eframe::Frame;
@@ -13,7 +12,6 @@ use eframe::egui::CentralPanel;
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
-use spwk_geometry::api::Curve;
 use spwk_l10n::api::LanguageError;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
@@ -25,35 +23,26 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Platform;
-use spwk_ui_theme_tools::api::Gallery;
 
 use crate::api::Ending;
-use crate::article_dialog::ArticleDialog;
 use crate::backup_flow::BackupFlow;
 use crate::browser::PageFlow;
 use crate::clipboard::Clipboard;
 use crate::command::Command;
-use crate::cut_dialog::CutDialog;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::desktop;
 use crate::docking::docks::Docks;
 use crate::docking::full_screen::FullScreen;
-use crate::docking::full_screen::ScreenChange;
 use crate::docking::monitor::Monitor;
 use crate::docking::open_window::PlaceWatch;
-use crate::drawing_dialog::DrawingDialog;
-use crate::easement_dialog::EasementDialog;
 use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
-use crate::join_dialog::JoinDialog;
 use crate::key_map::KeyMap;
 use crate::language_fonts::LanguageFonts;
 use crate::layout_views::LayoutViews;
 use crate::look::Look;
 use crate::menu_reach::MenuReach;
 use crate::pack_flow::PackFlow;
-use crate::parallel_dialog::ParallelDialog;
-use crate::paste_dialog::PasteDialog;
 use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
 use crate::preferences::DisplayPath;
@@ -64,78 +53,16 @@ use crate::preferences::Preferences;
 use crate::project_flow::Components;
 use crate::project_flow::ProjectFlow;
 use crate::project_text;
-use crate::refit_dialog::RefitDialog;
 use crate::removal_dialog::RemovalPurpose;
 use crate::removal_flow::RemovalFlow;
-use crate::settings_dialog::SettingsDialog;
 use crate::setup::Setup;
-use crate::shape_dialog::ShapeDialog;
 use crate::toast_queue::ToastQueue;
-use crate::update_dialog::UpdateDialog;
-use crate::vehicle_form::VehicleForm;
 use crate::workspace::Workspace;
 use gallery::LookTrial;
+use open_dialog::OpenDialog;
 
 /// The name of the program, and the title of the main window until its first frame.
 pub(crate) const TITLE: &str = "Spurwerk";
-
-/// How long nothing changes before the arrangement of the windows is saved.
-const SAVE_PAUSE: Duration = Duration::from_millis(500);
-
-/// A dialog that stays open until the user closes it.
-#[derive(Debug)]
-enum OpenDialog {
-    /// The settings of the program.
-    Settings(SettingsDialog),
-    /// The settings of the Project.
-    ProjectSettings,
-    /// Track beside the selection.
-    Parallel(ParallelDialog),
-    /// The shape of new track or of the selected piece.
-    Shape(ShapeDialog),
-    /// The easement between the selected pieces.
-    Easement(EasementDialog),
-    /// A new drawing object or the selected one.
-    Drawing(DrawingDialog),
-    /// The details of an article.
-    Article(ArticleDialog),
-    /// Other versions of articles in use.
-    Update(UpdateDialog),
-    /// The track between two ends.
-    Join(JoinDialog),
-    /// The length of a run or the place of a turnout.
-    Refit(RefitDialog),
-    /// The question before an article is cut.
-    Cut(CutDialog),
-    /// A new vehicle of the Collection or the chosen one.
-    Vehicle(Box<VehicleForm>),
-    /// The question before pieces of another scale are pasted.
-    Paste(PasteDialog),
-    /// An example of every element.
-    Gallery(Box<Gallery>),
-}
-
-impl OpenDialog {
-    /// The track that the dialog would lay now.
-    fn preview(&self) -> &[Curve] {
-        match self {
-            Self::Parallel(dialog) => dialog.curves(),
-            Self::Shape(dialog) => dialog.curves(),
-            Self::Join(dialog) => dialog.curves(),
-            Self::Refit(dialog) => dialog.curves(),
-            Self::Settings(_)
-            | Self::ProjectSettings
-            | Self::Easement(_)
-            | Self::Drawing(_)
-            | Self::Article(_)
-            | Self::Update(_)
-            | Self::Cut(_)
-            | Self::Vehicle(_)
-            | Self::Paste(_)
-            | Self::Gallery(_) => &[],
-        }
-    }
-}
 
 /// The workspaces with their menus and the dialogs over them.
 pub(crate) struct Workbench {
@@ -410,36 +337,6 @@ impl Workbench {
             || self.project.is_modal()
     }
 
-    fn note_screen(&mut self, context: &Context, change: Option<ScreenChange>) {
-        if let Some(change) = change {
-            self.preferences.full_screen = change.monitor();
-            self.note_change(context);
-        }
-    }
-
-    fn note_change(&mut self, context: &Context) {
-        self.changed_at = Some(context.input(|input| input.time));
-    }
-
-    /// Saves once nothing has changed for a moment, or when the window closes.
-    fn save_when_quiet(&mut self, context: &Context) {
-        let Some(changed_at) = self.changed_at else {
-            return;
-        };
-        let (now, is_closing) =
-            context.input(|input| (input.time, input.viewport().close_requested()));
-        if is_closing || now - changed_at >= SAVE_PAUSE.as_secs_f64() {
-            self.save();
-        } else {
-            context.request_repaint_after(SAVE_PAUSE);
-        }
-    }
-
-    fn save(&mut self) {
-        self.changed_at = None;
-        self.store.save(&self.preferences);
-    }
-
     fn notice_dialog(&mut self, ui: &Ui) {
         let title = self.translator.text(MessageId::new("notices-title"));
         let close = self.translator.text(MessageId::new("dialog-close"));
@@ -475,8 +372,10 @@ mod commands;
 mod gallery;
 mod help;
 mod menus;
+mod open_dialog;
 mod packs;
 mod panels;
+mod saving;
 mod settings;
 
 #[cfg(test)]

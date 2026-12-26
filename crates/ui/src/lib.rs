@@ -129,6 +129,7 @@ mod vehicle_preview;
 mod vehicle_text;
 mod version_dialog;
 mod version_text;
+mod view_request;
 mod way_between;
 mod workbench;
 mod workspace;

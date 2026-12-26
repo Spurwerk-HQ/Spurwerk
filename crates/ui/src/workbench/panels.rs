@@ -27,12 +27,12 @@ use crate::drawing_dialog::DrawingDialog;
 use crate::drawing_dialog::DrawingUse;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
-use crate::layout_views::ViewRequest;
 use crate::parts_file::PartsFileRequest;
 use crate::preferences::FloatingNotice;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::FileCommand;
 use crate::vehicle_list::VehicleRequest;
+use crate::view_request::ViewRequest;
 use crate::workspace::Workspace;
 
 impl Workbench {

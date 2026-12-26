@@ -10,14 +10,11 @@ use std::sync::Arc;
 
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
-use eframe::egui::UiBuilder;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Curve;
-use spwk_geometry::api::Placement;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
-use spwk_project::api::Command as Edit;
 use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
@@ -27,30 +24,21 @@ use spwk_track::api::Journey;
 use spwk_track::api::Object;
 use spwk_track::api::TrackDistances;
 use spwk_track::api::TrackPlan;
-use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::GridView;
-use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
 use spwk_ui_canvas::api::PlanPlace;
-use spwk_ui_canvas::api::PlanRequest;
-use spwk_ui_canvas::api::PlanView;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::Tool;
 use spwk_ui_canvas::api::Wheel;
 use spwk_ui_canvas::api::Zoom;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
-use spwk_ui_kit::api::ToolLineOutcome;
 
 use crate::catalogue_panel::CataloguePanel;
-use crate::catalogue_panel::CatalogueRequest;
 use crate::command::Command;
 use crate::context_menu::PanelMenu;
-use crate::cut_dialog::CutDialog;
 use crate::docking::panel::Panel;
-use crate::empty_view;
 use crate::finding_list::FindingList;
-use crate::finding_list::FindingRequest;
 use crate::inspector::Inspector;
 use crate::known_heights::KnownHeights;
 use crate::layer_panel::LayerPanel;
@@ -59,16 +47,12 @@ use crate::overlay::Overlay;
 use crate::part_list::PartList;
 use crate::part_list::PartRequest;
 use crate::parts_file::PartsFile;
-use crate::parts_file::PartsFileRequest;
-use crate::plan_foot;
-use crate::price_form::PriceForm;
-use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
 use crate::situation::HandState;
 use crate::situation::Situation;
 use crate::situation::Surroundings;
 use crate::vehicle_list::VehicleList;
-use crate::vehicle_list::VehicleRequest;
+use crate::view_request::ViewRequest;
 use crate::way_between::WayBetween;
 use crate::workspace::Workspace;
 
@@ -108,35 +92,6 @@ struct LeftView {
     place: PlanPlace,
     selection: Selection,
     layers: LayerPanel,
-}
-
-/// What the user wants beyond the views.
-#[derive(Clone, Debug)]
-pub(crate) enum ViewRequest {
-    /// Changes the Project.
-    Edit(Edit),
-    /// Goes on in another panel.
-    Enter(Panel),
-    /// Goes on in the plan with a piece of this article in hand.
-    Place(Arc<Article>),
-    /// Asks for the text of a new drawing object of this kind at this place.
-    Annotate(Figure, DVec2),
-    /// Shows everything that is known about this article.
-    Describe(Arc<Article>),
-    /// Goes to the imported data sets.
-    ShowDataSets,
-    /// Asks for the price of a part.
-    Price(PriceForm),
-    /// Asks for a list of parts, or puts the opened one away.
-    PartsFile(PartsFileRequest),
-    /// Adds, shows, changes or removes vehicles of the Collection.
-    Vehicles(VehicleRequest),
-    /// Asks whether to cut an article.
-    Cut(CutDialog),
-    /// Fits a turnout, which is held at this place, into the line of this piece.
-    FitIn(Arc<Article>, Placement, ObjectId),
-    /// Starts a command.
-    Run(Command),
 }
 
 /// What the views are shown with.
@@ -364,117 +319,6 @@ impl LayoutViews {
         self.show_plan(ui, context);
     }
 
-    /// Shows the plan with the line about the tool below it.
-    fn show_plan(&mut self, ui: &mut Ui, context: ViewContext<'_>) {
-        let (plan, foot) = plan_foot::split(ui.available_rect_before_wrap(), context.kit);
-        let above = UiBuilder::new().id_salt("plan").max_rect(plan);
-        ui.scope_builder(above, |ui| self.show_canvas(ui, context));
-        if self.has_nothing_to_show(context.state) {
-            let place = empty_view::middle(plan, context.kit);
-            let middle = UiBuilder::new().id_salt("empty-plan").max_rect(place);
-            let is_chosen = ui.scope_builder(middle, |ui| {
-                let text = context.translator.text(MessageId::new("plan-empty"));
-                let action = MessageId::new("plan-empty-catalogue");
-                let action = context.translator.text(action);
-                empty_view::show(ui, context.kit, &text, &action)
-            });
-            if is_chosen.inner {
-                self.requests.push(ViewRequest::Enter(Panel::Catalogue));
-            }
-        }
-        let tool = (self.tool(), self.hand());
-        if plan_foot::show(ui, context, tool, foot) == ToolLineOutcome::Ended {
-            self.set_tool(Tool::Select);
-        }
-    }
-
-    /// Whether the plan is empty and the user does nothing in it that would fill it.
-    fn has_nothing_to_show(&self, state: &ProjectState) -> bool {
-        state.access == ProjectAccess::Editable
-            && self.tool() == Tool::Select
-            && self.hand() == HandState::Empty
-            && state.project.track().objects().next().is_none()
-    }
-
-    fn show_canvas(&mut self, ui: &mut Ui, context: ViewContext<'_>) {
-        let view = PlanView {
-            kit: context.kit,
-            translator: context.translator,
-            project: &context.state.project,
-            wheel: context.wheel,
-            access: if context.state.access == ProjectAccess::Editable {
-                PlanAccess::Editable
-            } else {
-                PlanAccess::ReadOnly
-            },
-            lengths: context.lengths,
-            layer: self.layer_of_new_track(&context.state.project),
-            grid: self.grid,
-            heights: match self.overlay {
-                Some(Overlay::Heights) => Some(self.heights.get()),
-                None => None,
-            },
-            findings: &context.state.findings,
-            preview: &self.preview,
-        };
-        let request = self.canvas.show(ui, view, &mut self.selection);
-        self.follow_request(request, Panel::TrackPlan, context.state);
-    }
-
-    /// Does what the user wants in the plan or in the list of objects.
-    fn follow_request(&mut self, request: Option<PlanRequest>, panel: Panel, state: &ProjectState) {
-        match request {
-            Some(PlanRequest::Menu(place)) => self.menu = Some(PanelMenu { panel, place }),
-            Some(PlanRequest::Edit(edit)) => self.requests.push(ViewRequest::Edit(edit)),
-            Some(PlanRequest::Inspect) => {
-                self.requests.push(ViewRequest::Enter(Panel::Inspector));
-            }
-            Some(PlanRequest::OpenFinding(row)) => {
-                self.choose_finding(row, state);
-                self.requests.push(ViewRequest::Enter(Panel::Findings));
-            }
-            Some(PlanRequest::Annotate(figure, place)) => {
-                self.requests.push(ViewRequest::Annotate(figure, place));
-            }
-            Some(PlanRequest::CutArticle(piece, point)) => {
-                self.requests
-                    .push(ViewRequest::Cut(CutDialog { piece, point }));
-            }
-            Some(PlanRequest::FitIn {
-                article,
-                placement,
-                line,
-            }) => self
-                .requests
-                .push(ViewRequest::FitIn(article, placement, line)),
-            Some(_) | None => {}
-        }
-    }
-
-    fn follow_finding(&mut self, request: Option<FindingRequest>, state: &ProjectState) {
-        match request {
-            Some(FindingRequest::Show(row)) => self.choose_finding(row, state),
-            Some(FindingRequest::Enter(row)) => {
-                self.choose_finding(row, state);
-                self.requests.push(ViewRequest::Enter(Panel::TrackPlan));
-            }
-            None => {}
-        }
-    }
-
-    fn follow_catalogue(&mut self, request: Option<CatalogueRequest>) {
-        match request {
-            Some(CatalogueRequest::Take(article)) => {
-                self.requests.push(ViewRequest::Place(article));
-            }
-            Some(CatalogueRequest::Describe(article)) => {
-                self.requests.push(ViewRequest::Describe(article));
-            }
-            Some(CatalogueRequest::ShowDataSets) => self.requests.push(ViewRequest::ShowDataSets),
-            None => {}
-        }
-    }
-
     /// Lets the user place a piece of `article`, whose track system has these `distances`.
     pub(crate) fn take(&mut self, article: Arc<Article>, distances: TrackDistances) {
         self.canvas.take(article, distances);
@@ -492,17 +336,6 @@ impl LayoutViews {
     /// Turns the piece that the user is about to place.
     pub(crate) fn turn_in_hand(&mut self, side: Side) {
         self.canvas.turn_in_hand(side);
-    }
-
-    /// Selects the pieces of a finding and brings its place into view.
-    fn choose_finding(&mut self, row: usize, state: &ProjectState) {
-        let Some(finding) = self.findings.choose(row) else {
-            return;
-        };
-        let pieces = [finding.piece].into_iter().chain(finding.other);
-        self.selection.replace(pieces, finding.piece);
-        self.selection.keep_known(state.project.track());
-        self.canvas.reveal(finding.place);
     }
 
     /// What the user wants since the last call.
@@ -539,3 +372,6 @@ impl LayoutViews {
         self.overlay
     }
 }
+
+mod plan;
+mod requests;
