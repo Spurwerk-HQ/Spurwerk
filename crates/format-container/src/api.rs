@@ -6,6 +6,7 @@
 pub use crate::archive::Entry;
 pub use crate::archive::read as read_archive;
 pub use crate::archive::write as write_archive;
+pub use crate::bounded_list::bounded_list;
 pub use crate::container::Container;
 pub use crate::container::OpenedContainer;
 pub use crate::container::PartKind;

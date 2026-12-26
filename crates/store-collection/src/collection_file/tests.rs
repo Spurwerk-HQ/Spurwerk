@@ -2,10 +2,15 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use proptest::prelude::*;
+use spwk_format_container::api::Entry;
 use spwk_format_container::api::MANIFEST_NAME;
+use spwk_format_container::api::Owner;
+use spwk_format_container::api::Part;
+use spwk_format_container::api::compress;
 use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::PartProblem;
 use spwk_ports_storage::api::PartReport;
+use spwk_testkit::api::check_fuzz_seed;
 use spwk_testkit::api::check_storage;
 
 use super::*;
@@ -47,6 +52,51 @@ fn the_samples_of_the_fuzz_target_are_whole_files() {
     ] {
         let (manifest, vehicles) = sample.split_once("\n---\n").unwrap();
         assert_eq!(read(manifest, vehicles).unwrap().access, Access::Editable);
+    }
+}
+
+/// The file of `collection` with a part of an extension.
+fn with_part_of_extension(collection: &Collection) -> Vec<u8> {
+    let part = Part {
+        name: "ext/org.example.trees".to_owned(),
+        schema_version: 7,
+        owner: Owner::Extension {
+            package: "org.example.trees".to_owned(),
+            version: "2.1.0".to_owned(),
+        },
+    };
+    let entry = (part.entry_name(), compress(b"anything").unwrap());
+    let mut manifest: Manifest = serde_json::from_str(MANIFEST).unwrap();
+    manifest.parts.push(part);
+    let manifest = serde_json::to_vec(&manifest).unwrap();
+    let vehicles = serde_json::to_vec(&VehiclesPart::from(collection)).unwrap();
+    let others = [Entry::new(&entry.0, &entry.1)];
+    spwk_format_container::api::file_of(&manifest, &[(VEHICLES, &vehicles)], &others).unwrap()
+}
+
+/// Whole archives, which the fuzzer would hardly find by itself.
+#[test]
+fn the_archives_of_the_fuzz_target_are_what_they_are_called() {
+    let [_, (_, collection)] = sample::all();
+    let whole = storage().write(&collection).unwrap();
+    let vehicles = serde_json::to_vec(&VehiclesPart::from(&collection)).unwrap();
+    let newer = MANIFEST.replace(r#""schemaVersion":1"#, r#""schemaVersion":2"#);
+    let newer = file_of(newer.as_bytes(), &vehicles).unwrap();
+    let extended = with_part_of_extension(&collection);
+    let mut cut_off = whole.clone();
+    cut_off.truncate(whole.len() / 2);
+    let access = |file: &[u8]| storage().read(file).map(|opened| opened.access);
+    assert_eq!(access(&whole), Ok(Access::Editable));
+    assert_eq!(access(&newer), Ok(Access::ReadOnly(Vec::new())));
+    assert_eq!(access(&extended), Ok(Access::Editable));
+    assert!(access(&cut_off).is_err());
+    for (name, file) in [
+        ("whole.zip", whole),
+        ("newer.zip", newer),
+        ("extension.zip", extended),
+        ("cut-off.zip", cut_off),
+    ] {
+        check_fuzz_seed("collection", name, &file).unwrap();
     }
 }
 

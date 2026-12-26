@@ -12,9 +12,6 @@ use spwk_rolling_stock::api::Vehicle;
 use spwk_rolling_stock::api::VehicleData;
 use spwk_shared_kernel::api::ObjectId;
 
-/// The most vehicles, ten times those of a large collection (A3).
-const MOST_VEHICLES: usize = 10_000;
-
 /// Everything that the user owns, whatever Project uses it. A clone shares its vehicles.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Collection {
@@ -47,6 +44,9 @@ pub(crate) struct Change {
 }
 
 impl Collection {
+    /// The most vehicles, ten times those of a large collection (A3).
+    pub const MOST_VEHICLES: usize = 10_000;
+
     /// The Collection with these vehicles, where `last_id` is the last ID that a vehicle ever got.
     ///
     /// # Errors
@@ -58,7 +58,7 @@ impl Collection {
     ) -> Result<Self, InvalidCollection> {
         let mut known = BTreeMap::new();
         for vehicle in vehicles {
-            if known.len() == MOST_VEHICLES {
+            if known.len() == Self::MOST_VEHICLES {
                 return Err(InvalidCollection::TooMany);
             }
             if known.insert(vehicle.id(), Arc::new(vehicle)).is_some() {
@@ -141,7 +141,7 @@ impl Collection {
 
     /// Whether `count` more vehicles have room.
     pub(crate) fn takes(&self, count: usize) -> bool {
-        count <= MOST_VEHICLES.saturating_sub(self.vehicles.len())
+        count <= Self::MOST_VEHICLES.saturating_sub(self.vehicles.len())
     }
 
     /// Puts `vehicle` in its place, or takes the one with this ID away.

@@ -9,6 +9,7 @@
 pub mod api;
 
 mod archive;
+mod bounded_list;
 mod container;
 mod frame;
 mod limits;

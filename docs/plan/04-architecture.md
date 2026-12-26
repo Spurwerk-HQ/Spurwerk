@@ -856,6 +856,9 @@ The **prices of the user** are up to 200,000 with up to 16 MiB of brands and art
 200 characters each. Their JSON file may have up to 64 MiB, more than the largest list needs, so
 whatever was read can be saved again.
 
+The **Collection** holds up to 10,000 vehicles. A reader stops at the first one beyond them
+(`bounded_list` of `format-container`), before it reads the rest of the list into memory.
+
 **Images** that the user attaches, or that a Project from elsewhere holds, have up to 50 MiB and
 100,000,000 pixels; `attachment` refuses others without decoding them. `image-decoder` reads a PNG row
 by row, so a small image for the screen takes no memory for the whole one. It refuses a JPEG with more

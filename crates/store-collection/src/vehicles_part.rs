@@ -4,9 +4,11 @@
 //! The part `vehicles`.
 
 use serde::Deserialize;
+use serde::Deserializer;
 use serde::Serialize;
 use spwk_collection::api::Collection;
 use spwk_collection::api::InvalidCollection;
+use spwk_format_container::api::bounded_list;
 use spwk_rolling_stock::api::Dimensions;
 use spwk_rolling_stock::api::NewVehicle;
 use spwk_rolling_stock::api::Vehicle;
@@ -24,6 +26,7 @@ pub(crate) struct VehiclesPart {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last_id: Option<Id>,
     /// The vehicles.
+    #[serde(deserialize_with = "up_to_the_most")]
     #[cfg_attr(test, schemars(length(max = 10_000)))]
     vehicles: Vec<VehicleValue>,
 }
@@ -102,6 +105,11 @@ pub(crate) enum InvalidPart {
 /// The vehicles of the JSON of the part.
 pub(crate) fn read(json: &[u8]) -> Result<Collection, InvalidPart> {
     serde_json::from_slice::<VehiclesPart>(json)?.try_into()
+}
+
+/// Reads no more vehicles than a Collection holds.
+fn up_to_the_most<'de, D: Deserializer<'de>>(vehicles: D) -> Result<Vec<VehicleValue>, D::Error> {
+    bounded_list(vehicles, Collection::MOST_VEHICLES)
 }
 
 impl Line {
@@ -201,5 +209,25 @@ impl TryFrom<VehicleValue> for Vehicle {
             note: value.note,
         })?;
         Ok(Self::new(value.id.try_into()?, vehicle))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_more_vehicles_are_read_than_a_collection_holds() {
+        let read = |count: usize| {
+            let vehicles = (1..=count).map(|id| format!("{{\"id\":{id},\"name\":\"A\"}}"));
+            let vehicles: Vec<_> = vehicles.collect();
+            let part = format!(
+                "{{\"lastId\":{count},\"vehicles\":[{}]}}",
+                vehicles.join(",")
+            );
+            read(part.as_bytes()).map(|collection| collection.vehicles().len())
+        };
+        assert!(matches!(read(10_000), Ok(10_000)));
+        assert!(matches!(read(10_001), Err(InvalidPart::Json(_))));
     }
 }
