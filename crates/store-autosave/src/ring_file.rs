@@ -121,8 +121,9 @@ mod tests {
     #[test]
     fn another_schema_or_a_damaged_file_is_not_read() {
         let refused = ReadError::Refused("a value is missing or wrong");
-        let key = "a.".repeat(MAX_TOML_DEPTH);
-        let deep = format!("schema = 1\nname = \"\"\nsettled = 0\n{key}{key}a = 1\n");
+        // The parser limits each key by itself, but not both together.
+        let key = "a.".repeat(MAX_TOML_DEPTH - 1);
+        let deep = format!("schema = 1\nname = \"\"\nsettled = 0\n{key}a = {{ {key}a = 1 }}\n");
         for (content, problem) in [
             ("schema = 2\nname = \"\"\nsettled = 0\n", ReadError::Newer),
             ("schema = 1\nname = \"\"\nsettled = -1\n", refused.clone()),
