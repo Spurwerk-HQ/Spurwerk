@@ -106,6 +106,11 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | A part, decompressed | 64 MiB |
 | All parts, decompressed | 128 MiB |
 | A text | 10,000 characters |
+| The title of a Project | 200 characters |
+
+The title is one line without control characters, the separators U+2028 and U+2029 and the characters
+with the Unicode property `Bidi_Control`, which change the direction of the text around them. A part
+with another title is damaged.
 
 ## Damaged and newer files
 
