@@ -342,6 +342,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-data-root"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "spwk-ports-platform",
+ "spwk-shared-kernel",
+ "thiserror",
+ "toml",
+]
+
+[[package]]
 name = "spwk-format-project"
 version = "0.0.0"
 dependencies = [
@@ -363,10 +374,14 @@ name = "spwk-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
+ "spwk-data-root",
  "spwk-format-project",
  "spwk-l10n",
+ "spwk-ports-platform",
  "spwk-ports-storage",
  "spwk-shared-kernel",
+ "spwk-store-settings",
+ "spwk-testkit",
  "spwk-theme",
 ]
 
@@ -386,9 +401,17 @@ version = "0.0.0"
 dependencies = [
  "fluent-bundle",
  "serde",
+ "spwk-ports-storage",
  "spwk-shared-kernel",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "spwk-ports-platform"
+version = "0.0.0"
+dependencies = [
+ "thiserror",
 ]
 
 [[package]]
@@ -415,10 +438,31 @@ name = "spwk-shared-kernel"
 version = "0.0.0"
 
 [[package]]
+name = "spwk-store-settings"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-platform",
+ "spwk-shared-kernel",
+ "thiserror",
+ "toml",
+]
+
+[[package]]
+name = "spwk-testkit"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "thiserror",
+]
+
+[[package]]
 name = "spwk-theme"
 version = "0.0.0"
 dependencies = [
  "serde",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
  "thiserror",
  "toml",
 ]

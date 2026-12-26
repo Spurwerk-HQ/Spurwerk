@@ -13,16 +13,22 @@ cargo-fuzz = true
 
 # For each target the folders whose change makes a pull request run it.
 [package.metadata.spwk.parsers]
-language = ["crates/l10n/"]
+data-root = ["crates/data-root/", "crates/shared-kernel/"]
+language = ["crates/l10n/", "crates/shared-kernel/"]
 project = ["crates/format-project/"]
-theme = ["crates/theme/"]
+settings = ["crates/shared-kernel/", "crates/store-settings/"]
+theme = ["crates/shared-kernel/", "crates/theme/"]
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
+spwk-data-root = { path = "../crates/data-root" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-l10n = { path = "../crates/l10n" }
+spwk-ports-platform = { path = "../crates/ports-platform" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
 spwk-shared-kernel = { path = "../crates/shared-kernel" }
+spwk-store-settings = { path = "../crates/store-settings" }
+spwk-testkit = { path = "../crates/testkit" }
 spwk-theme = { path = "../crates/theme" }
 
 [lints.rust]
@@ -30,6 +36,13 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+
+[[bin]]
+name = "data-root"
+path = "fuzz_targets/data_root.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "language"
@@ -41,6 +54,13 @@ bench = false
 [[bin]]
 name = "project"
 path = "fuzz_targets/project.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
 test = false
 doc = false
 bench = false
