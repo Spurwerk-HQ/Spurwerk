@@ -51,6 +51,11 @@ impl ImportedLayout {
     pub const MOST_LAYERS: usize = 1_000;
 }
 
+impl ImportedPiece {
+    /// The most ends of a piece, one for each degree of a turntable.
+    pub const MOST_ENDS: usize = 360;
+}
+
 /// What the number of a place in a file counts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Places {

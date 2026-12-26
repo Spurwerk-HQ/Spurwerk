@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportedPiece;
 use spwk_shared_kernel::api::Angle;
 
 use crate::budget::Budget;
@@ -27,8 +28,6 @@ use crate::ways;
 
 /// The most lines and steps of a part.
 const MOST: usize = 1000;
-/// The most ends of a part, one for every degree of a turntable.
-const MOST_ENDS: usize = 360;
 /// The most curves that the steps of a part name, since many may name the same one.
 const MOST_CURVES: usize = 10_000;
 /// The collections of the lines that vehicles run on.
@@ -84,7 +83,7 @@ impl PartTrack {
             .map(Line::read)
             .collect();
         let lines = lines?;
-        if ends.is_empty() || ends.len() > MOST_ENDS || lines.len() > MOST {
+        if ends.is_empty() || ends.len() > ImportedPiece::MOST_ENDS || lines.len() > MOST {
             return None;
         }
         let steps = part.count(Name::Steps).min(MOST);

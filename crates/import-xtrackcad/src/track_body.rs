@@ -10,6 +10,7 @@ use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
+use spwk_ports_interchange::api::ImportedPiece;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -23,8 +24,6 @@ const DRAWING: &str = "ABFGHLMQYZ";
 const REMARKS: &str = "DTUX";
 /// The lines around arcs that only approximate the curve before them.
 pub(crate) const APPROXIMATION: [&str; 2] = ["SUBSEGS", "SUBSEND"];
-/// The most ends of a piece, one for every degree of a turntable.
-const MOST_ENDS: usize = 360;
 /// The most curves that the paths of a piece name, since a path may repeat them.
 const MOST_STEPS: usize = 10_000;
 
@@ -124,7 +123,7 @@ impl TrackBody {
     /// Adds the end that the words place; `None` if they do not or the piece has too many.
     pub(crate) fn add_end(&mut self, words: &mut Words<'_>) -> Option<()> {
         let end = endpoint(words)?;
-        let has_room = self.endpoints.len() < MOST_ENDS;
+        let has_room = self.endpoints.len() < ImportedPiece::MOST_ENDS;
         has_room.then(|| self.endpoints.push(end))
     }
 
