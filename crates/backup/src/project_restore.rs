@@ -5,6 +5,7 @@
 
 use std::fs;
 use std::io;
+use std::io::ErrorKind;
 use std::io::Read;
 use std::io::Seek;
 
@@ -16,8 +17,10 @@ use crate::file_name;
 use crate::progress::Progress;
 use crate::reader::Backup;
 
-/// Holds the new files until all of them are whole.
+/// Folders with this name and a number hold new files until all of them are whole.
 const STAGING: &str = ".spurwerk-restore";
+/// How many folders of restores that were interrupted a new one passes by.
+const MOST_STAGINGS: u32 = 1000;
 
 /// What happens to files in the folder that have the name of a Project.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,8 +51,7 @@ pub fn restore_projects(
     (folder, existing): (&FileLocation, Existing),
     progress: &Progress,
 ) -> Result<usize, BackupError> {
-    let staging = folder.join(STAGING);
-    fs::create_dir(staging.as_path())?;
+    let staging = create_staging(folder)?;
     let result = stage_and_move(
         files,
         backup,
@@ -60,6 +62,17 @@ pub fn restore_projects(
     // A folder that stays here holds nothing that the user has nowhere else.
     let _removed = fs::remove_dir_all(staging.as_path());
     result
+}
+
+/// A new folder in `folder`. One that is there may hold the only copy of a file, so it stays.
+fn create_staging(folder: &FileLocation) -> io::Result<FileLocation> {
+    let mut places = (1..=MOST_STAGINGS).map(|number| folder.join(&format!("{STAGING}-{number}")));
+    let created = places.find_map(|place| match fs::create_dir(place.as_path()) {
+        Ok(()) => Some(Ok(place)),
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => None,
+        Err(error) => Some(Err(error)),
+    });
+    created.unwrap_or_else(|| Err(ErrorKind::AlreadyExists.into()))
 }
 
 fn stage_and_move(
@@ -190,6 +203,21 @@ mod tests {
         assert_eq!(read(target, NAMES[1]), NAMES[1]);
         assert_eq!(read(target, "Harbour 2.spwk"), "mine");
         assert_eq!(fs::read_dir(target.as_path()).unwrap().count(), 3);
+    }
+
+    /// A restore that a crash ended leaves its folder, which may hold the only copy of a file.
+    #[test]
+    fn an_interrupted_restore_is_in_nobodys_way() {
+        let names = NAMES.map(str::to_owned);
+        let folder = TestFolder::new();
+        let places = prepare(&folder);
+        let left = places.1.join(".spurwerk-restore-1");
+        fs::create_dir(left.as_path()).unwrap();
+        fs::write(left.join(NAMES[0]).as_path(), "left").unwrap();
+        assert_eq!(restore(&places, &names, Existing::Keep), Ok(1));
+        assert_eq!(read(&places.1, NAMES[0]), NAMES[0]);
+        assert_eq!(read(&left, NAMES[0]), "left");
+        assert_eq!(fs::read_dir(places.1.as_path()).unwrap().count(), 3);
     }
 
     #[test]

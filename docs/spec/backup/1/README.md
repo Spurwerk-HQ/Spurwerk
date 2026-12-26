@@ -1,6 +1,6 @@
 # Backups
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -25,20 +25,25 @@ A backup is a ZIP file. Its entries are stored or compressed with Deflate and no
 | `projects/<name>` | The file of a Project |
 
 Every entry apart from the manifest is named in the manifest, and every file named there is an entry.
-Entries of folders are left out.
+Entries of folders are left out, and no two entries have the same name. The archive is in the 32-bit
+form of ZIP, on one disk, and ends with the end record of its directory, which lies right behind the
+directory.
 
 | Limit | Value |
 |---|---|
 | A file | 256 MiB |
 | All files together | 4,000,000,000 bytes |
-| Number of files, without the manifest | 10,000 |
+| The directory of the archive | 4,096 bytes for each file that is allowed |
+| Number of files, without the manifest | 10,000, checked before the directory is read |
 | The manifest | 16 MiB |
 | Folders in the path of a file | Together with the file at most 4 names |
 
 Names have to work on every platform. They hold no control characters and none of
 `\ : * ? " < > |`, do not end in a space or a full stop, are not `.` or `..` and are not the name of
 a device of Windows such as `con`. Two names in one backup differ in more than their capitals.
-Spurwerk leaves files with other names out and tells the user which.
+The name of a Project also ends in `.spwk`, in any case, and has something before that but no full stop
+at its beginning, so that nothing among the restored files is run or obeyed by a system. Spurwerk
+leaves files with other names out and tells the user which.
 
 ## The manifest
 

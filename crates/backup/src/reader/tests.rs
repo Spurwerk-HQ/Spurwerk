@@ -5,6 +5,7 @@ use std::io::Cursor;
 use std::io::Write;
 
 use spwk_testkit::api::TestFolder;
+use zip::CompressionMethod;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
@@ -115,6 +116,29 @@ fn a_name_that_leaves_its_folder_is_refused() {
     }
     let nested = |one: &mut Manifest| "a/b.spwk".clone_into(&mut one.projects[0].name);
     assert_eq!(read_changed(nested), refused);
+}
+
+/// A restored file lies in a folder of the user, so it cannot be of a kind that a system runs.
+#[test]
+fn only_the_file_of_a_project_is_one() {
+    for name in [
+        "run.bat",
+        ".bash_profile",
+        ".spwk",
+        "Attic.spwk.lnk",
+        "spwk",
+    ] {
+        let project = |one: &mut Manifest| name.clone_into(&mut one.projects[0].name);
+        assert_eq!(read_changed(project), Err(BackupError::NoBackup), "{name}");
+    }
+}
+
+#[test]
+fn a_file_that_the_manifest_does_not_name_is_refused() {
+    let files = [FILES[0], FILES[1], ("projects/run.bat", b"echo")];
+    let file = archive(&manifest(), &files);
+    let refused = Backup::read(Cursor::new(file), &KNOWN, &Progress::default());
+    assert_eq!(refused.unwrap_err(), BackupError::NoBackup);
 }
 
 #[test]

@@ -4,6 +4,7 @@
 //! The interface of this crate.
 
 pub use crate::error::BackupError;
+pub use crate::file_name::is_project_name;
 pub use crate::progress::Progress;
 pub use crate::project_restore::Existing;
 pub use crate::project_restore::restore_projects;

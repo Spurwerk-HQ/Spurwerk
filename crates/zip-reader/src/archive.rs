@@ -13,6 +13,9 @@ use zip::read::ZipFile;
 use crate::directory_end;
 use crate::zip_problem::ZipProblem;
 
+/// The most bytes that the directory has for each file that is allowed, with its name.
+const MOST_ENTRY_BYTES: u64 = 4096;
+
 /// Opens the archive in `source` if it holds at most `most_files` files and folders.
 ///
 /// # Errors
@@ -21,8 +24,12 @@ use crate::zip_problem::ZipProblem;
 /// has two with the same name.
 pub fn open<R: Read + Seek>(mut source: R, most_files: usize) -> Result<ZipArchive<R>, ZipProblem> {
     // `ZipArchive` keeps the whole directory in memory, so its size is asked for before.
-    if directory_end::number_of_files(&mut source)? > most_files {
+    let directory = directory_end::read(&mut source)?;
+    if directory.files > most_files {
         return Err(ZipProblem::TooManyFiles);
+    }
+    if directory.size > MOST_ENTRY_BYTES.saturating_mul(most_files as u64) {
+        return Err(ZipProblem::TooLarge);
     }
     let archive = ZipArchive::new(source)?;
     if archive.has_duplicate_names() {
@@ -86,6 +93,21 @@ mod tests {
         let archive = archive(&["a", "b", "c"], b"");
         assert!(matches!(opened(&archive, 3), Ok(3)));
         assert!(matches!(opened(&archive, 2), Err(ZipProblem::TooManyFiles)));
+    }
+
+    /// Comments and further fields can make the directory much larger than its files need.
+    #[test]
+    fn the_directory_has_a_limit_for_each_file() {
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        for name in ["a", "b"] {
+            let comment = "c".repeat(5000).into_boxed_str();
+            let options = SimpleFileOptions::default().into_full_options();
+            let options = options.with_file_comment(comment);
+            writer.start_file(name, options).unwrap();
+        }
+        let archive = writer.finish().unwrap().into_inner();
+        assert!(matches!(opened(&archive, 2), Err(ZipProblem::TooLarge)));
+        assert!(matches!(opened(&archive, 3), Ok(2)));
     }
 
     /// A second end of the directory, which names a single file, does not hide the others.

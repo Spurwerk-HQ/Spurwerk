@@ -25,6 +25,7 @@ serde_json.workspace = true
 spwk-ports-platform.workspace = true
 spwk-ports-storage.workspace = true
 spwk-shared-kernel.workspace = true
+spwk-zip-reader.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 

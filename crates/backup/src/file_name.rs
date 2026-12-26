@@ -5,6 +5,9 @@
 
 use spwk_ports_storage::api::is_entry_name;
 
+/// What the names of Projects end in, behind the full stop.
+const PROJECT_ENDING: &str = "spwk";
+
 /// Letters that Windows allows in no name, apart from those that no archive may have.
 const FORBIDDEN: [char; 6] = ['*', '?', '"', '<', '>', '|'];
 
@@ -28,6 +31,16 @@ pub(crate) fn is_portable_path(path: &str) -> bool {
     is_entry_name(path) && path.split('/').all(is_portable)
 }
 
+/// Whether `name` is that of a Project: portable, not hidden and with the ending of one, so that no
+/// system runs or obeys the file.
+#[must_use]
+pub fn is_project_name(name: &str) -> bool {
+    let is_project = |(stem, ending): (&str, &str)| {
+        !stem.is_empty() && ending.eq_ignore_ascii_case(PROJECT_ENDING)
+    };
+    is_portable(name) && !name.starts_with('.') && name.rsplit_once('.').is_some_and(is_project)
+}
+
 /// `name`, or the name with the first number behind it that is not taken.
 pub(crate) fn free(name: &str, is_taken: impl Fn(&str) -> bool) -> String {
     if !is_taken(name) {
@@ -49,6 +62,7 @@ fn is_device(name: &str) -> bool {
     };
     DEVICES.contains(&stem.as_str()) || NUMBERED_DEVICES.into_iter().any(has_digit)
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -13,12 +13,12 @@ use std::io::Seek;
 
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
-use zip::CompressionMethod;
 use zip::ZipArchive;
 
 use crate::error::BackupError;
 use crate::file_name::is_portable;
 use crate::file_name::is_portable_path;
+use crate::file_name::is_project_name;
 use crate::limits::FILE_LIMIT;
 use crate::limits::MANIFEST_LIMIT;
 use crate::limits::MAX_FILES;
@@ -97,11 +97,8 @@ impl<R: Read + Seek> Backup<R> {
     ///
     /// Returns the same errors.
     pub fn read(source: R, known: &[KnownPart], progress: &Progress) -> Result<Self, BackupError> {
-        let mut archive = ZipArchive::new(source)?;
         // The manifest is one more.
-        if archive.len() > MAX_FILES.saturating_add(1) {
-            return Err(BackupError::TooLarge);
-        }
+        let mut archive = spwk_zip_reader::api::open(source, MAX_FILES.saturating_add(1))?;
         let json = read_entry(&mut archive, MANIFEST, MANIFEST_LIMIT);
         let manifest = Manifest::parse(&json.ok_or(BackupError::NoBackup)?)?;
         let parts = check_names(&manifest, known)?;
@@ -111,6 +108,11 @@ impl<R: Read + Seek> Backup<R> {
             parts,
         };
         backup.check_files(progress)?;
+        // With all files of the manifest there, any further one is a stranger.
+        let named = entries(&backup.manifest).count();
+        if backup.archive.len() > named.saturating_add(1) {
+            return Err(BackupError::NoBackup);
+        }
         Ok(backup)
     }
 
@@ -189,6 +191,7 @@ impl<R: Read + Seek> Backup<R> {
         let sizes = sizes.chain(wanted_projects.map(|project| project.content.size));
         progress.begin(sizes.sum());
     }
+
     /// What the Project called `name` holds.
     pub(crate) fn project(&mut self, name: &str) -> Result<Vec<u8>, BackupError> {
         let mut projects = self.manifest.projects.iter();
@@ -198,6 +201,7 @@ impl<R: Read + Seek> Backup<R> {
         let content = checked_entry(&mut self.archive, &entry, &project.content);
         content.ok_or_else(|| BackupError::Damaged(vec![entry]))
     }
+
     #[cfg(test)]
     pub(crate) const fn manifest(&self) -> &Manifest {
         &self.manifest
@@ -266,7 +270,10 @@ fn check_names(manifest: &Manifest, known: &[KnownPart]) -> Result<Vec<PartSumma
             files: part.files.len(),
         });
     }
-    if projects.iter().all(|project| is_portable(&project.name)) {
+    if projects
+        .iter()
+        .all(|project| is_project_name(&project.name))
+    {
         Ok(parts)
     } else {
         Err(BackupError::NoBackup)
@@ -290,18 +297,7 @@ fn read_entry(
     limit: u64,
 ) -> Option<Vec<u8>> {
     let entry = archive.by_name(name).ok()?;
-    let method = entry.compression();
-    let is_readable = matches!(
-        method,
-        CompressionMethod::Stored | CompressionMethod::Deflated
-    );
-    if entry.encrypted() || !is_readable {
-        return None;
-    }
-    let mut content = Vec::new();
-    let mut entry = entry.take(limit.saturating_add(1));
-    entry.read_to_end(&mut content).ok()?;
-    (content.len() as u64 <= limit).then_some(content)
+    spwk_zip_reader::api::content(entry, limit).ok()
 }
 
 #[cfg(test)]

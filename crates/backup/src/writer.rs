@@ -20,7 +20,7 @@ use zip::write::StreamWriter;
 
 use crate::error::BackupError;
 use crate::file_name;
-use crate::file_name::is_portable;
+use crate::file_name::is_project_name;
 use crate::limits::FILE_LIMIT;
 use crate::limits::MANIFEST_LIMIT;
 use crate::limits::MAX_FILES;
@@ -131,6 +131,23 @@ impl Archive<'_> {
     }
 }
 
+/// The name of each Project in the backup, and the names of files that cannot be in one.
+fn name_projects(places: &[FileLocation]) -> (Vec<(String, &FileLocation)>, Vec<String>) {
+    let mut taken = BTreeSet::new();
+    let mut named = Vec::with_capacity(places.len());
+    let mut left_out = Vec::new();
+    for place in places {
+        let name = file_name::free(&place.name(), |name| taken.contains(&name.to_lowercase()));
+        if is_project_name(&name) {
+            taken.insert(name.to_lowercase());
+            named.push((name, place));
+        } else {
+            left_out.push(name);
+        }
+    }
+    (named, left_out)
+}
+
 fn write_archive(
     files: &dyn FileService,
     out: &mut dyn Write,
@@ -140,7 +157,9 @@ fn write_archive(
     let found = plan.parts.iter().map(|part| PartFiles::find(&part.folder));
     let found = found.collect::<Result<Vec<_>, _>>()?;
     let places = found.iter().flat_map(|part| &part.files);
-    let places = places.map(|(_, place)| place).chain(plan.projects);
+    let (named, nameless) = name_projects(plan.projects);
+    let places = places.map(|(_, place)| place);
+    let places = places.chain(named.iter().map(|(_, place)| *place));
     // A file that cannot be asked for its size fails when it is read.
     let sizes = places.map(|place| fs::metadata(place.as_path()).map_or(0, |data| data.len()));
     plan.progress.begin(sizes.sum());
@@ -166,15 +185,9 @@ fn write_archive(
             files,
         });
     }
-    let mut names = BTreeSet::new();
-    let mut projects = Vec::with_capacity(plan.projects.len());
-    for place in plan.projects {
-        let name = file_name::free(&place.name(), |name| names.contains(&name.to_lowercase()));
-        if !is_portable(&name) {
-            left_out.push(name);
-            continue;
-        }
-        names.insert(name.to_lowercase());
+    left_out.extend(nameless);
+    let mut projects = Vec::with_capacity(named.len());
+    for (name, place) in named {
         // The file of a Project is a compressed archive itself.
         let entry = manifest::project_entry(&name);
         let content = archive.add(&entry, place, CompressionMethod::Stored)?;

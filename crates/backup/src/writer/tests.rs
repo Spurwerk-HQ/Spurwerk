@@ -86,6 +86,16 @@ fn every_part_and_project_returns_as_it_was() {
 }
 
 #[test]
+fn a_file_that_is_no_project_is_left_out_and_told() {
+    let folder = TestFolder::new();
+    let places = ["notes.txt", ".spwk", "Attic.SPWK"].map(|name| put(&folder, name, "x"));
+    let (file, left_out) = save(&folder, &places).unwrap();
+    assert_eq!(left_out, ["notes.txt", ".spwk"]);
+    let backup = Backup::open(&file, &KNOWN, &Progress::default()).unwrap();
+    assert_eq!(backup.projects()[0].name, "Attic.SPWK");
+}
+
+#[test]
 fn a_part_without_a_folder_is_empty() {
     let folder = TestFolder::new();
     let (file, _) = save(&folder, &[]).unwrap();

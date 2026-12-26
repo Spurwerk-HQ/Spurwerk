@@ -6,6 +6,7 @@
 use std::io;
 
 use spwk_ports_platform::api::FileError;
+use spwk_zip_reader::api::ZipProblem;
 use zip::result::ZipError;
 
 /// Why a backup was not written or not opened. No text names a path of the user's computer.
@@ -44,6 +45,16 @@ impl From<ZipError> for BackupError {
             error.into()
         } else {
             Self::NoBackup
+        }
+    }
+}
+
+impl From<ZipProblem> for BackupError {
+    fn from(problem: ZipProblem) -> Self {
+        match problem {
+            ZipProblem::Io(error) => error.into(),
+            ZipProblem::TooManyFiles | ZipProblem::TooLarge => Self::TooLarge,
+            ZipProblem::Damaged | ZipProblem::SameName => Self::NoBackup,
         }
     }
 }

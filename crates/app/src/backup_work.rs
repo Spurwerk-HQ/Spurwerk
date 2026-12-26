@@ -39,8 +39,6 @@ use spwk_ui::api::SavedProject;
 use crate::backup_keeper::Outcome;
 use crate::utc_time;
 
-const PROJECT_EXTENSION: &str = "spwk";
-
 /// The parts of the data root that are backed up.
 #[derive(Clone, Debug)]
 pub(crate) struct BackupPlaces {
@@ -312,10 +310,10 @@ fn find_projects(places: &[FileLocation]) -> Result<Vec<FileLocation>, Failure> 
             let mut found = Vec::new();
             for entry in fs::read_dir(path).map_err(FileError::from)? {
                 let file = entry.map_err(FileError::from)?.path();
-                let extension = file.extension();
-                let is_project = extension.is_some_and(|one| one == PROJECT_EXTENSION);
-                if is_project && file.is_file() {
-                    found.push(FileLocation::new(file));
+                let is_file = file.is_file();
+                let file = FileLocation::new(file);
+                if is_file && spwk_backup::api::is_project_name(&file.name()) {
+                    found.push(file);
                 }
             }
             found.sort_by(|one, other| one.as_path().cmp(other.as_path()));
