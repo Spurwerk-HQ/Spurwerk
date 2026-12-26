@@ -763,6 +763,15 @@ connections of ADR-0058 rule 5.
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
+  - A TOML file that the program reads (settings, files of the data root, manifests and token files
+    of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
+    and the depth is measured before the file is parsed.
+  - A name that a file gives and the program shows in one line has a largest length and holds no
+    control character, no break of a line and no mark that changes the direction of text
+    (`Bidi_Control` in Unicode). A message that quotes a refused text writes such characters as
+    escapes and cuts it after 64 characters.
+  - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
+    such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack and AnyRail plans (import),
   OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
@@ -1347,6 +1356,11 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   with the part that writes it. The versions of the Collection lie in `autosave/collection`, beside
   the rings of the Projects, which have numbers as names. A folder that holds nothing but the lock file, the remains of an
   interrupted save of the version file or empty folders of pre-releases counts as empty.
+  `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
+  bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
+  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  settings file that nests too deep counts as damaged: the program starts with its defaults and the
+  next save keeps the old file beside the new one. A larger one stays as it is and is not read.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
   already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).

@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
+use spwk_shared_kernel::api::is_plain_line;
 use toml::Table;
 use toml::Value;
 
@@ -37,6 +38,8 @@ const AUTOSAVE_VERSIONS: &str = "autosave-versions";
 const RECENT_PROJECTS: &str = "recent-projects";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
+/// The longest tag of a language and the longest ID of a theme, in characters.
+const MAX_NAME_CHARS: usize = 64;
 
 /// What the user set; `None` leaves the choice to the program.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -89,11 +92,11 @@ impl Settings {
     pub(crate) fn read(table: &Table, problems: &mut Vec<SettingsProblem>) -> Self {
         let mut reader = Reader { table, problems };
         Self {
-            language: reader.value(LANGUAGE, text),
+            language: reader.value(LANGUAGE, name),
             follows_system: reader.value(FOLLOWS_SYSTEM, Value::as_bool),
-            theme: reader.value(THEME, text),
-            light_theme: reader.value(LIGHT_THEME, text),
-            dark_theme: reader.value(DARK_THEME, text),
+            theme: reader.value(THEME, name),
+            light_theme: reader.value(LIGHT_THEME, name),
+            dark_theme: reader.value(DARK_THEME, name),
             reduced_motion: reader.value(REDUCED_MOTION, Value::as_bool),
             scale: reader.value(SCALE, number),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
@@ -221,6 +224,12 @@ fn all(texts: &[String]) -> Option<Value> {
 
 fn text(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)
+}
+
+/// The name of a pack, which a notice shows when there is no such pack.
+fn name(value: &Value) -> Option<String> {
+    let name = value.as_str()?;
+    is_plain_line(name, MAX_NAME_CHARS).then(|| name.to_owned())
 }
 
 fn shortcut(value: &Value) -> Result<Option<Shortcut>, ShortcutError> {

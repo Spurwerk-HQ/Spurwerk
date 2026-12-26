@@ -14,6 +14,7 @@ use spwk_ports_platform::api::FileService;
 use crate::error::DataRootError;
 use crate::error::Problem;
 use crate::program_version::ProgramVersion;
+use crate::toml_file;
 
 /// The version of the layout that this program writes.
 const SCHEMA: u32 = 1;
@@ -176,11 +177,13 @@ pub(crate) fn check_schema(
     let content = files
         .read(&folder.join(VERSION_FILE), VERSION_FILE_LIMIT)
         .map_err(|error| fail(error.into()))?;
-    let Ok(file) = toml::from_slice::<VersionFile>(&content) else {
-        return Err(fail(Problem::Damaged));
-    };
+    check_version(&content).map_err(fail)
+}
+
+fn check_version(content: &[u8]) -> Result<(), Problem> {
+    let file: VersionFile = toml_file::parse(content)?;
     if file.schema > SCHEMA {
-        Err(fail(Problem::Newer))
+        Err(Problem::Newer)
     } else {
         Ok(())
     }

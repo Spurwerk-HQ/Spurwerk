@@ -13,6 +13,8 @@ mod length;
 mod length_unit;
 mod message_id;
 mod object_id;
+mod plain_line;
 mod scale;
+mod toml_depth;
 mod web_address;
 mod windows_1252;
