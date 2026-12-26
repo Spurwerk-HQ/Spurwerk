@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use eframe::egui::Color32;
 use eframe::egui::Rect;
-use eframe::egui::Shape;
 use eframe::egui::StrokeKind;
 use eframe::egui::Vec2;
 use glam::DVec2;
@@ -23,9 +22,13 @@ use spwk_track::api::StandIn;
 use spwk_track::api::TrackPlan;
 
 use crate::annotations::distance_from_line;
+use crate::dashes::dashes;
 use crate::look::Input;
 use crate::look::Look;
 use crate::marks::Marks;
+
+/// The most dashes in a view; the ways to further joints are solid.
+const MOST_DASHES: usize = 20_000;
 
 /// The seen placeholders by the IDs of their pieces.
 #[derive(Debug, Default)]
@@ -105,18 +108,35 @@ impl Placeholder {
 }
 
 impl Marks<'_> {
-    /// Draws the ways to the joints as dashes and over them a crossed square.
-    pub(crate) fn placeholder(&self, placeholder: &Placeholder) {
+    /// Draws `placeholders`, each with dashed ways to its joints and over them a crossed square.
+    pub(crate) fn placeholders<'a>(&self, placeholders: impl Iterator<Item = &'a Placeholder>) {
+        placeholders.fold(MOST_DASHES, |left, placeholder| {
+            left - self.placeholder(placeholder, left)
+        });
+    }
+
+    /// Draws a placeholder with at most `most` dashes and returns how many it has.
+    fn placeholder(&self, placeholder: &Placeholder, most: usize) -> usize {
         let mut stroke = self
             .kit
             .stroke(LengthToken::StrokeControl, ColourToken::TextPrimary);
         stroke.color = placeholder.colour;
         let pattern = self.kit.theme().pattern(PatternToken::Dash);
         let place = self.camera.to_screen(placeholder.stand_in.place, self.view);
+        let pattern = [pattern.dash.get(), pattern.gap.get()];
+        let seen = self.view.expand(stroke.width);
+        let mut drawn = 0;
         for joint in &placeholder.stand_in.joints {
             let way = [place, self.camera.to_screen(*joint, self.view)];
-            let dashes = Shape::dashed_line(&way, stroke, pattern.dash.get(), pattern.gap.get());
-            self.painter.extend(dashes);
+            let dashes = dashes(&way, &pattern, seen);
+            if dashes.len() > most - drawn {
+                self.painter.line_segment(way, stroke);
+                continue;
+            }
+            drawn += dashes.len();
+            for dash in dashes {
+                self.painter.line_segment(dash, stroke);
+            }
         }
         let square = self.symbol(placeholder.stand_in.place);
         let fill = self.kit.colour(ColourToken::CanvasBackground);
@@ -128,6 +148,7 @@ impl Marks<'_> {
         ] {
             self.painter.line_segment(diagonal, stroke);
         }
+        drawn
     }
 
     /// The outline of a selected placeholder, as it lies after `movement`.
@@ -145,5 +166,39 @@ impl Marks<'_> {
     fn symbol(&self, place: DVec2) -> Rect {
         let size = Vec2::splat(self.kit.length(LengthToken::SizeIconSmall));
         Rect::from_center_size(self.camera.to_screen(place, self.view), size)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use eframe::egui::Context;
+    use eframe::egui::LayerId;
+    use eframe::egui::Painter;
+    use eframe::egui::Pos2;
+    use spwk_ui_kit::api::Kit;
+    use spwk_ui_kit::api::Platform;
+
+    use super::*;
+    use crate::camera::Camera;
+    use crate::test_plan::with_placeholder;
+
+    #[test]
+    fn a_way_without_dashes_left_is_solid() {
+        let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
+        let project = with_placeholder();
+        let placeholders = Placeholders::of(project.track(), &Look::of(&project, &kit));
+        let (_, placeholder) = placeholders.open().next().unwrap();
+        let view = Rect::from_min_size(Pos2::ZERO, Vec2::splat(400.0));
+        let marks = Marks {
+            painter: Painter::new(Context::default(), LayerId::background(), view),
+            kit: &kit,
+            camera: Camera::default(),
+            view,
+        };
+        let all = marks.placeholder(placeholder, MOST_DASHES);
+        assert!(all > 2, "{all}");
+        assert_eq!(marks.placeholder(placeholder, all), all);
+        assert!(marks.placeholder(placeholder, all - 1) < all);
+        assert_eq!(marks.placeholder(placeholder, 0), 0);
     }
 }

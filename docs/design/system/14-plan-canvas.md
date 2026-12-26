@@ -41,7 +41,10 @@ Drawn from back to front:
    gauges long, and its centre line dash and gap of 4 and 2; covered sleepers are not drawn; **roadbed**
    has a thin line in `text.secondary` on either side, 1.1 gauges from the middle, and a **bridge** a
    heavier one in the colour of the layer. Every line of track begins and ends with half a dash, so
-   that joined track goes on without a seam;
+   that joined track goes on without a seam. The track of a plan takes at most 2,000,000 points and
+   sleepers, which is about 10 km of hidden track in H0; further track is drawn roughly, with whole
+   lines of a few parts and without sleepers. The ways of placeholders have at most 20,000 dashes in a
+   view; further ones are solid;
 6. the overlay of the active facet (§5);
 7. the selection, its handles and snap feedback (§4);
 8. the focus ring.
