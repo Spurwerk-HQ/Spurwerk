@@ -26,7 +26,7 @@ pub fn sample_photo(author: &str) -> Vec<u8> {
     // Exif data with nothing but the orientation 6.
     let exif = b"MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
     chunk(&mut photo, *b"eXIf", exif);
-    chunk(&mut photo, *b"IDAT", &stored(&pixels()));
+    chunk(&mut photo, *b"IDAT", &compressed(&pixels()));
     chunk(&mut photo, *b"IEND", &[]);
     photo
 }
@@ -41,7 +41,7 @@ fn pixels() -> Vec<u8> {
 }
 
 /// A stream of zlib with one block that is not compressed (RFC 1950, RFC 1951 §3.2.4).
-fn stored(data: &[u8]) -> Vec<u8> {
+pub(crate) fn compressed(data: &[u8]) -> Vec<u8> {
     const LARGEST_PRIME: u32 = 65_521;
     let length = u16::try_from(data.len()).unwrap_or(u16::MAX);
     let mut stream = vec![0x78, 0x01, 0x01];
@@ -56,7 +56,7 @@ fn stored(data: &[u8]) -> Vec<u8> {
     stream
 }
 
-fn chunk(photo: &mut Vec<u8>, name: [u8; 4], data: &[u8]) {
+pub(crate) fn chunk(photo: &mut Vec<u8>, name: [u8; 4], data: &[u8]) {
     let length = u32::try_from(data.len()).unwrap_or(u32::MAX);
     photo.extend(length.to_be_bytes());
     let content = [&name, data].concat();

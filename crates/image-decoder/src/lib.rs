@@ -7,6 +7,7 @@ mod decode;
 mod jpeg;
 mod pixels;
 mod png_image;
+mod reduction;
 mod thumbnail;
 
 pub mod api;
