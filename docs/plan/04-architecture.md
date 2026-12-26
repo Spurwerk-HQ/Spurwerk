@@ -963,7 +963,7 @@ languages/
   terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
   of 512 KiB each, 20,000 messages of 8 KiB each with the terms and the repeated ones, which are
   counted before the file is parsed, placeables and calls 16 levels deep, a formatted text of 64 KiB,
-  and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§8.1).
+  and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
   Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
   whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
@@ -1305,7 +1305,8 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
   another, and the names of the language and the theme are single lines of at most 64 characters. A
   settings file that nests too deep counts as damaged: the program starts with its defaults and the
-  next save keeps the old file beside the new one. A larger one stays as it is and is not read.
+  next save keeps the old file beside the new one. A larger one stays as it is and is not read, and a
+  save that would write a larger one fails and leaves the file as it is.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
   already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).

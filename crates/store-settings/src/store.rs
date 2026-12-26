@@ -102,9 +102,15 @@ impl SettingsStore {
     ///
     /// # Errors
     ///
-    /// Returns [`SaveError`] when the file must not or cannot be replaced; the settings then stay in
-    /// force as they were.
+    /// Returns [`SaveError`] when the file must not or cannot be replaced, or when the new one would be
+    /// too large to be read again; the settings then stay in force as they were.
     pub fn save(&mut self, files: &dyn FileService, settings: Settings) -> Result<(), SaveError> {
+        let mut table = self.table.clone();
+        settings.write(&mut table);
+        let text = table.to_string();
+        if u64::try_from(text.len()).map_or(true, |length| length > LIMIT.get()) {
+            return Err(FileError::TooLarge.into());
+        }
         match &self.old_file {
             OldFile::Replaceable => {}
             OldFile::Unused(content) => {
@@ -114,9 +120,6 @@ impl SettingsStore {
             }
             OldFile::Protected => return Err(SaveError::Protected),
         }
-        let mut table = self.table.clone();
-        settings.write(&mut table);
-        let text = table.to_string();
         files.save(&self.folder.join(FILE), &mut |out| {
             out.write_all(text.as_bytes())
         })?;
@@ -292,6 +295,21 @@ mod tests {
         let (mut store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, [SettingsProblem::from(FileError::TooLarge)]);
         assert_eq!(store.save(&files, german()), Err(SaveError::Protected));
+    }
+
+    #[test]
+    fn a_file_that_could_not_be_read_again_is_not_written() {
+        let files = FakeFileService::default();
+        let start = "schema = 1\nunknown = \"";
+        let largest = usize::try_from(LIMIT.get()).unwrap();
+        let filling = "x".repeat(largest - start.len() - 1);
+        write(&files, &format!("{start}{filling}\""));
+        let (mut store, problems) = SettingsStore::load(&files, folder());
+        assert_eq!(problems, []);
+        let too_large = SaveError::from(FileError::TooLarge);
+        assert_eq!(store.save(&files, german()), Err(too_large));
+        assert_eq!(store.settings(), &Settings::default());
+        assert_eq!(SettingsStore::load(&files, folder()).1, []);
     }
 
     #[test]
