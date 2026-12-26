@@ -10,6 +10,7 @@ use eframe::egui::FontData;
 use eframe::egui::FontDefinitions;
 use eframe::egui::FontFamily;
 use eframe::egui::FontId;
+use spwk_theme::api::PrintText;
 use spwk_theme::api::TextStyle;
 use spwk_theme::api::Typeface;
 use spwk_theme::api::Weight;
@@ -37,6 +38,13 @@ pub(crate) fn install_fonts(context: &Context) {
 #[must_use]
 pub(crate) fn font_id(style: TextStyle) -> FontId {
     FontId::new(style.size.get(), family(style.face, style.weight))
+}
+
+/// The font of a text on paper, whose size on the screen is `size` points.
+#[must_use]
+pub fn print_font(style: PrintText, size: f32) -> FontId {
+    let (face, weight) = style.font();
+    FontId::new(size, family(face, weight))
 }
 
 fn family(face: Typeface, weight: Weight) -> FontFamily {

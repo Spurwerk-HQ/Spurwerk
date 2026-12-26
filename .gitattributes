@@ -3,6 +3,10 @@
 *.sh text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+docs/spec/**/*.csv text eol=crlf
+
+# Byte for byte as published.
+crates/interchange-omrif/tests/data/OMRIFSchema.v1.0.json -text
 
 *.png binary
 *.jpg binary
@@ -11,6 +15,7 @@
 *.webp binary
 *.ico binary
 *.icns binary
+*.icc binary
 *.ttf binary
 *.otf binary
 *.woff binary
@@ -23,6 +28,8 @@
 *.spwk binary
 *.spwkpkg binary
 *.msi binary
+*.tra binary
+*.any binary
 *.pdf binary
 *.db binary
 *.sqlite binary

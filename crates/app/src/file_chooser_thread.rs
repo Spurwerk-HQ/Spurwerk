@@ -86,7 +86,7 @@ mod tests {
             title: "Open Project".to_owned(),
             kind: FileKind {
                 name: "Projects".to_owned(),
-                extension: "spwk",
+                extensions: vec!["spwk"],
             },
         }
     }

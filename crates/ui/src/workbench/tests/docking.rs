@@ -131,7 +131,8 @@ fn a_title_dropped_on_another_group_joins_it() {
     window.drag("Objects", middle);
     let expected = [
         vec![Panel::TrackPlan],
-        vec![Panel::Inspector, Panel::Objects],
+        vec![Panel::Findings, Panel::Layers],
+        vec![Panel::Inspector, Panel::Catalogue, Panel::Objects],
     ];
     assert_eq!(window.groups(), expected);
     let saved = window.saved.borrow();
@@ -168,7 +169,14 @@ fn a_title_released_over_another_window_goes_into_it() {
     let (mut window, _) = open(objects_float());
     window.drag("Inspector", pos2(950.0, 150.0));
     assert_eq!(window.floating(), [[Panel::Objects, Panel::Inspector]]);
-    assert_eq!(window.groups(), [[Panel::TrackPlan]]);
+    assert_eq!(
+        window.groups(),
+        [
+            vec![Panel::TrackPlan],
+            vec![Panel::Findings, Panel::Layers],
+            vec![Panel::Catalogue]
+        ]
+    );
 }
 
 #[test]
@@ -222,7 +230,8 @@ fn closing_a_floating_window_brings_its_panel_back() {
         window.groups(),
         [
             vec![Panel::TrackPlan, Panel::Objects],
-            vec![Panel::Inspector]
+            vec![Panel::Findings, Panel::Layers],
+            vec![Panel::Inspector, Panel::Catalogue]
         ]
     );
 }
@@ -275,7 +284,12 @@ fn a_panel_moves_with_the_keyboard_and_keeps_the_focus() {
     assert!(!window.has_dialog());
     assert_eq!(
         window.groups(),
-        [[Panel::Objects], [Panel::TrackPlan], [Panel::Inspector]]
+        [
+            vec![Panel::Objects],
+            vec![Panel::TrackPlan],
+            vec![Panel::Findings, Panel::Layers],
+            vec![Panel::Inspector, Panel::Catalogue]
+        ]
     );
     assert_eq!(window.focused().as_deref(), Some("Objects"));
 }
@@ -319,15 +333,16 @@ fn f6_reaches_the_notice_band_too() {
         Modifiers::NONE,
         Modifiers::NONE,
         Modifiers::NONE,
+        Modifiers::NONE,
         Modifiers::SHIFT,
         Modifiers::SHIFT,
     ] {
         window.press(modifiers, Key::F6);
         seen.extend(window.focused());
     }
-    let round = ["Track plan", "Inspector", "Close", "Track plan"];
-    assert_eq!(seen[..4], round);
-    assert_eq!(seen[4..], ["Close", "Inspector"]);
+    let round = ["Track plan", "Findings", "Inspector", "Close", "Track plan"];
+    assert_eq!(seen[..5], round);
+    assert_eq!(seen[5..], ["Close", "Inspector"]);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Reference profile
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
 
 The performance targets are measured on the reference hardware in the reference profile
 ([03](../plan/03-requirements.md) A2 and §4.17, O-52), which approximates a mid-range laptop. This
@@ -71,6 +71,19 @@ outside a run.
    affinity, the busy share inside and outside the mask, the maximum frequency and processor
    performance under load, the mean busy share of each GPU engine of the process, and the
    adapter, window size and pixels per point the program logged.
+
+The program under test for R-NF-1 is the benchmark `pan_and_zoom`. Build it before the run and start
+the program that Cargo names, so that the affinity holds for it and not for Cargo:
+
+```powershell
+cargo bench --locked -p spwk-ui-canvas --bench pan_and_zoom --no-run
+```
+
+With the arguments `--adapter Radeon` it sets the window itself, plays the script and prints the
+adapter, the window size, the pixels per point and the intervals between the frames, for each part of
+the script and for the whole; the value for R-NF-1 is the 95th percentile of the whole script. A
+program that reads the accessibility tree, such as a screen reader, adds to the time of every frame,
+so note which of them run.
 
 A LUID names an adapter only until the next restart. The integrated GPU is the adapter whose
 `Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory` instance shows about 15 MiB of

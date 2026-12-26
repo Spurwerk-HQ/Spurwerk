@@ -535,6 +535,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "byteorder"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
+
+[[package]]
 name = "byteorder-lite"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1092,7 +1098,7 @@ dependencies = [
  "parking_lot",
  "profiling",
  "self_cell",
- "skrifa",
+ "skrifa 0.49.0",
  "smallvec",
  "unicode-general-category",
  "unicode-properties",
@@ -1265,6 +1271,12 @@ name = "float-cmp"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
+
+[[package]]
+name = "float_next_after"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8bf7cc16383c4b8d58b9905a8509f02926ce3058053c056376248d958c9df1e8"
 
 [[package]]
 name = "fluent-bundle"
@@ -1476,7 +1488,7 @@ dependencies = [
  "hashbrown 0.17.2",
  "log",
  "peniko",
- "skrifa",
+ "skrifa 0.49.0",
  "smallvec",
  "vello_common",
 ]
@@ -1602,9 +1614,18 @@ checksum = "865dcc4105d51c323d8fedbb2d75b5e9c8ecddf5613f74c82f851d0afbc97114"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
- "read-fonts",
+ "read-fonts 0.46.0",
  "smallvec",
  "yoke",
+]
+
+[[package]]
+name = "hash32"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47d60b12902ba28e2730cd37e95b8c9223af2808df9e902d4df49588d1470606"
+dependencies = [
+ "byteorder",
 ]
 
 [[package]]
@@ -1636,6 +1657,16 @@ dependencies = [
  "allocator-api2",
  "equivalent",
  "foldhash 0.2.0",
+]
+
+[[package]]
+name = "heapless"
+version = "0.9.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
+dependencies = [
+ "hash32",
+ "stable_deref_trait",
 ]
 
 [[package]]
@@ -1684,6 +1715,17 @@ checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.2",
+]
+
+[[package]]
+name = "insta"
+version = "1.49.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd"
+dependencies = [
+ "once_cell",
+ "similar",
+ "tempfile",
 ]
 
 [[package]]
@@ -2007,6 +2049,58 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "lyon"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bd0578bdecb7d6d88987b8b2b1e3a4e2f81df9d0ece1078623324a567904e7b7"
+dependencies = [
+ "lyon_algorithms",
+ "lyon_tessellation",
+]
+
+[[package]]
+name = "lyon_algorithms"
+version = "1.0.22"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f3a6b9d4e8b48acd531fbf1241ad9b270df6e60b6b92bdea1469f4f40899d805"
+dependencies = [
+ "lyon_path",
+ "num-traits",
+]
+
+[[package]]
+name = "lyon_geom"
+version = "1.0.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d82dd26aa4dc0b5b70b9115de59824842bcb43cf4a28e1b1e6d0ad148c93f93e"
+dependencies = [
+ "arrayvec",
+ "euclid",
+ "num-traits",
+]
+
+[[package]]
+name = "lyon_path"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e"
+dependencies = [
+ "lyon_geom",
+ "num-traits",
+]
+
+[[package]]
+name = "lyon_tessellation"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd4872650e70dc907dd4f7ebc449d7d657a0d2658e423b2e724970870bbbf75b"
+dependencies = [
+ "float_next_after",
+ "lyon_path",
+ "num-traits",
+]
 
 [[package]]
 name = "memchr"
@@ -2668,6 +2762,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pdf-writer"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ebae694e2aa3805ba367e04697e9b41ebe8954ef86ae32b69534f4829899f3d"
+dependencies = [
+ "bitflags 2.13.2",
+ "itoa",
+ "memchr",
+ "ryu",
+]
+
+[[package]]
 name = "peniko"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3018,6 +3124,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "read-fonts"
+version = "0.47.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a39d2f8f681030a7bcbbcf3e8568775ac2393afd51401a2e2133ee89e3953897"
+dependencies = [
+ "bytemuck",
+ "foldhash 0.2.0",
+ "font-types",
+ "once_cell",
+ "smallvec",
+ "yoke",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3173,6 +3293,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rstar"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d95c33d01e9acee7be3363f99e9ef88b1a587186e81e03843fbe39d77d9a0c1f"
+dependencies = [
+ "heapless",
+ "num-traits",
+ "ordered-float",
+ "smallvec",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3224,6 +3356,12 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "schemars"
@@ -3405,6 +3543,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "similar"
+version = "2.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
+
+[[package]]
 name = "simplecss"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3427,7 +3571,20 @@ checksum = "a7459fb60888ad9a5f367dd293fa2fb9df142cb451aa6bfd6cd66a7d6a9b739d"
 dependencies = [
  "bytemuck",
  "once_cell",
- "read-fonts",
+ "read-fonts 0.46.0",
+ "smallvec",
+ "yoke",
+]
+
+[[package]]
+name = "skrifa"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e85ba678a6023a063d0a78c8770f1c166674ef46af13523d05eff67430f79dfe"
+dependencies = [
+ "bytemuck",
+ "once_cell",
+ "read-fonts 0.47.0",
  "smallvec",
  "yoke",
 ]
@@ -3512,18 +3669,65 @@ name = "spwk-app"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "glam",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-collection",
  "spwk-data-root",
+ "spwk-document",
+ "spwk-export-image",
+ "spwk-export-lists",
+ "spwk-export-print",
  "spwk-format-project",
+ "spwk-geometry",
+ "spwk-image-decoder",
+ "spwk-import-anyrail",
+ "spwk-import-csv",
+ "spwk-import-rocrail",
+ "spwk-import-wintrack",
+ "spwk-import-xtrackcad",
+ "spwk-interchange-omrif",
  "spwk-l10n",
+ "spwk-layout-import",
+ "spwk-list-import",
+ "spwk-plan-check",
  "spwk-platform-native",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
  "spwk-project",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
+ "spwk-store-autosave",
+ "spwk-store-catalogue",
+ "spwk-store-collection",
+ "spwk-store-prices",
  "spwk-store-settings",
  "spwk-testkit",
  "spwk-theme",
+ "spwk-track",
  "spwk-ui",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-article-tool"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-store-catalogue",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-attachment"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 
@@ -3532,7 +3736,19 @@ name = "spwk-catalogue"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "proptest",
  "spwk-geometry",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-collection"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-rolling-stock",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
@@ -3549,6 +3765,150 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-document"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-attachment",
+ "spwk-prices",
+ "spwk-shared-kernel",
+]
+
+[[package]]
+name = "spwk-document-builder"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-geometry",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
+name = "spwk-document-layout"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "insta",
+ "skrifa 0.50.0",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-document-builder",
+ "spwk-l10n",
+ "spwk-prices",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-export-image"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "kurbo",
+ "png",
+ "proptest",
+ "skrifa 0.50.0",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-document-builder",
+ "spwk-document-layout",
+ "spwk-l10n",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
+]
+
+[[package]]
+name = "spwk-export-lists"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "jsonschema",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
+name = "spwk-export-print"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "miniz_oxide 0.9.1",
+ "pdf-writer",
+ "png",
+ "skrifa 0.50.0",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-document-builder",
+ "spwk-document-layout",
+ "spwk-image-decoder",
+ "spwk-l10n",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
+ "spwk-track",
+ "subsetter",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-format-article"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-format-container"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "zstd",
+]
+
+[[package]]
 name = "spwk-format-project"
 version = "0.0.0"
 dependencies = [
@@ -3558,7 +3918,10 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "spwk-attachment",
  "spwk-catalogue",
+ "spwk-format-article",
+ "spwk-format-container",
  "spwk-geometry",
  "spwk-ports-storage",
  "spwk-project",
@@ -3566,7 +3929,6 @@ dependencies = [
  "spwk-testkit",
  "spwk-track",
  "thiserror 2.0.21",
- "zstd",
 ]
 
 [[package]]
@@ -3581,10 +3943,116 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-image-decoder"
+version = "0.0.0"
+dependencies = [
+ "png",
+ "spwk-attachment",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "spwk-import-anyrail"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
+name = "spwk-import-csv"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
+name = "spwk-import-rocrail"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
+name = "spwk-import-wintrack"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
+name = "spwk-import-xtrackcad"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "proptest",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+ "zip",
+]
+
+[[package]]
+name = "spwk-interchange-omrif"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "jsonschema",
+ "proptest",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-layout-import",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+]
+
+[[package]]
 name = "spwk-l10n"
 version = "0.0.0"
 dependencies = [
  "fluent-bundle",
+ "proptest",
  "serde",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
@@ -3592,10 +4060,51 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-layout-import"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-interchange",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-list-import"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-ports-interchange",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+]
+
+[[package]]
 name = "spwk-path-helper"
 version = "0.0.0"
 dependencies = [
  "msi-path-guard",
+]
+
+[[package]]
+name = "spwk-plan-check"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-track",
 ]
 
 [[package]]
@@ -3622,9 +4131,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-ports-interchange"
+version = "0.0.0"
+dependencies = [
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-track",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-ports-platform"
 version = "0.0.0"
 dependencies = [
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
 ]
 
@@ -3636,11 +4162,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-prices"
+version = "0.0.0"
+dependencies = [
+ "proptest",
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-project"
 version = "0.0.0"
 dependencies = [
  "glam",
  "proptest",
+ "spwk-attachment",
  "spwk-catalogue",
  "spwk-geometry",
  "spwk-shared-kernel",
@@ -3649,8 +4185,77 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-rolling-stock"
+version = "0.0.0"
+dependencies = [
+ "spwk-shared-kernel",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+
+[[package]]
+name = "spwk-store-autosave"
+version = "0.0.0"
+dependencies = [
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "toml",
+]
+
+[[package]]
+name = "spwk-store-catalogue"
+version = "0.0.0"
+dependencies = [
+ "jsonschema",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-catalogue",
+ "spwk-format-article",
+ "spwk-geometry",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-store-collection"
+version = "0.0.0"
+dependencies = [
+ "jsonschema",
+ "proptest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-collection",
+ "spwk-format-container",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-store-prices"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-prices",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "spwk-store-settings"
@@ -3666,8 +4271,22 @@ dependencies = [
 name = "spwk-testkit"
 version = "0.0.0"
 dependencies = [
+ "glam",
+ "schemars",
+ "serde_json",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-geometry",
+ "spwk-plan-check",
+ "spwk-ports-component",
+ "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-track",
  "thiserror 2.0.21",
 ]
 
@@ -3699,17 +4318,56 @@ dependencies = [
  "eframe",
  "egui_kittest",
  "egui_tiles",
+ "glam",
  "proptest",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-collection",
+ "spwk-document",
+ "spwk-document-builder",
+ "spwk-document-layout",
+ "spwk-geometry",
+ "spwk-image-decoder",
  "spwk-l10n",
+ "spwk-layout-import",
+ "spwk-list-import",
+ "spwk-plan-check",
  "spwk-ports-component",
+ "spwk-ports-interchange",
  "spwk-ports-platform",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-rolling-stock",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
+ "spwk-track",
+ "spwk-ui-canvas",
+ "spwk-ui-kit",
+ "thiserror 2.0.21",
+ "winit",
+]
+
+[[package]]
+name = "spwk-ui-canvas"
+version = "0.0.0"
+dependencies = [
+ "eframe",
+ "egui_kittest",
+ "glam",
+ "lyon",
+ "proptest",
+ "rstar",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-l10n",
+ "spwk-plan-check",
  "spwk-project",
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",
+ "spwk-track",
  "spwk-ui-kit",
- "thiserror 2.0.21",
- "winit",
 ]
 
 [[package]]
@@ -3763,6 +4421,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "subsetter"
+version = "0.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38803281d1c23166c5ebcb455439a5d2afe711cc909cf88af72448c297756ad6"
+dependencies = [
+ "rustc-hash 2.1.5",
 ]
 
 [[package]]

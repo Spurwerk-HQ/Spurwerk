@@ -9,6 +9,7 @@ use spwk_ports_platform::api::Availability;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::ItemMark;
 use spwk_ports_platform::api::Marked;
+use spwk_ports_platform::api::Menu;
 use spwk_ports_platform::api::MenuBarError;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
@@ -48,6 +49,8 @@ impl FakeMenuBar {
             platform: Platform::MacOs,
             preferences: in_language(language),
             menu_bar: Some(Box::new(self.clone())),
+            project: catalogue::with_articles(),
+            size: Vec2::new(1200.0, 800.0),
             ..Start::default()
         }
         .open()
@@ -81,7 +84,15 @@ fn the_menu_bar_of_the_platform_takes_the_place_of_the_one_in_the_window() {
     let bar = FakeMenuBar::default();
     let window = bar.open("de-DE");
     assert!(window.harness.query_by_role(Role::MenuBar).is_none());
-    let expected = ["Spurwerk", "Datei", "Bearbeiten", "Ansicht", "Hilfe"];
+    let expected = [
+        "Spurwerk",
+        "Datei",
+        "Bearbeiten",
+        "Gleis",
+        "Zeichnung",
+        "Ansicht",
+        "Hilfe",
+    ];
     assert_eq!(bar.titles(), expected);
 }
 
@@ -98,6 +109,21 @@ fn a_shortcut_of_the_menus_works_through_the_menus_alone() {
         bar.item("workspace-build").mark,
         ItemMark::Radio(Marked::Yes)
     );
+}
+
+#[test]
+fn a_text_gets_the_keys_for_editing_text() {
+    let bar = FakeMenuBar::default();
+    let mut window = bar.open("en-GB");
+    let copies = |bar: &FakeMenuBar| bar.item("copy").shortcut.is_some();
+    assert!(copies(&bar));
+    let title = window.text("panel-catalogue");
+    window.click_on(Role::Tab, &title);
+    window.search("s2");
+    assert!(!copies(&bar));
+    assert!(bar.item("workspace-build").shortcut.is_some());
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    assert!(copies(&bar));
 }
 
 #[test]

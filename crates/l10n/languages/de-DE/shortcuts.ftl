@@ -19,6 +19,8 @@ shortcuts-unknown-key = Diese Taste geht nicht in einem Tastenkürzel. Wähle ei
 
 key-control = Strg
 
+key-command = Command
+
 key-shift = Umschalt
 
 key-alt = Alt

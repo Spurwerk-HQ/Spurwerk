@@ -32,6 +32,7 @@ use crate::docking::arrangement::WindowKey;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::dock_view::DockInput;
 use crate::docking::dock_view::DockView;
+use crate::docking::dock_view::PanelContent;
 use crate::docking::focus_cycle::Cycle;
 use crate::docking::focus_cycle::Stop;
 use crate::docking::full_screen::ScreenChange;
@@ -44,7 +45,6 @@ use crate::docking::panel::Panel;
 use crate::docking::panel_menu::PanelCommand;
 use crate::docking::released_panel::ReleasedPanel;
 use crate::docking::window_frames::WindowFrames;
-use crate::floating_notice::NoticeState;
 use crate::key_map::KeyMap;
 use crate::workspace::Workspace;
 
@@ -54,8 +54,8 @@ pub(crate) struct DockContext<'a> {
     pub(crate) kit: &'a Kit,
     pub(crate) translator: &'a Translator,
     pub(crate) keys: DockKeys<'a>,
-    /// The notice above the panels of the main window.
-    pub(crate) notice: NoticeState,
+    /// The parts of the main window beside its panels that F6 goes to, in its order.
+    pub(crate) stops: &'a [Stop],
     /// Lists the monitors of the desktop, as far as it tells them.
     pub(crate) monitors: &'a dyn Fn() -> Vec<Monitor>,
 }
@@ -80,8 +80,10 @@ pub(crate) struct DockEvents {
     pub(crate) is_changed: bool,
     /// Whether a panel began to float.
     pub(crate) has_floated: bool,
-    /// Whether the notice band is to take the focus.
-    pub(crate) awaits_notice: bool,
+    /// The part beside the panels that is to take the focus.
+    pub(crate) entered: Option<Stop>,
+    /// Whether the user types text in a floating window.
+    pub(crate) is_typing: bool,
 }
 
 /// The panels of one workspace and the windows they are in.
@@ -95,6 +97,8 @@ pub(crate) struct Docks {
     released: Option<ReleasedPanel>,
     /// Where the user last worked.
     current: Option<Stop>,
+    /// The panel in which the user worked last, once they went into one.
+    entered: Option<Panel>,
     /// The panel that gets the focus when its window is drawn next.
     awaited: Option<Panel>,
     dialog: Option<MoveDialog>,
@@ -116,6 +120,7 @@ impl Docks {
             frames: WindowFrames::default(),
             released: None,
             current: panels.first().copied().map(Stop::Panel),
+            entered: None,
             awaited: None,
             dialog: None,
             events: DockEvents::default(),
@@ -136,10 +141,32 @@ impl Docks {
         dialog.is_some_and(|dialog| dialog.host() == DockWindow::Main)
     }
 
+    /// The panel in which the user worked last, or `None` before they went into one.
+    pub(crate) const fn entered_panel(&self) -> Option<Panel> {
+        self.entered
+    }
+
+    /// Shows `panel` in its window and gives it the focus.
+    pub(crate) fn enter(&mut self, context: &Context, panel: Panel) {
+        let Some(window) = self.arrangement.window_of(panel) else {
+            return;
+        };
+        if let Some(mut area) = self.arrangement.area(window).cloned() {
+            area.activate(panel);
+            self.arrangement.set_area(window, area);
+        }
+        self.moved(context, panel);
+    }
+
     /// Fills `ui` with the panels of the main window and shows every floating window.
-    pub(crate) fn show(&mut self, ui: &mut Ui, context: DockContext<'_>) -> DockEvents {
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut Ui,
+        context: DockContext<'_>,
+        fill: &mut PanelContent<'_>,
+    ) -> DockEvents {
         self.events = DockEvents::default();
-        self.show_window(ui, context, DockWindow::Main);
+        self.show_window(ui, context, DockWindow::Main, fill);
 
         let keys: Vec<_> = self
             .arrangement
@@ -149,7 +176,7 @@ impl Docks {
             .collect();
         self.windows.retain(|key, _| keys.contains(key));
         for key in keys {
-            self.show_floating(ui, context, key);
+            self.show_floating(ui, context, key, fill);
         }
         if let Some(lost) = self.released.take_if(|released| released.is_lost(ui)) {
             self.float(ui, lost.panel(), None);
@@ -157,7 +184,13 @@ impl Docks {
         self.events
     }
 
-    fn show_floating(&mut self, ui: &Ui, context: DockContext<'_>, key: WindowKey) {
+    fn show_floating(
+        &mut self,
+        ui: &Ui,
+        context: DockContext<'_>,
+        key: WindowKey,
+        fill: &mut PanelContent<'_>,
+    ) {
         let window = DockWindow::Floating(key);
         let Some(floating) = self.arrangement.floating_mut(key) else {
             return;
@@ -183,16 +216,16 @@ impl Docks {
             spwk_ui_kit::api::name_window(ui, &title);
             CentralPanel::default().show(ui, |ui| {
                 if let DockKeys::Commands(key_map) = context.keys {
-                    let command = spwk_ui_kit::api::take_shortcut(ui, context.kit, |keys| {
-                        key_map.command(keys)
-                    });
+                    let command = key_map.take_command(ui, context.kit);
+
                     if command == Some(Command::FullScreen) {
                         self.toggle_full_screen(ui, context, key);
                     } else {
                         self.events.command = self.events.command.or(command);
                     }
                 }
-                self.show_window(ui, context, window);
+                self.show_window(ui, context, window, fill);
+                self.events.is_typing |= ui.text_edit_focused();
                 self.show_full_screen(ui, context, key);
             });
             self.follow_floating(ui, key);
@@ -238,16 +271,23 @@ impl Docks {
     }
 
     /// Fills `ui` with the panels of `window` and does what the user asks of them.
-    fn show_window(&mut self, ui: &mut Ui, context: DockContext<'_>, window: DockWindow) {
+    fn show_window(
+        &mut self,
+        ui: &mut Ui,
+        context: DockContext<'_>,
+        window: DockWindow,
+        fill: &mut PanelContent<'_>,
+    ) {
         self.frames.follow(ui, window);
         if self.dialog.is_none()
             && !matches!(context.keys, DockKeys::Held)
             && let Some(cycle) = Cycle::take(ui, context.kit)
-            && let Some(next) = cycle.next(&self.stops(window, context.notice), self.current)
+            && let Some(next) = cycle.next(&self.stops(window, context.stops), self.current)
         {
             self.current = Some(next);
+            self.entered = next.panel();
             self.awaited = next.panel();
-            self.events.awaits_notice = next == Stop::NoticeBand;
+            self.events.entered = next.panel().is_none().then_some(next);
         }
         self.give_focus(ui, window);
 
@@ -273,7 +313,7 @@ impl Docks {
                 DockWindow::Floating(_) => Some(ScreenState::of(ui)),
             },
         };
-        let input = view.show(ui);
+        let input = view.show(ui, fill);
         if let (Some((_, PanelCommand::FullScreen)), DockWindow::Floating(key)) =
             (input.command, window)
         {
@@ -292,6 +332,7 @@ impl Docks {
             self.events.is_changed = true;
         }
         self.current = input.entered.map(Stop::Panel).or(self.current);
+        self.entered = input.entered.or(self.entered);
         if let Some((panel, position)) = input.dropped {
             self.drop_outside(ui, window, panel, position);
         }
@@ -359,6 +400,7 @@ impl Docks {
     fn moved(&mut self, context: &Context, panel: Panel) {
         self.released = None;
         self.current = Some(Stop::Panel(panel));
+        self.entered = Some(panel);
         self.awaited = Some(panel);
         self.events.is_changed = true;
         context.request_repaint_of(ViewportId::ROOT);
@@ -376,15 +418,13 @@ impl Docks {
         }
     }
 
-    /// The parts of `window` that F6 goes through: the active panel of each group and the notice.
-    fn stops(&self, window: DockWindow, notice: NoticeState) -> Vec<Stop> {
+    /// The parts of `window` that F6 goes through: the active panel of each group and, in
+    /// the main window, `others`.
+    fn stops(&self, window: DockWindow, others: &[Stop]) -> Vec<Stop> {
         let area = self.arrangement.area(window);
         let groups = area.map_or_else(Vec::new, |area| area.groups());
         let panels = groups.iter().filter_map(|group| group.active());
-        let has_band = window == DockWindow::Main && notice != NoticeState::Closed;
-        panels
-            .map(Stop::Panel)
-            .chain(has_band.then_some(Stop::NoticeBand))
-            .collect()
+        let others = others.iter().filter(|_| window == DockWindow::Main);
+        panels.map(Stop::Panel).chain(others.copied()).collect()
     }
 }

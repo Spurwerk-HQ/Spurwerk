@@ -213,6 +213,8 @@ tokens! {
         FieldText field_text = "component.field.text",
         /// The hint below a field.
         FieldHint field_hint = "component.field.hint",
+        /// The unit behind a value in a field.
+        FieldUnit field_unit = "component.field.unit",
         /// The outline of a check box.
         CheckBoxRest check_box_rest = "component.check.box-rest",
         /// The inside of a check box that is on.
@@ -229,12 +231,28 @@ tokens! {
         DialogFill dialog_fill = "component.dialog.fill",
         /// The outline of a dialog.
         DialogBorder dialog_border = "component.dialog.border",
+        /// A toast.
+        ToastFill toast_fill = "component.toast.fill",
+        /// The outline of a toast.
+        ToastBorder toast_border = "component.toast.border",
+        /// The text of a toast.
+        ToastText toast_text = "component.toast.text",
         /// A docked panel.
         PanelFill panel_fill = "component.panel.fill",
         /// The header of a docked panel.
         PanelHeaderFill panel_header_fill = "component.panel.header-fill",
         /// The line between two docked panels.
         PanelSeparator panel_separator = "component.panel.separator",
+        /// The row of a table below the pointer.
+        TableRowHover table_row_hover = "component.table.row-hover",
+        /// A selected row of a table.
+        TableRowSelected table_row_selected = "component.table.row-selected",
+        /// Text in a selected row of a table.
+        TableTextSelected table_text_selected = "component.table.text-selected",
+        /// The bar at the start of a selected row of a table.
+        TableIndicator table_indicator = "component.table.indicator",
+        /// The titles of the columns of a table.
+        TableHeader table_header = "component.table.header",
     }
 }
 

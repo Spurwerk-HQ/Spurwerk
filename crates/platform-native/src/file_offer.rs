@@ -7,7 +7,6 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use spwk_ports_platform::api::FileLocation;
-use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
 
 /// What a dialog offers before the user changes anything.
@@ -31,29 +30,17 @@ pub(crate) enum Settled {
 impl FileOffer {
     /// What the dialog for `question` offers first.
     pub(crate) fn new(question: &FileQuestion) -> Self {
-        let name = match &question.purpose {
-            FilePurpose::Open => None,
-            FilePurpose::Save { suggested_name } => {
-                Some(format!("{suggested_name}.{}", question.kind.extension))
-            }
-        };
-        Self { folder: None, name }
+        Self {
+            folder: None,
+            name: question.offered_name(),
+        }
     }
 }
 
 /// Gives a file to write the extension of `question`, which some dialogs leave to the program.
-pub(crate) fn settle(question: &FileQuestion, path: PathBuf) -> Settled {
-    let expected = question.kind.extension;
-    let extension = path.extension();
-    let has_extension = extension.is_some_and(|own| own.eq_ignore_ascii_case(expected));
-    if question.purpose == FilePurpose::Open || has_extension {
-        return Settled::Chosen(FileLocation::new(path));
-    }
-    let mut whole = path.into_os_string();
-    whole.push(".");
-    whole.push(expected);
-    let path = PathBuf::from(whole);
-    if !path.exists() {
+pub(crate) fn settle(question: &FileQuestion, chosen: &Path) -> Settled {
+    let path = question.completed(chosen);
+    if path == chosen || !path.exists() {
         return Settled::Chosen(FileLocation::new(path));
     }
     let name = path.file_name();
@@ -62,12 +49,12 @@ pub(crate) fn settle(question: &FileQuestion, path: PathBuf) -> Settled {
         name: name.map(|name| name.to_string_lossy().into_owned()),
     })
 }
-
 #[cfg(test)]
 mod tests {
     use std::fs;
 
     use spwk_ports_platform::api::FileKind;
+    use spwk_ports_platform::api::FilePurpose;
     use spwk_testkit::api::TestFolder;
 
     use super::*;
@@ -78,7 +65,7 @@ mod tests {
             title: "Save Project".to_owned(),
             kind: FileKind {
                 name: "Projects".to_owned(),
-                extension: "spwk",
+                extensions: vec!["spwk"],
             },
         }
     }
@@ -101,7 +88,7 @@ mod tests {
     fn a_file_to_write_gets_its_extension_and_one_to_read_stays() {
         let folder = TestFolder::new();
         let path = |name| folder.location(name).as_path().to_owned();
-        let settled = |question: &FileQuestion, name| settle(question, path(name));
+        let settled = |question: &FileQuestion, name| settle(question, &path(name));
         let chosen = |name| Settled::Chosen(folder.location(name));
         assert_eq!(settled(&save(), "a.SPWK"), chosen("a.SPWK"));
         assert_eq!(settled(&save(), "a 2.0"), chosen("a 2.0.spwk"));
@@ -115,7 +102,7 @@ mod tests {
         let existing = folder.location("a.spwk");
         fs::write(existing.as_path(), "").unwrap();
         let typed = folder.location("a");
-        let settled = settle(&save(), typed.as_path().to_owned());
+        let settled = settle(&save(), typed.as_path());
         let again = FileOffer {
             folder: existing.as_path().parent().map(Path::to_owned),
             name: Some("a.spwk".to_owned()),

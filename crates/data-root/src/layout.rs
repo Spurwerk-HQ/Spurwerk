@@ -37,6 +37,16 @@ pub enum Section {
     Languages,
     /// The themes of the user, each in a folder of its own.
     Themes,
+    /// The versions of Projects that autosave keeps.
+    Autosave,
+    /// The data sets that the user added to the Catalogue.
+    Catalogue,
+    /// The prices of the user.
+    Prices,
+    /// What the user owns.
+    Collection,
+    /// The versions of the Collection that autosave keeps.
+    CollectionVersions,
 }
 
 impl Section {
@@ -46,6 +56,11 @@ impl Section {
             Self::Logs => "logs",
             Self::Languages => "languages",
             Self::Themes => "themes",
+            Self::Autosave => "autosave",
+            Self::Catalogue => "catalogue",
+            Self::Prices => "prices",
+            Self::Collection => "collection",
+            Self::CollectionVersions => "autosave/collection",
         }
     }
 }

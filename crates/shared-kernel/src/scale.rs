@@ -8,6 +8,9 @@
 pub struct Scale(f64);
 
 impl Scale {
+    /// As large as the prototype.
+    pub const FULL_SIZE: Self = Self(1.0);
+
     /// The scale 1 : `ratio`, or `None` if the ratio is not a number above zero.
     #[must_use]
     pub fn new(ratio: f64) -> Option<Self> {

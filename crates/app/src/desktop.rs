@@ -5,19 +5,28 @@
 
 use std::sync::mpsc;
 use std::thread;
+use std::time::SystemTime;
 
+use spwk_data_root::api::Section;
+use spwk_document::api::Date;
 use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::FileDialogs;
-use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
+use spwk_platform_native::api::NativeOpener;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
 
+use crate::collection_keeper::CollectionFolders;
+use crate::disk_places::DiskPlaces;
+use crate::exporters::Exporters;
 use crate::file_chooser_thread::FileChooserThread;
-use crate::guide_opener::GuideOpener;
+use crate::importers::Importers;
+use crate::list_importers::ListImporters;
+use crate::model_thread::Folders;
+use crate::model_thread::Formats;
 use crate::model_thread::ModelThread;
 use crate::preference_map;
 use crate::session::Session;
@@ -25,7 +34,10 @@ use crate::session::Started;
 use crate::session::VERSION_NAME;
 use crate::settings_writer::SettingsWriter;
 use crate::start_error::StartError;
+use crate::system_browser::SystemBrowser;
 use crate::user_packs;
+use crate::utc_time;
+use crate::vehicle_importers::VehicleImporters;
 use crate::workspaces;
 #[cfg(target_os = "linux")]
 use crate::x11_check::has_x11;
@@ -39,19 +51,48 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         project,
     } = started;
     let theme = spwk_theme::api::default_theme()?;
-    let (preferences, problem) = preference_map::to_preferences(store.settings());
-    let mut problems: Vec<_> = problem.map(StartError::Settings).into_iter().collect();
+    let (preferences, wrong_values) = preference_map::to_preferences(store.settings());
+    let mut problems: Vec<_> = wrong_values.into_iter().map(StartError::Settings).collect();
     let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
     let mut themes = std::iter::once(&theme).chain(&user_themes);
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
+    let mut folder = |section| {
+        let folder = session.data_root.section(section);
+        let folder = folder.map_err(|error| problems.push(StartError::DataRoot(error)));
+        folder.ok()
+    };
+    let folders = Folders {
+        catalogue: folder(Section::Catalogue),
+        prices: folder(Section::Prices),
+        shipped: spwk_platform_native::api::locate_catalogue(),
+        versions: folder(Section::Autosave),
+        collection: CollectionFolders {
+            file: folder(Section::Collection),
+            versions: folder(Section::CollectionVersions),
+        },
+    };
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
     let guide = spwk_platform_native::api::locate_guide();
-    let guide = GuideOpener::new(guide, &NativeFileOpener);
+    let browser = SystemBrowser::new(guide, &NativeOpener);
+    let documents = spwk_platform_native::api::locate_documents();
     thread::scope(|scope| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
-        let storage = Box::new(ProjectFile::new(VERSION_NAME));
-        let mut desk = ModelThread::start(scope, &NativeFileService, storage, &session.log)?;
+        let formats = Formats {
+            storage: Box::new(ProjectFile::new(VERSION_NAME)),
+            exporters: Exporters::built_in(&languages),
+            importers: Importers::built_in(),
+            lists: ListImporters::built_in(),
+            vehicles: VehicleImporters::built_in(),
+        };
+        let exporters = formats.exporters.descriptors();
+        let importers = formats.importers.of_articles();
+        let layout_importers = formats.importers.of_layouts();
+        let list_importers = formats.lists.descriptors();
+        let vehicle_importers = formats.vehicles.descriptors();
+        let files = &NativeFileService;
+        let mut desk = ModelThread::start(scope, files, formats, folders, &session.log)?;
+        desk.ask(ProjectRequest::Autosave(preferences.autosave));
         if let Some(project) = project {
             desk.ask(ProjectRequest::Open(project));
         }
@@ -66,8 +107,15 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             store: Box::new(writer),
             desk: Box::new(desk),
             chooser: Box::new(chooser),
+            places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
+            exporters,
+            importers,
+            layout_importers,
+            list_importers,
+            vehicle_importers,
+            today,
+            browser: Box::new(browser),
             menu_bar: spwk_platform_native::api::native_menu_bar(),
-            guide: Box::new(guide),
             has_x11,
         };
         Ok(spwk_ui::api::run(setup, move |main| {
@@ -76,6 +124,11 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             let _received = window.send(move |question: &FileQuestion| dialogs.choose(question));
         })?)
     })
+}
+
+/// The day in UTC, since the platform services tell no time zone.
+fn today() -> Option<Date> {
+    utc_time::date(SystemTime::now())
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -99,7 +152,6 @@ mod tests {
 
     use spwk_data_root::api::DataRoot;
     use spwk_data_root::api::ProgramVersion;
-    use spwk_data_root::api::Section;
     use spwk_testkit::api::TestFolder;
 
     use super::*;

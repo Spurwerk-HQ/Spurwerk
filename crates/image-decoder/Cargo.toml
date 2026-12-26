@@ -1,0 +1,25 @@
+[package]
+name = "spwk-image-decoder"
+description = "Turns the user's images into pixels."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 2
+kind = "engine"
+
+[lints]
+workspace = true
+
+[dependencies]
+png.workspace = true
+spwk-attachment.workspace = true
+thiserror.workspace = true
+zune-jpeg.workspace = true
+
+[dev-dependencies]
+spwk-testkit.workspace = true

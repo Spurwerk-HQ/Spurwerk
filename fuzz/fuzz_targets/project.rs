@@ -29,10 +29,9 @@ fuzz_target!(|input: &[u8]| {
 fn assembled(input: &str) -> Option<Vec<u8>> {
     let mut entries = input.split(SEPARATOR).map(str::as_bytes);
     let manifest = entries.next()?;
-    file_of(
-        manifest,
-        [entries.next()?, entries.next()?, entries.next()?],
-    )
+    let parts = [entries.next()?, entries.next()?, entries.next()?];
+    let attachments: Vec<_> = entries.collect();
+    file_of(manifest, parts, &attachments)
 }
 
 fn open(file: &[u8]) {

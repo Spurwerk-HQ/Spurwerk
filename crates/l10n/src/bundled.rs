@@ -16,8 +16,44 @@ const SOURCES: [PackSource<'static>; 2] = [
         manifest: include_str!("../languages/en-GB/language.toml"),
         catalogue: &[
             CatalogueFile {
+                name: "attachments.ftl",
+                text: include_str!("../languages/en-GB/attachments.ftl"),
+            },
+            CatalogueFile {
+                name: "build.ftl",
+                text: include_str!("../languages/en-GB/build.ftl"),
+            },
+            CatalogueFile {
+                name: "catalogue.ftl",
+                text: include_str!("../languages/en-GB/catalogue.ftl"),
+            },
+            CatalogueFile {
+                name: "collection.ftl",
+                text: include_str!("../languages/en-GB/collection.ftl"),
+            },
+            CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/en-GB/components.ftl"),
+            },
+            CatalogueFile {
+                name: "export.ftl",
+                text: include_str!("../languages/en-GB/export.ftl"),
+            },
+            CatalogueFile {
+                name: "layout.ftl",
+                text: include_str!("../languages/en-GB/layout.ftl"),
+            },
+            CatalogueFile {
+                name: "plan.ftl",
+                text: include_str!("../languages/en-GB/plan.ftl"),
+            },
+            CatalogueFile {
+                name: "prices.ftl",
+                text: include_str!("../languages/en-GB/prices.ftl"),
+            },
+            CatalogueFile {
+                name: "print.ftl",
+                text: include_str!("../languages/en-GB/print.ftl"),
             },
             CatalogueFile {
                 name: "project.ftl",
@@ -45,8 +81,44 @@ const SOURCES: [PackSource<'static>; 2] = [
         manifest: include_str!("../languages/de-DE/language.toml"),
         catalogue: &[
             CatalogueFile {
+                name: "attachments.ftl",
+                text: include_str!("../languages/de-DE/attachments.ftl"),
+            },
+            CatalogueFile {
+                name: "build.ftl",
+                text: include_str!("../languages/de-DE/build.ftl"),
+            },
+            CatalogueFile {
+                name: "catalogue.ftl",
+                text: include_str!("../languages/de-DE/catalogue.ftl"),
+            },
+            CatalogueFile {
+                name: "collection.ftl",
+                text: include_str!("../languages/de-DE/collection.ftl"),
+            },
+            CatalogueFile {
                 name: "components.ftl",
                 text: include_str!("../languages/de-DE/components.ftl"),
+            },
+            CatalogueFile {
+                name: "export.ftl",
+                text: include_str!("../languages/de-DE/export.ftl"),
+            },
+            CatalogueFile {
+                name: "layout.ftl",
+                text: include_str!("../languages/de-DE/layout.ftl"),
+            },
+            CatalogueFile {
+                name: "plan.ftl",
+                text: include_str!("../languages/de-DE/plan.ftl"),
+            },
+            CatalogueFile {
+                name: "prices.ftl",
+                text: include_str!("../languages/de-DE/prices.ftl"),
+            },
+            CatalogueFile {
+                name: "print.ftl",
+                text: include_str!("../languages/de-DE/print.ftl"),
             },
             CatalogueFile {
                 name: "project.ftl",

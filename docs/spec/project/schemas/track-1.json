@@ -1,15 +1,169 @@
 {
   "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
   "$defs": {
+    "AlternativeValue": {
+      "description": "What stands for an image where it cannot be seen.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Nothing, because the image says nothing that the text does not.",
+          "properties": {
+            "kind": {
+              "const": "decorative",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A text, which is not blank.",
+          "properties": {
+            "kind": {
+              "const": "text",
+              "type": "string"
+            },
+            "text": {
+              "$ref": "#/$defs/Text",
+              "description": "The text."
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "AnchorValue": {
+      "description": "A place on a piece, which moves with it.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "An endpoint.",
+          "properties": {
+            "endpoint": {
+              "description": "The place of the endpoint in the list of its geometry, from 0.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "end",
+              "type": "string"
+            },
+            "piece": {
+              "$ref": "#/$defs/Id",
+              "description": "The piece."
+            }
+          },
+          "required": [
+            "kind",
+            "piece",
+            "endpoint"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Another point on the track.",
+          "properties": {
+            "atMm": {
+              "description": "The point about the origin of the piece, before its placement.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "within",
+              "type": "string"
+            },
+            "piece": {
+              "$ref": "#/$defs/Id",
+              "description": "The piece."
+            }
+          },
+          "required": [
+            "kind",
+            "piece",
+            "atMm"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "BedValue": {
+      "additionalProperties": false,
+      "description": "What a piece lies on and what covers it. What is not given is as usual.",
+      "properties": {
+        "hidden": {
+          "description": "Whether the piece is hidden, as in a tunnel.",
+          "type": "boolean"
+        },
+        "sleepersCovered": {
+          "description": "Whether its sleepers are covered, as in a street.",
+          "type": "boolean"
+        },
+        "support": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SupportValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it lies on; without it, the ground."
+        }
+      },
+      "type": "object"
+    },
+    "ConnectionValue": {
+      "additionalProperties": false,
+      "description": "Two joined endpoints.",
+      "properties": {
+        "ends": {
+          "description": "The endpoints.",
+          "items": {
+            "$ref": "#/$defs/EndpointValue"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "insulated": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InsulatedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rails that the joint interrupts; without it both conduct."
+        }
+      },
+      "required": [
+        "ends"
+      ],
+      "type": "object"
+    },
     "CurveValue": {
-      "description": "A curve of the centre line.",
+      "description": "A curve, such as one of the centre line of track.",
       "oneOf": [
         {
           "additionalProperties": false,
           "description": "A curve whose curvature changes evenly along its length: a straight with none, an arc with\nthe same at both ends, otherwise a clothoid.",
           "properties": {
-            "curvature": {
-              "description": "The curvature at both ends in radians per millimetre, positive to the left.",
+            "curvaturePerMm": {
+              "description": "The curvature at both ends, positive to the left: one divided by the radius.",
               "items": {
                 "$ref": "#/$defs/Number"
               },
@@ -21,9 +175,9 @@
               "const": "sweep",
               "type": "string"
             },
-            "length": {
+            "lengthMm": {
               "$ref": "#/$defs/Number",
-              "description": "The length in millimetres."
+              "description": "The length."
             },
             "start": {
               "$ref": "#/$defs/PoseValue",
@@ -33,8 +187,8 @@
           "required": [
             "kind",
             "start",
-            "length",
-            "curvature"
+            "lengthMm",
+            "curvaturePerMm"
           ],
           "type": "object"
         },
@@ -46,8 +200,8 @@
               "const": "bezier",
               "type": "string"
             },
-            "points": {
-              "description": "The start, the two handles and the end in millimetres.",
+            "pointsMm": {
+              "description": "The start, the two handles and the end.",
               "items": {
                 "items": {
                   "$ref": "#/$defs/Number"
@@ -63,11 +217,52 @@
           },
           "required": [
             "kind",
-            "points"
+            "pointsMm"
           ],
           "type": "object"
         }
       ]
+    },
+    "Degrees": {
+      "$ref": "#/$defs/Number",
+      "description": "An angle in degrees."
+    },
+    "DrawingValue": {
+      "additionalProperties": false,
+      "description": "A drawing object, which explains the plan and is no track.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The ID, which no layer, piece or other drawing object has."
+        },
+        "layer": {
+          "$ref": "#/$defs/Id",
+          "description": "The layer that the object lies on."
+        },
+        "locked": {
+          "description": "Whether the object is locked.",
+          "type": "boolean"
+        },
+        "look": {
+          "$ref": "#/$defs/LookValue",
+          "description": "How it looks; without it, it looks as usual."
+        },
+        "purpose": {
+          "$ref": "#/$defs/PurposeValue",
+          "description": "What it stands for; without it, it only explains the plan."
+        },
+        "shape": {
+          "$ref": "#/$defs/ShapeValue",
+          "description": "What it shows and where."
+        }
+      },
+      "required": [
+        "id",
+        "layer",
+        "locked",
+        "shape"
+      ],
+      "type": "object"
     },
     "EndpointValue": {
       "additionalProperties": false,
@@ -87,6 +282,58 @@
       "required": [
         "piece",
         "endpoint"
+      ],
+      "type": "object"
+    },
+    "FigureValue": {
+      "additionalProperties": false,
+      "description": "A figure of a group.",
+      "properties": {
+        "look": {
+          "$ref": "#/$defs/LookValue",
+          "description": "How it looks; without it, it looks as usual."
+        },
+        "purpose": {
+          "$ref": "#/$defs/PurposeValue",
+          "description": "What it stands for; without it, it only explains the plan."
+        },
+        "shape": {
+          "$ref": "#/$defs/ShapeValue",
+          "description": "What it shows and where: anything but a note, a marker or a group. The points of a dimension\nline follow no track."
+        }
+      },
+      "required": [
+        "shape"
+      ],
+      "type": "object"
+    },
+    "FileValue": {
+      "additionalProperties": false,
+      "description": "A file that belongs to a note.",
+      "properties": {
+        "alternative": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AlternativeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What stands for an image where it cannot be seen. Without it nobody has said yet."
+        },
+        "sha256": {
+          "description": "The SHA-256 of the attachment in lower-case hexadecimal digits.",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/Text",
+          "description": "What the user calls it, at most 200 characters; it may be empty."
+        }
+      },
+      "required": [
+        "sha256",
+        "title"
       ],
       "type": "object"
     },
@@ -115,12 +362,86 @@
       ],
       "type": "object"
     },
+    "HeightValue": {
+      "additionalProperties": false,
+      "description": "The height of an endpoint.",
+      "properties": {
+        "endpoint": {
+          "description": "The place of the endpoint in the list of the geometry, from 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "heightMm": {
+          "$ref": "#/$defs/Number",
+          "description": "The height of the track above the zero level of the plan, at most 10 m above or below it."
+        }
+      },
+      "required": [
+        "endpoint",
+        "heightMm"
+      ],
+      "type": "object"
+    },
     "Id": {
       "description": "The ID of an object of the Project, from 1 to 2^53 - 1.",
       "format": "uint64",
       "maximum": 9007199254740991,
       "minimum": 1,
       "type": "integer"
+    },
+    "ImportedValue": {
+      "additionalProperties": false,
+      "description": "What the file of another program says about an object that no article matches.",
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/Text",
+          "description": "The brand, which may be empty."
+        },
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The name, which may be empty."
+        },
+        "number": {
+          "$ref": "#/$defs/Text",
+          "description": "The article number, which may be empty."
+        },
+        "tool": {
+          "$ref": "#/$defs/Text",
+          "description": "The program that wrote the file."
+        }
+      },
+      "required": [
+        "tool",
+        "brand",
+        "number",
+        "name"
+      ],
+      "type": "object"
+    },
+    "InsulatedValue": {
+      "description": "The rails that an insulated joint interrupts, seen from its first endpoint looking away from the\npiece.",
+      "enum": [
+        "left",
+        "right",
+        "both"
+      ],
+      "type": "string"
+    },
+    "LaidValue": {
+      "description": "The side that a piece of timber lies on.",
+      "oneOf": [
+        {
+          "const": "onEdge",
+          "description": "The narrow one.",
+          "type": "string"
+        },
+        {
+          "const": "flat",
+          "description": "The wide one.",
+          "type": "string"
+        }
+      ]
     },
     "LayerValue": {
       "additionalProperties": false,
@@ -143,10 +464,10 @@
         },
         "id": {
           "$ref": "#/$defs/Id",
-          "description": "The ID, which no piece or other layer has."
+          "description": "The ID, which no piece, drawing object or other layer has."
         },
         "locked": {
-          "description": "Whether the pieces of the layer are locked.",
+          "description": "Whether the objects of the layer are locked.",
           "type": "boolean"
         },
         "module": {
@@ -171,6 +492,72 @@
       ],
       "type": "object"
     },
+    "LineTypeValue": {
+      "description": "The pattern of a line.",
+      "oneOf": [
+        {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted",
+            "dashDot",
+            "dashDotDot"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "centre",
+          "description": "A long and a short dash in turn.",
+          "type": "string"
+        },
+        {
+          "const": "phantom",
+          "description": "A long and two short dashes in turn.",
+          "type": "string"
+        }
+      ]
+    },
+    "LookValue": {
+      "additionalProperties": false,
+      "description": "How a drawing object looks. What is not given is as usual.",
+      "properties": {
+        "colour": {
+          "description": "Its red, green and blue in sRGB; without it, it has the colour of its layer.",
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "filled": {
+          "description": "Whether the area within a closed line is filled.",
+          "type": "boolean"
+        },
+        "lineType": {
+          "$ref": "#/$defs/LineTypeValue",
+          "description": "The pattern of its lines."
+        },
+        "lineWidth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WidthValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of its lines; without it, they are as thin as usual."
+        }
+      },
+      "type": "object"
+    },
     "Number": {
       "description": "A finite number; JSON has no others.",
       "format": "double",
@@ -178,7 +565,7 @@
     },
     "PieceValue": {
       "additionalProperties": false,
-      "description": "A track piece. It has an article, a geometry or, as flex track, both.",
+      "description": "A track piece. It has an article, a geometry or, as flex track or as a part of an article, both.",
       "properties": {
         "article": {
           "anyOf": [
@@ -191,6 +578,21 @@
           ],
           "description": "The article, listed in the part `articles`."
         },
+        "bed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the piece lies on and what covers it; without it, it lies in the open on the ground."
+        },
+        "cut": {
+          "description": "Whether the piece was cut from an article that is no flex track; `false` if it is left out.",
+          "type": "boolean"
+        },
         "geometry": {
           "anyOf": [
             {
@@ -200,11 +602,29 @@
               "type": "null"
             }
           ],
-          "description": "The shape of free track, or of flex track as it was bent and cut."
+          "description": "The shape of free track, of flex track as it was bent and cut, or of a part of an article."
+        },
+        "heights": {
+          "description": "The heights that are set, each endpoint at most once. The others follow from them.",
+          "items": {
+            "$ref": "#/$defs/HeightValue"
+          },
+          "type": "array"
         },
         "id": {
           "$ref": "#/$defs/Id",
-          "description": "The ID, which no layer or other piece has."
+          "description": "The ID, which no layer, drawing object or other piece has."
+        },
+        "importedAs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImportedValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a file that the piece was imported from says about it; only for free track."
         },
         "layer": {
           "$ref": "#/$defs/Id",
@@ -231,8 +651,8 @@
       "additionalProperties": false,
       "description": "Where a shape lies: mirrored at its x axis if so, then turned about its origin, then moved.",
       "properties": {
-        "at": {
-          "description": "Where the origin of the shape goes, in millimetres.",
+        "atMm": {
+          "description": "Where the origin of the shape goes.",
           "items": {
             "$ref": "#/$defs/Number"
           },
@@ -244,14 +664,14 @@
           "description": "Whether the shape is mirrored.",
           "type": "boolean"
         },
-        "rotation": {
-          "$ref": "#/$defs/Number",
-          "description": "The turn in radians against the clock."
+        "rotationDeg": {
+          "$ref": "#/$defs/Degrees",
+          "description": "The turn against the clock."
         }
       },
       "required": [
-        "at",
-        "rotation",
+        "atMm",
+        "rotationDeg",
         "mirrored"
       ],
       "type": "object"
@@ -260,8 +680,8 @@
       "additionalProperties": false,
       "description": "A place and a direction.",
       "properties": {
-        "at": {
-          "description": "The place in millimetres, x to the right and y up.",
+        "atMm": {
+          "description": "The place, x to the right and y up.",
           "items": {
             "$ref": "#/$defs/Number"
           },
@@ -269,14 +689,14 @@
           "minItems": 2,
           "type": "array"
         },
-        "direction": {
-          "$ref": "#/$defs/Number",
-          "description": "The direction in radians against the clock from the x axis."
+        "directionDeg": {
+          "$ref": "#/$defs/Degrees",
+          "description": "The direction against the clock from the x axis."
         }
       },
       "required": [
-        "at",
-        "direction"
+        "atMm",
+        "directionDeg"
       ],
       "type": "object"
     },
@@ -305,15 +725,489 @@
       ],
       "type": "object"
     },
+    "ProfileValue": {
+      "description": "The form of a cross-section.",
+      "oneOf": [
+        {
+          "const": "rectangular",
+          "description": "A single board.",
+          "type": "string"
+        },
+        {
+          "const": "lGirder",
+          "description": "Two boards in the form of an L.",
+          "type": "string"
+        },
+        {
+          "const": "tGirder",
+          "description": "Two boards in the form of a T.",
+          "type": "string"
+        }
+      ]
+    },
+    "PurposeValue": {
+      "description": "What a drawing object stands for on the layout.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "It only explains the plan.",
+          "properties": {
+            "kind": {
+              "const": "sketch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An edge of the table: a line, a rectangle, an ellipse, a path or a group.",
+          "properties": {
+            "kind": {
+              "const": "tableEdge",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A piece of benchwork along a line.",
+          "properties": {
+            "kind": {
+              "const": "benchwork",
+              "type": "string"
+            },
+            "timber": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TimberValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Its timber, if it is known."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The outline of a building or of another object beside the track, of the same shapes as a\ntable edge.",
+          "properties": {
+            "kind": {
+              "const": "building",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ShapeValue": {
+      "description": "What a drawing object shows.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A line.",
+          "properties": {
+            "endsMm": {
+              "description": "The two ends, which lie apart.",
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/Number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "line",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "endsMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A line that gives the distance of two points.",
+          "properties": {
+            "anchors": {
+              "description": "The place on the track that each point follows; `null` for one that follows none.",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/AnchorValue"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "endsMm": {
+              "description": "The points, which lie apart.",
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/Number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "dimension",
+              "type": "string"
+            },
+            "offsetMm": {
+              "$ref": "#/$defs/Number",
+              "description": "How far the line runs to the left of the points, seen from the first to the second."
+            },
+            "textSizeMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The font size of the figures, above 0."
+            }
+          },
+          "required": [
+            "kind",
+            "endsMm",
+            "offsetMm",
+            "textSizeMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rectangle.",
+          "properties": {
+            "centre": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The centre, looking along the width."
+            },
+            "kind": {
+              "const": "rectangle",
+              "type": "string"
+            },
+            "sizeMm": {
+              "description": "The width and the height, both above 0.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "centre",
+            "sizeMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An ellipse, which is a circle if it is as wide as it is high.",
+          "properties": {
+            "centre": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The centre, looking along the width."
+            },
+            "kind": {
+              "const": "ellipse",
+              "type": "string"
+            },
+            "sizeMm": {
+              "description": "The width and the height, both above 0.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "centre",
+            "sizeMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A line of straight and curved parts, or the area within it.",
+          "properties": {
+            "curves": {
+              "description": "The parts in their order, at least one. The end of one lies at the start of the next.",
+              "items": {
+                "$ref": "#/$defs/CurveValue"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "curves"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Text on the plan.",
+          "properties": {
+            "kind": {
+              "const": "text",
+              "type": "string"
+            },
+            "start": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The start of the first line on its baseline, looking along the line."
+            },
+            "text": {
+              "$ref": "#/$defs/Text",
+              "description": "The text, which is not blank. A line feed begins another line."
+            },
+            "textSizeMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The font size, above 0."
+            }
+          },
+          "required": [
+            "kind",
+            "start",
+            "textSizeMm",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A note.",
+          "properties": {
+            "atMm": {
+              "description": "The point that the note is about.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "files": {
+              "description": "The files that belong to the note, at most 100.",
+              "items": {
+                "$ref": "#/$defs/FileValue"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "note",
+              "type": "string"
+            },
+            "link": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The address of a web page, which starts with `https://` or `http://`."
+            },
+            "text": {
+              "$ref": "#/$defs/Text",
+              "description": "The text, which may be empty."
+            }
+          },
+          "required": [
+            "kind",
+            "atMm",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The place of an object, such as a building, that an imported layout only names.",
+          "properties": {
+            "atMm": {
+              "description": "The place.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "importedAs": {
+              "$ref": "#/$defs/ImportedValue",
+              "description": "What the file of the other program says about the object."
+            },
+            "kind": {
+              "const": "marker",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "atMm",
+            "importedAs"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Several figures that are one object, such as the outline of a building.",
+          "properties": {
+            "figures": {
+              "description": "The figures, the lowest first, at least one and at most 10,000.",
+              "items": {
+                "$ref": "#/$defs/FigureValue"
+              },
+              "type": "array"
+            },
+            "importedAs": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ImportedValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the file of another program says about the object that it was imported as."
+            },
+            "kind": {
+              "const": "group",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "figures"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SupportValue": {
+      "description": "What a piece lies on other than the ground.",
+      "enum": [
+        "roadbed",
+        "bridge"
+      ],
+      "type": "string"
+    },
     "Text": {
       "description": "A text of at most 10,000 characters.",
       "maxLength": 10000,
       "type": "string"
     },
+    "TimberValue": {
+      "additionalProperties": false,
+      "description": "The timber of a piece of benchwork.",
+      "properties": {
+        "laid": {
+          "$ref": "#/$defs/LaidValue",
+          "description": "The side that it lies on."
+        },
+        "profile": {
+          "$ref": "#/$defs/ProfileValue",
+          "description": "The form of its cross-section."
+        },
+        "sizeMm": {
+          "description": "The nominal width and height of the cross-section, both above 0.",
+          "items": {
+            "$ref": "#/$defs/Number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "sizeMm",
+        "laid"
+      ],
+      "type": "object"
+    },
     "Uuid": {
       "description": "A UUID as RFC 9562 §4 writes it, in lower-case letters.",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
       "type": "string"
+    },
+    "WidthValue": {
+      "description": "The width of a line.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Heavier than usual at every zoom.",
+          "properties": {
+            "kind": {
+              "const": "heavy",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A width on the layout.",
+          "properties": {
+            "kind": {
+              "const": "real",
+              "type": "string"
+            },
+            "widthMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The width, above 0."
+            }
+          },
+          "required": [
+            "kind",
+            "widthMm"
+          ],
+          "type": "object"
+        }
+      ]
     }
   },
   "$id": "https://spurwerk.org/schemas/project/track-1.json",
@@ -324,12 +1218,14 @@
     "connections": {
       "description": "The pairs of joined endpoints. No endpoint is in two of them.",
       "items": {
-        "items": {
-          "$ref": "#/$defs/EndpointValue"
-        },
-        "maxItems": 2,
-        "minItems": 2,
-        "type": "array"
+        "$ref": "#/$defs/ConnectionValue"
+      },
+      "type": "array"
+    },
+    "drawings": {
+      "description": "The drawing objects.",
+      "items": {
+        "$ref": "#/$defs/DrawingValue"
       },
       "type": "array"
     },
@@ -351,7 +1247,8 @@
   "required": [
     "layers",
     "pieces",
-    "connections"
+    "connections",
+    "drawings"
   ],
   "title": "TrackPart",
   "type": "object"

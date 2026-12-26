@@ -6,12 +6,9 @@
 use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
-
-/// How far the ends of two curves of a route may lie apart, in millimetres. Data of other programs
-/// is rounded to about this.
-const GAP: f64 = 0.1;
 
 /// The number of an endpoint within its article, from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -84,6 +81,10 @@ pub struct TrackGeometry {
 }
 
 impl TrackGeometry {
+    /// How far the ends of two curves of a route may lie apart. Data of other programs is rounded
+    /// to about this.
+    pub const LARGEST_GAP: Length = Length::from_millimetres(0.1);
+
     /// Builds a shape from its endpoints, which look away from the track, and from the curves of
     /// each way in each named position.
     ///
@@ -150,6 +151,13 @@ impl TrackGeometry {
         &self.positions
     }
 
+    /// The length of the longest way.
+    #[must_use]
+    pub fn length(&self) -> Length {
+        let lengths = self.routes().map(Route::length);
+        lengths.max_by(Length::total_cmp).unwrap_or(Length::ZERO)
+    }
+
     /// Every way in every position.
     pub fn routes(&self) -> impl Iterator<Item = &Route> {
         self.positions.iter().flat_map(|position| &position.routes)
@@ -165,6 +173,34 @@ impl TrackGeometry {
             }
         }
         curves
+    }
+
+    /// The shape after a movement.
+    #[must_use]
+    pub fn placed(&self, placement: Placement) -> Self {
+        let route = |route: &Route| Route {
+            curves: route
+                .curves
+                .iter()
+                .map(|curve| curve.placed(placement))
+                .collect(),
+            ..*route
+        };
+        Self {
+            endpoints: self
+                .endpoints
+                .iter()
+                .map(|endpoint| placement.pose(*endpoint))
+                .collect(),
+            positions: self
+                .positions
+                .iter()
+                .map(|position| Position {
+                    name: position.name.clone(),
+                    routes: position.routes.iter().map(route).collect(),
+                })
+                .collect(),
+        }
     }
 
     /// The rectangle around all curves.
@@ -205,7 +241,7 @@ fn endpoint_at(end: Pose, endpoints: &[Pose]) -> Option<EndpointIndex> {
         .map(|(index, _)| EndpointIndex(index))
 }
 fn is_near(left: DVec2, right: DVec2) -> bool {
-    left.distance(right) <= GAP
+    left.distance(right) <= TrackGeometry::LARGEST_GAP.millimetres()
 }
 
 #[cfg(test)]
@@ -241,8 +277,7 @@ mod tests {
     #[test]
     fn a_closed_circle_has_two_endpoints() {
         let radius = Length::from_millimetres(360.0);
-        let whole = Angle::from_degrees(360.0);
-        let circle = Curve::arc(Pose::default(), radius, Side::Left, whole).unwrap();
+        let circle = Curve::arc(Pose::default(), radius, Side::Left, Angle::FULL_TURN).unwrap();
         let built = TrackGeometry::of_curve(circle);
         let endpoints = built.endpoints().to_vec();
         assert_eq!(
@@ -266,6 +301,18 @@ mod tests {
         assert_eq!(gap, Err(TrackGeometryError::Gap));
         let empty = TrackGeometry::new(Vec::new(), Vec::new());
         assert_eq!(empty, Err(TrackGeometryError::NoRoute));
+    }
+
+    #[test]
+    fn a_placed_shape_keeps_its_ways() {
+        let geometry = TrackGeometry::of_curve(straight(0.0, 100.0));
+        let turned = geometry.placed(Placement::new(DVec2::X, Angle::QUARTER_TURN));
+        let [start, end] = [0, 1].map(|index| turned.endpoint(EndpointIndex(index)).unwrap());
+        assert!(start.position.distance(DVec2::X) < 1e-9);
+        assert!(end.position.distance(DVec2::new(1.0, 100.0)) < 1e-9);
+        let route = turned.routes().next().unwrap();
+        assert_eq!(route.to(), Some(EndpointIndex(1)));
+        assert!(route.curves()[0].end().position.distance(end.position) < 1e-9);
     }
 
     #[test]

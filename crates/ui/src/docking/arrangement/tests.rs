@@ -18,6 +18,11 @@ fn group(panels: &[Panel], active: usize) -> Area {
     Area::group(panels.to_vec(), active).unwrap()
 }
 
+/// The plan beside two tools.
+fn three_panels() -> Arrangement {
+    Arrangement::initial(Workspace::Plan).complete(&PLAN)
+}
+
 /// The panels of each group in the main window.
 fn main_groups(arrangement: &Arrangement) -> Vec<Vec<Panel>> {
     let groups = arrangement.main.iter().flat_map(Area::groups);
@@ -39,8 +44,26 @@ fn a_workspace_starts_with_its_view_beside_its_tools() {
 }
 
 #[test]
+fn a_panel_that_a_new_version_brings_joins_its_companion() {
+    let plan = Panel::of(Workspace::Plan);
+    let shared = vec![Panel::Objects, Panel::Findings, Panel::Layers];
+    let initial = Arrangement::initial(Workspace::Plan);
+    let expected = [
+        vec![Panel::TrackPlan],
+        shared.clone(),
+        vec![Panel::Inspector, Panel::Catalogue],
+    ];
+    assert_eq!(main_groups(&initial), expected);
+    assert_eq!(main_groups(&three_panels().complete(plan)), expected);
+    let mut floating = three_panels();
+    floating.float(Panel::Objects, PLACE);
+    let floating = floating.complete(plan);
+    assert_eq!(floating.area(FIRST).map(Area::panels), Some(shared));
+}
+
+#[test]
 fn a_floating_panel_comes_back_when_its_window_closes() {
-    let mut arrangement = Arrangement::initial(Workspace::Plan);
+    let mut arrangement = three_panels();
     arrangement.float(Panel::Inspector, PLACE);
     assert_eq!(arrangement.window_of(Panel::Inspector), Some(FIRST));
     assert_eq!(
@@ -63,7 +86,7 @@ fn a_floating_panel_comes_back_when_its_window_closes() {
 
 #[test]
 fn a_floating_window_closes_with_its_last_panel() {
-    let mut arrangement = Arrangement::initial(Workspace::Plan);
+    let mut arrangement = three_panels();
     arrangement.float(Panel::Inspector, PLACE);
     arrangement.move_to(Panel::Objects, Destination::Window(FIRST));
     let floating = arrangement.area(FIRST).map(Area::panels);
@@ -75,7 +98,7 @@ fn a_floating_window_closes_with_its_last_panel() {
 
 #[test]
 fn every_panel_can_float() {
-    let mut arrangement = Arrangement::initial(Workspace::Plan);
+    let mut arrangement = three_panels();
     for panel in PLAN {
         arrangement.float(panel, PLACE);
     }
@@ -104,7 +127,7 @@ fn a_panel_goes_to_each_side_of_another() {
             vec![vec![plan], vec![inspector], vec![objects]],
         ),
     ] {
-        let mut arrangement = Arrangement::initial(Workspace::Plan);
+        let mut arrangement = three_panels();
         arrangement.move_to(inspector, Destination::Beside(plan, side));
         assert_eq!(main_groups(&arrangement), expected, "{side:?}");
     }
@@ -112,7 +135,7 @@ fn a_panel_goes_to_each_side_of_another() {
 
 #[test]
 fn a_new_part_beside_a_panel_takes_half_of_its_space() {
-    let mut arrangement = Arrangement::initial(Workspace::Plan);
+    let mut arrangement = three_panels();
     let destination = Destination::Beside(Panel::TrackPlan, Side::Right);
     arrangement.move_to(Panel::Inspector, destination);
     let Some(Area::Split(split)) = &arrangement.main else {
@@ -124,7 +147,7 @@ fn a_new_part_beside_a_panel_takes_half_of_its_space() {
 
 #[test]
 fn a_destination_that_is_not_there_changes_nothing() {
-    let before = Arrangement::initial(Workspace::Plan);
+    let before = three_panels();
     for destination in [
         Destination::Window(FIRST),
         Destination::Beside(Panel::Throttles, Side::Left),
@@ -145,6 +168,29 @@ fn the_tab_in_front_stays_when_one_before_it_goes() {
     arrangement.float(Panel::TrackPlan, PLACE);
     let main = arrangement.main.unwrap();
     assert_eq!(main, group(&[Panel::Objects, Panel::Inspector], 1));
+}
+
+#[test]
+fn extreme_shares_of_nested_parts_stay_above_zero() {
+    let parts = |shares: [f32; 2], panels: [Panel; 2]| {
+        let parts = shares.into_iter().zip(panels);
+        let parts = parts.map(|(share, panel)| Part {
+            share,
+            area: group(&[panel], 0),
+        });
+        Area::split(Direction::Row, parts.collect()).unwrap()
+    };
+    let inner = parts(
+        [f32::MIN_POSITIVE, f32::MAX],
+        [Panel::Inspector, Panel::Objects],
+    );
+    let outer = [
+        (f32::MIN_POSITIVE, inner),
+        (f32::MAX, group(&[Panel::TrackPlan], 0)),
+    ];
+    let outer = outer.map(|(share, area)| Part { share, area });
+    let area = Area::split(Direction::Row, outer.into()).unwrap();
+    assert!(is_tidy(&area), "{area:?}");
 }
 
 #[test]
@@ -253,7 +299,7 @@ fn check(arrangement: &Arrangement) {
 proptest! {
     #[test]
     fn no_step_loses_or_repeats_a_panel(steps in prop::collection::vec(step(), 0..24)) {
-        let mut arrangement = Arrangement::initial(Workspace::Plan);
+        let mut arrangement = three_panels();
         for step in steps {
             match step {
                 Step::Float(one) => arrangement.float(PLAN[one], PLACE),

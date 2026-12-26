@@ -10,9 +10,10 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
+use crate::connection::Connection;
+use crate::connection::Insulation;
 use crate::edit::Change;
 use crate::edit::Edit;
-use crate::piece::Connection;
 use crate::piece::EndpointRef;
 use crate::plan::TrackPlan;
 use crate::refusal::Refusal;
@@ -83,11 +84,52 @@ impl TrackPlan {
     ///
     /// The refusal says that nothing is joined there or a piece is locked.
     pub fn disconnect(&self, end: EndpointRef) -> Result<Edit, Refusal> {
-        let other = self.connected(end).ok_or(Refusal::UnknownEndpoint)?;
-        self.editable(end.piece)?;
-        self.editable(other.piece)?;
+        let connection = self.editable_connection(end)?;
         let mut edit = Edit::default();
-        edit.push(Change::Parted(Connection::new(end, other)));
+        edit.push(Change::Parted(connection));
+        Ok(edit)
+    }
+
+    /// Insulates the joint at `end`, or makes it conduct, as seen from there.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says that nothing is joined there or a piece is locked.
+    pub fn insulate(&self, end: EndpointRef, insulation: Insulation) -> Result<Edit, Refusal> {
+        let before = self.editable_connection(end)?;
+        let other = self.connected(end).ok_or(Refusal::UnknownEndpoint)?;
+        let after = Connection::insulated(end, other, insulation);
+        let mut edit = Edit::default();
+        if before != after {
+            edit.push(Change::Parted(before));
+            edit.push(Change::Joined(after));
+        }
+        Ok(edit)
+    }
+
+    /// The connection at `end`, if neither of its pieces is locked.
+    fn editable_connection(&self, end: EndpointRef) -> Result<Connection, Refusal> {
+        let connection = self.connection(end).ok_or(Refusal::UnknownEndpoint)?;
+        for end in connection.ends() {
+            self.editable(end.piece)?;
+        }
+        Ok(connection)
+    }
+
+    /// Parts every connection of `pieces`, to each other and to the rest.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says that a piece is unknown, or that it or a piece beside it is locked.
+    pub fn separate(&self, pieces: &BTreeSet<ObjectId>) -> Result<Edit, Refusal> {
+        for piece in pieces {
+            self.editable(*piece)?;
+            for (_, other) in self.connections_of(*piece) {
+                self.editable(other.piece)?;
+            }
+        }
+        let mut edit = Edit::default();
+        self.part(&mut edit, pieces, Parting::All);
         Ok(edit)
     }
 
@@ -126,13 +168,14 @@ impl TrackPlan {
             }
         }
     }
+
     /// Parts every connection of `pieces`, or only those that lead to other pieces.
     pub(crate) fn part(&self, edit: &mut Edit, pieces: &BTreeSet<ObjectId>, extent: Parting) {
         let mut parted = BTreeSet::new();
         for piece in pieces.iter().filter_map(|id| self.piece(*id)) {
             for (end, other) in self.connections_of(piece.id) {
                 if extent == Parting::All || !pieces.contains(&other.piece) {
-                    parted.insert(Connection::new(end, other));
+                    parted.extend(self.connection(end));
                 }
             }
         }
@@ -154,4 +197,98 @@ pub(crate) enum Parting {
 pub(crate) enum Partners {
     Any,
     OutsideGroup,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use glam::DVec2;
+    use spwk_catalogue::api::EndpointIndex;
+    use spwk_geometry::api::Placement;
+
+    use super::*;
+    use crate::cutting::Cutting;
+    use crate::test_track::id;
+    use crate::test_track::line_of;
+
+    #[test]
+    fn a_separated_piece_has_no_connections_left() {
+        let mut plan = line_of(4);
+        let edit = plan.separate(&[id(2)].into()).unwrap();
+        plan.apply(&edit);
+        assert_eq!(plan.connections_of(id(2)).count(), 0);
+        assert_eq!(plan.connections().count(), 1);
+    }
+
+    /// The end of the first piece of a line, where the second one begins.
+    fn first_joint() -> EndpointRef {
+        EndpointRef {
+            piece: id(1),
+            index: EndpointIndex(1),
+        }
+    }
+
+    /// Three straights with the left rail interrupted behind the first one.
+    fn insulated_line() -> TrackPlan {
+        let mut plan = line_of(3);
+        let edit = plan.insulate(first_joint(), Insulation::Left).unwrap();
+        plan.apply(&edit);
+        plan
+    }
+
+    #[test]
+    fn an_insulated_joint_is_seen_from_both_sides_and_undone() {
+        let mut plan = line_of(3);
+        let edit = plan.insulate(first_joint(), Insulation::Left).unwrap();
+        plan.apply(&edit);
+        assert_eq!(plan.insulation(first_joint()), Insulation::Left);
+        let other = plan.connected(first_joint()).unwrap();
+        assert_eq!(plan.insulation(other), Insulation::Right);
+        assert!(plan.insulate(other, Insulation::Right).unwrap().is_empty());
+        plan.apply(&edit.reversed());
+        assert_eq!(plan, line_of(3));
+    }
+
+    #[test]
+    fn insulation_survives_edits_of_the_pieces_and_their_undoing() {
+        let before = insulated_line();
+        let middle = DVec2::new(150.0, 0.0);
+        let mirror = Placement::IDENTITY.mirrored();
+        let both = [id(1), id(2)].into();
+        let none = BTreeMap::new();
+        let mirrored = before.mirror_pieces(&both, mirror, &none, Tolerance::default());
+        let behind = EndpointRef {
+            piece: id(2),
+            index: EndpointIndex(1),
+        };
+        for (edit, expected) in [
+            (
+                before.split(id(2), middle, id(9), Cutting::LooseTrack),
+                Insulation::Left,
+            ),
+            (before.merge(behind), Insulation::Left),
+            (mirrored, Insulation::Right),
+        ] {
+            let edit = edit.unwrap();
+            let mut plan = before.clone();
+            plan.apply(&edit);
+            assert_eq!(plan.insulation(first_joint()), expected);
+            plan.apply(&edit.reversed());
+            assert_eq!(plan, before);
+        }
+        let parted = before.separate(&[id(1)].into()).unwrap();
+        let mut plan = before.clone();
+        plan.apply(&parted);
+        plan.apply(&parted.reversed());
+        assert_eq!(plan, before);
+    }
+
+    #[test]
+    fn a_locked_neighbour_keeps_its_connections() {
+        let mut plan = line_of(2);
+        let edit = plan.set_locked(&[id(1)].into(), true).unwrap();
+        plan.apply(&edit);
+        assert_eq!(plan.separate(&[id(2)].into()), Err(Refusal::Locked));
+    }
 }

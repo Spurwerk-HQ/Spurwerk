@@ -21,3 +21,6 @@ serde.workspace = true
 spwk-shared-kernel.workspace = true
 thiserror.workspace = true
 toml.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

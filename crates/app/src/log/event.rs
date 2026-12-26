@@ -9,7 +9,7 @@ use std::time::SystemTime;
 use spwk_data_root::api::DataRootError;
 use spwk_store_settings::api::SettingsProblem;
 
-use crate::log::utc_time;
+use crate::utc_time;
 
 /// An error whose text names no user, host or path, so that the log may hold it.
 pub(crate) trait Loggable: Error {}

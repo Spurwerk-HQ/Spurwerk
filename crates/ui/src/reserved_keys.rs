@@ -24,7 +24,7 @@ fn is_navigation(shortcut: Shortcut) -> bool {
 }
 
 /// Undo, redo, the clipboard and selecting everything.
-fn is_text_editing(shortcut: Shortcut) -> bool {
+pub(crate) fn is_text_editing(shortcut: Shortcut) -> bool {
     let held = shortcut.modifiers();
     let editing = [Key::A, Key::C, Key::V, Key::X, Key::Y, Key::Z];
     held.primary && !held.alt && editing.contains(&shortcut.key())

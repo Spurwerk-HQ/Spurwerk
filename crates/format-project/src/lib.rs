@@ -8,10 +8,8 @@
 
 pub mod api;
 
-mod archive;
-mod crc32;
-mod frame;
-mod limits;
+mod assembly;
+mod attachments;
 mod manifest;
 mod parts;
 mod project_file;

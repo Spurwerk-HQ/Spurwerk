@@ -7,6 +7,7 @@ use std::rc::Rc;
 use eframe::egui::Event;
 use eframe::egui::Key;
 use eframe::egui::Modifiers;
+use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -27,21 +28,52 @@ use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
 use super::*;
-use crate::help::Guide;
-use crate::help::GuideState;
-use crate::help::GuideTopic;
+use crate::browser::Browser;
+use crate::browser::Page;
+use crate::browser::PageState;
+use crate::exporters::Exporters;
 use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
+mod arrange;
+mod article;
+mod attachments;
+mod catalogue;
+mod clipboard;
+mod collection;
 mod desktop;
 mod docking;
+mod drawing;
+mod export_pictures;
+mod exports;
+mod findings;
 mod full_screen;
+mod heights;
 mod help;
+mod imported_track;
+mod imports;
+mod joining;
+mod layers;
+mod layouts;
+mod parts;
+mod parts_file;
+mod paths;
+mod plan;
 mod platform_menus;
+mod prices;
 mod project;
+mod project_settings;
+mod refitting;
+mod track;
+mod track_dialogs;
+mod tutorial;
+mod updates;
+mod vehicle_import;
+mod vehicles;
+mod versions;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -61,24 +93,23 @@ impl PreferenceStore for FakeStore {
     }
 }
 
-type Opened = Rc<RefCell<Vec<(GuideTopic, String)>>>;
+type Opened = Rc<RefCell<Vec<Page>>>;
 
 #[derive(Debug)]
-struct FakeGuide {
+struct FakeBrowser {
     opened: Opened,
-    state: GuideState,
+    state: PageState,
 }
 
-impl Guide for FakeGuide {
-    fn open(&mut self, topic: GuideTopic, language: &str) {
-        self.opened.borrow_mut().push((topic, language.to_owned()));
+impl Browser for FakeBrowser {
+    fn open(&mut self, page: Page) {
+        self.opened.borrow_mut().push(page);
     }
 
-    fn state(&mut self) -> GuideState {
+    fn state(&mut self) -> PageState {
         self.state.clone()
     }
 }
-
 struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
@@ -94,8 +125,10 @@ struct Start {
     user_themes: Vec<InstalledTheme>,
     notices: Vec<String>,
     save: SaveState,
-    guide: GuideState,
+    page: PageState,
     project: ProjectState,
+    exporters: Exporters,
+    /// The size of the window in points at the scale of the preferences.
     size: Vec2,
     monitors: Vec<Monitor>,
     menu_bar: Option<Box<dyn NativeMenuBar>>,
@@ -110,8 +143,9 @@ impl Default for Start {
             user_themes: Vec::new(),
             notices: Vec::new(),
             save: SaveState::Saved,
-            guide: GuideState::Opened,
+            page: PageState::Opened,
             project: ProjectState::default(),
+            exporters: exports::exporters(),
             size: smallest(1.0),
             monitors: Vec::new(),
             menu_bar: None,
@@ -153,10 +187,17 @@ impl Start {
             }),
             desk: files.desk(),
             chooser: files.chooser(),
+            places: files.places(),
+            exporters: self.exporters,
+            importers: imports::IMPORTERS.to_vec(),
+            layout_importers: vec![layouts::IMPORTER],
+            list_importers: vec![prices::IMPORTER],
+            vehicle_importers: vec![vehicle_import::IMPORTER],
+            today: exports::today,
             menu_bar: self.menu_bar,
-            guide: Box::new(FakeGuide {
+            browser: Box::new(FakeBrowser {
                 opened: Rc::clone(&opened),
-                state: self.guide,
+                state: self.page,
             }),
             has_x11: || false,
         };
@@ -169,8 +210,9 @@ impl Start {
         let kit = workbench.kit.clone();
         let mut is_installed = false;
         let monitors = self.monitors;
+        let screen = self.size * workbench.preferences.scale.factor();
         let harness = Harness::builder()
-            .with_size(self.size)
+            .with_size(screen)
             .with_os(os)
             .with_context_setup(move |context| {
                 kit.install(context);
@@ -181,6 +223,8 @@ impl Start {
                 move |ui, workbench: &mut Workbench| {
                     if !is_installed {
                         workbench.install(ui);
+                        // An image must not depend on the phase of the text cursor.
+                        ui.all_styles_mut(|style| style.visuals.text_cursor.blink = false);
                         is_installed = true;
                     }
                     let monitors = || monitors.clone();
@@ -225,7 +269,7 @@ impl Window {
     /// Moves the focus with the Tab key until the element called `label` has it.
     fn tab_to(&mut self, label: &str) {
         let mut seen = Vec::new();
-        for _ in 0..20 {
+        for _ in 0..100 {
             if self.focused().as_deref() == Some(label) {
                 return;
             }
@@ -244,7 +288,7 @@ impl Window {
     }
 
     fn press_until(&mut self, key: Key, label: &str) {
-        for _ in 0..20 {
+        for _ in 0..40 {
             if self.focused().as_deref() == Some(label) {
                 return;
             }
@@ -253,12 +297,13 @@ impl Window {
         panic!("{label} is not reached, only {:?}", self.focused());
     }
 
-    /// Opens the page with the shortcuts, with the keyboard alone.
-    fn open_shortcuts(&mut self) {
+    /// Opens the page of the settings that `title` names, with the keyboard alone.
+    fn open_settings(&mut self, title: &'static str) {
         self.press(Modifiers::COMMAND, Key::Comma);
         let general = self.text("settings-general");
         self.tab_to(&general);
-        self.press(Modifiers::NONE, Key::ArrowRight);
+        let page = self.text(title);
+        self.press_until(Key::ArrowRight, &page);
     }
 }
 
@@ -268,13 +313,13 @@ fn the_tree_names_everything_in_both_languages() {
         (
             "en-GB",
             "Untitled – Spurwerk",
-            ["File", "Edit", "View", "Help"],
+            ["File", "Edit", "Track", "View", "Help"],
             ["Plan", "Simulate", "Build", "Manage", "Operate"],
         ),
         (
             "de-DE",
             "Unbenannt – Spurwerk",
-            ["Datei", "Bearbeiten", "Ansicht", "Hilfe"],
+            ["Datei", "Bearbeiten", "Gleis", "Ansicht", "Hilfe"],
             ["Planen", "Simulieren", "Bauen", "Verwalten", "Betreiben"],
         ),
     ] {
@@ -300,7 +345,12 @@ fn the_tree_names_everything_in_both_languages() {
             assert_eq!(selected, Some(index == 0), "{name}");
         }
         assert_eq!(window.shown_panel().as_deref(), names.first().copied());
-        harness.get_by_value(&window.text("panel-track-plan-description"));
+        let plan = harness.get_by_role(Role::GraphicsDocument).accesskit_node();
+        let name = plan.label().unwrap();
+        assert!(
+            name.starts_with(&*window.text("plan-canvas")) && name.ends_with('1'),
+            "{name}"
+        );
     }
 }
 
@@ -448,7 +498,7 @@ fn xwayland_can_be_chosen_on_linux_only() {
             ..Start::default()
         }
         .open();
-        window.harness.state_mut().settings = Some(SettingsDialog::default());
+        window.harness.state_mut().dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
         window.harness.run();
         let field = window
             .harness
@@ -458,7 +508,7 @@ fn xwayland_can_be_chosen_on_linux_only() {
             continue;
         };
         assert_eq!(platform, Platform::Linux);
-        field.click();
+        field.click_accesskit();
         window.harness.run();
         let saved = window.saved.borrow();
         let path = saved.last().map(|saved| saved.display);
@@ -514,7 +564,7 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
         ),
         (
             "[selection]\non-fill = \"#808080\"\n",
-            "1 combination of colours in this theme has too little contrast.",
+            "2 combinations of colours in this theme have too little contrast.",
         ),
     ] {
         let mut window = Start {
@@ -581,7 +631,7 @@ fn a_shortcut_can_be_changed_and_works_at_once() {
         ..Start::default()
     }
     .open();
-    window.open_shortcuts();
+    window.open_settings("settings-shortcuts");
     window.tab_to("Build");
     window.press(Modifiers::NONE, Key::Enter);
     window.press(Modifiers::COMMAND, Key::B);
@@ -627,7 +677,7 @@ fn a_conflict_and_the_emergency_stop_are_refused_with_a_reason() {
             ..Start::default()
         }
         .open();
-        window.open_shortcuts();
+        window.open_settings("settings-shortcuts");
         window.tab_to("Build");
         window.press(Modifiers::NONE, Key::Enter);
         window.press(modifiers, key);
@@ -648,7 +698,7 @@ fn all_shortcuts_can_be_restored() {
         ..Start::default()
     };
     let mut window = window.open();
-    window.open_shortcuts();
+    window.open_settings("settings-shortcuts");
     window.tab_to("Restore all shortcuts");
     window.press(Modifiers::NONE, Key::Enter);
     let saved = window.saved.borrow();
@@ -711,6 +761,8 @@ fn everything_fits_the_smallest_window_at_every_scale() {
             let general = window.text("settings-general");
             window.tab_to(&general);
             window.press(Modifiers::NONE, Key::ArrowRight);
+            assert_fits(&window, &case);
+            window.press(Modifiers::NONE, Key::ArrowRight);
             for _ in 0..Command::all(&Workspace::ALL).len() + 3 {
                 assert_fits(&window, &case);
                 window.press(Modifiers::NONE, Key::Tab);
@@ -719,23 +771,44 @@ fn everything_fits_the_smallest_window_at_every_scale() {
     }
 }
 
-/// Checks that the focus is inside the window and that no text is cut but the title of a tab,
-/// which shows in full in its tooltip.
+/// Checks that the focus is inside the window and that no text is cut but the title of a tab and
+/// the cell of a table, which show in full in their tooltips.
 fn assert_fits(window: &Window, case: &str) {
+    assert_fits_in(window, window.harness.ctx.content_rect(), case);
+}
+
+/// Checks the same for what lies within `content` and above its background.
+fn assert_fits_in(window: &Window, content: Rect, case: &str) {
     let harness = &window.harness;
-    let content = harness.ctx.content_rect();
     if let Some(focused) = harness.query_by(is_focused) {
         assert!(content.contains_rect(focused.rect()), "{case}: {focused:?}");
     }
-    let shapes = harness.output().shapes.iter();
+    let shapes = &harness.output().shapes;
+    let is_background = |shape: &Shape| {
+        let place = shape.visual_bounding_rect();
+        matches!(shape, Shape::Rect(_))
+            && place.contains_rect(content)
+            && place.width() < content.width() + 4.0
+    };
+    let behind = shapes
+        .iter()
+        .rposition(|clipped| is_background(&clipped.shape));
+    let shapes = shapes.iter().skip(behind.unwrap_or_default());
     let cut: Vec<_> = shapes
+        .filter(|clipped| content.contains_rect(clipped.shape.visual_bounding_rect()))
         .filter_map(|clipped| {
             let Shape::Text(text) = &clipped.shape else {
                 return None;
             };
             text.galley.elided.then(|| text.galley.text().to_owned())
         })
-        .filter(|text| harness.query_by_role_and_label(Role::Tab, text).is_none())
+        .filter(|text| {
+            let mut may_be_cut = [Role::Tab, Role::GridCell].into_iter();
+            !may_be_cut.any(|role| {
+                let mut found = harness.query_all_by_role_and_label(role, text);
+                found.next().is_some()
+            })
+        })
         .collect();
     assert!(cut.is_empty(), "{case}: cut are {cut:?}");
 }
@@ -753,6 +826,8 @@ fn settings_look() {
     window.press(Modifiers::COMMAND, Key::Comma);
     draw_alone(|| window.harness.snapshot("settings-general"));
     window.tab_to("Allgemein");
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    draw_alone(|| window.harness.snapshot("settings-saving"));
     window.press(Modifiers::NONE, Key::ArrowRight);
     window.tab_to("Bauen");
     window.press(Modifiers::NONE, Key::Enter);

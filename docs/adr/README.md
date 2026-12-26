@@ -75,10 +75,13 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0059](0059-version-1-of-the-extension-interface.md) | Version 1 of the extension interface: stage 1 only, a typed view, proposed edits, scripts that take trains over, and the Python subset | Accepted | O-95 (values of the limits) |
 | [0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) | Analysis of the WinTrack plan format before 1.0, as a spike on the owner's own plan files | Accepted; its rule 3 superseded in part by ADR-0062 | O-21 |
 | [0061](0061-a-project-embeds-the-geometry-of-an-imported-layout.md) | A Project embeds the geometry of an imported layout where no article matches | Accepted; supersedes ADR-0020 rule 1 in part | O-23 (notices in a Project) |
-| [0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) | The import of WinTrack plans comes in M1a, without the legal review | Accepted; supersedes ADR-0060 rule 3 in part | O-21, O-96 (plans of 9.0 and later) |
+| [0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) | The import of WinTrack plans comes in M1a, without the legal review | Accepted; supersedes ADR-0060 rule 3 in part; its rule 4 superseded in part by ADR-0064 and its rule 1 by ADR-0069; an exception from its rule 5 in ADR-0068 | O-21, O-96 (plans of 9.0 and later) |
 | [0063](0063-help-opens-the-guide-through-pages-that-lead-on.md) | The help command opens the guide through pages that lead on | Proposed; completes ADR-0019 rule 4 | O-74 (check on a Mac) |
+| [0064](0064-the-wintrack-import-reads-format-7-1-first.md) | The WinTrack import reads format 7.1 first and does not wait for newer plans | Accepted; supersedes ADR-0062 rule 4 in part | O-96 (plans of 9.0 and later) |
 | [0065](0065-the-appstream-file-under-mit.md) | The AppStream file of the Linux packages is licensed under MIT | Accepted; supersedes ADR-0004 rule 12 in part | O-41 (a screenshot for Flathub) |
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
+| [0068](0068-import-of-anyrail-plans-in-m1a-from-plan-files-alone.md) | The import of AnyRail plans comes in M1a, learnt from plan files alone | Accepted; an exception from ADR-0021 rule 1 and ADR-0062 rule 5 | O-21 |
+| [0069](0069-imported-layouts-keep-heights-structures-and-vehicles-from-m1a-on.md) | Imported layouts keep heights, buildings, bridges, benchwork and vehicles from M1a on | Accepted; supersedes ADR-0062 rule 1 in part | – |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,

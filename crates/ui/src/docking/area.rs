@@ -3,10 +3,14 @@
 
 //! How the panels share the space of one window.
 
+use std::ops::RangeInclusive;
+
 use crate::docking::panel::Panel;
 
 /// The share of a new part beside others of the usual size.
 const USUAL_SHARE: f32 = 1.0;
+/// The extremes of a share, between which no product of nested ones runs out of digits.
+const SHARES: RangeInclusive<f32> = 1e-6..=1e6;
 
 /// A part of a window: panels in one place, or a split into further parts.
 #[derive(Clone, Debug, PartialEq)]
@@ -289,10 +293,10 @@ impl Split {
     }
 }
 
-/// The share itself, or the usual one for a share that gives a part no space.
+/// The share within its extremes, or the usual one for a share that gives a part no space.
 const fn usable(share: f32) -> f32 {
     if share.is_finite() && share > 0.0 {
-        share
+        share.clamp(*SHARES.start(), *SHARES.end())
     } else {
         USUAL_SHARE
     }

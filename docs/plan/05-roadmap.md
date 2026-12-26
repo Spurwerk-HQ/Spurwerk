@@ -354,7 +354,8 @@ and the warm start meet R-NF-3 on the reference hardware, recorded as the first 
 ### M1a — Plan a layout
 
 **Usable result:** a user plans a layout from a manufacturer's track library or their XTrackCAD
-installation, or opens an XTrackCAD layout or a WinTrack plan as a Project, prints it and gets a parts list.
+installation, or opens a layout of XTrackCAD, WinTrack or AnyRail or an OMRIF plan as a Project, prints
+it, gets a parts list and exports it as OMRIF.
 
 - Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its data sets (ADR-0054)
   with their specification, validator and geometry tool, every entry with its origin and licence
@@ -366,11 +367,12 @@ installation, or opens an XTrackCAD layout or a WinTrack plan as a Project, prin
   with the 19 track systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
   answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
   import.
-- XTrackCAD layout import (`.xtc`, `.xtce`; R-IO-2): track with its connections, layers, drawings,
-  labels and notes. A track piece without a matching article is embedded as free track with all its
-  paths (R-IO-17, ADR-0061). Heights, buildings, roadbed, bridges, benchwork and vehicles are
-  counted in the preview as left out until M2; the Project does not keep them, so a layout that
-  needs them is imported again then. Both XTrackCAD imports start from the example crate
+- XTrackCAD layout import (`.xtc`, `.xtce`, `.xti`, `.bkp`, `.ckp`; R-IO-2) of the format versions 1 to 13: track with
+  its connections and the gaps in its rails, layers, drawings, labels and notes. A track piece without a matching article is embedded as free track with all its
+  paths (R-IO-17, ADR-0061). The Project keeps the heights
+  that the layout sets, buildings as drawings of their outline, roadbed, bridges, hidden track, table
+  edges and benchwork timber, and the user chooses which vehicles go into the Collection
+  ([ADR-0069](../adr/0069-imported-layouts-keep-heights-structures-and-vehicles-from-m1a-on.md)). Both XTrackCAD imports start from the example crate
   [`spike/import-xtrackcad`](../../spike/README.md), whose section "Before adoption" lists what is
   missing: free track with more than one path, a limit
   for the ends of one object, the fuzz targets, and tests with real `.xtce` files.
@@ -378,9 +380,20 @@ installation, or opens an XTrackCAD layout or a WinTrack plan as a Project, prin
   [ADR-0062](../adr/0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md)): track with its
   connections, layers and drawings; article numbers as suggestions that the user confirms, library
   objects without a name as markers, and a piece without a matching article as free track, as for
-  XTrackCAD. Heights and grades follow in M2 in the same way. It starts from the example crate
-  [`spike/wintrack-import`](../../spike/README.md). Before it is built, O-96 checks plans of WinTrack
-  9.0 and later.
+  XTrackCAD, with the heights of its ends (ADR-0069). It starts from the example crate
+  [`spike/wintrack-import`](../../spike/README.md) and reads format version 7.1; plans of WinTrack
+  9.0 and later follow once O-96 has checked them
+  ([ADR-0064](../adr/0064-the-wintrack-import-reads-format-7-1-first.md)).
+- AnyRail plan import (`.any`; R-IO-8b,
+  [ADR-0068](../adr/0068-import-of-anyrail-plans-in-m1a-from-plan-files-alone.md)) and the articles of the
+  track in such plans; OMRIF import and export (R-IO-3).
+- Rocrail plan import, first stage (R-IO-11): the user chooses which locomotives and cars of a plan go
+  into the Collection, and the preview counts everything else by kind.
+- Heights of track ends, set directly, with the grade of every stretch on the plan (R-TRK-7 without the
+  target grade and the profile), and roadbed, bridges and hidden track (R-TRK-15).
+- The Collection store (ADR-0023) with the basic data of vehicles: manufacturer, article number, name,
+  railway company, road number, dimensions and a note, to view, change and delete, with autosave
+  (R-COL-10 in part, ADR-0069).
 - Track plan editing: sectional track and turnouts by snapping, free track, flex track, parallel
   track, easements, join and split, layers, drawing objects and notes with embedded attachments,
   snapping and exact input in metric and imperial units (R-UI-8); selection and measuring tools,
@@ -408,9 +421,10 @@ installation, or opens an XTrackCAD layout or a WinTrack plan as a Project, prin
 planned with imported XTrackCAD parameter files holds only references to their entries, reopens
 identically on the same machine after those files change, and on a machine without them shows each
 such piece as a placeholder with the offer to import (O-23); synthetic `.xtc` and `.xtce` files under
-our licence import with every Track piece connected, the preview names everything not taken over, and
+our licence import with every Track piece connected, with their heights, buildings and
+benchwork, the vehicles only into the Collection, the preview names everything not taken over, and
 an opt-in test does the same with the samples of an installed XTrackCAD; synthetic `.tra` files import
-with every joint, layer and drawing, a file of an unknown format version is refused with a message that
+with every joint, layer, height and drawing, a file of an unknown format version is refused with a message that
 names it, and an opt-in test does the same with the user's own plans; every track system of the
 starter set is complete under ADR-0030 rule 4 and ADR-0053 rule 7, every value names its source, and provisional values show as
 such; the format has a published JSON Schema; a saved Project holds no user name, host name or
@@ -456,14 +470,14 @@ damaged backup changes nothing, and a restore is undone from the safety copy tak
 **Usable result:** a multi-level layout with grades and a helix is checked for clearance with the
 user's real vehicles, and its 1:1 templates and shopping list are printed.
 
-- Set heights or a target grade, show the resulting percentages on the plan and print the
-  profile (R-TRK-7). Check grades live against the Project and gauge limits (R-CHK-1, R-CHK-1a).
-- Helix assistant, room, benchwork outline, background image, tunnels, bridges and roadbed,
+- Set a target grade and print the profile (the rest of R-TRK-7; heights and their percentages are in
+  M1a). Check grades live against the Project and gauge limits (R-CHK-1, R-CHK-1a).
+- Helix assistant, room, benchwork outline, background image, tunnels with their portals,
   reusable track groups, display modes and the height slice
   (R-TRK-21); the automatic connection (R-TRK-23); the benchwork outline assistant (R-TRK-24);
   manufacturer pier systems and helix kits (R-TRK-25).
-- Vehicles with dimensions, mass, current draw, address and a speed profile entered by hand or
-  taken from their vehicle type, and trains as compositions of them (R-COL-10, R-COL-5).
+- Vehicles with mass, current draw, address and a speed profile, beside the basic data of M1a, entered
+  by hand or taken from their vehicle type, and trains as compositions of them (R-COL-10, R-COL-5).
 - Plan checks with vehicle envelopes, track centres, height clearance, aisle
   width, reverse curves, usable track lengths, rule tables; findings with fixes; joints and flex
   track, graded thresholds with severities and ignored findings, vertical alignment, and the
@@ -473,9 +487,9 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   vehicle articles of the starter set in the Catalogue: the vehicles of @greluc's own layouts and
   every current starter pack of the starter set's track makers as a set article with its contents
   and the vehicle articles the makers link to it, the list read when captured (R-LIB-7, ADR-0039).
-- 1:1 templates on tiled pages; the Collection store (ADR-0023) for vehicles, trains and spare
-  articles, saved on its own or with a Project, with autosave, covered by backup and restore, the
-  update and the leftover checks (R-NF-17, ADR-0015); shopping list, by pack and by the dealer the
+- 1:1 templates on tiled pages; trains and spare articles in the Collection store (ADR-0023), which M1a
+  begins, covered by backup and restore, the update and the leftover checks (R-NF-17, ADR-0015);
+  shopping list, by pack and by the dealer the
   user assigns (R-BLD-14); planning from the owned articles (R-LIB-10).
 - @greluc decided the Depot design under O-87 on 2026-12-20 (ADR-0029, the
   [contract](../spec/depot/0.1.0-draft.2/README.md) and 04 §9.3 D7), and accepted ADR-0029 on
@@ -498,10 +512,8 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   system's store (ADR-0029 rules 4 and 6). `spurwerk-headless serve` and
   `spurwerk-headless console` with their internal protocol, its limits and fuzz target, and the
   security review of the service and its peer check (ADR-0029 rule 13, O-70).
-- The rest of the XTrackCAD layout import (R-IO-2): heights as far as the layout sets them, buildings
-  matched to articles or embedded as drawings (ADR-0061), roadbed, bridges and benchwork timber, and
-  the vehicles, which the user chooses for the Collection and which never enter a Project.
-- The heights and grades of WinTrack plans (R-IO-8a, ADR-0062).
+- Buildings of an imported layout matched to the articles of the Catalogue of structures (R-IO-17,
+  ADR-0069 rule 3).
 - Project templates.
 - The open article database (R-LIB-9): `Spurwerk-Articles`, which holds the starter set since M1a with
   one data set per manufacturer (ADR-0053 rule 8, ADR-0054), opened to contributions under
@@ -510,9 +522,7 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
   the DbCL.
 
 **Acceptance:** a corpus of synthetic layouts with known clearance and grade faults reports every
-fault and no false finding; synthetic `.xtc` and `.xtce` files under our licence import with their
-heights, buildings and vehicles, the vehicles only into the Collection; synthetic `.tra` files import
-with their heights and grades;
+fault and no false finding;
 a 1:1 template printed to PDF keeps every dimension within ±0.5 mm; the shopping list equals the
 parts list minus the spare articles of the Collection; a train longer than a siding meant for it is
 reported (R-CHK-10); a Collection of the size of A3 loads and saves on the reference hardware within
@@ -882,7 +892,7 @@ the benchwork from cut lists and DXF files.
   cab view; the 3D view mirroring live operation; the value of R-NF-21 was decided on 2026-12-19
   (O-52).
 - Benchwork designer, roadbed DXF, DXF export and import, control panel fronts as DXF (R-BLD-12);
-  the building checks against the benchwork (R-CHK-14); OMRIF import and export.
+  the building checks against the benchwork (R-CHK-14).
 - Turnout designer, modules, dual-gauge and three-rail track, catenary, with their conductors in
   the electrical analysis (R-ELC-1); Catalogue editor (R-LIB-4).
 
@@ -1066,25 +1076,30 @@ runtime core, the emergency-stop path, throttles, accessories, feedback and the 
 in M4, built ahead of it; the Z21 and JMRI backends with their connection dialog, all of R-HW-3
 included, are in M5.
 
+Changed 2026-12-25 (@greluc, ADR-0068, ADR-0069): the import of AnyRail plans (R-IO-8b) is added in M1a;
+OMRIF import and export (R-IO-3) move from M8a to M1a; the heights of imported layouts, their buildings,
+roadbed, bridges, benchwork and vehicles move from M2 to M1a, and with them the heights and percentages
+of R-TRK-7, the track beds of R-TRK-15 and the Collection store with the basic data of vehicles.
+
 | Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R-TRK | | | 1–6, 10, 12, 14, 20, 22 | | 7, 8, 13, 15, 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
+| R-TRK | | | 1–6, 7 (heights, percentages), 10, 12, 14, 15 (roadbed, bridges, hidden track), 20, 22 | | 7 (target grade, profile), 8, 13, 15 (tunnel portals), 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
 | R-LIB | | | 1–3, 6, 9 (data sets) | | 5, 7, 9 (open to contributions), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
 | R-CHK | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | |
 | R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
 | R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
 | R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
 | R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
-| R-COL | | | | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
+| R-COL | | | 10 (basic data of vehicles) | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
 | R-DEC | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
 | R-HW | | | | | | | 1, 2, 14 (list of the reported inputs), 20 (panel), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 3, 4, 12, 14, 15, 20 (Z21, JMRI, Spurwerk Link), 22 (backend), 23–25 (real hardware), 26–28 | | | | 13 | | | 5–10, 16–19, 21, 29 |
 | R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
 | R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
 | R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
-| R-IO | | 14 (Project file) | 1, 2 (track, layers, drawings), 5, 7, 8a (without heights), 12 (first documents, then each with its milestone), 13, 17 | | 2 (heights, buildings, vehicles), 8a (heights) | | | | 4 | | 3, 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 9, 10, 11 (undocumented formats), 16 |
+| R-IO | | 14 (Project file) | 1–3, 5, 7, 8a, 8b, 12 (first documents, then each with its milestone), 13, 17 | | 17 (buildings matched to articles) | | | | 4 | | 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 9, 10, 11 (undocumented formats), 16 |
 | R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
 | R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, prices, packages, Projects) | 17 (Collection store) | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, prices, packages, Projects, Collection) | | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
 | R-SEC | | 1, 2, 6, 12 | 3 | | 4 (Depot) | | | 4 (JMRI, Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
 | R-SAFE | | | | | | | 2, 3, 4 (runtime confirmation by feedback), 5, 6, 8–11, 13 (fake backend, virtual layout) | 3, 6, 8–11, 13 (Z21, JMRI, Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
 | R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 (Z21, JMRI, Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |

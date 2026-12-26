@@ -3,8 +3,9 @@
 
 //! The drop-down list (design system 11 §5).
 
+use std::borrow::Cow;
+
 use eframe::egui::AsIdSalt;
-use eframe::egui::Event;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
 use eframe::egui::Key;
@@ -23,6 +24,8 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::field;
+use crate::field::FieldLabel;
+use crate::field::LabelPlace;
 use crate::floating_list;
 use crate::floating_list::PressedOutside;
 use crate::floating_list::Row;
@@ -32,30 +35,29 @@ use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
 use crate::platform::Platform;
+use crate::popup;
 use crate::state;
 use crate::text;
+use crate::type_ahead::TypeAhead;
 
 const MAX_ROWS: u8 = 12;
-
-/// The seconds after which typing starts a new search.
-const TYPING_PAUSE: f64 = 1.0;
 
 /// One choice among many under a label.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "a drop-down list does nothing until it is shown"]
 pub struct DropDown<'a> {
     key: IdSalt,
-    label: &'a str,
+    label: FieldLabel<'a>,
     options: &'a [&'a str],
     hint: Option<&'a str>,
+    no_choice: &'a str,
 }
 
 /// The state of the list while it is open.
 #[derive(Clone)]
 struct OpenList {
     focused: usize,
-    typed: String,
-    typed_at: f64,
+    typed: TypeAhead,
 }
 
 /// What became of an open list in this pass.
@@ -71,10 +73,23 @@ impl<'a> DropDown<'a> {
     pub fn new(key: impl AsIdSalt, label: &'a str, options: &'a [&'a str]) -> Self {
         Self {
             key: IdSalt::new(key),
-            label,
+            label: FieldLabel::above(label),
             options,
             hint: None,
+            no_choice: "",
         }
+    }
+
+    /// Sets where the label stands.
+    pub const fn label_place(mut self, place: LabelPlace) -> Self {
+        self.label.place = place;
+        self
+    }
+
+    /// Sets what the field shows for a selection that is none of the options, such as "Mixed".
+    pub const fn no_choice(mut self, no_choice: &'a str) -> Self {
+        self.no_choice = no_choice;
+        self
     }
 
     /// Sets a text below the field that describes it.
@@ -88,11 +103,16 @@ impl<'a> DropDown<'a> {
     /// Returns the index of another option once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, selected: usize) -> Option<usize> {
         let id = ui.make_persistent_id(self.key);
-        ui.vertical(|ui| {
-            let label_id = field::label(ui, kit, id, self.label);
-            let choice = self.options.get(selected).copied().unwrap_or_default();
+        self.label.show(ui, kit, id, |ui, label_id| {
+            let choice = self.options.get(selected).copied();
+            let choice = choice.unwrap_or(self.no_choice);
             let field = choice_field(ui, kit, id, choice);
-            let list = opened(ui, &field, state::take(ui, id), selected);
+            let entry = if selected < self.options.len() {
+                selected
+            } else {
+                0
+            };
+            let list = opened(ui, &field, state::take(ui, id), entry);
             let outcome = list.map_or(Outcome::Closed, |list| {
                 self.list(ui, kit, &field, list, selected)
             });
@@ -111,7 +131,6 @@ impl<'a> DropDown<'a> {
             }
             chosen.filter(|index| *index != selected)
         })
-        .inner
     }
 
     fn list(
@@ -135,7 +154,7 @@ impl<'a> DropDown<'a> {
         let place = Container {
             id: field.id,
             role: Role::ListBox,
-            name: self.label,
+            name: self.label.text,
         };
         let shown = floating_list::show(ui, kit, field, place, |ui| {
             self.rows(ui, kit, field, &list, selected)
@@ -213,8 +232,7 @@ impl OpenList {
     fn new(focused: usize) -> Self {
         Self {
             focused,
-            typed: String::new(),
-            typed_at: 0.0,
+            typed: TypeAhead::default(),
         }
     }
 
@@ -235,46 +253,15 @@ impl OpenList {
         }
         keys::take(ui, Key::Space);
 
-        let (now, typed) = ui.input_mut(|input| {
-            let mut typed = String::new();
-            input.events.retain(|event| {
-                if let Event::Text(text) = event {
-                    typed.push_str(text);
-                }
-                !matches!(event, Event::Text(_))
-            });
-            (input.time, typed)
-        });
-        if !typed.is_empty() {
-            self.search(&typed, now, options);
-        }
-    }
-
-    /// Moves to the next option that starts with what the user has typed without a pause.
-    fn search(&mut self, typed: &str, now: f64, options: &[&str]) {
-        if now - self.typed_at > TYPING_PAUSE {
-            self.typed.clear();
-        }
-        self.typed_at = now;
-        self.typed.push_str(&typed.to_lowercase());
-
-        let skipped = usize::from(self.typed.chars().count() == 1);
-        let found = options
-            .iter()
-            .enumerate()
-            .cycle()
-            .skip(self.focused + skipped)
-            .take(options.len())
-            .find(|(_, option)| option.to_lowercase().starts_with(&self.typed));
-        if let Some((index, _)) = found {
-            self.focused = index;
-        }
+        let label = |index: usize| Cow::from(options.get(index).copied().unwrap_or_default());
+        let found = self.typed.follow(ui, self.focused, options.len(), label);
+        self.focused = found.unwrap_or(self.focused);
     }
 }
 
 /// The list after a click on the field or a key that opens it.
 fn opened(ui: &Ui, field: &Response, list: Option<OpenList>, selected: usize) -> Option<OpenList> {
-    if field.clicked() {
+    if popup::is_toggled(ui, field, list.is_some()) {
         keys::take_activation(ui);
         field.request_focus();
         return match list {
@@ -304,9 +291,8 @@ fn expose(ui: &mut Ui, kit: &Kit, field: &Response, choice: &str, is_open: bool)
     field.widget_info(|| WidgetInfo::labeled(Role::ComboBox, enabled, ""));
     ui.accesskit_node_builder(field.id, |node| {
         node.set_value(choice);
-        node.set_has_popup(HasPopup::Listbox);
-        node.set_expanded(is_open);
     });
+    popup::expose(ui, field, HasPopup::Listbox, is_open);
     if kit.platform() == Platform::Linux && !is_open {
         expose_choice(ui, field, choice);
     }

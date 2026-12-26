@@ -3,19 +3,50 @@
 
 //! What the user decides for a whole Project.
 
+use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Tolerance;
 
 /// The longest title in characters.
 const LONGEST_TITLE: usize = 200;
 
+/// The distance of the dots of the grid until the user sets another one.
+const GRID_SPACING: Length = Length::from_millimetres(50.0);
+
+/// What can be closed by moving track until the user sets it.
+const CLOSING: Tolerance = Tolerance {
+    gap: Length::from_millimetres(5.0),
+    kink: Angle::from_degrees(5.0),
+};
+
+/// The greatest kink that a tolerance can allow; beyond it any two ends would seem to meet.
+pub const GREATEST_KINK: Angle = Angle::from_degrees(45.0);
+
 /// The decisions that hold for a whole Project.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ProjectSettings {
     title: String,
     scale: Option<Scale>,
     gauge: Option<Length>,
     minimum_radius: Option<Length>,
+    grid_spacing: Length,
+    tolerance: Tolerance,
+    closing: Tolerance,
+}
+
+impl Default for ProjectSettings {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            scale: None,
+            gauge: None,
+            minimum_radius: None,
+            grid_spacing: GRID_SPACING,
+            tolerance: Tolerance::default(),
+            closing: CLOSING,
+        }
+    }
 }
 
 /// Why a setting is not taken.
@@ -28,6 +59,9 @@ pub enum ProjectSettingsError {
     /// A length is not above zero.
     #[error("a length is not above zero")]
     Length,
+    /// An angle is not above zero or too large.
+    #[error("an angle is not above zero or too large")]
+    Angle,
 }
 
 impl ProjectSettings {
@@ -55,6 +89,24 @@ impl ProjectSettings {
         self.minimum_radius
     }
 
+    /// The distance of the dots that the plan shows as a grid.
+    #[must_use]
+    pub const fn grid_spacing(&self) -> Length {
+        self.grid_spacing
+    }
+
+    /// How far two endpoints may differ to be joined.
+    #[must_use]
+    pub const fn tolerance(&self) -> Tolerance {
+        self.tolerance
+    }
+
+    /// How far two endpoints may differ to be brought together by moving track.
+    #[must_use]
+    pub const fn closing(&self) -> Tolerance {
+        self.closing
+    }
+
     /// These settings with another title.
     ///
     /// # Errors
@@ -79,7 +131,7 @@ impl ProjectSettings {
     ///
     /// Returns an error if the gauge is not above zero.
     pub fn with_gauge(self, gauge: Option<Length>) -> Result<Self, ProjectSettingsError> {
-        let gauge = positive(gauge)?;
+        let gauge = gauge.map(positive).transpose()?;
         Ok(Self { gauge, ..self })
     }
 
@@ -92,17 +144,59 @@ impl ProjectSettings {
         self,
         minimum_radius: Option<Length>,
     ) -> Result<Self, ProjectSettingsError> {
-        let minimum_radius = positive(minimum_radius)?;
+        let minimum_radius = minimum_radius.map(positive).transpose()?;
         Ok(Self {
             minimum_radius,
             ..self
         })
     }
+
+    /// These settings with another distance of the dots of the grid.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the distance is not above zero.
+    pub fn with_grid_spacing(self, spacing: Length) -> Result<Self, ProjectSettingsError> {
+        let grid_spacing = positive(spacing)?;
+        Ok(Self {
+            grid_spacing,
+            ..self
+        })
+    }
+
+    /// These settings with another tolerance of the joints. Joints that exist stay.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the gap is not above zero or the kink is not between 0° and
+    /// [`GREATEST_KINK`].
+    pub fn with_tolerance(self, tolerance: Tolerance) -> Result<Self, ProjectSettingsError> {
+        let tolerance = usable(tolerance)?;
+        Ok(Self { tolerance, ..self })
+    }
+
+    /// These settings with another limit for gaps that close by moving track.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`with_tolerance`](Self::with_tolerance).
+    pub fn with_closing(self, closing: Tolerance) -> Result<Self, ProjectSettingsError> {
+        let closing = usable(closing)?;
+        Ok(Self { closing, ..self })
+    }
 }
 
-fn positive(length: Option<Length>) -> Result<Option<Length>, ProjectSettingsError> {
-    let is_positive = |length: Length| length.millimetres().is_finite() && length > Length::ZERO;
-    if length.is_none_or(is_positive) {
+fn usable(tolerance: Tolerance) -> Result<Tolerance, ProjectSettingsError> {
+    positive(tolerance.gap)?;
+    if tolerance.kink > Angle::ZERO && tolerance.kink <= GREATEST_KINK {
+        Ok(tolerance)
+    } else {
+        Err(ProjectSettingsError::Angle)
+    }
+}
+
+fn positive(length: Length) -> Result<Length, ProjectSettingsError> {
+    if length.millimetres().is_finite() && length > Length::ZERO {
         Ok(length)
     } else {
         Err(ProjectSettingsError::Length)
@@ -121,7 +215,18 @@ mod tests {
             let refused = settings.clone().with_title(title);
             assert_eq!(refused, Err(ProjectSettingsError::Title));
         }
-        let refused = settings.with_minimum_radius(Some(Length::ZERO));
+        let refused = settings.clone().with_grid_spacing(Length::ZERO);
+        assert_eq!(refused, Err(ProjectSettingsError::Length));
+        let refused = settings.clone().with_minimum_radius(Some(Length::ZERO));
+        assert_eq!(refused, Err(ProjectSettingsError::Length));
+        let usual = Tolerance::default();
+        for kink in [0.0, 45.1, f64::NAN] {
+            let kink = Angle::from_degrees(kink);
+            let refused = settings.clone().with_tolerance(Tolerance { kink, ..usual });
+            assert_eq!(refused, Err(ProjectSettingsError::Angle));
+        }
+        let gap = Length::ZERO;
+        let refused = settings.with_tolerance(Tolerance { gap, ..usual });
         assert_eq!(refused, Err(ProjectSettingsError::Length));
     }
 }

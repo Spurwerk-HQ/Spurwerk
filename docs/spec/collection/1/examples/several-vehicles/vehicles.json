@@ -1,0 +1,22 @@
+{
+  "lastId": 4,
+  "vehicles": [
+    {
+      "articleNumber": "4711",
+      "bogieDistanceMm": 82.75,
+      "id": 1,
+      "lengthOverBuffersMm": 142.5,
+      "lengthOverCouplingsMm": 145.0,
+      "manufacturer": "Example Models",
+      "name": "Tank wagon",
+      "note": "Bought used.\nOne buffer is missing.",
+      "railwayCompany": "Example Railway",
+      "roadNumber": "80 123-4",
+      "widthMm": 34.0
+    },
+    {
+      "id": 3,
+      "roadNumber": "D 7"
+    }
+  ]
+}

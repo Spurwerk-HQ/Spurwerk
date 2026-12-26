@@ -1,5 +1,12 @@
 {
   "appVersion": "1.0.0",
+  "attachments": [
+    {
+      "mediaType": "text/plain",
+      "name": "attachments/a8cbdd3ab6b09f1a0249315ea90e1b9892e378060febd67e7570b4de444acb05.txt",
+      "size": 18
+    }
+  ],
   "containerVersion": 1,
   "format": "org.spurwerk.project",
   "parts": [

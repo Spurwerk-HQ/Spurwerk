@@ -16,12 +16,16 @@ pub use crate::installed::default_theme;
 pub use crate::installed::install;
 pub use crate::limit::MAX_FILE_BYTES;
 pub use crate::limit::MAX_TOKEN_FILES;
+pub use crate::line_pattern::LinePattern;
 pub use crate::manifest::MANIFEST_NAME;
 pub use crate::manifest::Manifest;
 pub use crate::manifest::Mode;
 pub use crate::pack::Pack;
 pub use crate::pack::PackSource;
 pub use crate::pack::TokenFile;
+pub use crate::print::PrintColour;
+pub use crate::print::PrintLine;
+pub use crate::print::PrintText;
 pub use crate::theme::Theme;
 pub use crate::token::ColourToken;
 pub use crate::token::DurationToken;
@@ -45,6 +49,17 @@ pub const MIN_WINDOW_HEIGHT: Dip = Dip::new(600.0);
 
 /// Smallest width of a dialog (design system 12 §3), which no theme changes.
 pub const MIN_DIALOG_WIDTH: Dip = Dip::new(320.0);
+
+/// Width of a dialog with a table (design system 12 §3) where the window has room for it, which no
+/// theme changes.
+pub const TABLE_DIALOG_WIDTH: Dip = Dip::new(480.0);
+
+/// Width of a dialog with a print preview (design system 12 §3) where the window has room for it,
+/// which no theme changes.
+pub const PREVIEW_DIALOG_WIDTH: Dip = Dip::new(960.0);
+
+/// Largest width of a toast (design system 12 §10), which no theme changes.
+pub const MAX_TOAST_WIDTH: Dip = Dip::new(360.0);
 
 /// Smallest width and height that the user can give a docked panel (design system 12 §1), which no
 /// theme changes.

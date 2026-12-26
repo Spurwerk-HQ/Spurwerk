@@ -191,6 +191,8 @@ border-error = "status.error"
 text = "text.primary"
 # The hint below a field.
 hint = "text.secondary"
+# The unit behind a value in a field.
+unit = "text.secondary"
 
 [component.check]
 # The outline of a check box.
@@ -214,6 +216,14 @@ fill = "surface.raised"
 # The outline of a dialog.
 border = "border.control"
 
+[component.toast]
+# The ground of a toast.
+fill = "surface.raised"
+# The outline of a toast.
+border = "border.control"
+# The text of a toast.
+text = "text.primary"
+
 [component.panel]
 # The ground of a docked panel.
 fill = "surface.panel"
@@ -221,3 +231,15 @@ fill = "surface.panel"
 header-fill = "surface.window"
 # The line between two docked panels.
 separator = "border.hairline"
+
+[component.table]
+# The row below the pointer.
+row-hover = "surface.hover"
+# A selected row.
+row-selected = "selection.fill"
+# Text in a selected row.
+text-selected = "selection.on-fill"
+# The bar at the start of a selected row.
+indicator = "selection.indicator"
+# The titles of the columns.
+header = "text.secondary"

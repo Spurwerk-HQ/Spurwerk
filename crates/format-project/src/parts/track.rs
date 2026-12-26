@@ -12,25 +12,35 @@ use serde::Serialize;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_catalogue::api::TrackGeometry;
+use spwk_format_article::api::Degrees;
+use spwk_format_article::api::GeometryValue;
+use spwk_format_article::api::Invalid;
+use spwk_format_article::api::Point;
+use spwk_format_article::api::Text;
+use spwk_format_article::api::Uuid;
+use spwk_format_article::api::point;
+use spwk_format_article::api::vector;
 use spwk_geometry::api::Placement;
 use spwk_project::api::ArticleUse;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_track::api::Colour;
 use spwk_track::api::Connection;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::EndpointRef;
+use spwk_track::api::ImportedAs;
+use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Source;
+use spwk_track::api::TrackBed;
 use spwk_track::api::TrackPlan;
 
-use crate::parts::Invalid;
-use crate::parts::geometry::GeometryValue;
-use crate::parts::geometry::point;
-use crate::parts::geometry::vector;
-use crate::parts::values::Id;
-use crate::parts::values::Number;
-use crate::parts::values::Text;
-use crate::parts::values::Uuid;
+use crate::parts::drawing::DrawingValue;
+use crate::parts::height::BedValue;
+use crate::parts::height::HeightValue;
+use crate::parts::height::heights;
+use crate::parts::id::Id;
+use crate::parts::imported::ImportedValue;
 
 /// The track plan.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -42,7 +52,32 @@ pub(crate) struct TrackPart {
     /// The track pieces.
     pieces: Vec<PieceValue>,
     /// The pairs of joined endpoints. No endpoint is in two of them.
-    connections: Vec<[EndpointValue; 2]>,
+    connections: Vec<ConnectionValue>,
+    /// The drawing objects.
+    drawings: Vec<DrawingValue>,
+}
+
+/// Two joined endpoints.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConnectionValue {
+    /// The endpoints.
+    ends: [EndpointValue; 2],
+    /// The rails that the joint interrupts; without it both conduct.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    insulated: Option<InsulatedValue>,
+}
+
+/// The rails that an insulated joint interrupts, seen from its first endpoint looking away from the
+/// piece.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+enum InsulatedValue {
+    Left,
+    Right,
+    Both,
 }
 
 /// A layer.
@@ -50,13 +85,13 @@ pub(crate) struct TrackPart {
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct LayerValue {
-    /// The ID, which no piece or other layer has.
+    /// The ID, which no piece, drawing object or other layer has.
     id: Id,
     /// The name, which may be empty.
     name: Text,
     /// Whether the plan shows the layer.
     visible: bool,
-    /// Whether the pieces of the layer are locked.
+    /// Whether the objects of the layer are locked.
     locked: bool,
     /// Whether the layer is a module.
     module: bool,
@@ -65,25 +100,37 @@ struct LayerValue {
     colour: Option<[u8; 3]>,
 }
 
-/// A track piece. It has an article, a geometry or, as flex track, both.
+/// A track piece. It has an article, a geometry or, as flex track or as a part of an article, both.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PieceValue {
-    /// The ID, which no layer or other piece has.
+    /// The ID, which no layer, drawing object or other piece has.
     id: Id,
     /// The layer that the piece lies on.
     layer: Id,
     /// The article, listed in the part `articles`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     article: Option<Uuid>,
-    /// The shape of free track, or of flex track as it was bent and cut.
+    /// The shape of free track, of flex track as it was bent and cut, or of a part of an article.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     geometry: Option<GeometryValue>,
+    /// Whether the piece was cut from an article that is no flex track; `false` if it is left out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    cut: bool,
     /// Where the piece lies.
     placement: PlacementValue,
     /// Whether the piece is locked.
     locked: bool,
+    /// The heights that are set, each endpoint at most once. The others follow from them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    heights: Vec<HeightValue>,
+    /// What the piece lies on and what covers it; without it, it lies in the open on the ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bed: Option<BedValue>,
+    /// What a file that the piece was imported from says about it; only for free track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    imported_as: Option<ImportedValue>,
 }
 
 /// Where a shape lies: mirrored at its x axis if so, then turned about its origin, then moved.
@@ -91,10 +138,10 @@ struct PieceValue {
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PlacementValue {
-    /// Where the origin of the shape goes, in millimetres.
-    at: [Number; 2],
-    /// The turn in radians against the clock.
-    rotation: Number,
+    /// Where the origin of the shape goes.
+    at_mm: Point,
+    /// The turn against the clock.
+    rotation_deg: Degrees,
     /// Whether the shape is mirrored.
     mirrored: bool,
 }
@@ -115,9 +162,10 @@ impl From<&TrackPlan> for TrackPart {
         Self {
             layers: plan.layers().iter().map(LayerValue::from).collect(),
             pieces: plan.pieces().map(|piece| piece.as_ref().into()).collect(),
-            connections: plan
-                .connections()
-                .map(|connection| connection.ends().map(EndpointValue::from))
+            connections: plan.connections().map(ConnectionValue::from).collect(),
+            drawings: plan
+                .drawings()
+                .map(|drawing| drawing.as_ref().into())
                 .collect(),
         }
     }
@@ -146,13 +194,50 @@ impl From<&Piece> for PieceValue {
             layer: piece.layer.into(),
             article: piece.source.article().map(Uuid::from),
             geometry: shape.map(GeometryValue::from),
+            cut: matches!(piece.source, Source::Cut(_)),
             placement: PlacementValue {
-                at: point(placement.offset()),
-                rotation: placement.rotation().into(),
+                at_mm: point(placement.offset()),
+                rotation_deg: placement.rotation().into(),
                 mirrored: placement.is_mirrored(),
             },
             locked: piece.is_locked,
+            heights: piece.heights.iter().map(HeightValue::from).collect(),
+            bed: BedValue::unusual(piece.bed),
+            imported_as: piece.imported_as.as_deref().map(ImportedValue::from),
         }
+    }
+}
+
+impl From<Connection> for ConnectionValue {
+    fn from(connection: Connection) -> Self {
+        Self {
+            ends: connection.ends().map(EndpointValue::from),
+            insulated: match connection.insulation() {
+                Insulation::None => None,
+                Insulation::Left => Some(InsulatedValue::Left),
+                Insulation::Right => Some(InsulatedValue::Right),
+                Insulation::Both => Some(InsulatedValue::Both),
+            },
+        }
+    }
+}
+
+impl TryFrom<ConnectionValue> for Connection {
+    type Error = Invalid;
+
+    fn try_from(connection: ConnectionValue) -> Result<Self, Invalid> {
+        let [one, other] = connection.ends;
+        let insulation = match connection.insulated {
+            None => Insulation::None,
+            Some(InsulatedValue::Left) => Insulation::Left,
+            Some(InsulatedValue::Right) => Insulation::Right,
+            Some(InsulatedValue::Both) => Insulation::Both,
+        };
+        Ok(Self::insulated(
+            one.try_into()?,
+            other.try_into()?,
+            insulation,
+        ))
     }
 }
 
@@ -188,18 +273,26 @@ impl TrackPart {
             .into_iter()
             .map(|piece| piece.into_piece(&shapes))
             .collect::<Result<Vec<_>, _>>()?;
-        let mut ids = BTreeSet::new();
-        let mut all = layers.iter().map(|layer| layer.id);
-        let mut others = pieces.iter().map(|piece| piece.id);
-        if !all.all(|id| ids.insert(id)) || !others.all(|id| ids.insert(id)) {
+        let drawings = self
+            .drawings
+            .into_iter()
+            .map(DrawingObject::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut seen = BTreeSet::new();
+        let ids = layers.iter().map(|layer| layer.id);
+        let ids = ids.chain(pieces.iter().map(|piece| piece.id));
+        let mut ids = ids.chain(drawings.iter().map(|drawing| drawing.id));
+        if !ids.all(|id| seen.insert(id)) {
             return Err(Invalid);
         }
         let connections = self
             .connections
             .into_iter()
-            .map(|[one, other]| Ok(Connection::new(one.try_into()?, other.try_into()?)))
-            .collect::<Result<Vec<_>, Invalid>>()?;
-        TrackPlan::from_parts(layers, pieces, connections).or(Err(Invalid))
+            .map(Connection::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        TrackPlan::from_parts(layers, pieces, connections)
+            .and_then(|plan| plan.with_drawings(drawings))
+            .or(Err(Invalid))
     }
 }
 
@@ -226,6 +319,8 @@ impl PieceValue {
         let article = self.article.map(ArticleId::try_from).transpose()?;
         let own = self.geometry.map(TrackGeometry::try_from).transpose()?;
         let (source, geometry) = match (article, own) {
+            (Some(article), Some(own)) if self.cut => (Source::Cut(article), Some(Arc::new(own))),
+            _ if self.cut => return Err(Invalid),
             (Some(article), Some(own)) => (Source::Flex(article), Some(Arc::new(own))),
             (Some(article), None) => {
                 let shape = shapes.get(&article).map(Arc::clone);
@@ -234,8 +329,12 @@ impl PieceValue {
             (None, Some(own)) => (Source::Free, Some(Arc::new(own))),
             (None, None) => return Err(Invalid),
         };
+        let imported_as = self.imported_as.map(|own| Arc::new(ImportedAs::from(own)));
+        if imported_as.is_some() && source != Source::Free {
+            return Err(Invalid);
+        }
         let place = self.placement;
-        let placement = Placement::new(vector(place.at), place.rotation.angle());
+        let placement = Placement::new(vector(place.at_mm), place.rotation_deg.angle());
         Ok(Piece {
             id: self.id.try_into()?,
             source,
@@ -247,6 +346,9 @@ impl PieceValue {
             },
             layer: self.layer.try_into()?,
             is_locked: self.locked,
+            heights: heights(self.heights)?,
+            bed: self.bed.map_or_default(TrackBed::from),
+            imported_as,
         })
     }
 }

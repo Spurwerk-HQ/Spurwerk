@@ -37,11 +37,10 @@ impl SystemDialog {
         question: &FileQuestion,
         offer: &FileOffer,
     ) -> Result<PathBuf, FileAnswer> {
-        let mut dialog = self
-            .empty
-            .clone()
-            .set_title(&question.title)
-            .add_filter(&question.kind.name, &[question.kind.extension]);
+        let mut dialog = self.empty.clone().set_title(&question.title);
+        if !question.kind.extensions.is_empty() {
+            dialog = dialog.add_filter(&question.kind.name, &question.kind.extensions);
+        }
         if let Some(folder) = &offer.folder {
             dialog = dialog.set_directory(folder);
         }

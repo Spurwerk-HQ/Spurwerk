@@ -102,7 +102,8 @@ pub(crate) fn focused(ui: &Ui) -> Option<Id> {
 }
 
 /// Whether the focused element shows the focus indicator.
-pub(crate) fn is_visible(context: &Context) -> bool {
+#[must_use]
+pub fn is_visible(context: &Context) -> bool {
     context
         .plugin_opt::<FocusKeeper>()
         .is_some_and(|plugin| plugin.lock().visible)
@@ -147,7 +148,7 @@ pub(crate) fn go_to(context: &Context, id: Id) {
 }
 
 /// Keeps `keys` for the focused element `id` instead of letting egui move the focus with them.
-pub(crate) fn hold(ui: &Ui, id: Id, keys: EventFilter) {
+pub fn hold(ui: &Ui, id: Id, keys: EventFilter) {
     ui.memory_mut(|memory| memory.set_focus_lock_filter(id, keys));
 }
 
@@ -168,7 +169,7 @@ fn reveal(ui: &Ui, rect: Rect) {
 
 /// Draws the focus indicator around `rect`, over whatever clips the element, and brings the
 /// element into view.
-pub(crate) fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
+pub fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
     let ring = kit.stroke(LengthToken::StrokeFocus, ColourToken::FocusRing);
     let inner = kit.stroke(LengthToken::StrokeControl, ColourToken::FocusInner);
     let reach = inner.width + ring.width;

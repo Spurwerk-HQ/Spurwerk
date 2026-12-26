@@ -4,25 +4,61 @@
 use std::fs;
 
 use spwk_format_project::api::ProjectFile;
+use spwk_l10n::api::Languages;
 use spwk_platform_native::api::NativeFileService;
 use spwk_ports_platform::api::FileLocation;
 use spwk_project::api::Command;
 use spwk_testkit::api::TestFolder;
+use spwk_ui::api::Autosave;
 use spwk_ui::api::Changes;
 use spwk_ui::api::OpenFailure;
 use spwk_ui::api::ProjectAccess;
+use spwk_ui::api::ProjectNotice;
 use spwk_ui::api::SaveProblem;
 
 use super::*;
+
+mod attachments;
+mod catalogue;
+mod checks;
+mod collection;
+mod exports;
+mod layouts;
+mod prices;
+mod several;
+mod vehicles;
+mod versions;
 
 const VERSION: &str = "1.0.0";
 
 /// Runs `test` with a desk, and ends once its threads have.
 fn with_desk(test: impl FnOnce(&mut ModelThread)) {
+    with_folders(Folders::default(), test);
+}
+
+/// Runs `test` with a desk that keeps earlier versions in `folder`.
+fn with_versions(versions: Option<FileLocation>, test: impl FnOnce(&mut ModelThread)) {
+    let folders = Folders {
+        versions,
+        ..Folders::default()
+    };
+    with_folders(folders, test);
+}
+
+/// Runs `test` with a desk that keeps its files in `folders`.
+fn with_folders(folders: Folders, test: impl FnOnce(&mut ModelThread)) {
     let log = Logger::silent();
     thread::scope(|scope| {
-        let storage = Box::new(ProjectFile::new(VERSION));
-        let mut desk = ModelThread::start(scope, &NativeFileService, storage, &log).unwrap();
+        let formats = Formats {
+            storage: Box::new(ProjectFile::new(VERSION)),
+            exporters: Exporters::built_in(&Languages::bundled().unwrap()),
+            importers: Importers::built_in(),
+            lists: ListImporters::built_in(),
+            vehicles: VehicleImporters::built_in(),
+        };
+        let files = &NativeFileService;
+        let mut desk = ModelThread::start(scope, files, formats, folders, &log).unwrap();
+        ask(&mut desk, ProjectRequest::Autosave(Autosave::default()));
         test(&mut desk);
     });
 }
@@ -75,7 +111,7 @@ fn a_saved_project_opens_again_unchanged() {
         ask(desk, ProjectRequest::Save);
         assert_eq!(fs::read(file.as_path()).unwrap(), first);
 
-        let empty = ask(desk, ProjectRequest::New);
+        let empty = ask(desk, ProjectRequest::Close);
         assert_eq!((layers(&empty), empty.file), (1, None));
         let opened = ask(desk, ProjectRequest::Open(file.clone()));
         assert_eq!(opened.project.track(), saved.project.track());
@@ -125,7 +161,7 @@ fn a_file_that_is_no_project_leaves_the_open_one() {
         ] {
             let state = ask(desk, ProjectRequest::Open(file.clone()));
             assert_eq!((layers(&state), state.changes), (2, Changes::Unsaved));
-            let message = ProjectMessage::NotOpened(file.name(), failure);
+            let message = ProjectNotice::NotOpened(file.name(), failure).into();
             assert_eq!(desk.take_message(), Some(message));
         }
     });
@@ -139,7 +175,8 @@ fn a_failed_save_leaves_the_project_unsaved() {
         let file = folder.location("missing").join("Layout.spwk");
         let state = ask(desk, ProjectRequest::SaveAs(file));
         assert_eq!((state.changes, state.file), (Changes::Unsaved, None));
-        let message = ProjectMessage::NotSaved("Layout.spwk".to_owned(), SaveProblem::NoFolder);
+        let message =
+            ProjectNotice::NotSaved("Layout.spwk".to_owned(), SaveProblem::NoFolder).into();
         assert_eq!(desk.take_message(), Some(message));
     });
 }
@@ -165,19 +202,35 @@ fn a_damaged_file_is_only_copied() {
             matches!(state.access, ProjectAccess::ReadOnly(_)),
             "{state:?}"
         );
-        assert_eq!(desk.take_message(), Some(ProjectMessage::OpenedReadOnly));
+        assert_eq!(
+            desk.take_message(),
+            Some(ProjectNotice::OpenedReadOnly.into())
+        );
         let before = layers(&state);
         assert_eq!(layers(&ask(desk, add_layer("two"))), before);
 
         ask(desk, ProjectRequest::Save);
         ask(desk, ProjectRequest::SaveAs(file.clone()));
-        let problem = SaveProblem::DamagedOriginal;
-        let message = ProjectMessage::NotSaved("Layout.spwk".to_owned(), problem);
+        let problem = SaveProblem::OwnFile;
+        let message = ProjectNotice::NotSaved("Layout.spwk".to_owned(), problem).into();
         assert_eq!(desk.take_message(), Some(message));
         assert_eq!(fs::read(file.as_path()).unwrap(), damaged);
 
         let state = ask(desk, ProjectRequest::SaveAs(copy.clone()));
         assert_eq!(state.access, ProjectAccess::Editable);
         assert_eq!(state.file, Some(copy));
+    });
+}
+
+#[test]
+fn an_edit_that_the_project_refuses_is_told_with_its_reason() {
+    with_desk(|desk| {
+        let last_layer = settled(desk).project.track().layers()[0].id;
+        let state = ask(desk, ProjectRequest::Edit(Command::RemoveLayer(last_layer)));
+        assert_eq!((layers(&state), state.changes), (1, Changes::None));
+        let Some(ProjectMessage::Refused(reason)) = desk.take_message() else {
+            panic!("no reason is told");
+        };
+        assert_eq!(reason.to_string(), "the layer is in use");
     });
 }

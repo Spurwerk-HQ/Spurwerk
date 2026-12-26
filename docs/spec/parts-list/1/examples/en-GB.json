@@ -1,0 +1,68 @@
+{
+  "format": "org.spurwerk.parts-list",
+  "schemaVersion": 1,
+  "language": "en-GB",
+  "parts": [
+    {
+      "kind": "flex-track",
+      "quantity": 1,
+      "brand": "Example",
+      "number": "F9",
+      "name": "Track, 1/2\" longer",
+      "trackLaidMm": 900.0
+    },
+    {
+      "kind": "track",
+      "quantity": 2,
+      "brand": "Example",
+      "number": "G1",
+      "name": "Track, 1/2\" longer",
+      "price": {
+        "unit": "3.95",
+        "total": "7.90",
+        "currency": "EUR"
+      }
+    },
+    {
+      "kind": "track",
+      "quantity": 2,
+      "brand": "Example",
+      "number": "G230",
+      "name": "Straight"
+    },
+    {
+      "kind": "track",
+      "quantity": 1,
+      "brand": "Example",
+      "number": "S5",
+      "source": {
+        "tool": "XTrackCAD",
+        "collection": "Example H0"
+      }
+    },
+    {
+      "kind": "track-without-article",
+      "trackLaidMm": 200.2
+    },
+    {
+      "kind": "rail-joiner",
+      "quantity": 2,
+      "brand": "Example",
+      "number": "J1",
+      "trackSystem": "Example track",
+      "price": {
+        "unit": "0.125",
+        "total": "0.25",
+        "currency": "EUR"
+      }
+    },
+    {
+      "kind": "rail-joiner",
+      "quantity": 1
+    },
+    {
+      "kind": "insulated-rail-joiner",
+      "quantity": 1
+    }
+  ]
+}

@@ -7,22 +7,27 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_attachment::api::Attachment;
+use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::Catalogue;
-use spwk_catalogue::api::TrackGeometry;
+use spwk_catalogue::api::ThirdPartySource;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
-use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 
 use crate::article_use::ArticleUse;
 use crate::settings::ProjectSettings;
+use crate::step;
+use crate::step::Articles;
 
 /// One layout with everything planned for it. A clone is a cheap snapshot.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Project {
     pub(crate) settings: ProjectSettings,
-    pub(crate) articles: BTreeMap<ArticleId, ArticleUse>,
+    pub(crate) articles: Articles,
     pub(crate) track: TrackPlan,
+    pub(crate) attachments: BTreeMap<ContentHash, Attachment>,
 }
 
 /// Why parts make no Project.
@@ -35,6 +40,12 @@ pub enum ProjectError {
 }
 
 impl Project {
+    /// The most files of all notes. With the parts of a Project they stay below the most entries
+    /// that its file can have.
+    pub const MOST_ATTACHMENTS: usize = 900;
+    /// The most bytes of the files of all notes, which leave room for the parts of a Project.
+    pub const MOST_ATTACHED_BYTES: usize = 200 << 20;
+
     /// Puts a Project together from its parts, as a file holds them.
     ///
     /// # Errors
@@ -45,7 +56,7 @@ impl Project {
         articles: impl IntoIterator<Item = ArticleUse>,
         track: TrackPlan,
     ) -> Result<Self, ProjectError> {
-        let articles: BTreeMap<_, _> = articles
+        let articles: Articles = articles
             .into_iter()
             .map(|article| (article.id(), article))
             .collect();
@@ -60,7 +71,18 @@ impl Project {
             settings,
             articles,
             track,
+            attachments: BTreeMap::new(),
         })
+    }
+
+    /// The Project with the contents of the files that its notes name.
+    #[must_use]
+    pub fn with_attachments(self, attachments: impl IntoIterator<Item = Attachment>) -> Self {
+        let attachments = attachments.into_iter();
+        Self {
+            attachments: attachments.map(|one| (one.hash(), one)).collect(),
+            ..self
+        }
     }
 
     /// What the user decided for the whole Project.
@@ -81,6 +103,67 @@ impl Project {
         self.articles.get(&id)
     }
 
+    /// The file with this content, which a note names or named since the Project was opened.
+    #[must_use]
+    pub fn attachment(&self, content: ContentHash) -> Option<&Attachment> {
+        self.attachments.get(&content)
+    }
+
+    /// Whether there is room for more files beside those that notes name.
+    #[must_use]
+    pub(crate) fn takes_attachments(&self, more: &[Attachment]) -> bool {
+        let all = self.used_attachments().chain(more);
+        let sizes: BTreeMap<_, _> = all.map(|one| (one.hash(), one.content().len())).collect();
+        sizes.len() <= Self::MOST_ATTACHMENTS
+            && sizes.values().sum::<usize>() <= Self::MOST_ATTACHED_BYTES
+    }
+
+    /// The files that notes name, each content once.
+    pub fn used_attachments(&self) -> impl Iterator<Item = &Attachment> {
+        let used: BTreeSet<_> = self.track.files().collect();
+        used.into_iter().filter_map(|file| self.attachment(file))
+    }
+
+    /// An article that the Project uses with everything about it, or `None` if `catalogue` lacks
+    /// the version in use.
+    #[must_use]
+    pub fn whole_article<'a>(
+        &'a self,
+        id: ArticleId,
+        catalogue: &'a Catalogue,
+    ) -> Option<&'a Arc<Article>> {
+        match self.article(id)? {
+            ArticleUse::Embedded(article) => Some(article),
+            ArticleUse::Referenced(reference) => catalogue.article_of(id, &reference.source),
+            ArticleUse::Lost(_) => None,
+        }
+    }
+
+    /// Whether `article` can be placed as it is, because the Project uses no other version of it.
+    #[must_use]
+    pub fn takes(&self, article: &Arc<Article>) -> bool {
+        match self.article(article.id) {
+            None | Some(ArticleUse::Lost(_)) => true,
+            Some(known) => *known == ArticleUse::of(article),
+        }
+    }
+
+    /// The version of `article` that can be placed: the one that the Project uses already, or
+    /// `article` itself if it uses none. `None` if `catalogue` lacks the version in use.
+    #[must_use]
+    pub fn version_to_place(
+        &self,
+        article: &Arc<Article>,
+        catalogue: &Catalogue,
+    ) -> Option<Arc<Article>> {
+        match self.article(article.id) {
+            None | Some(ArticleUse::Lost(_)) => Some(Arc::clone(article)),
+            Some(ArticleUse::Embedded(_) | ArticleUse::Referenced(_)) => {
+                self.whole_article(article.id, catalogue).map(Arc::clone)
+            }
+        }
+    }
+
     /// The articles that a piece uses.
     pub fn used_articles(&self) -> impl Iterator<Item = &ArticleUse> {
         let pieces = self.track.pieces();
@@ -94,23 +177,31 @@ impl Project {
     /// piece of an article that is missing there, or is there in another version, stays without.
     #[must_use]
     pub fn resolved(&self, catalogue: &Catalogue) -> Self {
-        let mut shapes: BTreeMap<ArticleId, Arc<TrackGeometry>> = BTreeMap::new();
-        for article in self.articles.values() {
-            if let ArticleUse::Referenced(reference) = article {
-                let found = catalogue.article(reference.id);
-                let same = found.filter(|found| ArticleUse::of(found) == *article);
-                if let Some(found) = same {
-                    shapes.insert(reference.id, Arc::new(found.track.geometry.clone()));
-                }
-            }
-        }
         Self {
-            track: self.track.with_shapes(|source| match source {
-                Source::Article(article) => shapes.get(&article).map(Arc::clone),
-                Source::Flex(_) | Source::Free => None,
-            }),
+            track: self
+                .track
+                .with_shapes(&step::shapes(&self.articles, catalogue)),
             ..self.clone()
         }
+    }
+
+    /// The third-party data that pieces need to have a shape, each version once.
+    #[must_use]
+    pub fn missing_sources(&self) -> Vec<&ThirdPartySource> {
+        let pieces = self.track.pieces();
+        let shapeless = pieces.filter(|piece| piece.geometry.is_none());
+        let articles: BTreeSet<_> = shapeless
+            .filter_map(|piece| piece.source.article())
+            .collect();
+        let mut sources = Vec::new();
+        for article in articles.iter().filter_map(|id| self.articles.get(id)) {
+            if let ArticleUse::Referenced(reference) = article
+                && !sources.contains(&&reference.source)
+            {
+                sources.push(&reference.source);
+            }
+        }
+        sources
     }
 
     /// The greatest ID in use.

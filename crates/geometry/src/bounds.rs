@@ -16,13 +16,16 @@ impl Bounds {
     /// The rectangle around `points`, or `None` without a point.
     #[must_use]
     pub fn around(points: impl IntoIterator<Item = DVec2>) -> Option<Self> {
-        points
-            .into_iter()
-            .map(|point| Self {
-                least: point,
-                greatest: point,
-            })
-            .reduce(Self::union)
+        points.into_iter().map(Self::at).reduce(Self::union)
+    }
+
+    /// The rectangle that is only `point`.
+    #[must_use]
+    pub const fn at(point: DVec2) -> Self {
+        Self {
+            least: point,
+            greatest: point,
+        }
     }
 
     /// The corner at the lower left.

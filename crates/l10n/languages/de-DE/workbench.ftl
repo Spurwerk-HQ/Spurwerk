@@ -20,6 +20,10 @@ menu-bar = Menüleiste
 
 menu-file = Datei
 
+menu-track = Gleis
+
+menu-drawing = Zeichnung
+
 menu-hide = Spurwerk ausblenden
 menu-hide-others = Andere ausblenden
 menu-show-all = Alle einblenden
@@ -45,13 +49,13 @@ guide-not-opened = Kein Programm hat das Handbuch geöffnet. Öffne diese Datei 
 command-quit = Beenden
 
 panel-track-plan = Gleisplan
-panel-track-plan-description = Hier wird der Plan der Anlage gezeichnet
 
 panel-objects = Objekte
-panel-objects-description = Listet alles im Plan auf
+panel-findings = Befunde
+panel-layers = Ebenen
 
 panel-inspector = Eigenschaften
-panel-inspector-description = Zeigt die Werte der Auswahl
+panel-catalogue = Katalog
 
 panel-control-panel = Stellpult
 panel-control-panel-description = Hier werden Weichen, Fahrstraßen und Signale gestellt
@@ -60,13 +64,12 @@ panel-throttles = Fahrregler
 panel-throttles-description = Hier werden Züge gefahren
 
 panel-parts = Teile
-panel-parts-description = Listet auf, was die Anlage braucht
+panel-parts-file = Teile aus Datei
 
 panel-documents = Unterlagen
 panel-documents-description = Enthält Schablonen und Pläne für den Bau
 
 panel-rolling-stock = Fahrzeuge
-panel-rolling-stock-description = Listet alle Fahrzeuge auf
 
 panel-decoders = Decoder
 panel-decoders-description = Zeigt die Decoder und ihre Einstellungen
@@ -126,3 +129,8 @@ full-screen-monitor = Monitor
 full-screen-order = Die Monitore sind von links nach rechts gezählt.
 monitor-name = Monitor { $number } ({ $width } × { $height })
 monitor-name-here = Monitor { $number } ({ $width } × { $height }), hier
+
+## Tables in panels
+
+column-sorted-ascending = { $title }, aufsteigend sortiert
+column-sorted-descending = { $title }, absteigend sortiert

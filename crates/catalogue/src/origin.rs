@@ -30,6 +30,14 @@ pub struct ThirdPartySource {
     pub version: String,
 }
 
+impl ThirdPartySource {
+    /// Whether both are versions of one collection.
+    #[must_use]
+    pub fn is_version_of(&self, other: &Self) -> bool {
+        self.tool == other.tool && self.collection == other.collection
+    }
+}
+
 impl Origin {
     /// Whether a Project may hold the article itself instead of a reference to it.
     #[must_use]

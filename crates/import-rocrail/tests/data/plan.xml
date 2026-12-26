@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made for the tests of Spurwerk. -->
+<plan title="Teststrecke" metrics="1">
+  <zlevel title="Tal" z="0"/>
+  <digint iid="test" lib="virtual"/>
+  <tklist>
+    <tk id="a" x="1" y="1" type="straight"/>
+    <tk id="b" x="2" y="1" type="buffer"/>
+    <tk id="c" x="1" y="2" type="curve"/>
+  </tklist>
+  <bklist>
+    <bk id="Halle" x="3" y="1" len="90">
+      <fbevent id="m" action="in"/>
+      <actionctrl id="licht" state="occupied"/>
+    </bk>
+    <bk id="Berg" x="3" y="2" len="70"/>
+  </bklist>
+  <swlist><sw id="w" x="8" y="1" type="left" addr1="9" port1="1"/></swlist>
+  <sglist><sg id="s" x="9" y="1" signal="main"/></sglist>
+  <fblist><fb id="m" x="7" y="1" addr="5"/></fblist>
+  <colist><co id="l" x="9" y="4" addr="30"/></colist>
+  <txlist><tx id="t" x="1" y="4" text="Lok &amp; Halle"/></txlist>
+  <stlist>
+    <st id="hin" bka="Halle" bkb="Berg"><swcmd type="sw" id="w" cmd="turnout"/></st>
+  </stlist>
+  <sclist>
+    <sc id="Plan 1"><scentry block="Berg" hour="7" minute="30"/></sc>
+  </sclist>
+  <aclist><ac id="licht" type="co" cmd="on"/></aclist>
+  <lclist>
+    <!-- A locomotive with everything that Spurwerk takes. -->
+    <lc id="E 44" addr="44" V_max="80" len="18" catnr="4711" roadname="DRG"
+        number="E 44 007" desc="Elektrolokomotive" image="e44.png" era="2"
+        remark="laeuft & laeuft
+und laeuft">
+      <fundef fn="0" text="Licht"/>
+      <fundef fn="1" text="Horn"/>
+      <cvbyte nr="1" value="44"/>
+    </lc>
+    <lc id="K&ouml;f" addr="7" V_max="0" len="8"/>
+    <dragon id="fire"/>
+  </lclist>
+  <carlist>
+    <car id="Donnerb&#252;chse" type="passenger" len="16"/>
+    <car id="Selbstentlader" type="goods"/>
+  </carlist>
+  <operatorlist><operator id="Zug" lcid="E 44" carids="Donnerb&#252;chse"/></operatorlist>
+</plan>

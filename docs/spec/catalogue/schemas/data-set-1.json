@@ -1,0 +1,1407 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "ArticleValue": {
+      "additionalProperties": false,
+      "description": "An article.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uuid",
+          "description": "The ID of the article, which never changes."
+        },
+        "names": {
+          "$ref": "#/$defs/NamesValue",
+          "description": "Its names, one per language."
+        },
+        "numbers": {
+          "description": "Its numbers, the preferred one first.",
+          "items": {
+            "$ref": "#/$defs/NumberValue"
+          },
+          "type": "array"
+        },
+        "replacedBy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The ID of the article that took its place in the range."
+        },
+        "track": {
+          "$ref": "#/$defs/TrackValue",
+          "description": "What makes it track."
+        }
+      },
+      "required": [
+        "id",
+        "numbers",
+        "names",
+        "track"
+      ],
+      "type": "object"
+    },
+    "ConductorsValue": {
+      "oneOf": [
+        {
+          "const": "twoRails",
+          "description": "Both rails, insulated from each other.",
+          "type": "string"
+        },
+        {
+          "const": "centreContacts",
+          "description": "Both rails together against contacts in the middle.",
+          "type": "string"
+        }
+      ]
+    },
+    "CurveValue": {
+      "description": "A curve, such as one of the centre line of track.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A curve whose curvature changes evenly along its length: a straight with none, an arc with\nthe same at both ends, otherwise a clothoid.",
+          "properties": {
+            "curvaturePerMm": {
+              "description": "The curvature at both ends, positive to the left: one divided by the radius.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "sweep",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/Number",
+              "description": "The length."
+            },
+            "start": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The start, looking along the curve."
+            }
+          },
+          "required": [
+            "kind",
+            "start",
+            "lengthMm",
+            "curvaturePerMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A cubic Bézier.",
+          "properties": {
+            "kind": {
+              "const": "bezier",
+              "type": "string"
+            },
+            "pointsMm": {
+              "description": "The start, the two handles and the end.",
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/Number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "pointsMm"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Degrees": {
+      "$ref": "#/$defs/Number",
+      "description": "An angle in degrees."
+    },
+    "EvidenceStatusValue": {
+      "oneOf": [
+        {
+          "const": "provisional",
+          "description": "The value waits for its confirmation.",
+          "type": "string"
+        },
+        {
+          "const": "confirmed",
+          "description": "The value is confirmed.",
+          "type": "string"
+        }
+      ]
+    },
+    "EvidenceValue": {
+      "additionalProperties": false,
+      "description": "What a measure rests on.",
+      "properties": {
+        "checked": {
+          "$ref": "#/$defs/Text",
+          "description": "The day on which it was checked, as RFC 3339 writes a date."
+        },
+        "source": {
+          "$ref": "#/$defs/Text",
+          "description": "The source."
+        },
+        "status": {
+          "$ref": "#/$defs/EvidenceStatusValue",
+          "description": "Whether a second look confirmed it."
+        }
+      },
+      "required": [
+        "source",
+        "checked",
+        "status"
+      ],
+      "type": "object"
+    },
+    "GeometryOriginValue": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measures fix it.",
+          "properties": {
+            "kind": {
+              "const": "derived",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A source of its own states it.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "kind": {
+              "const": "stated",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "GeometryValue": {
+      "additionalProperties": false,
+      "description": "The endpoints of track and the ways between them.",
+      "properties": {
+        "endpoints": {
+          "description": "The endpoints, which look away from the track.",
+          "items": {
+            "$ref": "#/$defs/PoseValue"
+          },
+          "type": "array"
+        },
+        "positions": {
+          "description": "The positions of the moving parts; track without any has one.",
+          "items": {
+            "$ref": "#/$defs/PositionValue"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "endpoints",
+        "positions"
+      ],
+      "type": "object"
+    },
+    "MeasureValue": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
+            },
+            "value": {
+              "$ref": "#/$defs/Number",
+              "description": "The measure."
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureValue2": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ConductorsValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
+            },
+            "value": {
+              "$ref": "#/$defs/ConductorsValue",
+              "description": "The measure."
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureValue3": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
+            },
+            "value": {
+              "$ref": "#/$defs/Text",
+              "description": "The measure."
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureValue4": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Degrees"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the article may differ from it, if a source states that."
+            },
+            "value": {
+              "$ref": "#/$defs/Degrees",
+              "description": "The measure."
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasureValue5": {
+      "description": "A measure, or the statement that there is none.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The measure is known.",
+          "properties": {
+            "evidence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/EvidenceValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What it rests on."
+            },
+            "state": {
+              "const": "known",
+              "type": "string"
+            },
+            "tolerance": {
+              "description": "How far the article may differ from it, if a source states that.",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "value": {
+              "description": "The measure.",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "No source states it.",
+          "properties": {
+            "state": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The article cannot have it.",
+          "properties": {
+            "state": {
+              "const": "inapplicable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MeasuresValue": {
+      "description": "The measures of an article by its kind.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A straight.",
+          "properties": {
+            "kind": {
+              "const": "straight",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length along the centre line."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A curve.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The turn from end to end."
+            },
+            "kind": {
+              "const": "curve",
+              "type": "string"
+            },
+            "radiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the centre line."
+            }
+          },
+          "required": [
+            "kind",
+            "radiusMm",
+            "angleDeg"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A turnout with a straight main track.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The turn of the diverging track."
+            },
+            "kind": {
+              "const": "turnout",
+              "type": "string"
+            },
+            "leadMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The way along the main track to the start of the curve."
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of the main track."
+            },
+            "radiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the diverging track."
+            },
+            "side": {
+              "$ref": "#/$defs/SideValue",
+              "description": "The side to which the track diverges."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "leadMm",
+            "radiusMm",
+            "angleDeg",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A turnout whose tracks both curve to one side.",
+          "properties": {
+            "innerAngleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The turn of the inner track."
+            },
+            "innerRadiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the inner track, which curves from the points on."
+            },
+            "kind": {
+              "const": "curvedTurnout",
+              "type": "string"
+            },
+            "leadMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The straight between the points and the curve of the outer track."
+            },
+            "outerAngleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The turn of the outer track."
+            },
+            "outerRadiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the outer track."
+            },
+            "side": {
+              "$ref": "#/$defs/SideValue",
+              "description": "The side to which both tracks curve."
+            }
+          },
+          "required": [
+            "kind",
+            "innerRadiusMm",
+            "innerAngleDeg",
+            "leadMm",
+            "outerRadiusMm",
+            "outerAngleDeg",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Two straights that cross at their middles.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The angle between the tracks."
+            },
+            "crossingLengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of the track that crosses it."
+            },
+            "kind": {
+              "const": "crossing",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of the main track."
+            },
+            "side": {
+              "$ref": "#/$defs/SideValue",
+              "description": "The side to which the crossing track runs."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "crossingLengthMm",
+            "angleDeg",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Two straights of one length that cross at their middles, with a curve on one side.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The angle between the straights."
+            },
+            "kind": {
+              "const": "singleSlip",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of each straight."
+            },
+            "radiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the curve."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "angleDeg",
+            "radiusMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Two straights of one length that cross at their middles, with a curve on each side.",
+          "properties": {
+            "angleDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The angle between the straights."
+            },
+            "kind": {
+              "const": "doubleSlip",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length of each straight."
+            },
+            "radiusMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The radius of the curves."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "angleDeg",
+            "radiusMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A bridge that turns about its middle.",
+          "properties": {
+            "diameterMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The distance between two exits that face each other."
+            },
+            "divisionDeg": {
+              "$ref": "#/$defs/MeasureValue4",
+              "description": "The smallest angle between two exits."
+            },
+            "kind": {
+              "const": "turntable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "diameterMm",
+            "divisionDeg"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A bridge that moves sideways between parallel tracks.",
+          "properties": {
+            "kind": {
+              "const": "transferTable",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The distance between two exits that face each other."
+            },
+            "spacingMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The distance between neighbouring tracks."
+            },
+            "tracks": {
+              "$ref": "#/$defs/MeasureValue5",
+              "description": "The number of tracks on each side."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm",
+            "spacingMm",
+            "tracks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Track that is bent and cut on the layout.",
+          "properties": {
+            "kind": {
+              "const": "flex",
+              "type": "string"
+            },
+            "lengthMm": {
+              "$ref": "#/$defs/MeasureValue",
+              "description": "The length as sold."
+            }
+          },
+          "required": [
+            "kind",
+            "lengthMm"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Any other track.",
+          "properties": {
+            "kind": {
+              "const": "other",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "NameValue": {
+      "additionalProperties": false,
+      "description": "A name in one language.",
+      "properties": {
+        "language": {
+          "$ref": "#/$defs/Text",
+          "description": "The language tag (BCP 47)."
+        },
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The name."
+        }
+      },
+      "required": [
+        "language",
+        "name"
+      ],
+      "type": "object"
+    },
+    "NamesValue": {
+      "description": "Names, one per language, in the order of the language tags.",
+      "items": {
+        "$ref": "#/$defs/NameValue"
+      },
+      "type": "array"
+    },
+    "Number": {
+      "description": "A finite number; JSON has no others.",
+      "format": "double",
+      "type": "number"
+    },
+    "NumberStatusValue": {
+      "oneOf": [
+        {
+          "const": "current",
+          "description": "The article is sold under the number.",
+          "type": "string"
+        },
+        {
+          "const": "former",
+          "description": "The article was sold under the number.",
+          "type": "string"
+        }
+      ]
+    },
+    "NumberValue": {
+      "additionalProperties": false,
+      "description": "A number of an article.",
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/Text",
+          "description": "The brand on the packaging."
+        },
+        "number": {
+          "$ref": "#/$defs/Text",
+          "description": "The number as the brand writes it."
+        },
+        "status": {
+          "$ref": "#/$defs/NumberStatusValue",
+          "description": "Whether the article is still sold under it."
+        }
+      },
+      "required": [
+        "brand",
+        "number",
+        "status"
+      ],
+      "type": "object"
+    },
+    "OriginValue": {
+      "description": "Where the articles of a data set come from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Our own data about the articles of one company.",
+          "properties": {
+            "company": {
+              "$ref": "#/$defs/Text",
+              "description": "The company."
+            },
+            "kind": {
+              "const": "published",
+              "type": "string"
+            },
+            "licence": {
+              "$ref": "#/$defs/Text",
+              "description": "The licence as an SPDX expression."
+            },
+            "rangeChecked": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The day on which the range of the company was last compared with the data, as RFC 3339\nwrites a date."
+            }
+          },
+          "required": [
+            "kind",
+            "company",
+            "licence"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The user imported a file of another program.",
+          "properties": {
+            "collection": {
+              "$ref": "#/$defs/Text",
+              "description": "The name of the data in that program."
+            },
+            "kind": {
+              "const": "imported",
+              "type": "string"
+            },
+            "licence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The licence as an SPDX expression, if the data states one."
+            },
+            "order": {
+              "description": "Counts the imports of a Catalogue: a later one has a greater number.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sha256": {
+              "$ref": "#/$defs/Text",
+              "description": "The SHA-256 of the file in lower-case hexadecimal digits."
+            },
+            "tool": {
+              "$ref": "#/$defs/Text",
+              "description": "The program that the data belongs to."
+            }
+          },
+          "required": [
+            "kind",
+            "tool",
+            "collection",
+            "sha256",
+            "order"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "PoseValue": {
+      "additionalProperties": false,
+      "description": "A place and a direction.",
+      "properties": {
+        "atMm": {
+          "description": "The place, x to the right and y up.",
+          "items": {
+            "$ref": "#/$defs/Number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "directionDeg": {
+          "$ref": "#/$defs/Degrees",
+          "description": "The direction against the clock from the x axis."
+        }
+      },
+      "required": [
+        "atMm",
+        "directionDeg"
+      ],
+      "type": "object"
+    },
+    "PositionValue": {
+      "additionalProperties": false,
+      "description": "The ways that are open in one position of the moving parts.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The name of the position, which may be empty."
+        },
+        "ways": {
+          "description": "Each way as its curves in their order. The end of one lies at the start of the next.",
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CurveValue"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "ways"
+      ],
+      "type": "object"
+    },
+    "SideValue": {
+      "oneOf": [
+        {
+          "const": "left",
+          "description": "To the left, seen from the first end.",
+          "type": "string"
+        },
+        {
+          "const": "right",
+          "description": "To the right, seen from the first end.",
+          "type": "string"
+        }
+      ]
+    },
+    "SourceKindValue": {
+      "oneOf": [
+        {
+          "const": "manufacturer",
+          "description": "Data that the maker gave with its consent.",
+          "type": "string"
+        },
+        {
+          "const": "product",
+          "description": "The product itself.",
+          "type": "string"
+        },
+        {
+          "const": "packaging",
+          "description": "The packaging of the product.",
+          "type": "string"
+        },
+        {
+          "const": "instructions",
+          "description": "The instructions of the product.",
+          "type": "string"
+        },
+        {
+          "const": "productPage",
+          "description": "The page of the product on the maker's website.",
+          "type": "string"
+        },
+        {
+          "const": "rangeOverview",
+          "description": "A geometry brochure, track-plan book or catalogue of the maker.",
+          "type": "string"
+        },
+        {
+          "const": "measurement",
+          "description": "A measurement of the product by a contributor.",
+          "type": "string"
+        },
+        {
+          "const": "derived",
+          "description": "Other values of the same article.",
+          "type": "string"
+        }
+      ]
+    },
+    "SourceValue": {
+      "additionalProperties": false,
+      "description": "An entry in a list of sources.",
+      "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its address on the web, which starts with `https://` or `http://`."
+        },
+        "edition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The edition or issue, if it states one."
+        },
+        "key": {
+          "$ref": "#/$defs/Text",
+          "description": "The name by which values refer to it, once in the list."
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKindValue",
+          "description": "What it is."
+        },
+        "title": {
+          "$ref": "#/$defs/Text",
+          "description": "What it is called."
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "title"
+      ],
+      "type": "object"
+    },
+    "Text": {
+      "description": "A text of at most 10,000 characters.",
+      "maxLength": 10000,
+      "type": "string"
+    },
+    "TrackSystemValue": {
+      "additionalProperties": false,
+      "description": "What the articles of a track system share.",
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/Text",
+          "description": "The brand that sells it."
+        },
+        "conductors": {
+          "$ref": "#/$defs/MeasureValue2",
+          "description": "What carries the current."
+        },
+        "gaugeMm": {
+          "$ref": "#/$defs/MeasureValue",
+          "description": "The distance between the rails."
+        },
+        "id": {
+          "$ref": "#/$defs/Uuid",
+          "description": "The ID of the track system, which never changes."
+        },
+        "insulatedRailJoiner": {
+          "$ref": "#/$defs/MeasureValue3",
+          "description": "The number under which it sells the joiner that keeps two rails apart electrically."
+        },
+        "names": {
+          "$ref": "#/$defs/NamesValue",
+          "description": "Its names, one per language."
+        },
+        "railHeightMm": {
+          "$ref": "#/$defs/MeasureValue",
+          "description": "The height of the rail."
+        },
+        "railJoiner": {
+          "$ref": "#/$defs/MeasureValue3",
+          "description": "The number under which the brand sells the joiner that connects two rails."
+        },
+        "scale": {
+          "$ref": "#/$defs/Number",
+          "description": "The number behind the colon of the scale, 87 for 1:87."
+        },
+        "sleeperLengthMm": {
+          "$ref": "#/$defs/MeasureValue",
+          "description": "The length of a sleeper, across the track."
+        },
+        "sleeperSpacingMm": {
+          "$ref": "#/$defs/MeasureValue",
+          "description": "The distance between the middles of neighbouring sleepers."
+        },
+        "trackSpacingMm": {
+          "$ref": "#/$defs/MeasureValue",
+          "description": "The distance between the centre lines of parallel tracks for which its articles are made."
+        }
+      },
+      "required": [
+        "id",
+        "brand",
+        "names",
+        "scale",
+        "gaugeMm",
+        "railHeightMm",
+        "sleeperLengthMm",
+        "sleeperSpacingMm",
+        "conductors",
+        "trackSpacingMm",
+        "railJoiner",
+        "insulatedRailJoiner"
+      ],
+      "type": "object"
+    },
+    "TrackValue": {
+      "additionalProperties": false,
+      "description": "The track of an article.",
+      "properties": {
+        "gaugeMm": {
+          "$ref": "#/$defs/Number",
+          "description": "The distance between the rails."
+        },
+        "geometry": {
+          "$ref": "#/$defs/GeometryValue",
+          "description": "The shape that the plan shows."
+        },
+        "geometryOrigin": {
+          "$ref": "#/$defs/GeometryOriginValue",
+          "description": "Where the shape comes from."
+        },
+        "measures": {
+          "$ref": "#/$defs/MeasuresValue",
+          "description": "The maker's measures."
+        },
+        "scale": {
+          "$ref": "#/$defs/Number",
+          "description": "The number behind the colon of the scale, 87 for 1:87."
+        },
+        "trackSystems": {
+          "description": "The IDs of the track systems that it fits; the articles of other programs name none.",
+          "items": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scale",
+        "gaugeMm",
+        "trackSystems",
+        "measures",
+        "geometry",
+        "geometryOrigin"
+      ],
+      "type": "object"
+    },
+    "Uuid": {
+      "description": "A UUID as RFC 9562 §4 writes it, in lower-case letters.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "type": "string"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/catalogue/data-set-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Articles of one origin.",
+  "properties": {
+    "articles": {
+      "description": "The articles by brand and number, each once.",
+      "items": {
+        "$ref": "#/$defs/ArticleValue"
+      },
+      "type": "array"
+    },
+    "format": {
+      "$ref": "#/$defs/Text",
+      "description": "Always `org.spurwerk.catalogue`."
+    },
+    "id": {
+      "$ref": "#/$defs/Uuid",
+      "description": "The ID of the data set."
+    },
+    "origin": {
+      "$ref": "#/$defs/OriginValue",
+      "description": "Where all its articles come from."
+    },
+    "schemaVersion": {
+      "description": "The version of this format.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "sources": {
+      "description": "What the values rest on, by key.",
+      "items": {
+        "$ref": "#/$defs/SourceValue"
+      },
+      "type": "array"
+    },
+    "trackSystems": {
+      "description": "The track systems by brand and name.",
+      "items": {
+        "$ref": "#/$defs/TrackSystemValue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "id",
+    "origin",
+    "sources",
+    "trackSystems",
+    "articles"
+  ],
+  "title": "DataSet",
+  "type": "object"
+}
