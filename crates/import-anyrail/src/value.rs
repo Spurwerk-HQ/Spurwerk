@@ -33,34 +33,35 @@ pub(crate) struct Object {
 pub(crate) struct Objects(Vec<Object>);
 
 impl Objects {
-    pub(crate) const fn len(&self) -> usize {
-        self.0.len()
-    }
+    /// The most objects of a file.
+    const MOST: usize = 1_000_000;
 
-    pub(crate) fn add(&mut self, class: &'static ClassLayout) -> ObjectId {
+    /// Adds an object without fields, unless there are too many.
+    pub(crate) fn add(&mut self, class: &'static ClassLayout) -> Option<ObjectId> {
         let id = ObjectId(self.0.len());
-        self.0.push(Object {
-            class,
-            fields: Vec::new(),
-        });
-        id
+        let is_room = id.0 < Self::MOST;
+        is_room.then(|| {
+            self.0.push(Object {
+                class,
+                fields: Vec::new(),
+            });
+            id
+        })
     }
 
     pub(crate) fn class(&self, id: ObjectId) -> Option<&'static ClassLayout> {
         self.0.get(id.0).map(|object| object.class)
     }
 
-    /// Gives an object a field. A base gives it all of its own fields.
+    /// Gives an object a field. A text of its own is trimmed.
     pub(crate) fn set(&mut self, id: ObjectId, name: Name, value: Value) {
-        let fields = match (name, &value) {
-            (Name::Base, Value::Object(base)) => self
-                .0
-                .get(base.0)
-                .map_or_else(Vec::new, |base| base.fields.clone()),
-            _other => vec![(name, value)],
+        let value = if let Value::Text(text) = &value {
+            Value::Text(text.trim().to_owned())
+        } else {
+            value
         };
         if let Some(object) = self.0.get_mut(id.0) {
-            object.fields.extend(fields);
+            object.fields.push((name, value));
         }
     }
 
@@ -87,9 +88,16 @@ impl<'a> Node<'a> {
         self.object.class
     }
 
+    /// The first field with this name among its own and, where the base stands, those of the base.
     fn value(self, name: Name) -> Option<&'a Value> {
-        let field = self.object.fields.iter().find(|(own, _)| *own == name);
-        field.map(|(_, value)| value)
+        self.object.fields.iter().find_map(|(own, value)| {
+            if *own == Name::Base {
+                // A class is no base of itself, so this ends.
+                self.resolve(value)?.value(name)
+            } else {
+                (*own == name).then_some(value)
+            }
+        })
     }
 
     pub(crate) fn number(self, name: Name) -> Option<f64> {
@@ -119,7 +127,7 @@ impl<'a> Node<'a> {
     /// The text of a field, trimmed; empty where the version lacks it.
     pub(crate) fn text(self, name: Name) -> &'a str {
         match self.value(name) {
-            Some(Value::Text(text)) => text.trim(),
+            Some(Value::Text(text)) => text,
             _other => "",
         }
     }
@@ -183,5 +191,44 @@ impl<'a> Node<'a> {
 
     pub(crate) fn count(self, name: Name) -> usize {
         self.members(name).len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ptr;
+
+    use super::*;
+    use crate::schema::basics::ELEMENT;
+    use crate::schema::object::PRODUCT;
+
+    #[test]
+    fn a_file_has_a_limit_of_objects() {
+        let mut objects = Objects::default();
+        let added = (0..1_000_001).filter_map(|_| objects.add(&ELEMENT));
+        assert_eq!(added.count(), 1_000_000);
+    }
+
+    #[test]
+    fn objects_share_the_fields_of_their_base() {
+        let mut objects = Objects::default();
+        let base = objects.add(&ELEMENT).unwrap();
+        objects.set(base, Name::Text, Value::Text(" Shed ".to_owned()));
+        objects.set(base, Name::Order, Value::Whole(1));
+        let made = [1, 2].map(|order| {
+            let product = objects.add(&PRODUCT).unwrap();
+            objects.set(product, Name::Order, Value::Whole(order + 1));
+            objects.set(product, Name::Base, Value::Object(base));
+            product
+        });
+        let [one, other] = made.map(|product| objects.node(product).unwrap());
+        assert_eq!(one.text(Name::Text), "Shed");
+        assert!(ptr::eq(one.text(Name::Text), other.text(Name::Text)));
+        // A field that both have is that of the one that the file tells first.
+        assert_eq!(
+            [one, other].map(|one| one.whole(Name::Order)),
+            [Some(2), Some(3)]
+        );
+        assert_eq!(one.whole(Name::Alpha), None);
     }
 }

@@ -51,7 +51,7 @@ impl LayoutImporter for AnyrailLayoutImporter {
     fn read(&self, file: &[u8]) -> Result<ImportedLayout, ImportError> {
         let archive = open(file)?;
         let plan = archive.plan().ok_or(ImportError::Damaged)?;
-        Ok(layout::layout(plan))
+        layout::layout(plan)
     }
 }
 

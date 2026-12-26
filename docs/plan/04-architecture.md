@@ -839,6 +839,10 @@ a longer name or number is left out and told; the longer title of its file is sh
 |---|---|---|
 | XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |
 | XTrackCAD layouts | 64 MiB, 1,000 files in an archive, 500,000 objects, 2,000,000 curves named by the paths of all pieces | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
+| AnyRail plans | 32 MiB, 1,000,000 objects, 150 levels of objects in each other, 1,000 layers, 5,000,000 comparisons for the ways of all parts, 1,000,000 corners and figures of all parts | 1,000 lines, 1,000 steps, 360 ends, 10,000 curves named by its steps, points up to 10 km from the corner of the plan |
+
+A gauge lies between 1 mm and 2 m (`is_gauge` of `catalogue`). An AnyRail part whose ways are still to be
+looked for once the comparisons are spent keeps its ends, and the preview tells it.
 
 **Images** that the user attaches, or that a Project from elsewhere holds, have up to 50 MiB and
 100,000,000 pixels; `attachment` refuses others without decoding them. `image-decoder` reads a PNG row

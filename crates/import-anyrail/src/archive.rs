@@ -26,8 +26,6 @@ use crate::value::Value;
 
 /// How deep objects may stand in each other.
 const MOST_DEPTH: usize = 150;
-/// How many objects a file may hold.
-const MOST_OBJECTS: usize = 1_000_000;
 /// The bytes of the longest name that a class can have.
 const LONGEST_NAME: usize = 64;
 /// The class number of a pointer that leads nowhere.
@@ -188,10 +186,7 @@ impl Reader<'_> {
                 return Err(ImportError::Damaged);
             }
         }
-        if self.objects.len() >= MOST_OBJECTS {
-            return Err(ImportError::TooLarge);
-        }
-        let id = self.objects.add(class);
+        let id = self.objects.add(class).ok_or(ImportError::TooLarge)?;
         if info.tracking == Tracking::Numbered {
             self.shared.push(id);
         }

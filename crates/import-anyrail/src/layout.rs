@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
 use spwk_ports_interchange::api::ImportedJoint;
@@ -18,12 +19,14 @@ use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::shortened;
 use spwk_track::api::Cover;
 use spwk_track::api::Insulation;
 use spwk_track::api::Support;
 use spwk_track::api::TrackBed;
 use spwk_track::api::is_height;
 
+use crate::budget::Budget;
 use crate::drawing;
 use crate::geometry;
 use crate::geometry::End;
@@ -40,6 +43,10 @@ use crate::value::ObjectId;
 
 /// The largest gap in millimetres at a joint that is not told.
 const TOLD_GAP: f64 = 1.5;
+/// The most corners of all drawings of a plan, since many parts may name the same figure.
+const MOST_CORNERS: usize = 1_000_000;
+/// The most characters of the name of a scale.
+const LONGEST_SCALE: usize = 100;
 
 /// The ends that a plan joins.
 pub(crate) fn joined_ends(plan: Node<'_>) -> BTreeSet<ObjectId> {
@@ -49,8 +56,8 @@ pub(crate) fn joined_ends(plan: Node<'_>) -> BTreeSet<ObjectId> {
 }
 
 /// Turns a plan into a layout.
-pub(crate) fn layout(node: Node<'_>) -> ImportedLayout {
-    let plan = Plan::new(node);
+pub(crate) fn layout(node: Node<'_>) -> Result<ImportedLayout, ImportError> {
+    let plan = Plan::new(node)?;
     let mut made = PlanLayout {
         layout: ImportedLayout {
             places: Places::Objects,
@@ -61,16 +68,21 @@ pub(crate) fn layout(node: Node<'_>) -> ImportedLayout {
         ends: BTreeMap::new(),
         scales: BTreeMap::new(),
         gauges: BTreeMap::new(),
+        with_track: BTreeMap::new(),
+        comparisons: Budget::new(PartTrack::MOST_COMPARISONS),
+        corners: Budget::new(MOST_CORNERS),
     };
     let mut things: Vec<_> = plan.things.iter().collect();
     things.sort_by(|one, other| one.order().total_cmp(&other.order()));
     for thing in things {
         made.add(thing);
     }
-    for joint in node.objects(Name::Connections) {
+    let mut seen = BTreeSet::new();
+    let joints = node.objects(Name::Connections);
+    for joint in joints.filter(|joint| seen.insert(joint.id)) {
         made.add_joint(joint);
     }
-    made.finish(node)
+    Ok(made.finish(node))
 }
 
 /// A layout in the making.
@@ -80,8 +92,12 @@ struct PlanLayout {
     ends: BTreeMap<ObjectId, PlacedEnd>,
     /// How often each name of a scale occurs.
     scales: BTreeMap<String, usize>,
-    /// How often each gauge occurs, by its bits.
+    /// How often each gauge occurs, by the bits of its millimetres.
     gauges: BTreeMap<u64, usize>,
+    /// Whether the parts beside joints have track.
+    with_track: BTreeMap<ObjectId, bool>,
+    comparisons: Budget,
+    corners: Budget,
 }
 
 /// An end of an imported piece.
@@ -98,7 +114,7 @@ impl PlanLayout {
         match &thing.kind {
             ThingKind::Track(part) => self.add_piece(thing, *part),
             ThingKind::Drawing(drawn) => {
-                let drawn = drawing::draw(drawn);
+                let drawn = drawing::draw(drawn, &mut self.corners);
                 let drawings = drawn.drawings.into_iter().map(|drawing| ImportedDrawing {
                     line: thing.number,
                     layer: thing.layer,
@@ -117,18 +133,21 @@ impl PlanLayout {
 
     fn add_piece(&mut self, thing: &Thing<'_>, part: Node<'_>) {
         let line = thing.number;
-        let Some(track) = PartTrack::read(part, &self.joined) else {
+        let Some(track) = PartTrack::read(part, &self.joined, &mut self.comparisons) else {
             self.tell(Some(line), LayoutProblemKind::Damaged);
             return;
         };
         let first = part::first_line(part);
         let scale = first.map_or("", |line| line.text(Name::Scale));
+        let scale = shortened(scale, LONGEST_SCALE);
         if !scale.is_empty() {
             *self.scales.entry(label::clean(scale)).or_default() += 1;
         }
-        let gauge = first.and_then(|line| line.number(Name::Gauge));
-        if let Some(gauge) = gauge.filter(|gauge| *gauge > 0.0) {
-            *self.gauges.entry(gauge.to_bits()).or_default() += 1;
+        if let Some(gauge) = first.and_then(geometry::gauge) {
+            *self
+                .gauges
+                .entry(gauge.millimetres().to_bits())
+                .or_default() += 1;
         }
         if drawing::has_figures(part) {
             self.leave_out(LeftOut::TrackLook, 1);
@@ -180,7 +199,11 @@ impl PlanLayout {
             .map(|name| joint.object(name))
             .into_iter();
         // Parts without track, such as platforms, are joined to each other and to track as well.
-        if parts.any(|part| part.is_some_and(|part| !part::has_track(part))) {
+        let mut has_track = |part: Node<'_>| {
+            let known = self.with_track.entry(part.id);
+            *known.or_insert_with(|| part::has_track(part))
+        };
+        if parts.any(|part| part.is_some_and(|part| !has_track(part))) {
             return;
         }
         let ids = [Name::Start, Name::End].map(|name| joint.object(name).map(|end| end.id));
@@ -232,7 +255,8 @@ impl PlanLayout {
             }
         }
         let gauge = self.gauges.iter().max_by_key(|(_, count)| **count);
-        self.layout.gauge = gauge.map(|(gauge, _)| geometry::length(f64::from_bits(*gauge)));
+        self.layout.gauge =
+            gauge.map(|(gauge, _)| Length::from_millimetres(f64::from_bits(*gauge)));
         self.leave_out(LeftOut::Controls, plan.count(Name::Sections));
         let notes = plan.object(Name::Notes);
         if notes.is_some_and(|notes| !notes.text(Name::Text).is_empty()) {

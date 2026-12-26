@@ -46,6 +46,11 @@ pub struct ImportedLayout {
     pub left_out: BTreeMap<LeftOut, usize>,
 }
 
+impl ImportedLayout {
+    /// The most layers that an importer reads.
+    pub const MOST_LAYERS: usize = 1_000;
+}
+
 /// What the number of a place in a file counts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Places {

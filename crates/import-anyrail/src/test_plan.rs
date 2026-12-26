@@ -197,7 +197,7 @@ pub(crate) fn colour(name: [Name; 4], [red, green, blue]: [i32; 3]) -> Vec<(Name
     ]
 }
 
-const LINE: [Name; 4] = [Name::LineColour, Name::Red, Name::Green, Name::Blue];
+pub(crate) const LINE: [Name; 4] = [Name::LineColour, Name::Red, Name::Green, Name::Blue];
 const AREA: [Name; 4] = [Name::Fill, Name::FillRed, Name::FillGreen, Name::FillBlue];
 
 /// A shed of a red area with a thin blue outline.
@@ -260,7 +260,7 @@ pub(crate) fn ruler() -> TestObject {
 }
 
 /// What an invented plan is made of.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct TestPlan {
     pub(crate) parts: Vec<TestObject>,
     pub(crate) joints: Vec<TestObject>,

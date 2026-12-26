@@ -13,6 +13,7 @@ pub mod api;
 mod archive;
 mod article_importer;
 mod articles;
+mod budget;
 mod byte_reader;
 mod drawing;
 mod geometry;
@@ -35,6 +36,8 @@ mod ways;
 mod archive_tests;
 #[cfg(test)]
 mod article_tests;
+#[cfg(test)]
+mod limit_tests;
 #[cfg(test)]
 mod part_tests;
 #[cfg(test)]

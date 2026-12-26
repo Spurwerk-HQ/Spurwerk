@@ -23,6 +23,7 @@ use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_layout_import::api::is_shape_of;
+use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::ImportedShape;
 use spwk_ports_interchange::api::SkipReason;
@@ -30,6 +31,7 @@ use spwk_ports_interchange::api::SkippedEntry;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::is_storable_text;
 
+use crate::budget::Budget;
 use crate::geometry;
 use crate::label;
 use crate::label::TOOL;
@@ -63,12 +65,16 @@ impl Label {
 }
 
 /// The articles of a plan, whose file is their `source`.
-pub(crate) fn articles(node: Node<'_>, source: ThirdPartySource) -> ImportedArticles {
+pub(crate) fn articles(
+    node: Node<'_>,
+    source: ThirdPartySource,
+) -> Result<ImportedArticles, ImportError> {
     let mut found = BTreeMap::new();
     let mut without_track = BTreeSet::new();
-    for thing in Plan::new(node).things {
+    let mut budget = Budget::new(PartTrack::MOST_COMPARISONS);
+    for thing in Plan::new(node)?.things {
         match thing.kind {
-            ThingKind::Track(part) => add(&mut found, part),
+            ThingKind::Track(part) => add(&mut found, part, &mut budget),
             ThingKind::Drawing(drawn) => {
                 let parts = drawn.members.into_iter();
                 let parts = parts.filter(|member| member.class() == &PART);
@@ -88,15 +94,19 @@ pub(crate) fn articles(node: Node<'_>, source: ThirdPartySource) -> ImportedArti
             }
         }
     }
-    ImportedArticles {
+    Ok(ImportedArticles {
         set: ImportedSet::new(source, articles),
         skipped,
         other_entries: without_track.len(),
-    }
+    })
 }
 
 /// Adds the article of a part, which needs a number. Parts with one label have to agree on its track.
-fn add(found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>, part: Node<'_>) {
+fn add(
+    found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>,
+    part: Node<'_>,
+    budget: &mut Budget,
+) {
     let label = Label::of(part);
     let track = if label.number.is_empty() {
         Err(SkipReason::Unreadable)
@@ -106,7 +116,7 @@ fn add(found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>, part: Node
     {
         Err(SkipReason::LongText)
     } else {
-        track(part)
+        track(part, budget)
     };
     match found.entry(label) {
         Entry::Vacant(place) => {
@@ -114,7 +124,7 @@ fn add(found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>, part: Node
         }
         Entry::Occupied(mut known) => {
             let is_same = match (known.get(), &track) {
-                (Ok(known), Ok(track)) => is_same_track(known, track),
+                (Ok(known), Ok(track)) => is_same_track(known, track, budget),
                 (Err(known), Err(reason)) => known == reason,
                 (Ok(_), Err(_)) | (Err(_), Ok(_)) => false,
             };
@@ -125,23 +135,28 @@ fn add(found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>, part: Node
     }
 }
 
-fn is_same_track(one: &TrackArticle, other: &TrackArticle) -> bool {
-    one.scale == other.scale
+/// Whether both have one shape, as far as the budget allows to compare them.
+fn is_same_track(one: &TrackArticle, other: &TrackArticle, budget: &mut Budget) -> bool {
+    let comparisons = |track: &TrackArticle| {
+        let ends = track.geometry.endpoints().len();
+        ends * (ends + track.geometry.routes().count())
+    };
+    budget.spend(comparisons(one) + comparisons(other)).is_ok()
+        && one.scale == other.scale
         && one.gauge == other.gauge
         && is_shape_of(&ImportedShape::Ways(one.geometry.clone()), &other.geometry)
         && is_shape_of(&ImportedShape::Ways(other.geometry.clone()), &one.geometry)
 }
 
-fn track(part: Node<'_>) -> Result<TrackArticle, SkipReason> {
+fn track(part: Node<'_>, budget: &mut Budget) -> Result<TrackArticle, SkipReason> {
     if part::is_flexible(part) {
         return Err(SkipReason::Flexible);
     }
     let line = part::first_line(part);
     let scale = line.and_then(|line| scale::scale(line.text(Name::Scale)));
-    let gauge = line.and_then(|line| line.number(Name::Gauge));
-    let gauge = gauge.filter(|gauge| *gauge > 0.0).map(geometry::length);
+    let gauge = line.and_then(geometry::gauge);
     let (scale, gauge) = scale.zip(gauge).ok_or(SkipReason::Scale)?;
-    let track = PartTrack::read(part, &BTreeSet::new()).ok_or(SkipReason::Unreadable)?;
+    let track = PartTrack::read(part, &BTreeSet::new(), budget).ok_or(SkipReason::Unreadable)?;
     let geometry = track.geometry.as_ref().and_then(at_origin);
     let geometry = geometry.ok_or(SkipReason::Shape)?;
     Ok(TrackArticle {
