@@ -3682,6 +3682,8 @@ name = "spwk-theme"
 version = "0.0.0"
 dependencies = [
  "serde",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
  "toml",
 ]

@@ -8,6 +8,7 @@ use std::time::Duration;
 use toml::de::DeValue;
 
 use crate::colour::Colour;
+use crate::error;
 use crate::error::ThemeProblem;
 use crate::setting;
 use crate::setting::Palette;
@@ -51,33 +52,33 @@ impl TokenSettings {
     /// Sets the token `name` to what `value` says.
     pub(crate) fn set(
         &mut self,
-        name: String,
+        name: &str,
         value: &DeValue<'_>,
         palette: &Palette,
     ) -> Result<(), ThemeProblem> {
-        if let Some(token) = ColourToken::from_name(&name) {
+        if let Some(token) = ColourToken::from_name(name) {
             return self.colours.insert(token, setting::colour(value, palette)?);
         }
-        if let Some(token) = LengthToken::from_name(&name) {
+        if let Some(token) = LengthToken::from_name(name) {
             let length = setting::reference_or(value, setting::length)?;
             return self.lengths.insert(token, length);
         }
-        if let Some(token) = TextToken::from_name(&name) {
+        if let Some(token) = TextToken::from_name(name) {
             let style = setting::reference_or(value, setting::text_style)?;
             return self.text_styles.insert(token, style);
         }
-        if let Some(token) = PatternToken::from_name(&name) {
+        if let Some(token) = PatternToken::from_name(name) {
             let pattern = setting::reference_or(value, setting::dash_pattern)?;
             return self.patterns.insert(token, pattern);
         }
-        if let Some(token) = DurationToken::from_name(&name) {
+        if let Some(token) = DurationToken::from_name(name) {
             let duration = setting::reference_or(value, setting::duration)?;
             return self.durations.insert(token, duration);
         }
-        if let Some(token) = EasingToken::from_name(&name) {
+        if let Some(token) = EasingToken::from_name(name) {
             let easing = setting::reference_or(value, setting::easing)?;
             return self.easings.insert(token, easing);
         }
-        Err(ThemeProblem::UnknownToken(name))
+        Err(ThemeProblem::UnknownToken(error::quoted_name(name)))
     }
 }

@@ -3,9 +3,6 @@
 
 //! Short texts from files of others, which the program shows in one line.
 
-/// The longest foreign text that a message quotes, in characters.
-const MAX_QUOTED_CHARS: usize = 64;
-
 /// Whether `text` has at most `longest` characters and is shown as it is written: without control
 /// characters, breaks of lines and marks that change the direction of the text around them.
 #[must_use]
@@ -13,13 +10,13 @@ pub fn is_plain_line(text: &str, longest: usize) -> bool {
     text.chars().nth(longest).is_none() && !text.contains(is_disguising)
 }
 
-/// `text` for a message: cut to a length that fits and with an escape for every character that
+/// `text` for a message: cut to `longest` characters and with an escape for every character that
 /// [`is_plain_line`] refuses.
 #[must_use]
-pub fn quoted(text: &str) -> String {
+pub fn quoted(text: &str, longest: usize) -> String {
     let mut quoted = String::new();
     let mut letters = text.chars();
-    for letter in letters.by_ref().take(MAX_QUOTED_CHARS) {
+    for letter in letters.by_ref().take(longest) {
         if is_disguising(letter) {
             quoted.extend(letter.escape_unicode());
         } else {
@@ -64,10 +61,8 @@ mod tests {
 
     #[test]
     fn a_quoted_text_hides_nothing_and_stays_short() {
-        assert_eq!(quoted("surface.windöw"), "surface.windöw");
-        assert_eq!(quoted("a\n\u{202e}b"), "a\\u{a}\\u{202e}b");
-        let longest = "ä".repeat(MAX_QUOTED_CHARS);
-        assert_eq!(quoted(&longest), longest);
-        assert_eq!(quoted(&format!("{longest}b")), format!("{longest}…"));
+        assert_eq!(quoted("Größe", 5), "Größe");
+        assert_eq!(quoted("Größen", 5), "Größe…");
+        assert_eq!(quoted("a\n\u{202e}b", 5), "a\\u{a}\\u{202e}b");
     }
 }

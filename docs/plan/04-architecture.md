@@ -730,8 +730,8 @@ connections of ADR-0058 rule 5.
     and the depth is measured before the file is parsed.
   - A name that a file gives and the program shows in one line has a largest length and holds no
     control character, no break of a line and no mark that changes the direction of text
-    (`Bidi_Control` in Unicode). A message that quotes a refused text writes such characters as
-    escapes and cuts it after 64 characters.
+    (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
+    escapes and cuts it to a length that fits.
   - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
     such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
@@ -1014,7 +1014,9 @@ themes/
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
   refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
-  files of 256 KiB, 4,096 values, 8 references in a row, 8 base themes) or shows a safety token on
+  files of 256 KiB, the depth of §6, 4,096 values, 8 references in a row, 8 base themes, 64
+  characters for an ID, a version and a name, 256 for the author and the licence) or shows a safety
+  token on
   a surface where the value of no base theme can be read either; its author then has to set that
   token as well. The settings name the safety tokens that a base theme gives, and otherwise count
   the pairs with too little contrast.
