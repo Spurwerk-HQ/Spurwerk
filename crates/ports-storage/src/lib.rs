@@ -5,6 +5,8 @@
 
 pub mod api;
 
+mod archive_rule;
 mod error;
 mod opened;
 mod storage;
+mod stored_part;

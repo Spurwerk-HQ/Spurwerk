@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use super::gallery;
 use super::inline_text;
 use super::look_literal;
 use super::message;
@@ -19,6 +20,8 @@ const CRATE_FOLDER: &str = "crates/";
 const THEME_FOLDER: &str = "crates/theme/";
 /// The start of the folders of `ui`, `ui-kit` and the other crates that draw.
 const UI_FOLDERS: &str = "crates/ui";
+const KIT_FOLDER: &str = "crates/ui-kit/";
+const GALLERY_FOLDER: &str = "crates/ui-theme-tools/";
 const SOURCE_CATALOGUE: &str = "crates/l10n/languages/en-GB/";
 const GERMAN_CATALOGUE: &str = "crates/l10n/languages/de-DE/";
 
@@ -52,6 +55,16 @@ pub(crate) fn check_texts(repository: &Repository) -> Result<Vec<Finding>, Repos
         findings.extend(inline_text::check(&file.path, &file.text));
     }
     Ok(findings)
+}
+
+/// Checks that the gallery shows every component.
+pub(crate) fn check_gallery(repository: &Repository) -> Result<Vec<Finding>, RepositoryError> {
+    let code = load_program(repository)?;
+    let mut kit = borrow(&code);
+    let mut pages = kit.clone();
+    kit.retain(|file| file.path.starts_with(KIT_FOLDER));
+    pages.retain(|file| file.path.starts_with(GALLERY_FOLDER));
+    Ok(gallery::check(&kit, &pages))
 }
 
 fn borrow(files: &[LoadedFile]) -> Vec<SourceFile<'_>> {

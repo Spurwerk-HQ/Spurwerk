@@ -62,7 +62,7 @@ All input components share these rules:
 
 | Field | Content |
 |---|---|
-| Purpose | An option that is on or off and takes effect when its form is saved or at once in settings. Not for an immediate action (toggle button) |
+| Purpose | An option that is on or off and counts when its form is confirmed, or a property of the selected objects, which can be mixed. Not for a setting that takes effect at once (switch, §9) or an immediate action (toggle button) |
 | Anatomy | Box, check mark, label, hint below |
 | Variants | Two states; mixed for a parent of several boxes |
 | Sizes | Box `size.icon-small` inside a target of `size.target-min`; the label is part of the target |
@@ -87,8 +87,8 @@ All input components share these rules:
 | Anatomy | Group label, options each with a circle and a label |
 | Variants | Vertical; horizontal for two or three short options |
 | Sizes | Circle `size.icon-small` inside a target of `size.target-min` |
-| States | Selected (a filled dot in `accent.fill` inside the circle), unselected, hover, focused, disabled |
-| Component tokens | `component.radio.circle-rest` → `border.control`; `component.radio.dot` → `accent.fill` |
+| States | Selected (a filled dot in `accent.edge` inside the circle), unselected, hover, focused, disabled |
+| Component tokens | `component.radio.circle-rest` → `border.control`; `component.radio.dot` → `accent.edge` |
 | Keyboard | Tab enters at the selected option; arrow keys move and select |
 | Pointer and touch | A click on the circle or the label selects on release |
 | Accessibility | Role `RadioGroup` named by the group label, `RadioButton` per option with the selected state |
@@ -96,9 +96,12 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Options are parallel phrases |
 | Motion | None |
-| egui | A styled egui radio button in a group of our own |
+| egui | A widget of our own in `ui-kit`, whose arrow keys move and select as egui's radio buttons do not |
 | Tests | Standard |
 | Sources | Part 02 §7; [05](05-layout-and-density.md) §3 (round only where the shape means something) |
+
+*Corrected 2026-12-24: the dot was `accent.fill`, which reaches only 1.2:1 on `surface.panel` in
+Dark, below the 3:1 of [02](02-design-tokens.md) §4.*
 
 ## 5. Drop-down list
 
@@ -132,13 +135,13 @@ All input components share these rules:
 | States | Rest, hover, dragging, focused, disabled |
 | Component tokens | `component.slider.track` → `surface.sunken`; `component.slider.fill` → `accent.edge`; `component.slider.thumb` → `text.primary`; `component.slider.border` → `border.control` |
 | Keyboard | Arrows one step; Page Up and Page Down a tenth; Home and End to the ends |
-| Pointer and touch | Drag the thumb; a click on the track moves one tenth towards it |
+| Pointer and touch | Drag the thumb; a click on the track moves one tenth towards it, and a drag that begins on the track moves nothing |
 | Accessibility | Role `Slider` with value, minimum, maximum and value text; actions `Increment`, `Decrement`, `SetValue` |
 | Announcements | None; the platform reads value changes of the focused slider |
 | Platform profile | None |
 | Text | Value text with its unit |
 | Motion | None |
-| egui | A styled egui slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so `ui-kit` sets the value text with the unit on the slider and hides that field. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
+| egui | A widget of our own in `ui-kit`; egui 0.38.0's slider jumps to a click, has no value text, and its value field is a second focusable `SpinButton` of the same name. `ui-kit` sets the value text with the unit on the slider. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
 | Tests | Standard |
 | Sources | Part 03 §3.1 |
 
@@ -170,7 +173,7 @@ All input components share these rules:
 | Purpose | Shows the shortcut of a command and records a new one ([13](13-patterns.md) §4) |
 | Anatomy | Label with the command's name, box with the keys, error message |
 | Variants | None |
-| Sizes | As the text field |
+| Sizes | As the text field; in the list of all commands the name stands before the box over 60 % of the width, and above it where the name or the keys would be cut |
 | States | As the text field; recording, in which the box asks for the new keys; without a shortcut the box is empty |
 | Component tokens | The `component.field.*` tokens |
 | Keyboard | Enter or Space starts recording; the next keys become the shortcut; while recording, Escape keeps the old one, Tab leaves the field, and Delete or Backspace removes the shortcut, which they also do outside recording |
@@ -183,3 +186,24 @@ All input components share these rules:
 | egui | A widget of our own in `ui-kit` |
 | Tests | Standard, plus the refusal of the emergency-stop keys |
 | Sources | R-UI-3; [16](16-safety-controls.md) §5 |
+
+## 9. Switch
+
+| Field | Content |
+|---|---|
+| Purpose | A setting that is on or off and takes effect at once. Not for a choice inside a form that is confirmed (check box, §3) or a tool that is on (toggle button) |
+| Anatomy | Track with a thumb, label, hint below |
+| Variants | None |
+| Sizes | Track `size.icon-small` high and twice as wide, inside a target of `size.target-min`; the label is part of the target |
+| States | Off: an empty track with the thumb at its left end; on: `accent.fill` with the thumb in `accent.on-fill` at its right end, so that the place of the thumb tells the state without colour; hover, focused; disabled, with the reason in the hint |
+| Component tokens | The `component.check.*` tokens: a switch and a check box say the same in two situations |
+| Keyboard | Space toggles |
+| Pointer and touch | A click on the track or the label toggles on release; the thumb is not dragged |
+| Accessibility | Role `Switch` with the toggled state; name from the label |
+| Announcements | None |
+| Platform profile | None |
+| Text | The label says what is so while the switch is on ("Follow the system"), never "On" or "Off" |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` that shares its row with the check box |
+| Tests | Standard |
+| Sources | Read 2026-12-24: Microsoft, "Guidelines for app settings" (2026-12-16); GNOME Human Interface Guidelines, "Switches"; Nielsen Norman Group, "Toggle-Switch Guidelines" (2018-07-29) |

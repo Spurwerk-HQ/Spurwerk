@@ -45,6 +45,9 @@ pub enum LanguageProblem {
     /// The message is longer than allowed.
     #[error("the message is longer than {MAX_MESSAGE_BYTES} bytes")]
     MessageTooLong,
+    /// The pack has two messages or terms with this ID.
+    #[error("`{0}` stands in the pack twice")]
+    Duplicate(String),
     /// Placeables and calls lie deeper in each other than allowed.
     #[error("placeables are nested deeper than {MAX_DEPTH} levels")]
     TooDeep,
@@ -64,16 +67,36 @@ pub enum LanguageProblem {
     Value(&'static str),
 }
 
+/// A line of a file with messages.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MessagePlace {
+    /// Name of the file in the pack.
+    pub file: String,
+    /// Line number, starting at 1.
+    pub line: usize,
+}
+
+impl MessagePlace {
+    /// The place at `offset`, in bytes, of `file`.
+    pub(crate) fn of(file: &CatalogueFile<'_>, offset: usize) -> Self {
+        let before = file.text.bytes().take(offset);
+        Self {
+            file: file.name.to_owned(),
+            line: 1 + before.filter(|byte| *byte == b'\n').count(),
+        }
+    }
+}
+
 /// The refusal of a pack for a problem at `offset`, in bytes, of `file`.
 pub(crate) fn at(
     file: &CatalogueFile<'_>,
     offset: usize,
     problem: LanguageProblem,
 ) -> LanguageError {
-    let before = file.text.bytes().take(offset);
+    let MessagePlace { file, line } = MessagePlace::of(file, offset);
     LanguageError::At {
-        file: file.name.to_owned(),
-        line: 1 + before.filter(|byte| *byte == b'\n').count(),
+        file,
+        line,
         problem,
     }
 }

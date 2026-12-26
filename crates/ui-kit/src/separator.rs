@@ -80,7 +80,12 @@ impl<'a> Separator<'a> {
         };
         let response = ui.interact(place, id, Sense::click_and_drag());
         self.describe(ui, id);
-        self.paint(ui, kit, gap, response.hovered() || response.dragged());
+        self.paint(
+            ui,
+            kit,
+            gap,
+            kit.shows_hover(&response) || response.dragged(),
+        );
         if response.hovered() || response.dragged() {
             ui.set_cursor_icon(cursor);
         }
@@ -90,6 +95,9 @@ impl<'a> Separator<'a> {
                 SeparatorLine::Vertical => distance.x,
                 SeparatorLine::Horizontal => distance.y,
             });
+        }
+        if kit.shows_focus(ui, &response) {
+            focus::paint_ring(ui, kit, place);
         }
         if !response.has_focus() {
             return None;
@@ -101,9 +109,6 @@ impl<'a> Separator<'a> {
             ..EventFilter::default()
         };
         focus::hold(ui, id, arrows);
-        if focus::is_visible(ui) {
-            focus::paint_ring(ui, kit, place);
-        }
         let step = kit.length(LengthToken::Space4);
         if keys::take(ui, back) {
             Some(-step)

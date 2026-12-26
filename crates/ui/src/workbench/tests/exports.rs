@@ -181,7 +181,7 @@ impl Window {
     }
 
     /// The names in the open list of the field with this message.
-    fn options(&mut self, field: &'static str) -> Vec<String> {
+    pub(super) fn options(&mut self, field: &'static str) -> Vec<String> {
         let label = self.text(field);
         let field = self.harness.get_by_role_and_label(Role::ComboBox, &label);
         field.focus();
@@ -209,9 +209,9 @@ impl Window {
             let [question] = content.questions.as_slice() else {
                 panic!("{:?}", content.questions);
             };
-            assert_eq!(question.kind.extensions, [extension]);
-            assert!(matches!(question.purpose, FilePurpose::Save { .. }));
-            content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
+            assert!(
+                matches!(&question.purpose, FilePurpose::Save { kind, .. } if kind.extensions == [extension])
+            );            content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
         });
         self.harness.run_steps(3);
     }

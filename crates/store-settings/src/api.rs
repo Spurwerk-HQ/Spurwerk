@@ -9,6 +9,7 @@ pub use crate::docking::StoredPart;
 pub use crate::docking::StoredPlace;
 pub use crate::docking::StoredWindow;
 pub use crate::full_screen::StoredMonitor;
+pub use crate::migration::schema_version;
 pub use crate::problem::SaveError;
 pub use crate::problem::SettingsProblem;
 pub use crate::settings::Settings;

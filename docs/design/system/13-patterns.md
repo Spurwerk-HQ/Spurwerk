@@ -207,7 +207,7 @@ An import changes nothing before the user has seen what it brings (R-IO-17).
   once what follows from it.
   The default button "Open as Project" opens the result beside the other Projects, unsaved and named
   after the file; without anything to open it is missing. Vehicles in the file are a row of their own.
-  If the Collection can be changed, the dialog about them follows (§19); a layout with nothing but
+  If the Collection can be changed, the dialog about them follows (§25); a layout with nothing but
   vehicles leads there with the default button "Choose vehicles…" and opens no Project.
 - Price lists are a pattern of their own (§17).
 
@@ -226,6 +226,10 @@ of ours takes its place, so that no command ends in a dead end.
   instead of a file, no access, out of reach.
 - A file that exists is replaced only after a confirmation with the destructive button "Replace";
   "Cancel" there leads back to the path.
+- Where a new folder is asked for, the platform's dialog asks for the folder around it. The new folder
+  gets the suggested name there, with a number behind it if that is taken, and the message that follows
+  names it. In our own dialog the field is called "Path of the new folder", the default button is
+  "Save", and a folder or file that exists is told at the field: nothing is written into it.
 - The window never waits for the disk; a place that does not answer leaves the dialog usable.
 
 ## 15. Files that belong to a note
@@ -259,7 +263,7 @@ on the disk again (R-TRK-12, ADR-0005 rule 3).
 - Each Project comes back as the user left it: the part of the plan in view, the selection and the
   choice in the layer panel.
 - "Quit" shows each Project with unsaved changes and asks about it, and then about the Collection
-  (§19); "Cancel" stays with the one shown.
+  (§25); "Cancel" stays with the one shown.
 - Track copied in a Project of another scale is pasted only after a confirmation that names both
   scales and says that the track keeps its size (R-TRK-20). Its button is "Paste"; undo takes the
   track away again.
@@ -311,7 +315,168 @@ It changes neither the Project nor the Catalogue.
   the file, so that no paper is taken for the parts list of the plan.
 - Without a list, the panel says what belongs there and has the button "Import…".
 
-## 19. The Collection
+## 19. Themes and languages of the user
+
+"Themes and languages…" in the menu "File" opens one dialog for both, because they are installed,
+updated and removed in the same way.
+
+- A table lists what the user added, with name, kind, version and state. Without an entry, a line of
+  text takes its place. The bundled ones are not listed; they cannot be removed.
+- An entry that cannot be used says "Not used", and one whose files were spoilt while the program runs
+  "Earlier state". Below the table stands the reason for the selected entry.
+- "Install…" asks for a ZIP file or for the manifest in a folder. Nothing is installed before a second
+  dialog has shown what was found: the name with its version, or both versions for an update, and a
+  table of all findings with their weight, file and line, errors first. Below the table stands the
+  whole text of the selected finding. With an error, the only button is "Close".
+- "Remove…" asks first (§7). Whoever removes the theme or language in use gets a bundled theme, or the
+  first fallback language.
+- For authors, "Theme template…" and "Language template…" write a new folder, and "Read again" takes
+  over what was changed in the data folder, without a restart.
+- Done work is told by a toast, a failure by a dialog with its reason. Reasons for authors are English
+  and name what stands in the file.
+
+## 20. The gallery
+
+The gallery shows every component of `ui-kit` in every state, the overlays of the plan canvas, the
+elements of throttles, safety controls and the control panel, and every token, so that a theme can be
+judged at one glance (R-UI-17).
+
+- "Gallery…" in the dialog "Themes and languages" (§19) opens it, because a theme is judged where it is
+  installed. Closing the gallery leads back there.
+- The theme and the scale at its top take effect in the whole window while the gallery is open, and end
+  with it. They change no setting, so that a theme that cannot be read is left with Escape.
+- A page list ([12](12-components-containers.md) §2) names its pages. Below a heading, each component
+  stands at rest, under the pointer, pressed, focused and unavailable, as far as it has the state. The
+  examples work, so that each can be tried by pointer and keyboard.
+- The controls for safety do nothing, and a sentence above them says so. When one is pressed, the
+  gallery says it again. The throttles say that they drive nothing.
+- A component without an example fails `cargo xtask check`.
+
+## 21. Settings
+
+The settings hold how the program behaves for this user. What a command does belongs in a menu, and
+what applies to one layout in the settings of the Project.
+
+- **Few and grouped.** A setting exists only where no default suits everyone. The page list names the
+  pages after what they hold, never "Advanced" or "Other": "General", "Appearance", "Saving" and
+  "Shortcuts". A page has at most five settings before a heading divides it; the shortcuts are the
+  exception, as they are a list.
+- **At once.** A change takes effect and is kept at once; there is no "Save" and no "Apply". The hint of
+  a setting that waits for the next start says so. A change moves no focus and opens no window.
+- **The same control for the same question.** On or off is a switch ([11](11-components-input.md) §9),
+  one of several is a drop-down list, and the shortcut of a command a shortcut field.
+- **Nothing disappears.** A setting that has no effect now stays where it is, unavailable, and the
+  hint of the setting that decides it says why. Only fields that stand for each other change places:
+  the theme for light and the one for dark take the place of the one theme.
+- **Labels** begin with the word that people look for. The hint says what follows from the setting, not
+  what the control does.
+- **The dialog keeps its size** from page to page, except where a page needs more height.
+- **Shortcuts** stand below the names of their menus, in the order of the menus. A search finds a
+  command by its name and by its keys. "Restore all shortcuts" is available once one was changed, and
+  asks first, since no undo brings the user's shortcuts back.
+- **What the platform decides** is said where it matters: that the system asks for high contrast or
+  reduced motion, or that it reports no preference.
+
+Sources, read 2026-12-24: Microsoft, "Guidelines for app settings" (2026-12-16); GNOME Human Interface
+Guidelines on boxed lists and switches; KDE Human Interface Guidelines, "Simple by default"; Nielsen
+Norman Group, "Toggle-Switch Guidelines" (2018-07-29); W3C, Understanding WCAG 2.2, criterion 3.2.2
+(2026-06-28). Apple's page about settings could not be read, and none of the pages read says anything
+about restoring defaults or a search over settings; both rules above for shortcuts are our own.
+
+## 22. Surfaces for planning
+
+What the plan, its lists and the panels around them owe the user. The canvas itself is in
+[14](14-plan-canvas.md).
+
+- **The tool shows in two places:** in the pointer's shape and in the tool line below the plan
+  ([12](12-components-containers.md) §11), which also says what the pointer does and ends the tool. The
+  line is always there, so the plan keeps its place when the tool changes.
+- **No tool destroys.** Deleting is a command for a selection, never a mode in which a click deletes.
+- **Every edit can be undone,** so none asks first, apart from the cases of §6.
+- **The result shows before it happens:** an outline follows the pointer, a ring marks the end that
+  the piece joins, and a label names length, radius and angle.
+- **Every drag has two other ways:** a field for the exact value in the inspector or a dialog, and
+  keys. None needs more than one pointer or a path that has to be followed.
+- **Every command is in a menu.** The context menu brings those for the object at hand and the menu bar
+  shows the shortcut. Nothing is reachable only by a gesture, a shortcut or the context menu.
+- **An unavailable command says why** in its tooltip and in its description for assistive technology.
+  The most general reason comes first: the workspace, a Project that can only be looked at, an empty
+  clipboard, no layer for new objects, no selection, a locked selection, a missing article. Otherwise
+  the text says what to select. A command does not vanish from the menu bar.
+- **An empty view leads on** (§12). The empty plan offers the way to the Catalogue as long as no tool
+  is in use, and the empty parts list the way to the plan. The list of objects only says that the
+  plan is empty, because the plan stands beside it. While something is still being read, a view
+  never says that there is nothing.
+- **The plan has the middle.** What lists or changes its objects stands beside it, can be moved, and
+  gives way before the plan does.
+- **What is frequent is visible,** what is rare one step further: the inspector has the values of the
+  selection, dialogs have the rest.
+
+Sources, read 2026-12-24, in our own words:
+[Nielsen Norman Group on complex applications](https://www.nngroup.com/articles/complex-application-design/),
+[direct manipulation](https://www.nngroup.com/articles/direct-manipulation/),
+[modes](https://www.nngroup.com/articles/modes/),
+[drag and drop](https://www.nngroup.com/articles/drag-drop/),
+[progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) and
+[empty states](https://www.nngroup.com/articles/empty-state-interface-design/);
+[KiCad's guidelines for its user interface](https://dev-docs.kicad.org/en/rules-guidelines/ui/);
+[QGIS's human interface guidelines](https://docs.qgis.org/latest/en/docs/developers_guide/hig.html);
+[GNOME on utility panes](https://developer.gnome.org/hig/patterns/containers/utility-panes.html);
+[Microsoft on commanding](https://learn.microsoft.com/en-us/windows/apps/design/controls/commanding);
+W3C on the WCAG 2.2 criteria
+[2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) and
+[2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Blender's guidelines
+could not be read. The order of the reasons and the button that ends a tool are our own.
+
+## 23. Backing up and restoring
+
+Both are commands in the File menu, in a group of their own before "Quit". Each leads through one
+dialog after another, and "Cancel" leaves everything as it was.
+
+- **Backing up:** the dialog says first what private data a backup holds and what is never in it. All
+  parts of the data are ticked, and the Collection's says that it goes in as last saved. The recent
+  Projects stand below with their folders, and a button adds those of a folder. The dialog for the file
+  comes last, and a refused place leads back to the choice.
+- **Restoring:** choosing the file comes first. The program checks all of it, then shows the day, the
+  version and the contents; nothing has changed until the user presses "Restore". A part without
+  files is not ticked, since restoring it would only empty the present one.
+- **Progress** (§9) shows from the start of the work, because its length depends on the files and the
+  disk.
+- **Projects that are there already** are named in a question whose answers name the outcome: "Keep the
+  present ones" or "Restore and rename the present ones". There is no answer that overwrites.
+- **Data of the program** comes back at the next start. The last dialog says so and offers "Quit now".
+  Until then the command offers to call it off, and afterwards to undo it.
+- **A damaged backup** names the damaged files, at most five and the number of the others.
+- **A finished backup** is a message with the name of its file. Files that were left out are named in it.
+
+The order of the steps and the limit of five names are our own.
+
+## 24. Deleting the data of the program
+
+Two dialogs offer it: one at a start that finds the data of other pre-releases, and one before an
+uninstall or by the command "Remove all Spurwerk data" in the File menu. Both are the same dialog.
+
+- **One check box per folder** names whose data it is and how much, with the path below. The data of
+  the running version is ticked before an uninstall; other pre-releases and data folders that the user
+  chose never are.
+- **What goes with it** stands below the check box: the data of a release names the pre-releases in it.
+- **A folder that cannot be deleted** has no check box. A sentence says why: another program uses it, or
+  it holds other files.
+- **"Delete"** is a destructive action (§7), not the default one, and is there only while something is
+  ticked. No second question follows, since the dialog is that question.
+- **"Back up the chosen data first…"** stands before it and leads through the dialogs of §23, one file
+  per folder. The question comes back afterwards and names the saved files. A backup that failed or was
+  called off leads back to it as well, so nothing is deleted before the user decides again.
+- **The result** lists every folder: deleted, or why it is still there.
+- **At a start** the dialog waits until no other one is open. "Keep all" closes it, and "Ask again at the
+  next start" can be turned off there and on again in the settings. A start that finds nothing shows
+  nothing.
+- **The command** ends the program first, because its data is in use until then, and asks in a window of
+  its own that closes once everything is said.
+
+One dialog for all folders and the order of its parts are our own.
+
+## 25. The Collection
 
 The Collection belongs to the user and serves every Project (ADR-0023). It has a file, changes that
 are not saved and an undo history of its own.
@@ -348,5 +513,12 @@ are not saved and an undo history of its own.
   Project. "Earlier versions of the Collection…" in the menu "File" lists its versions. A version takes
   the place of the whole Collection as an edit that undo takes back, and nothing is saved by it.
 - A file that is damaged, that another version of the program wrote or that cannot be read is never
-  replaced. A dialog after the start says so with what helps, and so does the panel. The list and the
-  form, which then has only "Close", can still be read.
+  replaced on its own. A dialog after the start says so with what helps, and so does the panel. The
+  list and the form, which then has only "Close", can still be read.
+- For a damaged file, that dialog and the panel have a button that restores the newest version that
+  can be read. The text says how old the newest one is. Without a version, the button begins with an
+  empty Collection, and the text and the label say so. The damaged file stays beside the new one under
+  another name, and no damaged file kept before is written over. The restored Collection is saved at
+  once, so undo does not bring the damaged state back, and a toast names what was restored. If it
+  fails, the damaged file stays in its place, and a dialog says why and has the button again
+  (decided 2026-12-25, @greluc).

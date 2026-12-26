@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
 [03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
@@ -98,14 +98,20 @@ dimmed themes, the theme editor and the gallery that they need:
    in pattern or symbol.
 6. **Second cue.** Every state and status token has a pattern or symbol token beside its colour
    (R-UI-5).
-7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17).
+7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17). Its page of tokens
+   goes through the token IDs themselves, so that none can be missing; that each component has an
+   entry is a check of its own (`gallery`).
 
 The theme files under `crates/theme/themes/` are the source of the values, and a change to them
-updates the tables in [03](03-colour-and-themes.md) in the same change; for a theme without files
-yet, those tables are the source.
+updates the tables in [03](03-colour-and-themes.md) in the same change.
 
 *Corrected 2026-12-23: this section placed the tests and the theme files in M1; the files of Dark
-and tests 1, 2 and 4 come with M0b.*
+and tests 1, 2 and 4 come with M0b. Corrected 2026-12-24: every bundled theme has its files, and the
+tests of `theme` compare them with the tables in part 03. Corrected 2026-12-25: tests 5 and 6 look at
+what the components draw, not at tokens, and are tests of `ui-kit`: two states whose shapes, line
+widths and symbols are the same need 3:1 between their colours in every simulated vision and every
+bundled theme. A symbol is no token, so test 6 asks for shapes and not for a token beside each
+colour.*
 
 ## 6. Themes and inheritance
 

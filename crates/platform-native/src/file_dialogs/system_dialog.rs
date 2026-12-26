@@ -38,8 +38,10 @@ impl SystemDialog {
         offer: &FileOffer,
     ) -> Result<PathBuf, FileAnswer> {
         let mut dialog = self.empty.clone().set_title(&question.title);
-        if !question.kind.extensions.is_empty() {
-            dialog = dialog.add_filter(&question.kind.name, &question.kind.extensions);
+        if let Some(kind) = question.purpose.kind()
+            && !kind.extensions.is_empty()
+        {
+            dialog = dialog.add_filter(&kind.name, &kind.extensions);
         }
         if let Some(folder) = &offer.folder {
             dialog = dialog.set_directory(folder);
@@ -54,8 +56,9 @@ impl SystemDialog {
 #[cfg(windows)]
 fn wait_for(dialog: PlatformDialog, purpose: &FilePurpose) -> Option<PathBuf> {
     match purpose {
-        FilePurpose::Open => dialog.pick_file(),
+        FilePurpose::Open(_) => dialog.pick_file(),
         FilePurpose::Save { .. } => dialog.save_file(),
+        FilePurpose::Folder | FilePurpose::NewFolder { .. } => dialog.pick_folder(),
     }
 }
 
@@ -65,8 +68,9 @@ fn wait_for(dialog: PlatformDialog, purpose: &FilePurpose) -> Option<PathBuf> {
     use crate::block_on::block_on;
 
     let file = match purpose {
-        FilePurpose::Open => block_on(dialog.pick_file()),
+        FilePurpose::Open(_) => block_on(dialog.pick_file()),
         FilePurpose::Save { .. } => block_on(dialog.save_file()),
+        FilePurpose::Folder | FilePurpose::NewFolder { .. } => block_on(dialog.pick_folder()),
     };
     file.map(|file| file.path().to_owned())
 }

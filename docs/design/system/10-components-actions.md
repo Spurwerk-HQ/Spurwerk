@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -80,8 +80,8 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Purpose | Every command of the app, findable in one place (part 02 §8 item 2) |
 | Anatomy | Menu bar with menu titles; menus with items, separators, check and radio items, submenu items; each item has a label, an optional shortcut and an optional access key |
 | Variants | In-window menu bar on Windows and Linux; the global menu bar on macOS |
-| Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
-| States | Item rest, hover, focused, disabled (kept visible), checked |
+| Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one. Titles of the menu bar that do not fit into the window move to a further row; a menu higher than the window scrolls with its focused item |
+| States | Item rest, hover, focused, disabled (kept visible; its tooltip and its description say why, [13](13-patterns.md) §22), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | F10 or Alt focuses the menu bar on Windows and Linux; arrows move; Enter activates; Escape closes one level; an access key jumps to its item |
 | Pointer and touch | An item acts on release |
@@ -99,8 +99,8 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Field | Content |
 |---|---|
 | Purpose | The actions for the object under the pointer or in focus. Never the only way to an action |
-| Anatomy | As a menu, without a menu bar |
-| Variants | One; its items depend on the object and the active tool |
+| Anatomy | As a menu, without a menu bar; at most 15 items |
+| Variants | One; its items depend on the object and the active tool ([14](14-plan-canvas.md) §3) |
 | Sizes | As a menu |
 | States | As a menu |
 | Component tokens | The `component.menu.*` tokens |
@@ -111,6 +111,6 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
 | Motion | As a menu |
-| egui | egui's context menu in `ui-kit` |
+| egui | A widget of our own in `ui-kit` on egui's popup layer, with the list of the menus of §4, so that keys and roles are the same |
 | Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
 | Sources | Part 02 §7 and §8 item 14 |

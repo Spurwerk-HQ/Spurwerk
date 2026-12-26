@@ -27,11 +27,19 @@ pub(crate) fn kit(platform: Platform) -> Kit {
 pub(crate) fn harness<'a, State: 'a>(
     platform: Platform,
     state: State,
+    content: impl FnMut(&mut Ui, &Kit, &mut State) + 'a,
+) -> Harness<'a, State> {
+    harness_with(kit(platform), state, content)
+}
+
+/// Like [`harness`], drawn with `kit`.
+pub(crate) fn harness_with<'a, State: 'a>(
+    kit: Kit,
+    state: State,
     mut content: impl FnMut(&mut Ui, &Kit, &mut State) + 'a,
 ) -> Harness<'a, State> {
-    let kit = kit(platform);
     let installed = kit.clone();
-    let os = match platform {
+    let os = match kit.platform() {
         Platform::Windows => OperatingSystem::Windows,
         Platform::MacOs => OperatingSystem::Mac,
         Platform::Linux => OperatingSystem::Nix,
@@ -39,7 +47,7 @@ pub(crate) fn harness<'a, State: 'a>(
     Harness::builder()
         .with_size(SIZE)
         .with_os(os)
-        .with_context_setup(move |context| installed.install(context))
+        .with_context_setup(move |context| installed.install(context, &[]))
         .build_ui_state(
             move |ui, state| {
                 let ground = kit.colour(ColourToken::SurfacePanel);

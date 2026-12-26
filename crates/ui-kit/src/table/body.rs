@@ -21,6 +21,8 @@ use super::Line;
 use super::Shown;
 use super::TableRequest;
 use crate::focus;
+use crate::hover;
+use crate::pose::Pose;
 use crate::text;
 
 impl Shown<'_> {
@@ -65,20 +67,31 @@ impl Shown<'_> {
         }
         self.reveal(ui, kept, place);
         let clicked = self.click_on_row(ui, body, &in_view, kept);
-        clicked.or(self.show_row_nodes(ui, &in_view, place, kept))
+        let current = match self.line {
+            Line::Header => None,
+            Line::Row(row) => Some((row, place(row).intersect(body))),
+        };
+        let menu = || self.menu_of_row(ui, current, &in_view);
+        let asked = clicked.or_else(menu);
+        asked.or(self.show_row_nodes(ui, &in_view, place, kept))
     }
 
     fn show_row(&self, ui: &Ui, row: usize, rect: Rect) {
         let kit = self.kit;
         let is_selected = self.rows.is_selected(row);
         let hovered = self.response.hover_pos().filter(|at| rect.contains(*at));
+        let is_posed = kit.pose() == Some(Pose::Hovered) && self.line == Line::Row(row);
+        let shows_hover = hovered.is_some() || is_posed;
         let fill = if is_selected {
             Some(ColourToken::TableRowSelected)
         } else {
-            hovered.map(|_| ColourToken::TableRowHover)
+            shows_hover.then_some(ColourToken::TableRowHover)
         };
         if let Some(fill) = fill {
             ui.painter().rect_filled(rect, 0.0, kit.colour(fill));
+        }
+        if shows_hover && !is_selected {
+            hover::paint_outline(ui, kit, rect);
         }
         let colour = if is_selected {
             let mut bar = rect;

@@ -303,7 +303,7 @@ fn addition(situation: &Situation<'_>, curve: impl FnOnce(Pose) -> Option<Curve>
 }
 
 /// Whether a piece of track is selected.
-fn has_track(situation: &Situation<'_>) -> bool {
+pub(crate) fn has_track(situation: &Situation<'_>) -> bool {
     let track = situation.project.project.track();
     let mut objects = situation.selection.objects().iter();
     objects.any(|id| track.piece(*id).is_some())

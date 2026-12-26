@@ -6,29 +6,32 @@
 use crate::error::ThemeError;
 use crate::pack::Pack;
 use crate::pack::PackSource;
-use crate::pack::TokenFile;
 use crate::theme::Theme;
+use crate::token_file::TokenFile;
+
+/// Every token with its comment and its value.
+pub(crate) const TOKEN_FILES: [TokenFile<'static>; 4] = [
+    TokenFile {
+        name: "colours.toml",
+        text: include_str!("../themes/dark/colours.toml"),
+    },
+    TokenFile {
+        name: "layout.toml",
+        text: include_str!("../themes/dark/layout.toml"),
+    },
+    TokenFile {
+        name: "motion.toml",
+        text: include_str!("../themes/dark/motion.toml"),
+    },
+    TokenFile {
+        name: "typography.toml",
+        text: include_str!("../themes/dark/typography.toml"),
+    },
+];
 
 const SOURCE: PackSource<'static> = PackSource {
     manifest: include_str!("../themes/dark/theme.toml"),
-    token_files: &[
-        TokenFile {
-            name: "colours.toml",
-            text: include_str!("../themes/dark/colours.toml"),
-        },
-        TokenFile {
-            name: "layout.toml",
-            text: include_str!("../themes/dark/layout.toml"),
-        },
-        TokenFile {
-            name: "motion.toml",
-            text: include_str!("../themes/dark/motion.toml"),
-        },
-        TokenFile {
-            name: "typography.toml",
-            text: include_str!("../themes/dark/typography.toml"),
-        },
-    ],
+    token_files: &TOKEN_FILES,
 };
 
 /// The default theme, which sets every token.

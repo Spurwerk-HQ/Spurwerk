@@ -7,6 +7,8 @@ use crate::error::LanguageError;
 use crate::pack::CatalogueFile;
 use crate::pack::Pack;
 use crate::pack::PackSource;
+use crate::pack::PlacedMessage;
+use crate::pack::Reading;
 
 /// The tag of the language in which every text exists.
 pub const SOURCE_LANGUAGE: &str = "en-GB";
@@ -18,6 +20,10 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "attachments.ftl",
                 text: include_str!("../languages/en-GB/attachments.ftl"),
+            },
+            CatalogueFile {
+                name: "backup.ftl",
+                text: include_str!("../languages/en-GB/backup.ftl"),
             },
             CatalogueFile {
                 name: "build.ftl",
@@ -40,8 +46,20 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/en-GB/export.ftl"),
             },
             CatalogueFile {
+                name: "gallery.ftl",
+                text: include_str!("../languages/en-GB/gallery.ftl"),
+            },
+            CatalogueFile {
                 name: "layout.ftl",
                 text: include_str!("../languages/en-GB/layout.ftl"),
+            },
+            CatalogueFile {
+                name: "obstacle.ftl",
+                text: include_str!("../languages/en-GB/obstacle.ftl"),
+            },
+            CatalogueFile {
+                name: "packs.ftl",
+                text: include_str!("../languages/en-GB/packs.ftl"),
             },
             CatalogueFile {
                 name: "plan.ftl",
@@ -58,6 +76,10 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "project.ftl",
                 text: include_str!("../languages/en-GB/project.ftl"),
+            },
+            CatalogueFile {
+                name: "removal.ftl",
+                text: include_str!("../languages/en-GB/removal.ftl"),
             },
             CatalogueFile {
                 name: "settings.ftl",
@@ -85,6 +107,10 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/de-DE/attachments.ftl"),
             },
             CatalogueFile {
+                name: "backup.ftl",
+                text: include_str!("../languages/de-DE/backup.ftl"),
+            },
+            CatalogueFile {
                 name: "build.ftl",
                 text: include_str!("../languages/de-DE/build.ftl"),
             },
@@ -105,8 +131,20 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/de-DE/export.ftl"),
             },
             CatalogueFile {
+                name: "gallery.ftl",
+                text: include_str!("../languages/de-DE/gallery.ftl"),
+            },
+            CatalogueFile {
                 name: "layout.ftl",
                 text: include_str!("../languages/de-DE/layout.ftl"),
+            },
+            CatalogueFile {
+                name: "obstacle.ftl",
+                text: include_str!("../languages/de-DE/obstacle.ftl"),
+            },
+            CatalogueFile {
+                name: "packs.ftl",
+                text: include_str!("../languages/de-DE/packs.ftl"),
             },
             CatalogueFile {
                 name: "plan.ftl",
@@ -123,6 +161,10 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "project.ftl",
                 text: include_str!("../languages/de-DE/project.ftl"),
+            },
+            CatalogueFile {
+                name: "removal.ftl",
+                text: include_str!("../languages/de-DE/removal.ftl"),
             },
             CatalogueFile {
                 name: "settings.ftl",
@@ -153,6 +195,22 @@ pub(crate) fn packs() -> Result<Vec<Pack>, LanguageError> {
     SOURCES.iter().map(Pack::parse).collect()
 }
 
+/// The files with the messages of the source language.
+pub(crate) fn source_catalogue() -> &'static [CatalogueFile<'static>] {
+    let [source, ..] = &SOURCES;
+    source.catalogue
+}
+
+/// The messages of the source language with their places and variables.
+///
+/// # Errors
+///
+/// Returns [`LanguageError`] when a bundled file is wrong, which the tests of this crate rule out.
+pub(crate) fn source_messages() -> Result<Vec<PlacedMessage>, LanguageError> {
+    let [source, ..] = &SOURCES;
+    Ok(Reading::of(source)?.messages)
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -161,25 +219,11 @@ mod tests {
     use super::*;
 
     /// The names of the variables of each message, by message ID.
-    fn variables(source: &PackSource<'static>) -> BTreeMap<&'static str, BTreeSet<&'static str>> {
-        let mut variables = BTreeMap::<_, BTreeSet<_>>::new();
-        let mut message = "";
-        for line in source.catalogue.iter().flat_map(|file| file.text.lines()) {
-            if line.starts_with('#') {
-                continue;
-            }
-            if let Some((id, _)) = line.split_once(' ')
-                && line.starts_with(|c: char| c.is_ascii_alphabetic())
-            {
-                message = id;
-            }
-            let names = variables.entry(message).or_default();
-            for rest in line.split('$').skip(1) {
-                let is_end = |c: char| !c.is_ascii_alphanumeric() && c != '-';
-                names.extend(rest.split(is_end).next());
-            }
-        }
-        variables
+    fn variables(source: &PackSource<'static>) -> BTreeMap<String, BTreeSet<String>> {
+        let messages = Reading::of(source).unwrap().messages.into_iter();
+        messages
+            .map(|message| (message.id, message.variables))
+            .collect()
     }
 
     #[test]

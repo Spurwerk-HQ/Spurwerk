@@ -12,6 +12,7 @@ use spwk_ui_kit::api::Tabs;
 
 use super::OpenDialog;
 use super::Workbench;
+use super::commands::surroundings;
 use crate::article_dialog::ArticleDialog;
 use crate::collection_desk::CollectionRequest;
 use crate::command::Command;
@@ -26,12 +27,12 @@ use crate::drawing_dialog::DrawingDialog;
 use crate::drawing_dialog::DrawingUse;
 use crate::floating_notice::NoticeState;
 use crate::layout_views::ViewContext;
-use crate::layout_views::ViewRequest;
 use crate::parts_file::PartsFileRequest;
 use crate::preferences::FloatingNotice;
 use crate::project_desk::ProjectRequest;
 use crate::project_flow::FileCommand;
 use crate::vehicle_list::VehicleRequest;
+use crate::view_request::ViewRequest;
 use crate::workspace::Workspace;
 
 impl Workbench {
@@ -72,7 +73,7 @@ impl Workbench {
             monitors,
         };
         let listed = self.project.listed().map(Arc::clone);
-        let abilities = self.project.abilities();
+        let surroundings = surroundings(ui, self.shown, &self.clipboard, &self.project);
         let view = ViewContext {
             kit: &self.kit,
             translator,
@@ -80,7 +81,7 @@ impl Workbench {
             wheel: self.preferences.wheel,
             lengths: self.preferences.lengths,
             listed: listed.as_ref(),
-            abilities,
+            surroundings,
         };
         let (docks, views) = (&mut self.docks, &mut self.views);
         let mut events = DockEvents::default();
@@ -97,7 +98,7 @@ impl Workbench {
         }
         self.types_beside = events.is_typing;
         self.follow_docks(ui, events);
-        self.follow_views(ui);
+        self.follow_views(ui, monitors);
         events.command
     }
 
@@ -141,10 +142,11 @@ impl Workbench {
     }
 
     /// Does what the user wants in the views of the Project.
-    fn follow_views(&mut self, ui: &Ui) {
+    fn follow_views(&mut self, ui: &Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         for request in self.views.take_requests() {
             match request {
                 ViewRequest::Edit(edit) => self.project.ask(ui, ProjectRequest::Edit(edit)),
+                ViewRequest::Run(command) => self.run(ui, command, monitors),
                 ViewRequest::Enter(panel) => self.docks.enter(ui, panel),
                 ViewRequest::Place(article) => {
                     self.docks.enter(ui, Panel::TrackPlan);
@@ -184,6 +186,9 @@ impl Workbench {
                     let edit = CollectionCommand::RemoveVehicles(vehicles);
                     let request = CollectionRequest::Execute(edit);
                     self.project.ask(ui, ProjectRequest::Collection(request));
+                }
+                ViewRequest::Vehicles(VehicleRequest::Recover) => {
+                    self.project.recover_collection(ui);
                 }
                 ViewRequest::ShowDataSets => {
                     let command = FileCommand::DataSets;

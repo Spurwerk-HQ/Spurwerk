@@ -125,7 +125,7 @@ impl Colour {
     }
 
     /// The relative luminance after WCAG 2.2, from 0 to 1, without regard to alpha.
-    fn luminance(self) -> f64 {
+    pub(crate) fn luminance(self) -> f64 {
         0.2126 * linear(self.red) + 0.7152 * linear(self.green) + 0.0722 * linear(self.blue)
     }
 }

@@ -21,6 +21,7 @@ use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
 use spwk_theme::api::LengthToken;
 
+use crate::context_menu::MenuPlace;
 use crate::focus;
 use crate::kit::Kit;
 use crate::state;
@@ -101,7 +102,7 @@ pub struct Sorting<'a> {
 }
 
 /// What the user wants to do with the rows of a table.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum TableRequest {
     /// Makes a row the current one and leaves the selection as it is.
@@ -123,6 +124,20 @@ pub enum TableRequest {
     Remove,
     /// Sorts by a column, the other way round if the rows are sorted by it already.
     Sort(usize),
+    /// Opens the context menu of a row, only in a table that has one.
+    Menu {
+        /// The row under the pointer, or else the current one.
+        row: usize,
+        /// Where the menu opens.
+        place: MenuPlace,
+    },
+}
+
+/// Whether the rows of a table have a context menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RowMenu {
+    None,
+    Offered,
 }
 
 /// Rows of objects with their properties.
@@ -135,6 +150,7 @@ pub struct Table<'a> {
     selected: &'a str,
     sorting: Option<Sorting<'a>>,
     focus: TableFocus,
+    menu: RowMenu,
 }
 
 /// Whether the table takes the focus.
@@ -191,6 +207,7 @@ impl<'a> Table<'a> {
             selected,
             sorting: None,
             focus: TableFocus::Left,
+            menu: RowMenu::None,
         }
     }
 
@@ -210,6 +227,12 @@ impl<'a> Table<'a> {
     /// Puts the focus into the table.
     pub const fn focused(mut self) -> Self {
         self.focus = TableFocus::Taken;
+        self
+    }
+
+    /// Lets the user ask for a context menu of the rows.
+    pub const fn with_menu(mut self) -> Self {
+        self.menu = RowMenu::Offered;
         self
     }
 
@@ -265,6 +288,9 @@ impl<'a> Table<'a> {
             shown.show_rows(ui, body, viewport, &mut kept)
         });
         request = request.or(asked.inner);
+        if self.focus == TableFocus::Taken || shown.response.gained_focus() {
+            ui.scroll_to_rect(rect, None);
+        }
         state::keep(&ui, id, kept);
         request
     }
@@ -279,7 +305,7 @@ impl Shown<'_> {
     /// Whether the cell in `line` and `column` shows the focus indicator.
     fn shows_focus(&self, ui: &Ui, line: Line, column: usize) -> bool {
         let is_current = self.line == line && self.column == column;
-        is_current && self.response.has_focus() && focus::is_visible(ui)
+        is_current && self.kit.shows_focus(ui, &self.response)
     }
 
     /// The cell of a row or of the header in `rect`.

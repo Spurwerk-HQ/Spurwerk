@@ -46,11 +46,8 @@ pub fn record_override(
     }
     let file = home.join(FILE);
     let fail = |problem| DataRootError::new(&home, problem);
-    let old = match files.read(&file, LIMIT) {
-        Ok(content) => parse(&content).map_err(fail)?,
-        Err(FileError::NotFound) => Vec::new(),
-        Err(error) => return Err(fail(error.into())),
-    };
+    let old = read(files, &home)?;
+
     let chosen = chosen.as_path();
     let is_kept = |folder: &PathBuf| folder != chosen && folder.is_dir();
     let mut folders: Vec<PathBuf> = old
@@ -75,6 +72,19 @@ pub fn record_override(
     files
         .save(&file, &mut |out| out.write_all(text.as_bytes()))
         .map_err(|error| fail(error.into()))
+}
+
+/// The folders that the list in `home` names, among them those that are gone.
+pub(crate) fn read(
+    files: &dyn FileService,
+    home: &FileLocation,
+) -> Result<Vec<PathBuf>, DataRootError> {
+    let fail = |problem| DataRootError::new(home, problem);
+    match files.read(&home.join(FILE), LIMIT) {
+        Ok(content) => parse(&content).map_err(fail),
+        Err(FileError::NotFound) => Ok(Vec::new()),
+        Err(error) => Err(fail(error.into())),
+    }
 }
 
 fn parse(content: &[u8]) -> Result<Vec<PathBuf>, Problem> {

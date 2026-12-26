@@ -3,8 +3,10 @@
 The panel *Track plan* in the workspace *Plan* shows your layout from above. You can lay track of the
 makers from the Catalogue, and draw track that belongs to no maker.
 
-## Move around {#move}
+The line below the plan names the tool that you use and says what the mouse does with it. *Done* puts the
+tool away and takes you back to selecting.
 
+## Move around {#move}
 | What you want | Mouse and touchpad | Keys |
 |---|---|---|
 | Move the plan | Turn the wheel, with Shift sideways. Or drag with the middle button, or with the left one while you hold Space | |
@@ -222,6 +224,10 @@ Pieces on hidden or locked layers stay out.
 
 A coloured outline shows what is selected.
 
+A right click on the plan or in the panel *Objects* opens a menu with the commands for what lies under
+the pointer. On a touchscreen, press and hold. With the keyboard, press the Menu key or Shift+F10. While
+you draw, measure or place a piece, the menu holds other tools and the way back to *Select and move*.
+
 The panel *Objects* lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails
 are insulated, the column *Insulation* says which. Click
 the title of a column to sort by it, and click it again to turn the order round. To jump to an object,
@@ -331,6 +337,7 @@ Press Tab until the plan has the focus.
 | Alt+arrow keys | Move the selection by 1 mm, with Shift by 10 mm |
 | Delete | Delete the selection |
 | Enter | Go to the panel *Inspector* |
+| Menu key or Shift+F10 | Open the menu for the selection |
 | Esc | Select nothing |
 
 Screen readers read the kind and the number of each piece, the words of each text and note, and whether it is selected or locked.

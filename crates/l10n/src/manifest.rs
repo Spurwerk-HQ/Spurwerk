@@ -18,6 +18,9 @@ use crate::pack::CatalogueFile;
 /// The name of the manifest in every language pack.
 pub const MANIFEST_NAME: &str = "language.toml";
 
+/// The version of what a language pack holds.
+pub const PACK_SCHEMA: u32 = 1;
+
 /// What `language.toml` says about a language.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
@@ -37,6 +40,45 @@ pub struct Manifest {
     pub licence: String,
     /// How the language writes numbers and dates.
     pub formats: Conventions,
+    /// The font for characters that the bundled fonts lack.
+    pub font: Option<FontChoice>,
+}
+
+/// A font that a language names.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "FontTable")]
+pub enum FontChoice {
+    /// The font family with this name, if the system has it.
+    System(String),
+    /// A font in the pack.
+    File {
+        /// The name of the font file.
+        name: String,
+        /// The name of the file with its licence, which allows to pass the font on.
+        licence: String,
+    },
+}
+
+/// The table `font` as it is written.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+struct FontTable {
+    system: Option<String>,
+    file: Option<String>,
+    licence_file: Option<String>,
+}
+
+impl TryFrom<FontTable> for FontChoice {
+    type Error = &'static str;
+
+    fn try_from(table: FontTable) -> Result<Self, Self::Error> {
+        let choice = match (table.system, table.file, table.licence_file) {
+            (Some(name), None, None) if is_text(&name, MAX_NAME_CHARS) => Self::System(name),
+            (None, Some(name), Some(licence)) => Self::File { name, licence },
+            _ => return Err("expected either `system` or `file` with `licence-file`"),
+        };
+        Ok(choice)
+    }
 }
 
 /// Reads the manifest and checks what the program shows of it.
@@ -90,4 +132,37 @@ fn at(text: &str, offset: usize, problem: LanguageProblem) -> LanguageError {
         text,
     };
     error::at(&file, offset, problem)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MANIFEST: &str = include_str!("../languages/de-DE/language.toml");
+
+    fn font(table: &str) -> Result<Option<FontChoice>, LanguageError> {
+        parse(&format!("{MANIFEST}\n[font]\n{table}")).map(|manifest| manifest.font)
+    }
+
+    #[test]
+    fn a_font_is_of_the_system_or_a_file_with_its_licence() {
+        assert_eq!(parse(MANIFEST).unwrap().font, None);
+        let system = FontChoice::System("Noto Sans Georgian".to_owned());
+        assert_eq!(font("system = \"Noto Sans Georgian\""), Ok(Some(system)));
+        let file = FontChoice::File {
+            name: "a.ttf".to_owned(),
+            licence: "OFL.txt".to_owned(),
+        };
+        let table = "file = \"a.ttf\"\nlicence-file = \"OFL.txt\"";
+        assert_eq!(font(table), Ok(Some(file)));
+        for wrong in [
+            "",
+            "file = \"a.ttf\"",
+            "system = \"\"",
+            "system = \"A\"\nfile = \"a.ttf\"\nlicence-file = \"OFL.txt\"",
+            "colour = 1",
+        ] {
+            assert!(font(wrong).is_err(), "{wrong}");
+        }
+    }
 }

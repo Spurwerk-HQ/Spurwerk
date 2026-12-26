@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+[palette]
+night = "#000000"
+
+[surface]
+window = "palette.night"

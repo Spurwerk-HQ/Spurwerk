@@ -173,6 +173,77 @@ fn a_damaged_file_stays_and_a_version_can_take_its_place_once_it_is_gone() {
 }
 
 #[test]
+fn the_newest_readable_version_takes_the_place_of_a_damaged_file() {
+    let places = Places::new();
+    places.save(&["Shunter"]);
+    places.save(&["Tank wagon"]);
+    places.save(&["Railcar"]);
+    damage(&places.file());
+    let damaged = fs::read(places.file().as_path()).unwrap();
+    places.run(|desk| {
+        let newest = settled(desk).collection.versions.first().unwrap().clone();
+        told(desk);
+        let state = change(desk, CollectionRequest::Recover);
+        assert_eq!(names(&state), ["Shunter", "Tank wagon"]);
+        assert_eq!(state.access, CollectionAccess::Editable);
+        assert_eq!((state.changes, state.undo), (Changes::None, None));
+        let recovered = ProjectMessage::CollectionRecovered(Some(newest));
+        assert_eq!(desk.take_message(), Some(recovered));
+        let kept = state.versions.len();
+        change(desk, add(&["Crane"]));
+        let state = change(desk, CollectionRequest::Save);
+        assert_eq!(state.versions.len(), kept + 1);
+    });
+    let unused = places.collection.location("collection.unused.zip");
+    assert_eq!(fs::read(unused.as_path()).unwrap(), damaged);
+    places.run(|desk| {
+        let state = settled(desk).collection;
+        assert_eq!(names(&state), ["Shunter", "Tank wagon", "Crane"]);
+        assert_eq!(desk.take_message(), None);
+    });
+}
+
+#[test]
+fn a_damaged_file_without_a_version_gives_way_to_an_empty_collection() {
+    let places = Places::new();
+    places.save(&["Shunter"]);
+    damage(&places.file());
+    places.run(|desk| {
+        settled(desk);
+        told(desk);
+        let state = change(desk, CollectionRequest::Recover);
+        assert_eq!(names(&state), Vec::<&str>::new());
+        assert_eq!(state.access, CollectionAccess::Editable);
+        let recovered = ProjectMessage::CollectionRecovered(None);
+        assert_eq!(desk.take_message(), Some(recovered));
+    });
+}
+
+#[test]
+fn a_damaged_file_stays_if_no_copy_of_it_can_be_kept() {
+    let places = Places::new();
+    places.save(&["Shunter"]);
+    damage(&places.file());
+    let damaged = fs::read(places.file().as_path()).unwrap();
+    // A folder under the name of the copy keeps it from being written.
+    let unused = places.collection.location("collection.unused.zip");
+    fs::create_dir(unused.as_path()).unwrap();
+    places.run(|desk| {
+        settled(desk);
+        told(desk);
+        let state = change(desk, CollectionRequest::Recover);
+        let fault = CollectionFault::Damaged;
+        assert_eq!(state.access, CollectionAccess::ReadOnly(fault));
+        let notice = told(desk);
+        assert!(
+            matches!(notice, Some(CollectionNotice::NotRecovered(_))),
+            "{notice:?}"
+        );
+    });
+    assert_eq!(fs::read(places.file().as_path()).unwrap(), damaged);
+}
+
+#[test]
 fn a_crash_loses_nothing_that_was_kept() {
     let places = Places::new();
     places.save(&["Shunter"]);

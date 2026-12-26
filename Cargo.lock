@@ -3671,6 +3671,7 @@ dependencies = [
  "anyhow",
  "glam",
  "spwk-attachment",
+ "spwk-backup",
  "spwk-catalogue",
  "spwk-collection",
  "spwk-data-root",
@@ -3709,7 +3710,9 @@ dependencies = [
  "spwk-theme",
  "spwk-track",
  "spwk-ui",
+ "spwk-user-packs",
  "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
@@ -3729,6 +3732,21 @@ dependencies = [
  "proptest",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "spwk-backup"
+version = "0.0.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
@@ -4158,6 +4176,7 @@ dependencies = [
 name = "spwk-ports-storage"
 version = "0.0.0"
 dependencies = [
+ "spwk-ports-platform",
  "thiserror 2.0.21",
 ]
 
@@ -4344,6 +4363,7 @@ dependencies = [
  "spwk-track",
  "spwk-ui-canvas",
  "spwk-ui-kit",
+ "spwk-ui-theme-tools",
  "thiserror 2.0.21",
  "winit",
 ]
@@ -4379,6 +4399,39 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-testkit",
  "spwk-theme",
+]
+
+[[package]]
+name = "spwk-ui-theme-tools"
+version = "0.0.0"
+dependencies = [
+ "eframe",
+ "egui_kittest",
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-l10n",
+ "spwk-plan-check",
+ "spwk-ports-platform",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-testkit",
+ "spwk-theme",
+ "spwk-track",
+ "spwk-ui-canvas",
+ "spwk-ui-kit",
+]
+
+[[package]]
+name = "spwk-user-packs"
+version = "0.0.0"
+dependencies = [
+ "skrifa 0.50.0",
+ "spwk-ports-platform",
+ "spwk-ports-storage",
+ "spwk-testkit",
+ "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]

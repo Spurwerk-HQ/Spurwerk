@@ -22,6 +22,13 @@ pub(crate) struct MigrationFailed;
 /// The migrations from the first schema version on, in order; each one raises the version by one.
 pub(crate) const MIGRATIONS: &[Migration] = &[];
 
+/// The version of what the settings file holds.
+#[must_use]
+pub fn schema_version() -> u32 {
+    let version = MIGRATIONS.len().saturating_add(FIRST_SCHEMA);
+    u32::try_from(version).unwrap_or(u32::MAX)
+}
+
 /// Applies the migrations that `table` still needs.
 pub(crate) fn migrate(table: &mut Table, migrations: &[Migration]) -> Result<(), SettingsProblem> {
     let schema = match table.get(SCHEMA) {

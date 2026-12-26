@@ -151,11 +151,13 @@ impl ObjectList {
         let label = translator.text(MessageId::new("panel-objects"));
         let selected = translator.text(MessageId::new("piece-selected"));
         let sorted = self.sorting_label(translator);
-        let table = Table::new("objects", &label, &columns, &selected).sorting(Sorting {
+        let sorting = Sorting {
             column: self.column(rows.columns),
             direction: self.direction,
             label: &sorted,
-        });
+        };
+        let table = Table::new("objects", &label, &columns, &selected);
+        let table = table.sorting(sorting).with_menu();
         let focused = selection.focused();
         let focused = focused.and_then(|object| rows.places.get(&object).copied());
         let request = {
@@ -174,7 +176,7 @@ impl ObjectList {
         } else {
             ui.request_repaint();
         }
-        asked.filter(|asked| is_editable || matches!(asked, PlanRequest::Inspect))
+        asked.filter(|asked| is_editable || !matches!(asked, PlanRequest::Edit(_)))
     }
 
     /// Why the list is empty.
@@ -232,6 +234,15 @@ impl ObjectList {
                 return Some(PlanRequest::Edit(Edit::Remove(selection.objects().clone())));
             }
             TableRequest::Sort(column) => self.sort_by(*rows.columns.get(column)?),
+            TableRequest::Menu { row, place } => {
+                let object = object(row)?;
+                if selection.contains(object) {
+                    selection.focus(object);
+                } else {
+                    selection.choose(object);
+                }
+                return Some(PlanRequest::Menu(place));
+            }
             TableRequest::Remove | _ => {}
         }
         None

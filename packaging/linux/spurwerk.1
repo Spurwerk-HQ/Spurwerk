@@ -5,6 +5,7 @@ spurwerk \- plan, simulate, build and operate a model railway
 .B spurwerk
 .RB [ \-\-data\-root
 .IR folder ]
+.RB [ \-\-remove\-data | \-\-remove\-data\-unattended ]
 .SH DESCRIPTION
 .B spurwerk
 opens the window of Spurwerk. The user guide is in the menu
@@ -16,11 +17,20 @@ and opens with F1.
 Keep the settings and all other data in
 .I folder
 instead of the usual place.
+.TP
+.B \-\-remove\-data
+Ask which data of Spurwerk is deleted, offer a backup first, and end.
+.TP
+.B \-\-remove\-data\-unattended
+Delete the data of this version without a question, and end. Data folders that were chosen with
+.B \-\-data\-root
+stay and are named.
 .SH FILES
 .TP
 .I $XDG_DATA_HOME/spurwerk
 The settings and all other data of the user, by default
 .IR ~/.local/share/spurwerk .
-Removing the package leaves this folder.
+Removing the package leaves this folder; delete it before with
+.BR \-\-remove\-data .
 .SH SEE ALSO
 .BR spurwerk\-headless (1)

@@ -41,6 +41,7 @@ fn menu() -> Menu {
             shortcut: None,
             mark: ItemMark::None,
             availability: Availability::Available,
+            obstacle: None,
         })
     };
     Menu {

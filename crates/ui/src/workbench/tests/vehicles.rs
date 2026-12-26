@@ -174,7 +174,7 @@ fn the_panel_and_the_form_fit_the_smallest_window() {
             window.enter_on("vehicles-add");
             assert_fits(&window, &case);
             let mut window = open(language, three(), scale);
-            window.select_cell("Shunter");
+            window.select_cell("baggage car");
             assert_fits(&window, &case);
         }
     }
@@ -204,7 +204,7 @@ fn the_list_looks_as_agreed() {
 #[test]
 fn the_vehicles_look_as_agreed_at_the_largest_scale() {
     let mut window = open("de-DE", three(), double());
-    window.select_cell("Shunter");
+    window.select_cell("baggage car");
     draw_alone(|| window.harness.snapshot("vehicles-double"));
     window.enter_on("vehicles-add");
     draw_alone(|| window.harness.snapshot("vehicle-form-double"));

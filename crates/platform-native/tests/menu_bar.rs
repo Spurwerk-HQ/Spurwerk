@@ -34,6 +34,7 @@ fn menus(label: &str, keys: Option<&str>, marked: Marked) -> Result<Vec<Menu>, B
                 }),
                 mark: ItemMark::Radio(marked),
                 availability: Availability::Available,
+                obstacle: None,
             }),
             MenuEntry::Separator,
             MenuEntry::Platform(PlatformItem {

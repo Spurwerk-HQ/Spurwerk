@@ -8,6 +8,8 @@
 //! recursion. It stops at anything that the parser would refuse and that would let the two read
 //! the rest of the file differently.
 
+use std::collections::BTreeSet;
+
 use crate::error::LanguageProblem;
 use crate::limit::MAX_DEPTH;
 use crate::limit::MAX_MESSAGE_BYTES;
@@ -26,17 +28,32 @@ enum Level {
     Variants,
 }
 
-/// Goes through a file and returns the IDs of its messages and terms, a term with its `-`.
-pub(crate) fn read(text: &str) -> Result<Vec<&str>, Found> {
+/// A message or a term of a file.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Entry<'a> {
+    /// The ID, that of a term with its `-`.
+    pub(crate) id: &'a str,
+    /// Where it begins, in bytes.
+    pub(crate) start: usize,
+    /// The names of its variables, without the `$`.
+    pub(crate) variables: BTreeSet<&'a str>,
+}
+
+/// Goes through a file and returns its messages and terms.
+pub(crate) fn read(text: &str) -> Result<Vec<Entry<'_>>, Found> {
     let mut outline = Outline::default();
-    let mut ids = Vec::new();
+    let mut entries: Vec<Entry<'_>> = Vec::new();
     let mut start = 0;
     for (line_start, line) in lines(text) {
         if outline.levels.is_empty()
             && let Some(id) = entry_id(line)
         {
             check_length(start, line_start)?;
-            ids.push(id);
+            entries.push(Entry {
+                id,
+                start: line_start,
+                variables: BTreeSet::new(),
+            });
             start = line_start;
         }
         if outline.is_in_text() && line.starts_with('#') {
@@ -46,10 +63,14 @@ pub(crate) fn read(text: &str) -> Result<Vec<&str>, Found> {
             let place = line_start + offset;
             (place, problem)
         })?;
+        let variables = std::mem::take(&mut outline.variables);
+        if let Some(entry) = entries.last_mut() {
+            entry.variables.extend(variables);
+        }
     }
     check_length(start, text.len())?;
     if outline.levels.is_empty() {
-        Ok(ids)
+        Ok(entries)
     } else {
         Err((start, LanguageProblem::Unbalanced))
     }
@@ -72,6 +93,13 @@ fn entry_id(line: &str) -> Option<&str> {
     let is_name = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_';
     let is_id = name.starts_with(|c: char| c.is_ascii_alphabetic()) && name.bytes().all(is_name);
     is_id.then_some(id)
+}
+
+/// The name of the variable whose `$` stands at `offset`.
+fn variable(line: &str, offset: usize) -> Option<&str> {
+    let (_, name) = line.split_at_checked(offset + 1)?;
+    let is_end = |c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_';
+    name.split(is_end).next()
 }
 
 fn check_length(start: usize, end: usize) -> Result<(), Found> {
@@ -110,16 +138,18 @@ fn skip_quoted(bytes: &mut impl Iterator<Item = (usize, u8)>) -> Result<(), Lang
 
 /// What is open at the current place, the innermost last.
 #[derive(Default)]
-struct Outline {
+struct Outline<'a> {
     levels: Vec<Level>,
+    /// The names of the variables in the line that was followed last.
+    variables: Vec<&'a str>,
 }
 
-impl Outline {
+impl<'a> Outline<'a> {
     fn is_in_text(&self) -> bool {
         matches!(self.levels.last(), None | Some(Level::Variants))
     }
 
-    fn follow(&mut self, line: &str) -> Result<(), Found> {
+    fn follow(&mut self, line: &'a str) -> Result<(), Found> {
         let mut bytes = line.bytes().enumerate().peekable();
         while let Some((offset, byte)) = bytes.next() {
             let unbalanced = Err((offset, LanguageProblem::Unbalanced));
@@ -141,6 +171,7 @@ impl Outline {
                     self.levels.pop();
                     self.levels.push(Level::Variants);
                 }
+                (b'$', _) => self.variables.extend(variable(line, offset)),
                 (b')' | b'=' | b'#' | b'[' | b']' | b'*' | b'>', _) => return unbalanced,
                 _ => {}
             }
@@ -167,7 +198,26 @@ mod tests {
                     several = { $count ->\n    [one] one \"{ $count }\"\n   *[other] \
                     { NUMBER($count, digits: 2) } { \"}\" }\n }\n  second line = { \"\\\"{\" }\n\
                     \n## Group\nlast =\n    text\n    .title = x\n";
-        assert_eq!(read(text), Ok(vec!["-brand", "plain", "several", "last"]));
+        let entries = read(text).unwrap();
+        let ids: Vec<_> = entries.iter().map(|entry| entry.id).collect();
+        assert_eq!(ids, ["-brand", "plain", "several", "last"]);
+        assert_eq!(
+            entries.first().map(|entry| entry.start),
+            Some("# A comment with { and \"\n".len())
+        );
+    }
+
+    #[test]
+    fn finds_the_variables_of_each_message() {
+        let text = "# $not\na = costs $5: { $price } { NUMBER($big_one, digits: 2) }\n\
+                    b = { $x ->\n   *[other] { $in-side } { \"$quoted\" }\n }\nc = plain\n";
+        let entries = read(text).unwrap();
+        let variables: Vec<Vec<_>> = entries
+            .into_iter()
+            .map(|entry| entry.variables.into_iter().collect())
+            .collect();
+        let expected = [vec!["big_one", "price"], vec!["in-side", "x"], vec![]];
+        assert_eq!(variables, expected);
     }
 
     #[test]
@@ -216,7 +266,7 @@ mod tests {
             let result = read(text).map_err(|(_, problem)| problem);
             assert_eq!(result, Err(LanguageProblem::Escape), "{text}");
         }
-        assert_eq!(read(r#"a = { "\u00e4 \U01f682 \\ \{ \"" }"#), Ok(vec!["a"]));
+        assert!(read(r#"a = { "\u00e4 \U01f682 \\ \{ \"" }"#).is_ok());
     }
 
     #[test]

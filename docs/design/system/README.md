@@ -76,7 +76,7 @@ Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand
 | [`08-component-format.md`](08-component-format.md) | The table every component gets, and the register of deviations that egui forces |
 | [`09-iconography.md`](09-iconography.md) | The icon set, sizes, colour, the register of meanings and our own railway symbols |
 | [`10-components-actions.md`](10-components-actions.md) | Button, toggle button, toolbar, menu bar and menus, context menu |
-| [`11-components-input.md`](11-components-input.md) | Text field, number field, check box, radio group, drop-down list, slider, search field |
+| [`11-components-input.md`](11-components-input.md) | Text field, number field, check box, radio group, drop-down list, slider, search field, shortcut field, switch |
 | [`12-components-containers.md`](12-components-containers.md) | Window and docked panel, tabs, dialog, inspector, table and list, tree, status bar, tooltip, progress indicator, toast |
 | [`13-patterns.md`](13-patterns.md) | Platform profile, Escape and Enter, keyboard, selection, undo and confirmation, destructive actions, decoder writes, feedback and messages |
 | [`14-plan-canvas.md`](14-plan-canvas.md) | Layers, navigation, tools, selection and snapping, overlays, the accessible alternative with its role table, the 3D view |

@@ -18,6 +18,8 @@ use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
+use spwk_theme::api::PAGES_DIALOG_HEIGHT;
+use spwk_theme::api::PAGES_DIALOG_WIDTH;
 use spwk_theme::api::PREVIEW_DIALOG_WIDTH;
 use spwk_theme::api::TABLE_DIALOG_WIDTH;
 use spwk_theme::api::TextToken;
@@ -43,6 +45,9 @@ pub enum DialogKind {
     List,
     /// Choices beside a preview, which has much more width; the focus starts on the first field.
     Preview,
+    /// Pages of settings, listed beside them; its size stays the same from page to page, and the
+    /// focus starts on the first field.
+    Pages,
     /// Consent to something that undo cannot reverse; the focus starts on Cancel.
     Confirmation,
 }
@@ -209,7 +214,9 @@ impl<'a, A> Dialog<'a, A> {
         content: impl FnOnce(&mut Ui),
     ) -> Option<Answer> {
         let role = match self.kind {
-            DialogKind::Input | DialogKind::List | DialogKind::Preview => Role::Dialog,
+            DialogKind::Input | DialogKind::List | DialogKind::Preview | DialogKind::Pages => {
+                Role::Dialog
+            }
             DialogKind::Confirmation => Role::AlertDialog,
         };
         let place = Container {
@@ -231,6 +238,7 @@ impl<'a, A> Dialog<'a, A> {
             frame
                 .show(ui, |ui| {
                     ui.set_width(self.width(ui, kit) - frame.total_margin().sum().x);
+                    ui.set_max_height(ui.content_rect().height());
                     let answer = self.body(ui, kit, opened, content);
                     opened.frame_height += frame.total_margin().sum().y;
                     answer
@@ -240,7 +248,7 @@ impl<'a, A> Dialog<'a, A> {
     }
 
     /// The width that shows all buttons in one row, and a table or a preview well, where the
-    /// window is wide enough.
+    /// window is wide enough; all but the smallest width grow with the text.
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
@@ -249,10 +257,11 @@ impl<'a, A> Dialog<'a, A> {
         let content = match self.kind {
             DialogKind::List => TABLE_DIALOG_WIDTH.get(),
             DialogKind::Preview => PREVIEW_DIALOG_WIDTH.get(),
-            DialogKind::Input | DialogKind::Confirmation => 0.0,
+            DialogKind::Pages => PAGES_DIALOG_WIDTH.get(),
+            DialogKind::Input | DialogKind::Confirmation => MIN_DIALOG_WIDTH.get(),
         };
         buttons
-            .max(content)
+            .max(content * kit.text_growth())
             .min(ui.content_rect().width())
             .max(MIN_DIALOG_WIDTH.get())
     }
@@ -282,10 +291,22 @@ impl<'a, A> Dialog<'a, A> {
         }
         let distance = 2.0 * kit.length(LengthToken::Space2);
         let free = ui.content_rect().height() - distance - opened.frame_height;
+        let free = free.max(kit.length(LengthToken::SizeControl));
+        let least = match self.kind {
+            DialogKind::Pages => free.min(PAGES_DIALOG_HEIGHT.get() * kit.text_growth()),
+            DialogKind::Input
+            | DialogKind::List
+            | DialogKind::Preview
+            | DialogKind::Confirmation => 0.0,
+        };
         let scrolled = ScrollArea::vertical()
             .auto_shrink([false, true])
-            .max_height(free.max(kit.length(LengthToken::SizeControl)))
-            .show(ui, content);
+            .max_height(free)
+            .min_scrolled_height(least)
+            .show(ui, |ui| {
+                ui.set_min_height(least);
+                content(ui);
+            });
         let cancel_focus = if self.kind == DialogKind::Confirmation && gives_focus {
             InitialFocus::Pending
         } else {

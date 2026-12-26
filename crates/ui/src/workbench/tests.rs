@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -12,6 +13,7 @@ use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
+use eframe::egui::epaint::ClippedShape;
 use eframe::egui::os::OperatingSystem;
 use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
@@ -21,6 +23,7 @@ use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
 use spwk_ports_platform::api::NativeMenuBar;
+use spwk_ports_platform::api::PlatformLook;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
@@ -32,15 +35,20 @@ use crate::browser::Browser;
 use crate::browser::Page;
 use crate::browser::PageState;
 use crate::exporters::Exporters;
+use crate::look::Following;
+use crate::look::LookPreferences;
+use crate::look::PlatformLooks;
 use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
+use crate::settings_dialog::SettingsDialog;
 
 mod arrange;
 mod article;
 mod attachments;
+mod backups;
 mod catalogue;
 mod clipboard;
 mod collection;
@@ -58,6 +66,9 @@ mod imports;
 mod joining;
 mod layers;
 mod layouts;
+mod looks;
+mod menus;
+mod packs;
 mod parts;
 mod parts_file;
 mod paths;
@@ -67,6 +78,10 @@ mod prices;
 mod project;
 mod project_settings;
 mod refitting;
+mod removal;
+mod settings_pages;
+mod themes;
+mod tools;
 mod track;
 mod track_dialogs;
 mod tutorial;
@@ -93,6 +108,25 @@ impl PreferenceStore for FakeStore {
     }
 }
 
+/// What the platform reports, and how often the window asked for it.
+#[derive(Clone, Debug, Default)]
+struct FakeLooks {
+    look: Rc<Cell<Option<PlatformLook>>>,
+    asks: Rc<Cell<usize>>,
+}
+
+impl PlatformLooks for FakeLooks {
+    fn on_change(&mut self, _notify: Box<dyn Fn() + Send + Sync>) {}
+
+    fn latest(&mut self) -> Option<PlatformLook> {
+        self.look.get()
+    }
+
+    fn ask(&mut self) {
+        self.asks.set(self.asks.get() + 1);
+    }
+}
+
 type Opened = Rc<RefCell<Vec<Page>>>;
 
 #[derive(Debug)]
@@ -115,11 +149,16 @@ struct Window {
     saved: Rc<RefCell<Vec<Preferences>>>,
     opened: Opened,
     files: project::Files,
+    looks: FakeLooks,
+    packs: packs::Packs,
+    backups: backups::Backups,
+    removals: removal::Removals,
 }
 
 /// What a test starts the window with.
 struct Start {
     platform: Platform,
+    look: Option<PlatformLook>,
     preferences: Preferences,
     user_packs: Vec<Pack>,
     user_themes: Vec<InstalledTheme>,
@@ -138,6 +177,7 @@ impl Default for Start {
     fn default() -> Self {
         Self {
             platform: Platform::Windows,
+            look: None,
             preferences: Preferences::default(),
             user_packs: Vec::new(),
             user_themes: Vec::new(),
@@ -169,15 +209,35 @@ fn in_language(tag: &str) -> Preferences {
     }
 }
 
+/// The theme `id`, whatever the platform reports.
+fn always(id: &str) -> LookPreferences {
+    LookPreferences {
+        following: Following::Off,
+        theme: Some(id.to_owned()),
+        ..LookPreferences::default()
+    }
+}
+
 impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
         let files = project::Files::new(self.project);
+        let looks = FakeLooks::default();
+        looks.look.set(self.look);
         let [first, others @ ..] = Workspace::ALL;
+        let dark = spwk_theme::api::default_theme().unwrap();
+        let mut themes = spwk_theme::api::bundled_themes(&dark).unwrap();
+        themes.extend(self.user_themes);
+        let packs = packs::Packs::default();
+        let backups = backups::Backups::default();
+        let removals = removal::Removals::default();
         let setup = Setup {
+            packs: packs.desk(),
+            backups: backups.desk(),
+            removal: removals.desk(),
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
-            themes: (spwk_theme::api::default_theme().unwrap(), self.user_themes),
+            themes: (dark, themes),
             workspaces: (first, others.to_vec()),
             preferences: self.preferences,
             notices: self.notices,
@@ -199,6 +259,7 @@ impl Start {
                 opened: Rc::clone(&opened),
                 state: self.page,
             }),
+            looks: Box::new(looks.clone()),
             has_x11: || false,
         };
         let os = match self.platform {
@@ -215,7 +276,7 @@ impl Start {
             .with_size(screen)
             .with_os(os)
             .with_context_setup(move |context| {
-                kit.install(context);
+                kit.install(context, &[]);
                 context.set_embed_viewports(false);
                 context.add_plugin(desktop::Screens::default());
             })
@@ -237,6 +298,10 @@ impl Start {
             saved,
             opened,
             files,
+            looks,
+            packs,
+            backups,
+            removals,
         }
     }
 }
@@ -300,10 +365,21 @@ impl Window {
     /// Opens the page of the settings that `title` names, with the keyboard alone.
     fn open_settings(&mut self, title: &'static str) {
         self.press(Modifiers::COMMAND, Key::Comma);
+        self.go_to_page(title);
+    }
+
+    /// Goes from the first page of the open settings to another one, whether the window has room
+    /// for the list of pages or shows them in a drop-down list.
+    fn go_to_page(&mut self, title: &'static str) {
+        let pages = self.text("settings-pages");
+        let list = self.harness.query_by_role_and_label(Role::ComboBox, &pages);
+        if list.is_some() {
+            return self.pick("settings-pages", title);
+        }
         let general = self.text("settings-general");
         self.tab_to(&general);
         let page = self.text(title);
-        self.press_until(Key::ArrowRight, &page);
+        self.press_until(Key::ArrowDown, &page);
     }
 }
 
@@ -485,7 +561,7 @@ fn user_theme(tokens: &str) -> InstalledTheme {
     };
     let pack = spwk_theme::api::Pack::parse(&source).unwrap();
     let dark = spwk_theme::api::default_theme().unwrap();
-    let (mut themes, _) = spwk_theme::api::install(&dark, vec![pack]);
+    let (mut themes, _) = spwk_theme::api::install(&dark, &[], vec![pack]);
     themes.pop().unwrap()
 }
 
@@ -502,7 +578,7 @@ fn xwayland_can_be_chosen_on_linux_only() {
         window.harness.run();
         let field = window
             .harness
-            .query_by_role_and_label(Role::CheckBox, "Run through XWayland");
+            .query_by_role_and_label(Role::Switch, "Run through XWayland");
         let Some(field) = field else {
             assert_ne!(platform, Platform::Linux);
             continue;
@@ -538,7 +614,7 @@ fn a_theme_of_the_user_changes_the_look_at_once() {
         kit.colour(ColourToken::SurfaceWindow)
     };
     let before = window_colour(&window);
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     window.tab_to("Theme");
     window.press(Modifiers::NONE, Key::Space);
     window
@@ -550,7 +626,7 @@ fn a_theme_of_the_user_changes_the_look_at_once() {
     assert_ne!(after, before);
     assert_eq!([after.r(), after.g(), after.b()], [1, 2, 3]);
     let saved = window.saved.borrow();
-    let theme = saved.last().and_then(|saved| saved.theme.as_deref());
+    let theme = saved.last().and_then(|saved| saved.look.theme.as_deref());
     assert_eq!(theme, Some("own"));
 }
 
@@ -571,13 +647,13 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
             platform: Platform::Linux,
             user_themes: vec![user_theme(tokens)],
             preferences: Preferences {
-                theme: Some("own".to_owned()),
+                look: always("own"),
                 ..Preferences::default()
             },
             ..Start::default()
         }
         .open();
-        window.press(Modifiers::COMMAND, Key::Comma);
+        window.open_settings("settings-appearance");
         window.harness.get_by_value(expected);
         let field = window
             .harness
@@ -613,7 +689,7 @@ fn a_scale_takes_effect_at_once_and_is_kept() {
         ..Start::default()
     }
     .open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-appearance");
     window.tab_to("Scale");
     window.press(Modifiers::NONE, Key::Space);
     window.press(Modifiers::NONE, Key::End);
@@ -701,6 +777,9 @@ fn all_shortcuts_can_be_restored() {
     window.open_settings("settings-shortcuts");
     window.tab_to("Restore all shortcuts");
     window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(window.focused().as_deref(), Some("Cancel"));
+    window.tab_to("Restore shortcuts");
+    window.press(Modifiers::NONE, Key::Enter);
     let saved = window.saved.borrow();
     assert_eq!(saved.last(), Some(&Preferences::default()));
 }
@@ -756,13 +835,12 @@ fn everything_fits_the_smallest_window_at_every_scale() {
             let mut window = window.open();
             let case = format!("{language} at {} %", scale.percent());
             assert_fits(&window, &case);
-            window.press(Modifiers::COMMAND, Key::Comma);
-            assert_fits(&window, &case);
-            let general = window.text("settings-general");
-            window.tab_to(&general);
-            window.press(Modifiers::NONE, Key::ArrowRight);
-            assert_fits(&window, &case);
-            window.press(Modifiers::NONE, Key::ArrowRight);
+            for page in ["settings-general", "settings-appearance", "settings-saving"] {
+                window.open_settings(page);
+                assert_fits(&window, &case);
+                window.press(Modifiers::NONE, Key::Escape);
+            }
+            window.open_settings("settings-shortcuts");
             for _ in 0..Command::all(&Workspace::ALL).len() + 3 {
                 assert_fits(&window, &case);
                 window.press(Modifiers::NONE, Key::Tab);
@@ -771,10 +849,23 @@ fn everything_fits_the_smallest_window_at_every_scale() {
     }
 }
 
-/// Checks that the focus is inside the window and that no text is cut but the title of a tab and
-/// the cell of a table, which show in full in their tooltips.
+/// Checks that the focus is inside the window and that no text is cut but the title of a tab, the
+/// cell of a table and the line about the tool, which show in full in their tooltips.
 fn assert_fits(window: &Window, case: &str) {
     assert_fits_in(window, window.harness.ctx.content_rect(), case);
+}
+
+/// The text of a shape of which only a part is seen from left to right.
+fn text_beside_its_place(clipped: &ClippedShape, content: Rect) -> Option<&str> {
+    let Shape::Text(text) = &clipped.shape else {
+        return None;
+    };
+    let place = text.visual_bounding_rect();
+    let seen = clipped.clip_rect.intersect(content);
+    let is_seen = place.is_positive() && seen.intersect(place).is_positive();
+    let across = seen.expand(1.0).x_range();
+    let is_whole = across.contains(place.left()) && across.contains(place.right());
+    (is_seen && !is_whole).then(|| text.galley.text())
 }
 
 /// Checks the same for what lies within `content` and above its background.
@@ -794,6 +885,19 @@ fn assert_fits_in(window: &Window, content: Rect, case: &str) {
         .iter()
         .rposition(|clipped| is_background(&clipped.shape));
     let shapes = shapes.iter().skip(behind.unwrap_or_default());
+    let beside: Vec<_> = shapes
+        .clone()
+        .filter_map(|clipped| text_beside_its_place(clipped, content))
+        .collect();
+    assert_eq!(beside, [""; 0], "{case}: these end beside their places");
+    let tool = harness.query_all_by_role(Role::Status);
+    let of_tool: Vec<_> = tool
+        .flat_map(|tool| {
+            let tool = tool.accesskit_node();
+            [tool.label(), tool.description()]
+        })
+        .flatten()
+        .collect();
     let cut: Vec<_> = shapes
         .filter(|clipped| content.contains_rect(clipped.shape.visual_bounding_rect()))
         .filter_map(|clipped| {
@@ -802,6 +906,7 @@ fn assert_fits_in(window: &Window, content: Rect, case: &str) {
             };
             text.galley.elided.then(|| text.galley.text().to_owned())
         })
+        .filter(|text| !of_tool.contains(text))
         .filter(|text| {
             let mut may_be_cut = [Role::Tab, Role::GridCell].into_iter();
             !may_be_cut.any(|role| {
@@ -823,12 +928,13 @@ fn settings_look() {
         ..Start::default()
     }
     .open();
-    window.press(Modifiers::COMMAND, Key::Comma);
+    window.open_settings("settings-general");
     draw_alone(|| window.harness.snapshot("settings-general"));
-    window.tab_to("Allgemein");
-    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    draw_alone(|| window.harness.snapshot("settings-appearance"));
+    window.press(Modifiers::NONE, Key::ArrowDown);
     draw_alone(|| window.harness.snapshot("settings-saving"));
-    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.press(Modifiers::NONE, Key::ArrowDown);
     window.tab_to("Bauen");
     window.press(Modifiers::NONE, Key::Enter);
     window.press(Modifiers::COMMAND, Key::Num1);

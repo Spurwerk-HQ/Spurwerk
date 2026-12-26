@@ -22,6 +22,7 @@ use spwk_ports_interchange::api::VehicleProblem;
 use spwk_ports_interchange::api::VehicleProblemKind;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
+use spwk_ports_platform::api::FilePurpose;
 use spwk_shared_kernel::api::Length;
 
 use super::vehicles::double;
@@ -116,7 +117,9 @@ fn the_keyboard_alone_adds_vehicles_of_a_file() {
     window.press(Modifiers::NONE, Key::Enter);
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        assert_eq!(question.kind.extensions, ["xml"]);
+        let is_open =
+            matches!(&question.purpose, FilePurpose::Open(kind) if kind.extensions == ["xml"]);
+        assert!(is_open, "{question:?}");
     });
     window.harness.run();
     let asked = "read vehicles in Harbour.xml";

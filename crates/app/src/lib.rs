@@ -7,6 +7,10 @@ pub mod api;
 #[cfg(feature = "desktop")]
 mod arrangement_map;
 #[cfg(feature = "desktop")]
+mod backup_keeper;
+#[cfg(feature = "desktop")]
+mod backup_work;
+#[cfg(feature = "desktop")]
 mod catalogue_keeper;
 #[cfg(feature = "desktop")]
 mod collection_keeper;
@@ -20,9 +24,15 @@ mod exporters;
 #[cfg(feature = "desktop")]
 mod file_chooser_thread;
 #[cfg(feature = "desktop")]
+mod file_job;
+#[cfg(feature = "desktop")]
 mod file_problem;
 #[cfg(feature = "desktop")]
 mod importers;
+#[cfg(feature = "desktop")]
+mod kept_packs;
+#[cfg(feature = "desktop")]
+mod language_fonts;
 #[cfg(feature = "desktop")]
 mod list_importers;
 mod log;
@@ -31,13 +41,24 @@ mod model;
 #[cfg(feature = "desktop")]
 mod model_thread;
 #[cfg(feature = "desktop")]
+mod pack_keeper;
+#[cfg(feature = "desktop")]
+mod pack_work;
+#[cfg(feature = "desktop")]
 mod plan_checker;
+#[cfg(feature = "desktop")]
+mod platform_looks;
 #[cfg(feature = "desktop")]
 mod preference_map;
 #[cfg(feature = "desktop")]
 mod price_keeper;
 #[cfg(feature = "desktop")]
 mod project_files;
+mod removal;
+#[cfg(feature = "desktop")]
+mod removal_keeper;
+#[cfg(feature = "desktop")]
+mod removal_window;
 mod session;
 #[cfg(feature = "desktop")]
 mod settings_writer;

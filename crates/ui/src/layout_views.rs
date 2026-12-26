@@ -13,10 +13,8 @@ use eframe::egui::Ui;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Curve;
-use spwk_geometry::api::Placement;
 use spwk_geometry::api::Side;
 use spwk_l10n::api::Translator;
-use spwk_project::api::Command;
 use spwk_project::api::ListedParts;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
@@ -26,13 +24,9 @@ use spwk_track::api::Journey;
 use spwk_track::api::Object;
 use spwk_track::api::TrackDistances;
 use spwk_track::api::TrackPlan;
-use spwk_ui_canvas::api::Figure;
 use spwk_ui_canvas::api::GridView;
-use spwk_ui_canvas::api::PlanAccess;
 use spwk_ui_canvas::api::PlanCanvas;
 use spwk_ui_canvas::api::PlanPlace;
-use spwk_ui_canvas::api::PlanRequest;
-use spwk_ui_canvas::api::PlanView;
 use spwk_ui_canvas::api::Selection;
 use spwk_ui_canvas::api::Tool;
 use spwk_ui_canvas::api::Wheel;
@@ -41,27 +35,26 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
 use crate::catalogue_panel::CataloguePanel;
-use crate::catalogue_panel::CatalogueRequest;
-use crate::cut_dialog::CutDialog;
+use crate::command::Command;
+use crate::context_menu::PanelMenu;
 use crate::docking::panel::Panel;
 use crate::finding_list::FindingList;
-use crate::finding_list::FindingRequest;
 use crate::inspector::Inspector;
 use crate::known_heights::KnownHeights;
 use crate::layer_panel::LayerPanel;
 use crate::object_list::ObjectList;
 use crate::overlay::Overlay;
 use crate::part_list::PartList;
+use crate::part_list::PartRequest;
 use crate::parts_file::PartsFile;
-use crate::parts_file::PartsFileRequest;
-use crate::price_form::PriceForm;
-use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
-use crate::situation::Abilities;
 use crate::situation::HandState;
+use crate::situation::Situation;
+use crate::situation::Surroundings;
 use crate::vehicle_list::VehicleList;
-use crate::vehicle_list::VehicleRequest;
+use crate::view_request::ViewRequest;
 use crate::way_between::WayBetween;
+use crate::workspace::Workspace;
 
 /// The views of the open Project, which share one selection.
 #[derive(Debug, Default)]
@@ -89,6 +82,8 @@ pub(crate) struct LayoutViews {
     awaited: Option<ObjectId>,
     /// Track that a dialog would lay.
     preview: Vec<Curve>,
+    /// The context menu that is open.
+    menu: Option<PanelMenu>,
 }
 
 /// What the user comes back to in a Project.
@@ -97,33 +92,6 @@ struct LeftView {
     place: PlanPlace,
     selection: Selection,
     layers: LayerPanel,
-}
-
-/// What the user wants beyond the views.
-#[derive(Clone, Debug)]
-pub(crate) enum ViewRequest {
-    /// Changes the Project.
-    Edit(Command),
-    /// Goes on in another panel.
-    Enter(Panel),
-    /// Goes on in the plan with a piece of this article in hand.
-    Place(Arc<Article>),
-    /// Asks for the text of a new drawing object of this kind at this place.
-    Annotate(Figure, DVec2),
-    /// Shows everything that is known about this article.
-    Describe(Arc<Article>),
-    /// Goes to the imported data sets.
-    ShowDataSets,
-    /// Asks for the price of a part.
-    Price(PriceForm),
-    /// Asks for a list of parts, or puts the opened one away.
-    PartsFile(PartsFileRequest),
-    /// Adds, shows, changes or removes vehicles of the Collection.
-    Vehicles(VehicleRequest),
-    /// Asks whether to cut an article.
-    Cut(CutDialog),
-    /// Fits a turnout, which is held at this place, into the line of this piece.
-    FitIn(Arc<Article>, Placement, ObjectId),
 }
 
 /// What the views are shown with.
@@ -136,12 +104,45 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) lengths: LengthUnit,
     /// The list that the user has opened from a file.
     pub(crate) listed: Option<&'a Arc<ListedParts>>,
-    pub(crate) abilities: Abilities,
+    pub(crate) surroundings: Surroundings<'a>,
 }
 
 impl LayoutViews {
     pub(crate) const fn selection(&self) -> &Selection {
         &self.selection
+    }
+
+    /// What the commands depend on with these views of the Project.
+    pub(crate) fn situation<'a>(
+        &'a self,
+        project: &'a ProjectState,
+        surroundings: Surroundings<'a>,
+    ) -> Situation<'a> {
+        let Surroundings {
+            shown,
+            screen,
+            clipboard,
+            abilities,
+        } = surroundings;
+        Situation {
+            shown,
+            screen,
+            project,
+            selection: &self.selection,
+            way: self.way(),
+            tool: self.tool(),
+            hand: self.hand(),
+            clipboard,
+            grid: self.grid,
+            overlay: self.overlay,
+            layer: self.layer_of_new_track(&project.project),
+            abilities,
+        }
+    }
+
+    /// Closes the context menu, because the user went on in another way.
+    pub(crate) const fn close_menu(&mut self) {
+        self.menu = None;
     }
 
     /// Follows the Project before any view is shown.
@@ -210,16 +211,8 @@ impl LayoutViews {
         self.way.get()
     }
 
-    pub(crate) const fn grid(&self) -> GridView {
-        self.grid
-    }
-
     pub(crate) const fn grid_mut(&mut self) -> &mut GridView {
         &mut self.grid
-    }
-
-    pub(crate) const fn overlay(&self) -> Option<Overlay> {
-        self.overlay
     }
 
     /// Shows `overlay` in place of any other, or puts it away.
@@ -251,11 +244,24 @@ impl LayoutViews {
         self.layers.of_new_track(project.track())
     }
 
-    /// Fills `ui` with the content of `panel`.
+    /// Fills `ui` with the content of `panel` and shows its context menu above it.
     pub(crate) fn show(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
+        self.show_content(ui, panel, context);
+        let Some(menu) = self.menu.filter(|menu| menu.panel == panel) else {
+            return;
+        };
+        let situation = self.situation(context.state, context.surroundings);
+        let after = menu.show(ui, context.kit, context.translator, situation);
+        self.requests.extend(after.chosen.map(ViewRequest::Run));
+        if !after.is_open {
+            self.menu = None;
+        }
+    }
+
+    fn show_content(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
         if panel == Panel::Objects {
             let request = self.objects.show(ui, context, &mut self.selection);
-            self.follow_request(request, context.state);
+            self.follow_request(request, panel, context.state);
             return;
         }
         if panel == Panel::Findings {
@@ -286,8 +292,11 @@ impl LayoutViews {
             return;
         }
         if panel == Panel::Parts {
-            let form = self.parts.show(ui, context, &self.selection);
-            self.requests.extend(form.map(ViewRequest::Price));
+            let request = self.parts.show(ui, context, &self.selection);
+            self.requests.extend(request.map(|request| match request {
+                PartRequest::Price(form) => ViewRequest::Price(form),
+                PartRequest::ShowPlan => ViewRequest::Run(Command::Show(Workspace::Plan)),
+            }));
             return;
         }
         if panel == Panel::PartsFile {
@@ -307,81 +316,7 @@ impl LayoutViews {
             });
             return;
         }
-        let view = PlanView {
-            kit: context.kit,
-            translator: context.translator,
-            project: &context.state.project,
-            wheel: context.wheel,
-            access: if context.state.access == ProjectAccess::Editable {
-                PlanAccess::Editable
-            } else {
-                PlanAccess::ReadOnly
-            },
-            lengths: context.lengths,
-            layer: self.layer_of_new_track(&context.state.project),
-            grid: self.grid,
-            heights: match self.overlay {
-                Some(Overlay::Heights) => Some(self.heights.get()),
-                None => None,
-            },
-            findings: &context.state.findings,
-            preview: &self.preview,
-        };
-        let request = self.canvas.show(ui, view, &mut self.selection);
-        self.follow_request(request, context.state);
-    }
-
-    /// Does what the user wants in the plan or in the list of objects.
-    fn follow_request(&mut self, request: Option<PlanRequest>, state: &ProjectState) {
-        match request {
-            Some(PlanRequest::Edit(edit)) => self.requests.push(ViewRequest::Edit(edit)),
-            Some(PlanRequest::Inspect) => {
-                self.requests.push(ViewRequest::Enter(Panel::Inspector));
-            }
-            Some(PlanRequest::OpenFinding(row)) => {
-                self.choose_finding(row, state);
-                self.requests.push(ViewRequest::Enter(Panel::Findings));
-            }
-            Some(PlanRequest::Annotate(figure, place)) => {
-                self.requests.push(ViewRequest::Annotate(figure, place));
-            }
-            Some(PlanRequest::CutArticle(piece, point)) => {
-                self.requests
-                    .push(ViewRequest::Cut(CutDialog { piece, point }));
-            }
-            Some(PlanRequest::FitIn {
-                article,
-                placement,
-                line,
-            }) => self
-                .requests
-                .push(ViewRequest::FitIn(article, placement, line)),
-            Some(_) | None => {}
-        }
-    }
-
-    fn follow_finding(&mut self, request: Option<FindingRequest>, state: &ProjectState) {
-        match request {
-            Some(FindingRequest::Show(row)) => self.choose_finding(row, state),
-            Some(FindingRequest::Enter(row)) => {
-                self.choose_finding(row, state);
-                self.requests.push(ViewRequest::Enter(Panel::TrackPlan));
-            }
-            None => {}
-        }
-    }
-
-    fn follow_catalogue(&mut self, request: Option<CatalogueRequest>) {
-        match request {
-            Some(CatalogueRequest::Take(article)) => {
-                self.requests.push(ViewRequest::Place(article));
-            }
-            Some(CatalogueRequest::Describe(article)) => {
-                self.requests.push(ViewRequest::Describe(article));
-            }
-            Some(CatalogueRequest::ShowDataSets) => self.requests.push(ViewRequest::ShowDataSets),
-            None => {}
-        }
+        self.show_plan(ui, context);
     }
 
     /// Lets the user place a piece of `article`, whose track system has these `distances`.
@@ -401,17 +336,6 @@ impl LayoutViews {
     /// Turns the piece that the user is about to place.
     pub(crate) fn turn_in_hand(&mut self, side: Side) {
         self.canvas.turn_in_hand(side);
-    }
-
-    /// Selects the pieces of a finding and brings its place into view.
-    fn choose_finding(&mut self, row: usize, state: &ProjectState) {
-        let Some(finding) = self.findings.choose(row) else {
-            return;
-        };
-        let pieces = [finding.piece].into_iter().chain(finding.other);
-        self.selection.replace(pieces, finding.piece);
-        self.selection.keep_known(state.project.track());
-        self.canvas.reveal(finding.place);
     }
 
     /// What the user wants since the last call.
@@ -441,3 +365,13 @@ const fn description(panel: Panel) -> Option<MessageId> {
     };
     Some(id)
 }
+
+#[cfg(test)]
+impl LayoutViews {
+    pub(crate) const fn overlay(&self) -> Option<Overlay> {
+        self.overlay
+    }
+}
+
+mod plan;
+mod requests;

@@ -21,7 +21,6 @@ use spwk_project::api::ListedParts;
 use spwk_project::api::PartComparison;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
-use spwk_theme::api::LengthToken;
 use spwk_ui_kit::api::Button;
 use spwk_ui_kit::api::Column;
 use spwk_ui_kit::api::ColumnKind;
@@ -31,6 +30,7 @@ use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
 use crate::choice::Choice;
+use crate::empty_view;
 use crate::layout_views::ViewContext;
 use crate::list_columns;
 
@@ -196,11 +196,9 @@ impl PartsFile {
         let Some(listed) = context.listed else {
             self.worded = None;
             let empty = text(MessageId::new("parts-file-empty"));
-            Paragraph::new("empty", &empty).show(ui, kit);
-            ui.add_space(kit.length(LengthToken::Space2));
             let import = text(MessageId::new("parts-file-import"));
-            let button = Button::new("import", &import).show(ui, kit);
-            return button.clicked().then_some(PartsFileRequest::Import);
+            let is_chosen = empty_view::show(ui, kit, &empty, &import);
+            return is_chosen.then_some(PartsFileRequest::Import);
         };
         let source = Arguments::new().text("file", &listed.file);
         let source = translator.text_with(MessageId::new("parts-file-source"), &source);

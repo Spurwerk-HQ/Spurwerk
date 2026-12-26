@@ -9,7 +9,9 @@ use eframe::egui::Key;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
+use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
+use eframe::egui::accesskit::Orientation;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
@@ -18,6 +20,7 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::text;
@@ -39,6 +42,16 @@ pub(crate) struct TabStrip<'a> {
     pub(crate) selected_style: TextToken,
     /// What the pointer does with a tab.
     pub(crate) pointer: TabPointer,
+    pub(crate) line: StripLine,
+}
+
+/// How the tabs stand.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum StripLine {
+    /// Beside each other above the panel.
+    Row,
+    /// Below each other, all this wide, at the left of the panel.
+    Column(f32),
 }
 
 /// What the pointer does with a tab.
@@ -69,7 +82,16 @@ impl TabStrip<'_> {
             name: self.label,
         };
         list.show(ui, |ui| {
-            ui.horizontal(|ui| self.row(ui, kit, current)).inner
+            ui.accesskit_node_builder(ui.unique_id(), |node| {
+                node.set_orientation(match self.line {
+                    StripLine::Row => Orientation::Horizontal,
+                    StripLine::Column(_) => Orientation::Vertical,
+                });
+            });
+            match self.line {
+                StripLine::Row => ui.horizontal(|ui| self.tabs(ui, kit, current)).inner,
+                StripLine::Column(_) => ui.vertical(|ui| self.tabs(ui, kit, current)).inner,
+            }
         })
     }
 
@@ -86,16 +108,21 @@ impl TabStrip<'_> {
             ui,
             tab.id,
             EventFilter {
-                horizontal_arrows: true,
+                horizontal_arrows: self.line == StripLine::Row,
+                vertical_arrows: self.line != StripLine::Row,
                 ..EventFilter::default()
             },
         );
+        let (next, previous) = match self.line {
+            StripLine::Row => (Key::ArrowRight, Key::ArrowLeft),
+            StripLine::Column(_) => (Key::ArrowDown, Key::ArrowUp),
+        };
         let count = self.tabs.len();
         let mut current = selected;
-        if keys::take(ui, Key::ArrowRight) {
+        if keys::take(ui, next) {
             current = (current + 1) % count;
         }
-        if keys::take(ui, Key::ArrowLeft) {
+        if keys::take(ui, previous) {
             current = (current + count - 1) % count;
         }
         if keys::take(ui, Key::Home) {
@@ -113,9 +140,18 @@ impl TabStrip<'_> {
     }
 
     /// Draws the tabs and follows the pointer on them.
-    fn row(&self, ui: &mut Ui, kit: &Kit, current: usize) -> StripInput {
-        ui.spacing_mut().item_spacing.x = 0.0;
-        let room = self.room(ui, kit, current);
+    fn tabs(&self, ui: &mut Ui, kit: &Kit, current: usize) -> StripInput {
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
+        let room = match self.line {
+            StripLine::Row => self.room(ui, kit, current),
+            StripLine::Column(width) => {
+                let padding = kit.length(LengthToken::Space3);
+                TabRoom {
+                    padding,
+                    max_label: width - 2.0 * padding,
+                }
+            }
+        };
         let mut input = StripInput {
             current,
             clicked: None,
@@ -124,7 +160,7 @@ impl TabStrip<'_> {
         let mut focused = None;
         for (index, tab) in self.tabs.iter().enumerate() {
             let response = self.tab(ui, kit, *tab, room, index == current);
-            if response.has_focus() {
+            if index == current && kit.shows_focus(ui, &response) {
                 focused = Some(response.rect);
             }
             if response.drag_started() {
@@ -136,9 +172,7 @@ impl TabStrip<'_> {
                 input.clicked = Some(index);
             }
         }
-        if let Some(rect) = focused
-            && focus::is_visible(ui)
-        {
+        if let Some(rect) = focused {
             focus::paint_ring(ui, kit, rect);
         }
         input
@@ -176,7 +210,11 @@ impl TabStrip<'_> {
         let label = text::line(ui, name, font, room.max_label);
         let is_cut = label.elided;
         let height = kit.length(LengthToken::SizeControl);
-        let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));
+        let width = match self.line {
+            StripLine::Row => label.size().x + 2.0 * padding,
+            StripLine::Column(width) => width,
+        };
+        let (_, rect) = ui.allocate_space(vec2(width, height));
         let sense = match self.pointer {
             TabPointer::Click => Sense::click(),
             TabPointer::ClickAndDrag => Sense::click_and_drag(),
@@ -190,9 +228,10 @@ impl TabStrip<'_> {
         response.widget_info(|| WidgetInfo::labeled(Role::Tab, ui.is_enabled(), name));
         ui.accesskit_node_builder(id, |node| node.set_selected(is_selected));
 
-        if response.hovered() && !is_selected {
+        if kit.shows_hover(&response) && !is_selected {
             let fill = kit.colour(ColourToken::SurfaceHover);
             ui.painter().rect_filled(rect, 0.0, fill);
+            hover::paint_outline(ui, kit, rect);
         }
         let content = if is_selected {
             ColourToken::TabLabelSelected
@@ -207,7 +246,11 @@ impl TabStrip<'_> {
         );
         if is_selected {
             let mut bar = rect;
-            bar.min.y = bar.max.y - kit.length(LengthToken::StrokeSelectionIndicator);
+            let thickness = kit.length(LengthToken::StrokeSelectionIndicator);
+            match self.line {
+                StripLine::Row => bar.min.y = bar.max.y - thickness,
+                StripLine::Column(_) => bar.max.x = bar.min.x + thickness,
+            }
             let colour = kit.colour(ColourToken::TabBarSelected);
             ui.painter().rect_filled(bar, 0.0, colour);
         }

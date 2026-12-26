@@ -39,8 +39,26 @@ collection-versions-hint = A version takes the place of the whole Collection. Yo
 collection-read-only-title = Collection cannot be changed
 # The platform did not let the program read the file. Shown in that dialog and in the panel "Rolling stock".
 collection-unreachable = Spurwerk cannot read the file of the Collection and does not replace it. Check your access to the folder of your data and restart Spurwerk.
-# The file is damaged. Shown in that dialog and in the panel "Rolling stock". collection.zip is the name of the file.
-collection-damaged = The file of the Collection is damaged. Spurwerk does not replace it. Move collection.zip out of the folder of your data and restart Spurwerk. Then you can restore an earlier version.
+# The file is damaged, and the program kept versions. Shown in that dialog and in the panel "Rolling stock", above the button "collection-recover". $age is the text of "version-age" for the newest version, such as "5 minutes ago".
+collection-damaged-with-versions = The file of the Collection is damaged. Spurwerk can restore the newest version that it can read; it kept the last one { $age }. The damaged file is not deleted, it stays in the folder of your data under another name.
+# The file is damaged, and there is no version of it. Shown in the same places, above the button "collection-recover-empty".
+collection-damaged-without-versions = The file of the Collection is damaged, and Spurwerk has no earlier version of it. You can begin with an empty Collection. The damaged file is not deleted, it stays in the folder of your data under another name.
+# Button under "collection-damaged-with-versions", in the dialog and in the panel.
+collection-recover = Restore newest version
+# Button under "collection-damaged-without-versions", in the dialog and in the panel.
+collection-recover-empty = Begin with an empty Collection
+# Shown for a short time after "collection-recover". $age as for "collection-damaged-with-versions", but for the version that was restored.
+collection-recovered = Restored the version of the Collection kept { $age }.
+# Shown for a short time after "collection-recover-empty", or after "collection-recover" if no version could be read.
+collection-recovered-empty = The Collection is empty now. The damaged file is still in the folder of your data.
+# Title of the dialog that says why the damaged file is still in its place. The dialog has the button "collection-recover" or "collection-recover-empty" again.
+collection-not-recovered-title = Collection not restored
+# The disk is full.
+collection-recover-no-space = There is no space left to keep the damaged file beside a new one. Free some space and try again.
+# The user has no right to write the file.
+collection-recover-denied = The file of the Collection or its folder is protected. Allow Spurwerk to write there and try again.
+# Another reason, such as a drive that was removed.
+collection-recover-not-written = The file of the Collection cannot be replaced. Check that the folder of your data can be reached and try again.
 # Another version of the program saved the file. Shown in that dialog and in the panel "Rolling stock".
 collection-other-version = Another version of Spurwerk saved the Collection, and this one does not replace it. Use the newest version of Spurwerk to change it.
 

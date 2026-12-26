@@ -19,12 +19,14 @@ use crate::parts::settings::ProjectPart;
 use crate::parts::track::TrackPart;
 use spwk_format_container::api::History;
 
+mod anchor;
 pub(crate) mod articles;
 mod drawing;
 mod drawing_look;
 mod height;
 mod id;
 mod imported;
+mod note_file;
 mod purpose;
 pub(crate) mod settings;
 pub(crate) mod track;

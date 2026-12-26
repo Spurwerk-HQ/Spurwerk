@@ -95,6 +95,8 @@ tokens! {
         BorderHairline border_hairline = "border.hairline",
         /// The outline of a control.
         BorderControl border_control = "border.control",
+        /// The outline of what is under the pointer or pressed, where fills do not show it.
+        BorderHover border_hover = "border.hover",
         /// Content and labels.
         TextPrimary text_primary = "text.primary",
         /// Supporting text.
@@ -221,6 +223,30 @@ tokens! {
         CheckFillChecked check_fill_checked = "component.check.fill-checked",
         /// The mark in a check box that is on.
         CheckMark check_mark = "component.check.mark",
+        /// The inside of a toggle button that is on.
+        ToggleFillOn toggle_fill_on = "component.toggle.fill-on",
+        /// The label of a toggle button that is on.
+        ToggleLabelOn toggle_label_on = "component.toggle.label-on",
+        /// The outline and the bar of a toggle button that is on.
+        ToggleBorderOn toggle_border_on = "component.toggle.border-on",
+        /// The circle of an option.
+        RadioCircleRest radio_circle_rest = "component.radio.circle-rest",
+        /// The dot in the circle of the selected option.
+        RadioDot radio_dot = "component.radio.dot",
+        /// The part of a slider that is not filled.
+        SliderTrack slider_track = "component.slider.track",
+        /// The filled part of a slider.
+        SliderFill slider_fill = "component.slider.fill",
+        /// The thumb of a slider.
+        SliderThumb slider_thumb = "component.slider.thumb",
+        /// The outline of a slider.
+        SliderBorder slider_border = "component.slider.border",
+        /// The part of a progress bar that is still to do.
+        ProgressTrack progress_track = "component.progress.track",
+        /// The part of a progress bar that is done.
+        ProgressFill progress_fill = "component.progress.fill",
+        /// The outline of a progress bar.
+        ProgressBorder progress_border = "component.progress.border",
         /// The label of a tab.
         TabLabelRest tab_label_rest = "component.tab.label-rest",
         /// The label of the selected tab.
@@ -299,6 +325,8 @@ tokens! {
         StrokeHairline stroke_hairline = "stroke.hairline",
         /// The outline of a control.
         StrokeControl stroke_control = "stroke.control",
+        /// The outline of what is under the pointer or pressed; none where fills show it.
+        StrokeHover stroke_hover = "stroke.hover",
         /// The focus ring.
         StrokeFocus stroke_focus = "stroke.focus",
         /// The bar beside a selected row.

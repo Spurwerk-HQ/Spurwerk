@@ -9,16 +9,19 @@ settings-title = { $platform ->
    *[other] Settings
 }
 
-# Name of the row of tabs in the dialog, for screen readers.
+# Name of the list of pages in the dialog, for screen readers; in a narrow window the label of a drop-down list.
 settings-pages = Pages
 
-# Tab with the language, the theme and the scale.
+# Page with the language, the unit for lengths and the mouse wheel.
 settings-general = General
 
-# Tab about the versions of Projects that the program keeps by itself.
+# Page with the themes, motion and the scale.
+settings-appearance = Appearance
+
+# Page about the versions of Projects that the program keeps by itself.
 settings-saving = Saving
 
-# Tab with the shortcuts of all commands.
+# Page with the shortcuts of all commands.
 settings-shortcuts = Shortcuts
 
 # Label of the list of languages. Each language is written in itself.
@@ -26,6 +29,38 @@ settings-language = Language
 
 # One language in the list of languages. $name is its name in itself, $percent a whole number from 0 to 100: how many of the texts it has; the others show in English.
 settings-language-choice = { $name }, { $percent } %
+
+# Switch: the program asks at the start about the data of other versions before 1.0, each of which keeps its own.
+settings-pre-releases = Ask about other pre-releases
+# Below the switch "Ask about other pre-releases".
+settings-pre-releases-hint = At the start, Spurwerk offers to delete the data of pre-releases that you no longer use.
+
+# Switch: the program takes light or dark and high contrast from the settings of the operating system.
+settings-follow-system = Follow the look of the system
+# Below the switch "Follow the look of the system", while the system says whether it is light or dark.
+settings-follow-system-hint = Light or dark and high contrast change with the system.
+# Below the switch "Follow the look of the system", while the system says whether it is light or dark but nothing about high contrast.
+settings-follow-system-scheme = Light or dark changes with the system.
+# Below the switch "Follow the look of the system", while the system is set to high contrast.
+settings-follow-system-contrast = The system asks for high contrast, so a theme with high contrast takes the place of the ones below.
+# Below the switch "Follow the look of the system", where the user of the system prefers neither light nor dark.
+settings-follow-system-unknown = This system has no preference for light or dark, so the theme below is used.
+# Below the switch "Follow the look of the system", where the system does not tell programs whether it is light or dark.
+settings-follow-system-no-scheme = This system does not report light or dark, so the theme below is used.
+# Below the switch "Follow the look of the system", as a line of its own, where the system does not tell programs whether it asks for high contrast.
+settings-follow-system-no-contrast = This system does not report high contrast. Choose such a theme yourself if you need one.
+# Below the switch "Follow the look of the system", as a line of its own, while the window has the colours of a contrast theme of the system. $tokens lists the technical names of the replaced colours, such as status.error.
+settings-system-safety-colours = Some safety colours would be hard to see on the colours of the system. Spurwerk uses others instead: { $tokens }
+# Label of the list of themes for a system that is set to light.
+settings-light-theme = Light theme
+# Label of the list of themes for a system that is set to dark.
+settings-dark-theme = Dark theme
+# Switch: nothing in the program moves; panels, messages and views appear at once.
+settings-reduce-motion = Reduce motion
+# Below the switch "Reduce motion", while the settings of the operating system already ask for it.
+settings-reduce-motion-system = The system asks for it already.
+# Below the switch "Reduce motion", where the system does not tell programs whether it asks for less motion.
+settings-reduce-motion-unreported = This system does not report whether you want less motion.
 
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
@@ -55,16 +90,16 @@ settings-lengths-centimetres = Centimetres
 settings-lengths-inches = Inches with decimals
 # Choice for the setting "Lengths": inches such as 1 1/2.
 settings-lengths-fractions = Inches with fractions
-# Check box in the settings: whether the mouse wheel zooms the plan of the layout instead of scrolling it.
+# Switch in the settings: whether the mouse wheel zooms the plan of the layout instead of scrolling it.
 settings-wheel = Mouse wheel zooms
 
-# Below that check box. $key is the key that swaps the two, such as Ctrl or Command.
+# Below that switch. $key is the key that swaps the two, such as Ctrl or Command.
 settings-wheel-hint = On plans, the wheel then scrolls while { $key } is held.
 
-# Check box in the settings, on Linux only. XWayland is the X server that runs inside a Wayland session.
+# Switch in the settings, on Linux only. XWayland is the X server that runs inside a Wayland session.
 settings-xwayland = Run through XWayland
 
-# Below that check box. Wayland, XWayland and GNOME are names.
+# Below that switch. Wayland, XWayland and GNOME are names.
 settings-xwayland-hint = Takes effect at the next start of Spurwerk in a Wayland session. Windows then return to their places. On GNOME with a fractional scale, text can look blurred.
 
 # Shown at the start, in the list of what the program runs without. The user chose to run through XWayland.
@@ -76,11 +111,11 @@ settings-not-saved = The settings could not be saved. They apply until you quit.
 # Shown in the dialog when the settings file belongs to a newer version and is therefore kept as it is.
 settings-protected = This version cannot read the settings file and does not replace it. Changes apply until you quit.
 
-# Check box: whether the program keeps versions of open Projects by itself.
+# Switch: whether the program keeps versions of open Projects by itself.
 settings-autosave = Keep versions automatically
-# Below that check box while it is on.
+# Below that switch while it is on.
 settings-autosave-on = After a crash, Spurwerk offers the last version. The file of the Project changes only when you save.
-# Below that check box while it is off: says what that means.
+# Below that switch while it is off: says what that means.
 settings-autosave-off = After a crash, all changes since you last saved are lost.
 # Label of the choice how often the program keeps a version.
 settings-autosave-interval = Keep a version every

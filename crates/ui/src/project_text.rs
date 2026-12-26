@@ -268,8 +268,9 @@ pub(crate) fn notice(
             vec![price_text::not_changed(*problem, translator)],
         ),
         ProjectNotice::Collection(notice) => {
-            let (title, text) = collection_text::notice(*notice);
-            (title, vec![translator.text(text).into_owned()])
+            let versions = &state.collection.versions;
+            let (title, text) = collection_text::notice(*notice, versions, translator);
+            (title, vec![text])
         }
         ProjectNotice::PricesUnread => {
             let text = translator.text(MessageId::new("prices-unread"));

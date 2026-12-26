@@ -15,7 +15,6 @@ pub use crate::frame::FrameError;
 pub use crate::frame::compress;
 pub use crate::frame::decompress;
 pub use crate::limits::ALL_PARTS as LARGEST_PARTS;
-pub use crate::limits::FILE as LARGEST_FILE;
 pub use crate::manifest::Age;
 pub use crate::manifest::Manifest;
 pub use crate::manifest::NAME as MANIFEST_NAME;

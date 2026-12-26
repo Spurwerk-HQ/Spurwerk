@@ -24,3 +24,6 @@ start-settings-unknown-theme = Das Theme { $name } ist nicht installiert. Spurwe
 start-no-log = Das Protokoll kann nicht geschrieben werden. Spurwerk läuft ohne es weiter.
 start-ended-with-failure = Spurwerk musste beendet werden: { $cause }
 start-too-many-files = Es sind zu viele Dateien angegeben. Das Programm mit Fenster öffnet ein Projekt, das ohne Fenster keines.
+
+start-restored = Deine Daten sind wiederhergestellt. Wenn etwas nicht so ist, wie du es willst, wähle „Daten wiederherstellen …“ im Menü „Datei“, um das rückgängig zu machen.
+start-not-restored = Deine Daten konnten nicht wiederhergestellt werden. Alles ist so, wie es vorher war.

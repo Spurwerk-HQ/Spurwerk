@@ -29,6 +29,7 @@ use crate::dialog_table::DialogTable;
 use crate::dialog_table::RowRequest;
 use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectState;
+use crate::size_text;
 
 const COLUMNS: [DialogColumn; 4] = [
     DialogColumn::text(MessageId::new("attachment-title"), 1.3),
@@ -123,7 +124,10 @@ impl TableRows for Rows<'_> {
         match column {
             0 => attachment_text::title(file, self.translator),
             1 => attachment_text::kind(attachment.media_type(), self.translator),
-            2 => Cow::Owned(attachment_text::size(attachment, self.translator)),
+            2 => {
+                let bytes = u64::try_from(attachment.content().len()).unwrap_or(u64::MAX);
+                Cow::Owned(size_text::size(bytes, self.translator))
+            }
             _ if attachment.media_type().is_image() => {
                 attachment_text::alternative(&file.alternative, self.translator)
             }

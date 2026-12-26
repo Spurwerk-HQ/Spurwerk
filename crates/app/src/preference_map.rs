@@ -3,6 +3,9 @@
 
 //! Translates between the settings file and what the window lets the user choose.
 
+use std::path::PathBuf;
+
+use spwk_ports_platform::api::FileLocation;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
@@ -11,7 +14,12 @@ use spwk_ui::api::AutosaveInterval;
 use spwk_ui::api::AutosaveSwitch;
 use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
+use spwk_ui::api::Following;
+use spwk_ui::api::LookPreferences;
+use spwk_ui::api::Motion;
+use spwk_ui::api::PreReleaseQuestion;
 use spwk_ui::api::Preferences;
+use spwk_ui::api::RecentProjects;
 use spwk_ui::api::UiScale;
 use spwk_ui::api::VersionCount;
 use spwk_ui::api::Wheel;
@@ -58,7 +66,19 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
     });
     let preferences = Preferences {
         language: settings.language.clone(),
-        theme: settings.theme.clone(),
+        look: LookPreferences {
+            following: match settings.follows_system {
+                Some(false) => Following::Off,
+                Some(true) | None => Following::On,
+            },
+            theme: settings.theme.clone(),
+            light_theme: settings.light_theme.clone(),
+            dark_theme: settings.dark_theme.clone(),
+            motion: match settings.reduced_motion {
+                Some(true) => Motion::Reduced,
+                Some(false) | None => Motion::AsPlatform,
+            },
+        },
         scale: scale.flatten().unwrap_or_default(),
         shortcuts: settings.shortcuts.clone(),
         window: settings.window.map(arrangement_map::to_place),
@@ -67,6 +87,10 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
         floating_notice: match settings.floating_notice {
             Some(false) => FloatingNotice::Unwanted,
             Some(true) | None => FloatingNotice::Wanted,
+        },
+        pre_release_question: match settings.pre_release_question {
+            Some(false) => PreReleaseQuestion::Unwanted,
+            Some(true) | None => PreReleaseQuestion::Wanted,
         },
         display: match settings.xwayland {
             Some(true) => DisplayPath::XWayland,
@@ -85,6 +109,10 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
             interval: interval.flatten().unwrap_or_default(),
             versions: versions.flatten().unwrap_or_default(),
         },
+        recent_projects: {
+            let files = settings.recent_projects.iter();
+            RecentProjects::new(files.map(|file| FileLocation::new(PathBuf::from(file))))
+        },
     };
     (preferences, problems.collect())
 }
@@ -92,6 +120,7 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
 /// The settings that keep `preferences`; the normal size is left to the program.
 pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     let scale = Some(preferences.scale).filter(|scale| *scale != UiScale::default());
+    let look = &preferences.look;
     let autosave = preferences.autosave;
     let interval = Some(autosave.interval).filter(|one| *one != AutosaveInterval::default());
     let versions = Some(autosave.versions).filter(|one| *one != VersionCount::default());
@@ -102,7 +131,17 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     });
     Settings {
         language: preferences.language.clone(),
-        theme: preferences.theme.clone(),
+        follows_system: match look.following {
+            Following::On => None,
+            Following::Off => Some(false),
+        },
+        theme: look.theme.clone(),
+        light_theme: look.light_theme.clone(),
+        dark_theme: look.dark_theme.clone(),
+        reduced_motion: match look.motion {
+            Motion::AsPlatform => None,
+            Motion::Reduced => Some(true),
+        },
         scale: scale.map(|scale| scale.percent().into()),
         shortcuts: preferences.shortcuts.clone(),
         window: preferences.window.map(arrangement_map::from_place),
@@ -111,6 +150,10 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         floating_notice: match preferences.floating_notice {
             FloatingNotice::Wanted => None,
             FloatingNotice::Unwanted => Some(false),
+        },
+        pre_release_question: match preferences.pre_release_question {
+            PreReleaseQuestion::Wanted => None,
+            PreReleaseQuestion::Unwanted => Some(false),
         },
         xwayland: match preferences.display {
             DisplayPath::Native => None,
@@ -127,6 +170,12 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         },
         autosave_minutes: interval.map(|interval| interval.minutes().into()),
         autosave_versions: versions.map(|versions| versions.get().into()),
+        recent_projects: {
+            let files = preferences.recent_projects.files().iter();
+            // TOML holds no path that is not Unicode.
+            let files = files.filter_map(|file| file.as_path().to_str());
+            files.map(str::to_owned).collect()
+        },
     }
 }
 
@@ -153,7 +202,11 @@ mod tests {
         ];
         let settings = Settings {
             language: Some("de-DE".to_owned()),
+            follows_system: Some(false),
             theme: Some("dark".to_owned()),
+            light_theme: Some("light".to_owned()),
+            dark_theme: Some("dimmed".to_owned()),
+            reduced_motion: Some(true),
             scale: Some(125),
             shortcuts: shortcuts.into(),
             window: Some(StoredPlace {
@@ -168,12 +221,14 @@ mod tests {
             }),
             arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
             floating_notice: Some(false),
+            pre_release_question: Some(false),
             xwayland: Some(true),
             wheel_zooms: Some(true),
             lengths: Some("in-fraction".to_owned()),
             autosave: Some(false),
             autosave_minutes: Some(20),
             autosave_versions: Some(3),
+            recent_projects: vec!["/layouts/harbour.spwk".to_owned()],
         };
         let (preferences, problems) = to_preferences(&settings);
         assert_eq!(problems, []);

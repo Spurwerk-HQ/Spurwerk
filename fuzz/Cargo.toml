@@ -15,12 +15,15 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 anyrail = ["crates/import-anyrail/", "crates/layout-import/"]
 attachment = ["crates/attachment/"]
+backup = ["crates/backup/", "crates/ports-storage/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
 collection = ["crates/collection/", "crates/format-container/", "crates/rolling-stock/", "crates/store-collection/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
+font = ["crates/user-packs/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
 omrif = ["crates/interchange-omrif/", "crates/layout-import/"]
+pack = ["crates/user-packs/", "crates/ports-storage/"]
 prices = ["crates/prices/", "crates/store-prices/"]
 project = ["crates/attachment/", "crates/format-article/", "crates/format-container/", "crates/format-project/"]
 rocrail-plan = ["crates/import-rocrail/"]
@@ -32,6 +35,7 @@ xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/"]
 [dependencies]
 libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
+spwk-backup = { path = "../crates/backup", features = ["fuzzing"] }
 spwk-catalogue = { path = "../crates/catalogue" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
@@ -45,6 +49,7 @@ spwk-l10n = { path = "../crates/l10n" }
 spwk-layout-import = { path = "../crates/layout-import" }
 spwk-list-import = { path = "../crates/list-import" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
+spwk-ports-platform = { path = "../crates/ports-platform" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
 spwk-prices = { path = "../crates/prices" }
 spwk-project = { path = "../crates/project" }
@@ -53,6 +58,7 @@ spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzin
 spwk-store-collection = { path = "../crates/store-collection", features = ["fuzzing"] }
 spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
 spwk-theme = { path = "../crates/theme" }
+spwk-user-packs = { path = "../crates/user-packs" }
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -70,6 +76,13 @@ bench = false
 [[bin]]
 name = "attachment"
 path = "fuzz_targets/attachment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup"
+path = "fuzz_targets/backup.rs"
 test = false
 doc = false
 bench = false
@@ -96,6 +109,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "font"
+path = "fuzz_targets/font.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "image"
 path = "fuzz_targets/image.rs"
 test = false
@@ -112,6 +132,13 @@ bench = false
 [[bin]]
 name = "omrif"
 path = "fuzz_targets/omrif.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack"
+path = "fuzz_targets/pack.rs"
 test = false
 doc = false
 bench = false

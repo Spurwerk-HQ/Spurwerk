@@ -13,6 +13,7 @@ publish = false
 
 [workspace.dependencies]
 spwk-attachment = { path = "crates/attachment" }
+spwk-backup = { path = "crates/backup" }
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-collection = { path = "crates/collection" }
 spwk-data-root = { path = "crates/data-root" }
@@ -54,8 +55,10 @@ spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }
 spwk-track = { path = "crates/track" }
+spwk-user-packs = { path = "crates/user-packs" }
 spwk-ui-canvas = { path = "crates/ui-canvas" }
 spwk-ui-kit = { path = "crates/ui-kit" }
+spwk-ui-theme-tools = { path = "crates/ui-theme-tools" }
 spwk-ui = { path = "crates/ui" }
 
 anyhow = "1.0.104"
@@ -96,11 +99,16 @@ subsetter = { version = "0.2.6", default-features = false }
 thiserror = "2.0.21"
 toml = "1.2.3"
 windows = { version = "0.62.2", features = [
+    "Foundation",
     "Storage",
     "Storage_Streams",
     "System",
+    "UI_ViewManagement",
 ] }
-zbus = { version = "5.19.0", default-features = false, features = ["async-io"] }
+zbus = { version = "5.19.0", default-features = false, features = [
+    "async-io",
+    "blocking-api",
+] }
 zip = { version = "9.10.1", default-features = false, features = [
     "deflate-flate2-zlib-rs",
 ] }

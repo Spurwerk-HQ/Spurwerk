@@ -50,7 +50,9 @@ pub enum Section {
 }
 
 impl Section {
-    pub(crate) const fn folder_name(self) -> &'static str {
+    /// The name of the part, which never changes and is also that of its folder.
+    #[must_use]
+    pub const fn folder_name(self) -> &'static str {
         match self {
             Self::Settings => "settings",
             Self::Logs => "logs",
@@ -90,6 +92,14 @@ enum Level {
 /// Finds out what `root` is, without changing it.
 pub(crate) fn inspect(root: &FileLocation) -> Result<Content, DataRootError> {
     inspect_level(root, Level::Root)
+}
+
+/// Finds out what `folder` is, which lies where a pre-release has its data; a link is foreign.
+pub(crate) fn inspect_pre_release(folder: &FileLocation) -> Result<Content, DataRootError> {
+    if folder.as_path().is_symlink() {
+        return Ok(Content::Foreign);
+    }
+    inspect_level(folder, Level::PreRelease)
 }
 
 fn inspect_level(folder: &FileLocation, level: Level) -> Result<Content, DataRootError> {

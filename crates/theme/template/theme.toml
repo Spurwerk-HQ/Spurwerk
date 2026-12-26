@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# What the theme says about itself. Name the folder of the theme like its ID.
+
+# The version of the token set.
+schema = 1
+# Lower-case letters, digits and hyphens.
+id = "my-theme"
+# The version of the theme. Raise it with every change that you share.
+version = "1.0.0"
+# The theme that gives every token this one does not set, such as "dark" or "light".
+base = "dark"
+# What the theme is made for: "light", "dark" or "high-contrast".
+mode = "dark"
+# Who made the theme.
+author = "Your name"
+# The licence of the theme as an SPDX expression.
+licence = "MIT OR Apache-2.0"
+
+# The names by language tag.
+[name]
+en-GB = "My theme"

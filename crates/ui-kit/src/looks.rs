@@ -57,6 +57,7 @@ fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
         }),
         mark,
         availability: Availability::Available,
+        obstacle: None,
     }
 }
 

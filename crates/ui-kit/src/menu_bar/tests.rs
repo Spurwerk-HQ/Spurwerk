@@ -31,6 +31,7 @@ fn item(command: CommandId, label: &str, mark: ItemMark) -> MenuItem {
         shortcut: None,
         mark,
         availability: Availability::Available,
+        obstacle: None,
     }
 }
 
@@ -44,6 +45,7 @@ fn menus() -> Vec<Menu> {
     };
     let save = MenuItem {
         availability: Availability::Unavailable,
+        obstacle: Some("Nothing has changed.".to_owned()),
         ..item(SAVE, "Save", ItemMark::None)
     };
     let grid = item(GRID, "Grid", ItemMark::Check(Marked::Yes));
@@ -274,4 +276,18 @@ fn only_alt_alone_leads_to_the_titles() {
         alt(&mut harness, Some(event.clone()));
         assert_eq!(focused(&harness), None, "{event:?}");
     }
+}
+
+#[test]
+fn an_unavailable_item_says_why() {
+    let mut harness = bar();
+    for key in [Key::F10, Key::ArrowDown, Key::ArrowDown] {
+        press(&mut harness, key);
+    }
+    let save = harness.get_by_role_and_label(Role::MenuItem, "Save");
+    let description = save.accesskit_node().description();
+    assert_eq!(description.as_deref(), Some("Nothing has changed."));
+    let shown = harness.get_all_by_value("Nothing has changed.");
+    let labels = shown.filter(|node| node.accesskit_node().role() == Role::Label);
+    assert_eq!(labels.count(), 1);
 }

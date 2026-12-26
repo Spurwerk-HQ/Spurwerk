@@ -105,7 +105,9 @@ impl Portal {
         let mut responses = request.receive_signal("Response").await?;
 
         let method = match question.purpose {
-            FilePurpose::Open => "OpenFile",
+            FilePurpose::Open(_) | FilePurpose::Folder | FilePurpose::NewFolder { .. } => {
+                "OpenFile"
+            }
             FilePurpose::Save { .. } => "SaveFile",
         };
         let chooser = Proxy::new(connection, SERVICE, DESKTOP, FILE_CHOOSER).await?;
@@ -165,8 +167,13 @@ fn options<'a>(
     token: &'a str,
 ) -> HashMap<&'static str, Value<'a>> {
     let mut options = HashMap::from([("handle_token", Value::from(token))]);
-    let kind = &question.kind;
-    if !kind.extensions.is_empty() {
+    if let FilePurpose::Folder | FilePurpose::NewFolder { .. } = question.purpose {
+        options.insert("directory", Value::from(true));
+        return options;
+    }
+    if let Some(kind) = question.purpose.kind()
+        && !kind.extensions.is_empty()
+    {
         // The portal tells capital letters from small ones.
         let both = |extension: &&str| [(*extension).to_owned(), extension.to_uppercase()];
         let extensions = kind.extensions.iter().flat_map(both);
@@ -225,6 +232,13 @@ mod tests {
     use super::fake_portal::FakePortal;
     use super::*;
 
+    fn projects() -> FileKind {
+        FileKind {
+            name: "Projects".to_owned(),
+            extensions: vec!["spwk"],
+        }
+    }
+
     #[test]
     fn a_request_is_named_after_its_sender() {
         assert_eq!(
@@ -237,13 +251,10 @@ mod tests {
     fn the_portal_is_told_the_kind_the_name_and_the_folder() {
         let question = FileQuestion {
             purpose: FilePurpose::Save {
+                kind: projects(),
                 suggested_name: "Harbour".to_owned(),
             },
             title: "Save Project".to_owned(),
-            kind: FileKind {
-                name: "Projects".to_owned(),
-                extensions: vec!["spwk"],
-            },
         };
         let offer = FileOffer {
             folder: Some(PathBuf::from("/home/me")),
@@ -258,6 +269,24 @@ mod tests {
             options["current_folder"],
             Value::from(b"/home/me\0".to_vec())
         );
+    }
+
+    #[test]
+    fn a_folder_is_asked_for_without_a_name() {
+        let suggested_name = "my-theme".to_owned();
+        for purpose in [
+            FilePurpose::Folder,
+            FilePurpose::NewFolder { suggested_name },
+        ] {
+            let question = FileQuestion {
+                purpose,
+                title: "A folder".to_owned(),
+            };
+            let offer = FileOffer::new(&question);
+            let options = options(&question, &offer, "abc");
+            assert_eq!(options["directory"], Value::from(true));
+            assert!(!options.contains_key("current_name"));
+        }
     }
 
     #[test]
@@ -277,10 +306,6 @@ mod tests {
         let question = FileQuestion {
             purpose,
             title: "A title".to_owned(),
-            kind: FileKind {
-                name: "Projects".to_owned(),
-                extensions: vec!["spwk"],
-            },
         };
         let portal = Portal {
             window: String::new(),
@@ -293,6 +318,7 @@ mod tests {
     #[test]
     fn a_portal_answers_with_a_path_or_a_reason() {
         let save = || FilePurpose::Save {
+            kind: projects(),
             suggested_name: "Harbour".to_owned(),
         };
         let cases = [
@@ -303,13 +329,17 @@ mod tests {
             ),
             (
                 Answer::Folder("/a%20b"),
-                FilePurpose::Open,
+                FilePurpose::Open(projects()),
                 Ok("/a b/chosen.spwk"),
             ),
             (Answer::OtherRequest, save(), Ok("/later/Harbour.spwk")),
             (Answer::Code(CANCELLED), save(), Err(FileAnswer::Cancelled)),
             (Answer::Code(2), save(), Err(FileAnswer::Failed)),
-            (Answer::Refused, FilePurpose::Open, Err(FileAnswer::Failed)),
+            (
+                Answer::Refused,
+                FilePurpose::Open(projects()),
+                Err(FileAnswer::Failed),
+            ),
         ];
         for (answer, purpose, expected) in cases {
             let Some(result) = asked(answer, purpose) else {

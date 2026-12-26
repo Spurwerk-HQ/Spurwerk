@@ -1,6 +1,6 @@
 # Layout and density
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 Base unit, spacing, sizes, shape, lines and the rules for small windows. Sources: the
 [synthesis](../research/05-synthesis.md) §2.6 and §2.7.
@@ -55,6 +55,7 @@ Round shapes only where the shape carries meaning: radio buttons, signal lamps a
 |---|---|---|
 | `stroke.hairline` | 1 | Separators between panels, rows and groups (`border.hairline`) |
 | `stroke.control` | 1 | Outline of a control (`border.control`) and of the primary button (`accent.edge`) |
+| `stroke.hover` | 0 | Outline of what is under the pointer or pressed (`border.hover`); 2 dip in System contrast ([03](03-colour-and-themes.md) §3) |
 | `stroke.focus` | 2 | The focus ring (`focus.ring`), with a 1 dip inner line (`focus.inner`) between it and the element |
 | `stroke.selection-indicator` | 3 | The bar at the leading edge of a selected row (`selection.indicator`) |
 | `stroke.contrast-border` | 2 | Borders of transient surfaces in the high-contrast and System contrast themes |

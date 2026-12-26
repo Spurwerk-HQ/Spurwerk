@@ -10,12 +10,31 @@ settings-pages = Seiten
 
 settings-general = Allgemein
 
+settings-appearance = Aussehen
+
 settings-saving = Sichern
 
 settings-shortcuts = Tastenkürzel
 
 settings-language = Sprache
 settings-language-choice = { $name }, { $percent } %
+
+settings-pre-releases = Nach anderen Vorabversionen fragen
+settings-pre-releases-hint = Beim Start bietet Spurwerk an, die Daten nicht mehr benutzter Vorabversionen zu löschen.
+
+settings-follow-system = Dem Aussehen des Systems folgen
+settings-follow-system-hint = Hell oder Dunkel und hoher Kontrast wechseln mit dem System.
+settings-follow-system-scheme = Hell oder Dunkel wechselt mit dem System.
+settings-follow-system-contrast = Das System verlangt hohen Kontrast, deshalb gilt statt der Themes unten eines mit hohem Kontrast.
+settings-follow-system-unknown = Dieses System bevorzugt weder Hell noch Dunkel, deshalb gilt das Theme unten.
+settings-follow-system-no-scheme = Dieses System meldet nicht, ob es hell oder dunkel ist, deshalb gilt das Theme unten.
+settings-follow-system-no-contrast = Dieses System meldet keinen hohen Kontrast. Wähle selbst ein solches Theme, wenn du es brauchst.
+settings-system-safety-colours = Einige Sicherheitsfarben wären auf den Farben des Systems schlecht zu sehen. Spurwerk verwendet stattdessen andere: { $tokens }
+settings-light-theme = Helles Theme
+settings-dark-theme = Dunkles Theme
+settings-reduce-motion = Bewegung reduzieren
+settings-reduce-motion-system = Das System verlangt das schon.
+settings-reduce-motion-unreported = Dieses System meldet nicht, ob du weniger Bewegung möchtest.
 
 settings-theme = Theme
 settings-theme-safety-colours = Einige Sicherheitsfarben dieses Themes sind zu schlecht zu sehen. Spurwerk verwendet stattdessen die seines Basis-Themes: { $tokens }

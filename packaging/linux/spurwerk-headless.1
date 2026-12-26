@@ -5,6 +5,7 @@ spurwerk\-headless \- Spurwerk without a window
 .B spurwerk\-headless
 .RB [ \-\-data\-root
 .IR folder ]
+.RB [ \-\-remove\-data\-unattended ]
 .SH DESCRIPTION
 .B spurwerk\-headless
 runs Spurwerk on a computer without a desktop. It uses the same data as
@@ -16,5 +17,10 @@ and only one of the two runs with it at a time.
 Keep the settings and all other data in
 .I folder
 instead of the usual place.
+.TP
+.B \-\-remove\-data\-unattended
+Delete the data of this version without a question, and end. Data folders that were chosen with
+.B \-\-data\-root
+stay and are named.
 .SH SEE ALSO
 .BR spurwerk (1)

@@ -11,10 +11,12 @@ use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::MenuBar;
 
 use super::Workbench;
-use super::commands::situation;
+use super::commands::surroundings;
 use crate::command::Command;
 use crate::menu_reach::MenuReach;
 use crate::menus;
+use crate::menus::ItemContext;
+use crate::menus::ItemShortcuts;
 
 impl Workbench {
     /// Shows the menus in the window; returns the command that the user chose.
@@ -46,14 +48,15 @@ impl Workbench {
     }
 
     fn menus(&mut self, context: &Context, reach: MenuReach) -> Vec<Menu> {
-        let platform = self.kit.platform();
-        let situation = situation(
-            context,
-            self.shown,
-            &mut self.project,
-            (&self.views, &self.clipboard),
-        );
-        menus::describe(&self.translator, platform, &self.key_map, situation, reach)
+        let surroundings = surroundings(context, self.shown, &self.clipboard, &self.project);
+        let context = ItemContext {
+            translator: &self.translator,
+            platform: self.kit.platform(),
+            shortcuts: ItemShortcuts::Shown(&self.key_map),
+            state: self.views.situation(self.project.state(), surroundings),
+            reach,
+        };
+        menus::describe(&self.key_map, context)
     }
 
     fn command(&self, id: CommandId) -> Option<Command> {

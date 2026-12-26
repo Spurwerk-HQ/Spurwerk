@@ -4,6 +4,7 @@
 //! The small marks that components draw on the icons' grid of 24 units (design system 09 §2).
 
 use std::f32::consts::FRAC_1_SQRT_2;
+use std::f32::consts::TAU;
 
 use eframe::egui::Color32;
 use eframe::egui::Painter;
@@ -19,6 +20,10 @@ use spwk_theme::api::LengthToken;
 use crate::kit::Kit;
 
 const GRID: f32 = 24.0;
+/// Half the angle of the gap at the top of the power symbol, in radians.
+const POWER_GAP: f32 = 0.7;
+/// The straight parts that make up the circle of the power symbol.
+const POWER_STEPS: u8 = 32;
 
 /// A mark with a meaning.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,11 +46,35 @@ pub(crate) enum Mark {
     Search,
     /// Something is taken away.
     Close,
+    /// Every train stops and track power goes off.
+    EmergencyStop,
+    /// Track power.
+    Power,
+    /// A state is not known.
+    Unknown,
 }
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
 pub(crate) fn paint(painter: &Painter, kit: &Kit, rect: Rect, mark: Mark, colour: Color32) {
     paint_turned(painter, kit, rect, mark, colour, 0.0);
+}
+
+/// Draws `mark` in the middle of `rect` as large as `size`.
+pub(crate) fn paint_sized(
+    painter: &Painter,
+    kit: &Kit,
+    rect: Rect,
+    mark: Mark,
+    colour: Color32,
+    size: LengthToken,
+) {
+    let frame = Frame {
+        centre: rect.center(),
+        scale: kit.length(size) / GRID,
+        turn: Rot2::IDENTITY,
+    };
+    let stroke = Stroke::new(kit.length(LengthToken::StrokeIcon), colour);
+    draw(painter, &frame, stroke, mark);
 }
 
 /// Draws `mark` as [`paint`] does, turned clockwise by `turn` in radians.
@@ -57,11 +86,33 @@ pub(crate) fn paint_turned(
     colour: Color32,
     turn: f32,
 ) {
-    let scale = kit.length(LengthToken::SizeIconSmall) / GRID;
-    let turn = Rot2::from_angle(turn);
-    let middle = Vec2::splat(GRID / 2.0);
-    let at = |x: f32, y: f32| rect.center() + turn * (pos2(x, y).to_vec2() - middle) * scale;
+    let frame = Frame {
+        centre: rect.center(),
+        scale: kit.length(LengthToken::SizeIconSmall) / GRID,
+        turn: Rot2::from_angle(turn),
+    };
     let stroke = Stroke::new(kit.length(LengthToken::StrokeIcon), colour);
+    draw(painter, &frame, stroke, mark);
+}
+
+/// Where the grid of a mark lies on the screen.
+struct Frame {
+    centre: Pos2,
+    scale: f32,
+    turn: Rot2,
+}
+
+impl Frame {
+    /// The place of a point of the grid.
+    fn at(&self, x: f32, y: f32) -> Pos2 {
+        let middle = Vec2::splat(GRID / 2.0);
+        self.centre + self.turn * (pos2(x, y).to_vec2() - middle) * self.scale
+    }
+}
+
+fn draw(painter: &Painter, frame: &Frame, stroke: Stroke, mark: Mark) {
+    let (scale, colour) = (frame.scale, stroke.color);
+    let at = |x, y| frame.at(x, y);
     let line = |points: Vec<Pos2>| {
         painter.add(Shape::line(points, stroke));
     };
@@ -96,6 +147,45 @@ pub(crate) fn paint_turned(
         Mark::Close => {
             line(vec![at(7.0, 7.0), at(17.0, 17.0)]);
             line(vec![at(17.0, 7.0), at(7.0, 17.0)]);
+        }
+        Mark::EmergencyStop => {
+            let [near, far] = [8.3, 15.7];
+            let corners = [
+                (near, 3.0),
+                (far, 3.0),
+                (21.0, near),
+                (21.0, far),
+                (far, 21.0),
+                (near, 21.0),
+                (3.0, far),
+                (3.0, near),
+            ];
+            let corners = corners.map(|(x, y)| at(x, y)).to_vec();
+            painter.add(Shape::closed_line(corners, stroke));
+            line(vec![at(7.5, 12.0), at(16.5, 12.0)]);
+        }
+        Mark::Power => {
+            let radius = GRID / 3.0;
+            let points = (0..=POWER_STEPS).map(|step| {
+                let share = f32::from(step) / f32::from(POWER_STEPS);
+                let angle = POWER_GAP + share * (TAU - 2.0 * POWER_GAP);
+                at(12.0 + radius * angle.sin(), 13.0 - radius * angle.cos())
+            });
+            line(points.collect());
+            line(vec![at(12.0, 3.0), at(12.0, 12.0)]);
+        }
+        Mark::Unknown => {
+            line(vec![
+                at(8.0, 8.5),
+                at(9.5, 5.8),
+                at(12.0, 5.0),
+                at(14.5, 5.8),
+                at(16.0, 8.5),
+                at(14.5, 11.0),
+                at(12.0, 12.5),
+                at(12.0, 15.0),
+            ]);
+            painter.circle_filled(at(12.0, 19.0), stroke.width / 2.0, colour);
         }
         Mark::More => {
             for y in [5.0, 12.0, 19.0] {

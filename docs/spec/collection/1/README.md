@@ -88,7 +88,8 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 ## Damaged and newer files
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong, or when it breaks a rule
-  above. A reader must not write over a file with a damaged part.
+  above. A reader must not write over a file with a damaged part unless the user asks for it and an
+  unchanged copy of the file is kept.
 - A part in an earlier `schemaVersion` is converted when it is read, and written in the present one.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.

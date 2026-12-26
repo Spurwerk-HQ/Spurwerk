@@ -189,3 +189,65 @@ fn the_log_names_no_user_no_computer_and_no_path() {
         assert!(!log.contains(&private), "{private} is in the log:\n{log}");
     }
 }
+
+fn remove_unattended(mut command: Command) -> Output {
+    command.arg("--remove-data-unattended").output().unwrap()
+}
+
+#[test]
+fn an_unattended_removal_deletes_the_own_data_and_names_the_chosen_folders() {
+    for program in PROGRAMS {
+        let installation = Installation::new(HEADLESS);
+        let folder = TestFolder::new();
+        let chosen = folder.location("chosen");
+        let output = installation.command().output().unwrap();
+        assert!(output.status.success(), "{}", error_text(&output));
+        let output = installation.run_with(chosen.as_path());
+        assert!(output.status.success(), "{}", error_text(&output));
+
+        let copy = installation.folder.location("remover.exe");
+        copy_program(Path::new(program), copy.as_path());
+        let remover = || {
+            let mut command = Command::new(copy.as_path());
+            command
+                .env_remove("SPWK_DATA_ROOT")
+                .env_remove("XDG_DATA_HOME")
+                .env("HOME", installation.folder.path());
+            command
+        };
+        let output = remove_unattended(remover());
+        let text = error_text(&output);
+        assert!(output.status.success(), "{program}: {text}");
+        assert!(text.contains("Deleted"), "{program}: {text}");
+        assert!(text.contains("chosen"), "{program}: {text}");
+        assert!(chosen.as_path().exists(), "{program}");
+
+        let output = remove_unattended(remover());
+        assert!(output.status.success(), "{program} finds nothing left");
+        assert_eq!(error_text(&output), "", "{program}");
+
+        let mut command = remover();
+        command.arg("--data-root").arg(chosen.as_path());
+        let output = remove_unattended(command);
+        assert!(output.status.success(), "{}", error_text(&output));
+        assert_eq!(folder.names().unwrap(), Vec::<String>::new(), "{program}");
+    }
+}
+
+#[test]
+fn an_unattended_removal_fails_while_the_data_is_in_use() {
+    let folder = TestFolder::new();
+    let root = folder.location("root");
+    let running = DataRoot::open(&DiskFileService, &root, VERSION).unwrap();
+    for program in PROGRAMS {
+        let installation = Installation::new(program);
+        let mut command = installation.command();
+        command.arg("--data-root").arg(root.as_path());
+        let output = remove_unattended(command);
+        assert!(!output.status.success(), "{program}");
+        let text = error_text(&output);
+        assert!(text.contains("another program uses it"), "{text}");
+        assert!(root.as_path().exists(), "{program}");
+    }
+    drop(running);
+}

@@ -43,6 +43,7 @@ command-full-screen = { $state ->
    *[normal] Vollbild …
 }
 menu-help = Hilfe
+context-menu = Befehle für diese Stelle
 command-guide = Handbuch
 guide-missing = Das Handbuch fehlt in dieser Installation. Installiere Spurwerk neu, um es zurückzubekommen.
 guide-not-opened = Kein Programm hat das Handbuch geöffnet. Öffne diese Datei in einem Webbrowser: { $file }

@@ -9,10 +9,12 @@
 
 use std::collections::BTreeSet;
 
+use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
+use spwk_ports_storage::api::MAX_ARCHIVE_ENTRIES;
+use spwk_ports_storage::api::MAX_ENTRY_NAME;
 use spwk_ports_storage::api::ReadError;
+use spwk_ports_storage::api::is_entry_name;
 use spwk_shared_kernel::api::crc32;
-
-use crate::limits;
 
 const LOCAL_HEADER: [u8; 4] = *b"PK\x03\x04";
 const CENTRAL_HEADER: [u8; 4] = *b"PK\x01\x02";
@@ -59,7 +61,7 @@ pub fn write(entries: &[Entry<'_>]) -> Option<Vec<u8>> {
 }
 
 fn assemble(entries: &[Entry<'_>], checksums: &[u32]) -> Option<Vec<u8>> {
-    if entries.len() > limits::ENTRIES {
+    if entries.len() > MAX_ARCHIVE_ENTRIES {
         return None;
     }
     let mut archive = Vec::new();
@@ -79,7 +81,7 @@ fn assemble(entries: &[Entry<'_>], checksums: &[u32]) -> Option<Vec<u8>> {
         directory.extend([0; 10]);
         directory.extend(offset.to_le_bytes());
         directory.extend(entry.name.as_bytes());
-        if archive.len() + directory.len() > limits::FILE {
+        if archive.len() + directory.len() > MAX_ARCHIVE_BYTES {
             return None;
         }
     }
@@ -96,7 +98,7 @@ fn assemble(entries: &[Entry<'_>], checksums: &[u32]) -> Option<Vec<u8>> {
     archive.extend(directory_offset.to_le_bytes());
     // No comment.
     archive.extend([0; 2]);
-    (archive.len() <= limits::FILE).then_some(archive)
+    (archive.len() <= MAX_ARCHIVE_BYTES).then_some(archive)
 }
 
 /// The fields that the local and the central header share.
@@ -125,7 +127,7 @@ fn common_fields(entry: &Entry<'_>, checksum: u32) -> Option<Vec<u8>> {
 ///
 /// The error says which rule of the profile the archive breaks.
 pub fn read(archive: &[u8]) -> Result<Vec<Entry<'_>>, ReadError> {
-    if archive.len() > limits::FILE {
+    if archive.len() > MAX_ARCHIVE_BYTES {
         return Err(ReadError::TooLarge);
     }
     if !archive.starts_with(&LOCAL_HEADER) {
@@ -135,7 +137,7 @@ pub fn read(archive: &[u8]) -> Result<Vec<Entry<'_>>, ReadError> {
     let mut checksums = Vec::new();
     let mut rest = archive;
     while let Some(entry) = rest.strip_prefix(&LOCAL_HEADER) {
-        if entries.len() == limits::ENTRIES {
+        if entries.len() == MAX_ARCHIVE_ENTRIES {
             return Err(ReadError::TooLarge);
         }
         let (entry, checksum, after) = first_entry(entry)?;
@@ -190,7 +192,7 @@ fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
     let size = u32::from_le_bytes([s0, s1, s2, s3]);
     let size = usize::try_from(size).or(Err(ReadError::TooLarge))?;
     let name_length = usize::from(u16::from_le_bytes([n0, n1]));
-    if name_length > limits::NAME {
+    if name_length > MAX_ENTRY_NAME {
         return Err(ReadError::TooLarge);
     }
     let (name, rest) = rest
@@ -199,7 +201,7 @@ fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
     let (content, rest) = rest.split_at_checked(size).ok_or(ReadError::NotThisKind)?;
     let name = str::from_utf8(name)
         .ok()
-        .filter(|name| is_plain(name))
+        .filter(|name| is_entry_name(name))
         .ok_or(ReadError::Refused("an entry has a forbidden name"))?;
     let entry = Entry {
         name,
@@ -207,12 +209,6 @@ fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
         is_intact: crc32(content) == checksum,
     };
     Ok((entry, checksum, rest))
-}
-
-/// Whether a name is relative, stays in its archive and means the same on every platform.
-fn is_plain(name: &str) -> bool {
-    let is_forbidden = |letter: char| letter.is_control() || matches!(letter, '\\' | ':');
-    !name.contains(is_forbidden) && name.split('/').all(|part| !matches!(part, "" | "." | ".."))
 }
 
 #[cfg(test)]
@@ -275,7 +271,9 @@ mod tests {
 
     #[test]
     fn more_entries_than_allowed_are_neither_written_nor_read() {
-        let names: Vec<String> = (0..=limits::ENTRIES).map(|name| name.to_string()).collect();
+        let names: Vec<String> = (0..=MAX_ARCHIVE_ENTRIES)
+            .map(|name| name.to_string())
+            .collect();
         let entries: Vec<_> = names.iter().map(|name| Entry::new(name, b"")).collect();
         assert_eq!(write(&entries), None);
         assert!(write(&entries[1..]).is_some());

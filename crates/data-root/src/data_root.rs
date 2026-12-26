@@ -12,6 +12,10 @@ use spwk_ports_platform::api::FileService;
 
 use crate::error::DataRootError;
 use crate::error::Problem;
+use crate::exchange;
+use crate::exchange::Exchanged;
+use crate::exchange::Exchanges;
+use crate::kept_data::KeptData;
 use crate::layout;
 use crate::layout::Content;
 use crate::layout::Section;
@@ -22,6 +26,10 @@ use crate::program_version::ProgramVersion;
 #[derive(Debug)]
 pub struct DataRoot {
     folder: FileLocation,
+    /// The folder with the data of all versions.
+    root: FileLocation,
+    version: ProgramVersion,
+    exchanged: Exchanged,
     _lock: Lock,
 }
 
@@ -52,10 +60,32 @@ impl DataRoot {
         } else {
             layout::write_schema(files, &folder)?;
         }
+        let exchanged = exchange::complete(files, &folder);
         Ok(Self {
             folder,
+            root: root.clone(),
+            version,
+            exchanged,
             _lock: lock,
         })
+    }
+
+    /// What became of an exchange that was due at this start.
+    #[must_use]
+    pub const fn exchanged(&self) -> Exchanged {
+        self.exchanged
+    }
+
+    /// What a removal can delete, seen from here.
+    #[must_use]
+    pub fn kept_data(&self) -> KeptData {
+        KeptData::new(&self.root, self.version)
+    }
+
+    /// Exchanges whole sections for others at the next start.
+    #[must_use]
+    pub fn exchanges(&self) -> Exchanges {
+        Exchanges::new(self.folder.clone())
     }
 
     /// The folder for the data of `section`, created when it is missing.
@@ -71,7 +101,7 @@ impl DataRoot {
 }
 
 /// Creates the folder with its parents, open to the user alone where the platform knows modes.
-fn create(folder: &Path) -> io::Result<()> {
+pub(crate) fn create(folder: &Path) -> io::Result<()> {
     let mut builder = DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]

@@ -10,9 +10,11 @@ use std::sync::mpsc::Sender;
 use std::sync::mpsc::TryRecvError;
 use std::thread;
 
+use spwk_platform_native::api::FileDialogs;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::FileQuestion;
+use spwk_ui::api::Window;
 
 /// Hands questions to the thread that shows the dialogs.
 #[derive(Debug)]
@@ -22,10 +24,22 @@ pub(crate) struct FileChooserThread {
 }
 
 impl FileChooserThread {
+    /// Starts the thread for the dialogs of the platform, which belong to the window that the
+    /// returned function gets.
+    pub(crate) fn for_platform() -> io::Result<(Self, impl FnOnce(&Window) + 'static)> {
+        let (window, opened) = mpsc::channel();
+        let chooser = Self::start(opened)?;
+        let connect = move |main: &Window| {
+            let dialogs = FileDialogs::new(main);
+            // Without the thread the chooser says that there are no dialogs.
+            let _received = window.send(move |question: &FileQuestion| dialogs.choose(question));
+        };
+        Ok((chooser, connect))
+    }
     /// Starts the thread, which gets its way to `choose` once there is a window for the dialogs.
     ///
     /// The thread may outlive the window, because a dialog may.
-    pub(crate) fn start<F>(choose: Receiver<F>) -> io::Result<Self>
+    fn start<F>(choose: Receiver<F>) -> io::Result<Self>
     where
         F: Fn(&FileQuestion) -> FileAnswer + Send + 'static,
     {
@@ -73,7 +87,6 @@ mod tests {
     use std::time::Duration;
     use std::time::Instant;
 
-    use spwk_ports_platform::api::FileKind;
     use spwk_ports_platform::api::FilePurpose;
 
     use super::*;
@@ -82,12 +95,8 @@ mod tests {
 
     fn question() -> FileQuestion {
         FileQuestion {
-            purpose: FilePurpose::Open,
-            title: "Open Project".to_owned(),
-            kind: FileKind {
-                name: "Projects".to_owned(),
-                extensions: vec!["spwk"],
-            },
+            purpose: FilePurpose::Folder,
+            title: "Folder with Projects".to_owned(),
         }
     }
 

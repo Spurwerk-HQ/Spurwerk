@@ -14,6 +14,8 @@ use crate::autosave::Autosave;
 use crate::docking::arrangement::Arrangements;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::monitor::ChosenMonitor;
+use crate::look::LookPreferences;
+use crate::recent_projects::RecentProjects;
 
 /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
 /// command.
@@ -24,8 +26,8 @@ pub type ShortcutChanges = BTreeMap<String, Option<Shortcut>>;
 pub struct Preferences {
     /// The BCP 47 tag of the language.
     pub language: Option<String>,
-    /// The ID of the theme.
-    pub theme: Option<String>,
+    /// Themes and motion.
+    pub look: LookPreferences,
     /// The size of the user interface.
     pub scale: UiScale,
     /// The changed shortcuts.
@@ -38,6 +40,8 @@ pub struct Preferences {
     pub arrangements: Arrangements,
     /// Whether the notice about floating windows comes up.
     pub floating_notice: FloatingNotice,
+    /// Whether a start offers to delete the data of other pre-releases.
+    pub pre_release_question: PreReleaseQuestion,
     /// How the program reaches the desktop in a Wayland session.
     pub display: DisplayPath,
     /// What the mouse wheel does on plans.
@@ -46,6 +50,8 @@ pub struct Preferences {
     pub lengths: LengthUnit,
     /// How the program keeps earlier versions of Projects.
     pub autosave: Autosave,
+    /// The files of the Projects that were open last.
+    pub recent_projects: RecentProjects,
 }
 
 /// Whether a new floating window comes with the notice that docked panels are the accessible way.
@@ -55,6 +61,16 @@ pub enum FloatingNotice {
     #[default]
     Wanted,
     /// The user does not want to see it again.
+    Unwanted,
+}
+
+/// Whether a start offers to delete the data of other pre-releases.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PreReleaseQuestion {
+    /// It asks as long as there is such data.
+    #[default]
+    Wanted,
+    /// It does not ask.
     Unwanted,
 }
 

@@ -3,8 +3,10 @@
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
-## Workspaces {#workspaces}
+A command that cannot start now is grey in the menu. Rest the pointer on it, or go to it with the arrow
+keys, and Spurwerk tells you why.
 
+## Workspaces {#workspaces}
 A workspace holds the panels for one kind of work.
 
 | Workspace | What it is for | Keys on Windows and Linux |
@@ -53,8 +55,9 @@ dialog asks which one to use. The same command ends full screen.
 ## Change the shortcuts {#shortcuts}
 
 1. Open the settings with *File > Settings*. On Linux, they are called *Preferences*.
-2. Choose the tab *Shortcuts*.
-3. Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it.
+2. Choose the page *Shortcuts*. The commands stand there as in the menus.
+3. Search for a command by its name, or for keys to see what they do.
+4. Choose the command and press its new keys. Delete removes a shortcut, Esc keeps it.
 
 Spurwerk refuses keys that another command, the system or the emergency stop needs. *Restore all
 shortcuts* brings the original ones back.

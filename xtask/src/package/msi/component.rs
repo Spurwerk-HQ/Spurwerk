@@ -10,9 +10,12 @@ use std::fmt::Write as _;
 
 use crate::package::guid;
 use crate::package::msi::product::Product;
+use crate::package::windows::WINDOW_PROGRAM;
 
 /// The folder of the programs, as `packaging/windows/spurwerk.wxs` names it.
 const PROGRAMS: &str = "APPLICATIONFOLDER";
+/// The program that the uninstall runs, as `packaging/windows/spurwerk.wxs` names it.
+const WINDOW_PROGRAM_ID: &str = "WindowProgram";
 
 /// Writes one component per folder, with a value in the registry as its key path (ICE38), for the
 /// files of `product` with the `names`, which have `/` between folders. WiX finds each file by its
@@ -68,9 +71,14 @@ pub(super) fn source(product: Product, names: &[&str]) -> Result<String, fmt::Er
         for file in files {
             number += 1;
             let source = escape(&file.replace('/', "\\"));
+            let id = if *file == WINDOW_PROGRAM {
+                WINDOW_PROGRAM_ID.to_owned()
+            } else {
+                format!("F_{number}")
+            };
             writeln!(
                 text,
-                "        <File Id=\"F_{number}\" Source=\"$(Content)\\{source}\" />"
+                "        <File Id=\"{id}\" Source=\"$(Content)\\{source}\" />"
             )?;
         }
         text.push_str("      </Component>\n");
@@ -123,6 +131,13 @@ mod tests {
         assert_eq!(text.matches("<File Id=").count(), 3);
         assert!(text.contains("Source=\"$(Content)\\guide\\de\\y.html\""));
         assert!(text.contains("<DirectoryRef Id=\"D_1\"><Directory Id=\"D_2\" Name=\"de\" />"));
+    }
+
+    #[test]
+    fn the_uninstall_finds_the_program_that_it_runs() {
+        let text = source(Product::Release, &["a.exe", WINDOW_PROGRAM]).unwrap();
+        let file = format!("<File Id=\"WindowProgram\" Source=\"$(Content)\\{WINDOW_PROGRAM}\"");
+        assert!(text.contains(&file));
     }
 
     #[test]

@@ -18,7 +18,9 @@ use spwk_theme::api::Theme;
 
 use crate::focus;
 use crate::font;
+use crate::font::FallbackFont;
 use crate::platform::Platform;
+use crate::pose::Pose;
 use crate::style;
 
 /// The theme and the platform whose conventions the components follow.
@@ -26,20 +28,75 @@ use crate::style;
 pub struct Kit {
     theme: Theme,
     platform: Platform,
+    /// The smallest width of the text cursor in points.
+    cursor_width: f32,
+    /// How much larger than in the theme the text is; at least 1.
+    text_growth: f32,
+    pose: Option<Pose>,
 }
 
 impl Kit {
     /// Draws with the values of `theme` and the conventions of `platform`.
     #[must_use]
     pub const fn new(theme: Theme, platform: Platform) -> Self {
-        Self { theme, platform }
+        Self {
+            theme,
+            platform,
+            cursor_width: 0.0,
+            text_growth: 1.0,
+            pose: None,
+        }
     }
 
-    /// Prepares `context` for the components: the bundled fonts, the theme and the focus indicator.
+    /// The kit with a text cursor of at least `width` points.
+    #[must_use]
+    pub const fn with_cursor_width(self, width: f32) -> Self {
+        Self {
+            cursor_width: width,
+            ..self
+        }
+    }
+
+    /// The kit with the text of the theme scaled by `factor`; what holds text grows with it.
+    #[must_use]
+    pub fn with_text_scale(self, factor: f32) -> Self {
+        Self {
+            theme: self.theme.with_text_scale(factor),
+            text_growth: factor.max(1.0),
+            ..self
+        }
+    }
+
+    /// The kit whose components look as if they are in the state `pose`, whatever the user does.
+    #[must_use]
+    pub fn posed(&self, pose: Pose) -> Self {
+        Self {
+            pose: Some(pose),
+            ..self.clone()
+        }
+    }
+
+    /// The state that the components show whatever the user does.
+    pub(crate) const fn pose(&self) -> Option<Pose> {
+        self.pose
+    }
+
+    /// How much larger than in the theme the text is; at least 1.
+    pub(crate) const fn text_growth(&self) -> f32 {
+        self.text_growth
+    }
+
+    /// The smallest width of the text cursor in points.
+    pub(crate) const fn cursor_width(&self) -> f32 {
+        self.cursor_width
+    }
+
+    /// Prepares `context` for the components: the bundled fonts with `fallbacks` for what they
+    /// lack, the theme and the focus indicator.
     ///
-    /// Call it before the first frame and again for a kit with another theme.
-    pub fn install(&self, context: &Context) {
-        font::install_fonts(context);
+    /// Call it before the first frame and again for a kit with another theme or other fonts.
+    pub fn install(&self, context: &Context, fallbacks: &[FallbackFont]) {
+        font::install_fonts(context, fallbacks);
         style::apply_theme(context, self);
         focus::install(context);
     }

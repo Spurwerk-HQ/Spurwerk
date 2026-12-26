@@ -101,6 +101,10 @@ impl ProjectFlow {
                 (MessageId::new("attachment-export-title"), kind)
             }
         };
+        let kind = FileKind {
+            name: translator.text(kind).into_owned(),
+            extensions,
+        };
         let purpose = match &goal {
             Goal::Open
             | Goal::Import
@@ -108,21 +112,19 @@ impl ProjectFlow {
             | Goal::ImportVehicles
             | Goal::ImportPrices(_)
             | Goal::ImportParts(_)
-            | Goal::Attach(_) => FilePurpose::Open,
+            | Goal::Attach(_) => FilePurpose::Open(kind),
             Goal::ExportAttachment(copy) => FilePurpose::Save {
+                kind,
                 suggested_name: copy.title.clone(),
             },
             Goal::Save(_) | Goal::Export(_) => FilePurpose::Save {
+                kind,
                 suggested_name: project_text::name(state, translator),
             },
         };
         let question = FileQuestion {
             purpose,
             title: translator.text(title).into_owned(),
-            kind: FileKind {
-                name: translator.text(kind).into_owned(),
-                extensions,
-            },
         };
         self.files.ask(question, state.file.as_ref());
         Step::Choosing(goal)

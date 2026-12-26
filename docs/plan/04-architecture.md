@@ -220,7 +220,7 @@ types only, no I/O.
 | `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, sources, track systems, measures and geometry, with the unit in the name of every field. |
 | `format-container` | The container that the Project and the Collection share (ADR-0005, ADR-0023 rule 1): the archive of stored entries, the Zstandard frame of each part, the owners and schema versions of the parts, forward-only migrations and the limits for untrusted input. It works on byte streams and knows no scope; each format has its own manifest and its own parts. |
 | `format-project` | The Project format (§6, ADR-0005): the manifest, the parts with their schema versions and migrations, and the attachments, in the container of `format-container`; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
-| `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). In M1a the container has the part `vehicles`, in the file `collection/collection.zip` of the data root. A file that is damaged, that another version wrote or that cannot be read is never replaced: the Collection can then only be read. |
+| `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). In M1a the container has the part `vehicles`, in the file `collection/collection.zip` of the data root. A file that is damaged, that another version wrote or that cannot be read is never replaced on its own: the Collection can then only be read. When the user asks for it, the newest version that can be read takes the place of a damaged file, which stays beside it as `collection.unused.zip`, further ones with a number. |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root, each import a file of its own with every version kept until the user removes it; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
 | `store-prices` | The prices of the user as one JSON file in the data root, each amount as text so that no reader rounds it (R-BLD-1). A file it cannot read is kept as `prices.unused.json` when the next save replaces it; one of a newer schema version is never replaced. |
 | `store-settings` | The settings as TOML in the data root. A file it cannot read or convert leaves the defaults in force and is kept as `settings.unused.toml` when the next save replaces it; a file of a newer schema version is never replaced. Entries it does not know survive a save. |
@@ -228,8 +228,9 @@ types only, no I/O.
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and that of the Collection, and the offer after a crash (R-NF-7, §6). |
-| `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
+| `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, reads an archive as untrusted input with limits and a fuzz target and checks every checksum before it unpacks a part into the folder that `app` gives it. `data-root` exchanges the folders at the next start and keeps the replaced ones as the safety copy (§6). |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
+| `user-packs` | The theme and language packs that a user puts into the data root (§7.6, §7.7): reads them from a folder or a ZIP file with the limits and path rules of ADR-0005 rule 5, installs, replaces and removes them, and leaves the earlier version in place if a step fails; writes a template into a new folder; finds the font of a language among the system's and looks through every font before the UI draws with it. What a pack says is the business of `theme` and `l10n`. |
 | `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), the dialogs for files (`rfd` on Windows and macOS, the desktop portal on Linux), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
@@ -620,6 +621,10 @@ connections of ADR-0058 rule 5.
 | Settings writer | Writing the settings file through `store-settings` | Changed settings from the UI; it writes the newest one waiting | Saved or not, by channel |
 | Browser thread, one per page, ended by the platform's answer | `Opener` of `ports-platform`: handing a page of the guide or of the web to the browser, which some platforms answer only once the browser ends | The page | Taken or not, by channel |
 | File place thread, one per path the user enters, ended by the disk's answer | `FileService::find`: whether a path names a file, a folder or nothing, for the dialog of design system 13 §14; a network folder may take its time | The path | What is there, by channel |
+| Pack thread, one per request of the dialog of design system 13 §19 and one at the start | `user-packs` with `theme` and `l10n`: reads, checks, installs and removes themes and languages, writes templates, looks for fonts | The request and what the packs held when they could last be used | The packs, the findings and the fonts, by channel |
+| Backup thread, one per request of the dialogs of design system 13 §23 | `backup` with the folders of `data-root`: looks for Projects, saves, checks and restores backups | The request and the backup that is open; a sign to cancel | The answer, by channel; how far the work is, as a number that the UI reads |
+| Removal thread, one per request of the dialogs of design system 13 §24 | `data-root`: finds the folders with data of Spurwerk and deletes the chosen ones, each under its lock | The request | The answer, by channel |
+| Platform look thread | `LookSource` of `ports-platform`: the platform's settings for light or dark, contrast, motion, text scale and text cursor (§7.8); the program does not wait for it when it ends | Asks of the UI to read again, on focus gain; signals of the platform | Each change by channel, and a wake-up to the UI |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime: at start, every 5 minutes, before each send and on the user's command (ADR-0029 rule 11) | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
@@ -728,8 +733,15 @@ connections of ADR-0058 rule 5.
 - **Backups** (R-NF-17, R-NF-18): a backup is a ZIP archive with a manifest (schema version, app
   version, contents, a checksum per entry) and the chosen parts of the data root and Projects. It
   is written as a temporary file and renamed. Restoring reads it as untrusted input (§6 limits),
-  checks every checksum before anything changes, saves the current state as a backup first, then
-  migrates and replaces the chosen parts; restored Projects go to a folder the user chooses.
+  checks every checksum before anything changes, and puts the chosen parts beside the present ones in
+  the data root. The next start exchanges the folders before any store opens them, and migrations then
+  run as after an update. The replaced folders stay as the safety copy, and undoing the restore
+  exchanges them again; one safety copy of a restore is kept. If a step of the exchange fails, the
+  start puts the former folders back and says so. Restored Projects go at once to a folder the user
+  chooses; a Project that is there already is kept, or renamed if the user wants both, and never
+  overwritten. (Corrected 2026-12-25: the text said that the current state is saved as a backup. The
+  folders themselves are kept, which needs no second copy on the disk and cannot stop half-way in a
+  file.) The format is specified in [`docs/spec/backup/1`](../spec/backup/1/README.md).
   Secrets such as pairing tokens are left out; the configured hardware hosts and the paths of the
   Projects it holds are kept, and the app says so before saving (R-SEC-3, ADR-0015 rule 7).
   Automatic backups run in the background on the schedule the user set and report every failure.
@@ -988,13 +1000,25 @@ languages/
   whose text is blank, too long or cannot be formatted falls back like a missing one.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
+- **Installing:** the dialog of design system 13 §19 installs, updates, removes and reloads packs while
+  the program runs. If a file is spoilt afterwards, the pack stays as it was last read until the
+  program ends, and the dialog says why. Whoever removes the present language gets the first of its
+  fallback languages. The format is in [`docs/spec/language-pack/`](../spec/language-pack/1/README.md).
 - **Translator tools:** template export, pack check with file and line, reload on request
-  (R-L10N-7, R-L10N-8).
+  (R-L10N-7, R-L10N-8). The template of `l10n` is a manifest to fill in, the licence and the files
+  of `en-GB` with their comments; it is a valid pack at every moment. The check lists every finding
+  at once in the order of file and line: errors, duplicate, missing and obsolete messages, variables
+  that differ from `en-GB` and right-to-left text. A missing message names its place in `en-GB`.
+  Texts of a bundled pack with the same tag and of the fallback chain count as present.
 - **Formatting:** plural rules come from CLDR through `fluent-bundle`; number and date formats
   from the pack's manifest; lengths follow the unit setting, not the language.
 - **Scripts:** a pack for a script the bundled fonts do not cover brings a font under a licence
-  that allows redistribution or names a system font, registered at run time with
-  `Context::add_font`. Complex scripts that run left to right are shaped correctly; right-to-left
+  that allows redistribution or names a system font. `user-packs` looks through it first, because
+  egui panics at a font that it cannot read and a glyph of any size would take memory without
+  limit: at most 64 MiB, in a pack 32 MiB, and no outline that reaches farther than 16 font sizes.
+  The font serves only for characters that the bundled fonts lack, first that of the present
+  language, then those of its fallbacks and of the others. Printed and exported documents use the
+  bundled fonts only. Complex scripts that run left to right are shaped correctly; right-to-left
   scripts wait until egui supports bidirectional text (O-28, register of egui deviations in
   [design system 08](../design/system/08-component-format.md) §2), and a user pack with
   right-to-left text installs with a warning.
@@ -1041,8 +1065,16 @@ themes/
   a surface where the value of no base theme can be read either; its author then has to set that
   token as well. The settings name the safety tokens that a base theme gives, and otherwise count
   the pairs with too little contrast.
+- **Installing:** as for languages (§7.6), in the same dialog. Whoever removes the present theme gets a
+  bundled one. The format is in [`docs/spec/theme-pack/`](../spec/theme-pack/1/README.md). Fonts and
+  icon sets of ADR-0010 rule 3 are not read yet.
+- **Token names:** the table of aliases in `theme` keeps every former name of the schema; the check
+  names each that a theme still uses.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
-  (R-UI-17, R-UI-18).
+  (R-UI-17, R-UI-18). The template of `theme` is a manifest to fill in, both licence texts and every
+  token file of the default theme with its comments and without values. The check lists every finding
+  at once in the order of file and line: errors, unknown tokens, pairs with too little contrast and
+  safety tokens that a base theme gives.
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in
   a Project are Project data; extensions reference tokens and set no colours of their own.
 
@@ -1089,6 +1121,8 @@ spikes.
   and XWayland, GNOME also hands every app the text-scaling factor it starts with as its display
   scale (`Xft.dpi`); the app divides that factor out of the scale eframe reports and applies text
   scaling to text alone, as under Wayland and on Windows (design system 04 §6).
+  Until a Mac is available (O-74), the reader for macOS reports no setting, and the user picks the
+  theme and reduced motion by hand.
 - **Verification:** accessibility-tree tests in CI (§12), the contrast check (R-UI-16) and the
   colour-vision simulation of the design system; screen-reader tests before every release once
   testers with screen readers are available (O-74), and until then one check by @greluc on the
@@ -1321,7 +1355,14 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   no answer preselected; it never deletes them unasked, and the user can turn the question off
   (O-43). Removing a pre-release deletes only its own folder, and the folder above it only if that
   is then empty; a release's removal deletes the whole data root with the folders of pre-releases
-  and names them first (ADR-0015 rule 6).
+  and names them first (ADR-0015 rule 6). A data root that the last pre-release leaves empty goes
+  as well.
+- **Removal command:** `spurwerk --remove-data` opens the window of design system 13 §24, and
+  `--remove-data-unattended`, which `spurwerk-headless` has too, deletes the data of the version
+  without a question, leaves the overrides, names every folder on the standard error output and
+  ends with a failure when its folder is in use or is no data root. Neither opens a session, so
+  neither holds a lock of its own or writes a log into the folder that it deletes. The command in
+  the File menu ends the program and starts it again with `--remove-data`.
 - **Outside the data root:** Project files and exports, where the user saves them (by default in the
   user's documents folder); camera snapshots and camera recordings, in the folders the user chose
   for them (ADR-0048); the installer's own entries (file types `.spwk` and `.spwkpkg`, launcher
@@ -1359,7 +1400,11 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   data root, with "delete" preselected, offers a backup first (R-NF-17) and, with a yes, deletes it;
   an unattended uninstall deletes it as well unless a documented option keeps it, and an uninstall
   that is part of an update never touches it (O-43). The Windows MSI asks through the installed
-  app's removal command, which it runs before removing the program files (ADR-0035 rule 2). On
+  app's removal command, which it runs before removing the program files (ADR-0035 rule 2). Without
+  dialogs, the property `SPURWERK_KEEP_DATA` keeps the data root, and a data root that cannot be
+  deleted stops the uninstall, which then ends with an error. The installer's log names that
+  command and its exit status; the folders that the command names on the standard error output do
+  not reach it, because Windows Installer does not record the output of a program. On
   macOS, for the Flatpak, the AppImage, the
   desktop DEB and RPM packages and the portable version, which have no uninstaller of ours, the app
   offers the same removal as a command (R-NF-15, ADR-0015 rule 6), and `flatpak uninstall
@@ -1391,7 +1436,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   data unchanged, and a removal while another process holds the lock deletes nothing of that data
   root. A filled data root with
   Projects is backed up and restored on every platform, including backups from every released
-  version and a damaged backup that must change nothing (ADR-0015 rule 9).
+  version and a damaged backup that must change nothing (ADR-0015 rule 9). The workflow `Check`
+  does this on every desktop target with the code of the program: each target saves backups, and
+  each restores those of all others. The same with installed packages follows with the checks of
+  the packages.
 
 ## 9. Security, safety and privacy
 
@@ -1490,9 +1538,10 @@ workspace with the features this table names and no others.
 | Toolchain | Rust stable, edition 2024 | 1.101.0 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96. Updated 2026-12-24: 1.101.0 is released (2026-12-24) and pinned; its release notes name `profile.trim-paths` as stable, and its platform floors are those of 1.100.1 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`; `default_fonts` left out by @greluc on 2026-12-21, so egui's Hack and Ubuntu Light are not bundled and the app loads only the fonts of ADR-0022 rule 2 (Noto Sans, Noto Sans Mono); corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named, or libwayland is linked at build time; `winit`'s `wayland-csd-adwaita` is kept, chosen by @greluc on 2026-12-21, so GNOME, which offers no server-side decorations, draws a frame with the title: it resolves to `sctk-adwaita` 0.10.1 (MIT, pure Rust), embeds the font Cantarell Regular (OFL-1.1), which takes a row in 06 §7 and the third-party notices under ADR-0022 rule 2 when it is pinned in M0b, and runs `gsettings`, `fc-match` and `dbus-send` as child processes; without it the frame is a plain bar without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
 | Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
-| Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide (ADR-0063) and the links of notes (R-TRK-12) in the browser, and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
+| Windows known folders, opening files and appearance settings | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Foundation`, `Storage`, `Storage_Streams`, `System` and `UI_ViewManagement`: `UISettings` and `AccessibilitySettings` report the appearance settings (§7.8, O-83), `Launcher` opens the user guide (ADR-0063) and the links of notes (R-TRK-12) in the browser, and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
+| Appearance settings on Linux | `zbus` | 5.19.0 | Only on Linux, in `platform-native`, without default features, with `async-io` and `blocking-api`: it reads the XDG settings portal on the session bus (§7.8), which O-83 found to be the way. The same version is in the tree through AccessKit's adapter, so it adds no crate. Read on 2026-12-24: MIT, `rust-version` 1.87, no C; a connection has a thread for its executor, and `async-io` and `blocking` one and a pool that AccessKit's adapter shares; naming them in §5.4 waits for @greluc |
 | Dialogs for files on Windows and macOS | `rfd` | 0.18.0 | Only on Windows and macOS, without default features, in `platform-native`; chosen by @greluc on 2026-12-25. Read on 2026-12-25: MIT, `rust-version` 1.92, no compiled native code; its `build.rs` only links AppKit. On Windows the blocking call runs on the dialog thread of `app` (§5.4), because the asynchronous one starts a thread of its own; on macOS that thread waits while the sheet runs on the main thread, which `rfd` supports once a window runs, although it recommends to start from the main thread; not yet seen on a Mac (O-74). New in the tree is `objc2-uniform-type-identifiers` 0.3.2. Not used on Linux, where it loads `libdbus` or starts `zenity`; covered by the system-bindings row of §11 |
-| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.0, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
+| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.0, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), beside the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
 | Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
 | Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
@@ -1505,7 +1554,7 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-container` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP, and `user-packs` to read themes and languages. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-container` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |
@@ -1761,8 +1810,7 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   summary information and the container, and the PackageCode, which it derives from the content; two
   local builds on 2026-12-25 were identical. The release workflow then installs, repairs, updates and
   removes the installer on hosted runners for x64 and arm64, through its dialogs as well
-  (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
-  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
+  (ADR-0043 rule 7). `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
   macos-app` draws the app icon from its master, lets `iconutil` pack it, lets `codesign` sign the
   app bundle and writes it into a ZIP archive. Both builds use Xcode 26.3, the newest version that
   the images `macos-26` and `macos-15` share (read on 2026-12-25). `codesign` belongs to macOS and

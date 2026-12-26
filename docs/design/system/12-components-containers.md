@@ -50,11 +50,11 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Switches between views of the same level inside a panel or dialog |
 | Anatomy | Tab list, tabs with label and optional icon, selection bar, tab panel |
-| Variants | Panel tabs; document tabs with a close button |
+| Variants | Panel tabs; document tabs with a close button; a page list, which stands in a column beside its page, for the pages of a dialog. Where the page would be narrower than 280 dip, the page list becomes a drop-down list above it |
 | Sizes | Tabs `size.control` high, `space.3` on each side of the label; `space.2` when the row is too narrow for that |
-| States | Selected: label `text.primary` and a bar of `stroke.selection-indicator` in `selection.indicator` at the edge towards the panel; unselected: `text.secondary`; hover, focused |
+| States | Selected: label `text.primary` and a bar of `stroke.selection-indicator` in `selection.indicator` at the edge towards the panel, in a page list at its left; unselected: `text.secondary`; hover, focused |
 | Component tokens | `component.tab.label-rest` → `text.secondary`; `component.tab.label-selected` → `text.primary`; `component.tab.bar-selected` → `selection.indicator` |
-| Keyboard | Arrow keys move between tabs and show their panel; Tab moves into the panel; Delete closes a document tab |
+| Keyboard | Arrow keys along the row or the column move between tabs and show their panel; Tab moves into the panel; Delete closes a document tab |
 | Pointer and touch | A click selects on release |
 | Accessibility | Roles `TabList`, `Tab` with the selected state, `TabPanel` |
 | Announcements | None |
@@ -71,11 +71,11 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
-| Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip and with a preview 960 dip where the window has room; content higher than the window scrolls between the title and the buttons |
+| Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both; with pages, which a page list (§2) names |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 360 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
-| Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
+| Keyboard | Focus starts on the first field, which in a dialog with pages is their list, or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
 | Pointer and touch | Buttons as in [10](10-components-actions.md) §1; a click outside does nothing |
 | Accessibility | Role `Dialog`, `AlertDialog` for a confirmation; name from the title; the content's first paragraph as description |
 | Announcements | The title and description are read when it opens |
@@ -208,7 +208,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | "Exporting… 40 %" |
 | Motion | The busy mark turns with `motion.slow` per step; under reduced motion it is a static mark beside the text "Working" ([06](06-motion.md) §4) |
-| egui | A widget of our own in `ui-kit` |
+| egui | A widget of our own in `ui-kit`; the busy form is built with the first action that needs it |
 | Tests | Standard, plus the reduced-motion form |
 | Sources | Part 03 §3.5 |
 
@@ -232,3 +232,24 @@ window, and the choice stays until the user goes into or leaves full screen.
 | egui | A widget of our own in `ui-kit`, at the trailing bottom corner of the window |
 | Tests | Standard, plus pausing and the message log entry |
 | Sources | Part 02 §8 item 18 |
+
+## 11. Tool line
+
+| Field | Content |
+|---|---|
+| Purpose | Names the tool in use below a canvas, says what the pointer does with it and ends it ([13](13-patterns.md) §22) |
+| Anatomy | Name, hint, and at the trailing end the button "Done" while there is a tool to end |
+| Variants | One |
+| Sizes | Height `size.control` plus `space.1` above and below, the same with every tool; name `type.body-strong`, hint `type.body` |
+| States | With and without the button; where the room is short, first the hint and then the name is cut with an ellipsis |
+| Component tokens | None of its own: `surface.panel`, `border.hairline`, `text.primary` for the name, `text.secondary` for the hint |
+| Keyboard | The button follows the canvas in the Tab order; Escape on the canvas does the same |
+| Pointer and touch | A cut text shows in full in the tooltip |
+| Accessibility | Role `Status`, named after the tool, with the hint as its description; a polite live node |
+| Announcements | Polite: another tool |
+| Platform profile | None |
+| Text | The hint says what to do with the pointer, the most important words first |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard, plus places too narrow for the text |
+| Sources | [13](13-patterns.md) §22 |

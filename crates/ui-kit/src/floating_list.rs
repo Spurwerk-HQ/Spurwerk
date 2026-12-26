@@ -9,7 +9,9 @@ use eframe::egui::Margin;
 use eframe::egui::Popup;
 use eframe::egui::PopupCloseBehavior;
 use eframe::egui::PopupKind;
+use eframe::egui::Rect;
 use eframe::egui::Response;
+use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
@@ -22,6 +24,7 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::focus;
+use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
@@ -38,7 +41,41 @@ pub(crate) fn show<T>(
     list: Container<'_>,
     rows: impl FnOnce(&mut Ui) -> T,
 ) -> Option<(T, PressedOutside)> {
-    let shown = Popup::from_response(anchor)
+    show_popup(
+        ui,
+        kit,
+        (Popup::from_response(anchor), anchor.rect),
+        list,
+        rows,
+    )
+}
+
+/// Shows a list like [`show`] beside `place`, which belongs to no element of its own.
+pub(crate) fn show_at<T>(
+    ui: &Ui,
+    kit: &Kit,
+    place: Rect,
+    list: Container<'_>,
+    rows: impl FnOnce(&mut Ui) -> T,
+) -> Option<(T, PressedOutside)> {
+    let popup = Popup::new(
+        list.id.with("popup"),
+        ui.ctx().clone(),
+        place,
+        ui.layer_id(),
+    );
+    show_popup(ui, kit, (popup, Rect::NOTHING), list, rows)
+}
+
+/// Shows `popup`, for which a press on `anchor` is none outside of it.
+fn show_popup<T>(
+    ui: &Ui,
+    kit: &Kit,
+    (popup, anchor): (Popup<'_>, Rect),
+    list: Container<'_>,
+    rows: impl FnOnce(&mut Ui) -> T,
+) -> Option<(T, PressedOutside)> {
+    let shown = popup
         .kind(PopupKind::Popup)
         .open(true)
         .close_behavior(PopupCloseBehavior::IgnoreClicks)
@@ -51,10 +88,22 @@ pub(crate) fn show<T>(
         let position = input.pointer.interact_pos();
         input.pointer.any_pressed()
             && position.is_some_and(|position| {
-                !shown.response.rect.contains(position) && !anchor.rect.contains(position)
+                !shown.response.rect.contains(position) && !anchor.contains(position)
             })
     });
     Some((shown.inner, PressedOutside(outside)))
+}
+
+/// Draws `rows`, which scroll where the window is too low for all of them.
+pub(crate) fn scrolled<T>(ui: &mut Ui, kit: &Kit, rows: impl FnOnce(&mut Ui) -> T) -> T {
+    let around = frame(kit).total_margin().sum().y;
+    let height = ui.content_rect().height() - around;
+    // egui gives a new area less height than the window has.
+    ui.set_max_height(height);
+    ScrollArea::vertical()
+        .max_height(height)
+        .show(ui, rows)
+        .inner
 }
 
 /// The width of the rows in a list that is as wide as its anchor.
@@ -82,6 +131,8 @@ pub(crate) struct Row<'a> {
     pub(crate) mark: Option<Mark>,
     pub(crate) shortcut: Option<&'a str>,
     pub(crate) availability: Availability,
+    /// Why the row cannot be chosen now.
+    pub(crate) obstacle: Option<&'a str>,
 }
 
 impl Row<'_> {
@@ -111,6 +162,7 @@ impl Row<'_> {
         if available && (response.hovered() || response.has_focus()) {
             let fill = kit.colour(ColourToken::MenuItemFillHover);
             ui.painter().rect_filled(rect, 0.0, fill);
+            hover::paint_outline(ui, kit, rect);
         }
         let (content, secondary) = match self.availability {
             Availability::Available => (ColourToken::TextPrimary, ColourToken::MenuShortcut),
@@ -134,7 +186,16 @@ impl Row<'_> {
             place.min.x = place.max.x - shortcut.size().x;
             text::paint_line(ui, place, shortcut, kit.colour(secondary));
         }
-        response
+        match self.obstacle {
+            Some(obstacle) => {
+                ui.accesskit_node_builder(self.id, |node| node.set_description(obstacle));
+                if response.has_focus() && focus::is_visible(ui) {
+                    response.show_tooltip_text(obstacle);
+                }
+                response.on_hover_text(obstacle)
+            }
+            None => response,
+        }
     }
 }
 

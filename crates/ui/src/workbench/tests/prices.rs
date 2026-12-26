@@ -148,7 +148,7 @@ impl Window {
         self.harness.run();
         self.files.change(|content| {
             let question = content.questions.last().unwrap();
-            assert_eq!(question.kind.extensions, ["csv"]);
+            assert_eq!(question.purpose.kind().unwrap().extensions, ["csv"]);
         });
     }
 }

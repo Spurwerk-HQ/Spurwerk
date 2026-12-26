@@ -9,8 +9,10 @@ pub use crate::data_root_place::locate_data_root;
 pub use crate::document_folder::locate_documents;
 pub use crate::file_dialogs::FileDialogs;
 pub use crate::file_service::NativeFileService;
+pub use crate::font_folders::locate_fonts;
 pub use crate::installation::locate_catalogue;
 pub use crate::installation::locate_guide;
+pub use crate::look::NativeLook;
 #[cfg(target_os = "macos")]
 pub use crate::menu_bar::MacMenuBar;
 pub use crate::opener::NativeOpener;

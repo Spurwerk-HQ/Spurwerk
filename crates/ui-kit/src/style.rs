@@ -10,18 +10,19 @@ use eframe::egui::Context;
 use eframe::egui::FontId;
 use eframe::egui::Margin;
 use eframe::egui::Shadow;
+use eframe::egui::Stroke;
 use eframe::egui::Style;
 use eframe::egui::Vec2;
 use eframe::egui::Visuals;
 use eframe::egui::style::Interaction;
 use eframe::egui::style::Selection;
 use eframe::egui::style::Spacing;
+use eframe::egui::style::TextCursorStyle;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::Mode;
 use spwk_theme::api::TextToken;
 
 use crate::kit::Kit;
@@ -29,9 +30,10 @@ use crate::kit::Kit;
 /// Draws everything in `context` with the values of the kit's theme from the next frame on.
 pub(crate) fn apply_theme(context: &Context, kit: &Kit) {
     let style = style(kit);
-    let base = match kit.theme().mode() {
-        Mode::Light => egui::Theme::Light,
-        Mode::Dark | Mode::HighContrast => egui::Theme::Dark,
+    let base = if kit.theme().is_light() {
+        egui::Theme::Light
+    } else {
+        egui::Theme::Dark
     };
     context.set_theme(base);
     context.all_styles_mut(|current| current.clone_from(&style));
@@ -86,11 +88,13 @@ fn spacing(kit: &Kit) -> Spacing {
 }
 
 fn visuals(kit: &Kit) -> Visuals {
-    let base = match kit.theme().mode() {
-        Mode::Light => Visuals::light(),
-        Mode::Dark | Mode::HighContrast => Visuals::dark(),
+    let base = if kit.theme().is_light() {
+        Visuals::light()
+    } else {
+        Visuals::dark()
     };
     let square = kit.radius(LengthToken::RadiusNone);
+    let cursor_width = base.text_cursor.stroke.width.max(kit.cursor_width());
     Visuals {
         weak_text_color: Some(kit.colour(ColourToken::TextSecondary)),
         widgets: widgets(kit),
@@ -111,6 +115,10 @@ fn visuals(kit: &Kit) -> Visuals {
         panel_fill: kit.colour(ColourToken::SurfacePanel),
         popup_shadow: Shadow::NONE,
         disabled_alpha: 1.0,
+        text_cursor: TextCursorStyle {
+            stroke: Stroke::new(cursor_width, kit.colour(ColourToken::TextPrimary)),
+            ..base.text_cursor
+        },
         ..base
     }
 }
@@ -165,6 +173,21 @@ mod tests {
         assert_eq!(style.spacing.interact_size.y, 28.0);
         let button = style.spacing.button_padding.y * 2.0 + 20.0;
         assert_eq!(button, 28.0, "a button is as high as a control");
+    }
+
+    #[test]
+    fn a_theme_with_a_light_ground_is_light_for_egui_too() {
+        let dark = spwk_theme::api::default_theme().unwrap();
+        for theme in spwk_theme::api::bundled_themes(&dark).unwrap() {
+            let context = Context::default();
+            apply_theme(
+                &context,
+                &Kit::new(theme.theme().clone(), Platform::Windows),
+            );
+            let is_dark = context.global_style().visuals.dark_mode;
+            let expected = !["light", "high-contrast-light"].contains(&theme.id());
+            assert_eq!(is_dark, expected, "{}", theme.id());
+        }
     }
 
     #[test]

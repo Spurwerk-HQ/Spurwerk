@@ -49,6 +49,8 @@ pressed = "palette.grey-9"
 hairline = "palette.grey-8"
 # The outline of a control and of a menu or popover.
 control = "palette.grey-12"
+# The outline of what is under the pointer or pressed, drawn with the width `stroke.hover`.
+hover = "accent.edge"
 
 [text]
 # Content and labels.
@@ -201,6 +203,38 @@ box-rest = "border.control"
 fill-checked = "accent.fill"
 # The mark in a check box that is on.
 mark = "accent.on-fill"
+
+[component.toggle]
+# The inside of a toggle button that is on.
+fill-on = "accent.fill"
+# The label and icon of a toggle button that is on.
+label-on = "accent.on-fill"
+# The outline of a toggle button that is on, and the bar at its lower edge.
+border-on = "accent.edge"
+
+[component.radio]
+# The circle of an option.
+circle-rest = "border.control"
+# The dot in the circle of the selected option.
+dot = "accent.edge"
+
+[component.slider]
+# The part of a slider that is not filled.
+track = "surface.sunken"
+# The filled part of a slider.
+fill = "accent.edge"
+# The thumb of a slider.
+thumb = "text.primary"
+# The outline of a slider.
+border = "border.control"
+
+[component.progress]
+# The part of a progress bar that is still to do.
+track = "surface.sunken"
+# The part of a progress bar that is done.
+fill = "text.primary"
+# The outline of a progress bar.
+border = "border.control"
 
 [component.tab]
 # The label of a tab that is not selected.

@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Putting packs into the folder of their kind and taking them out again.
+
+use std::fs;
+use std::io;
+use std::io::ErrorKind;
+use std::io::Write;
+
+use spwk_ports_platform::api::FileLocation;
+use spwk_ports_platform::api::FileService;
+
+use crate::error::PackProblem;
+use crate::pack::PackFile;
+
+/// Marks the folder that a pack is written to before it takes its place. The dot hides it from the
+/// reader.
+const NEW: &str = ".new-";
+/// Marks the folder of the version that is replaced.
+const OLD: &str = ".old-";
+
+/// Puts a pack of `content` as `name` into `folder`, in place of the version that is there. After a
+/// failure that version is still there.
+///
+/// # Errors
+///
+/// Returns [`PackProblem`] when `name` is no plain name of a folder or a file cannot be written.
+pub fn install(
+    files: &dyn FileService,
+    folder: &FileLocation,
+    name: &str,
+    content: &[PackFile],
+) -> Result<(), PackProblem> {
+    check_name(name)?;
+    let place = folder.join(name);
+    let (new, old) = (
+        folder.join(&[NEW, name].concat()),
+        folder.join(&[OLD, name].concat()),
+    );
+    delete(&new)?;
+    fs::create_dir(new.as_path())?;
+    let written = write(files, &new, content).and_then(|()| {
+        delete(&old)?;
+        let had_old = rename(&place, &old)?;
+        fs::rename(new.as_path(), place.as_path()).inspect_err(|_| {
+            if had_old {
+                // The first error is the one to tell.
+                let _restored = rename(&old, &place);
+            }
+        })?;
+        Ok(())
+    });
+    if written.is_err() {
+        // The first error is the one to tell; the next installation removes the rest.
+        let _deleted = delete(&new);
+        return written;
+    }
+    Ok(delete(&old)?)
+}
+
+/// Writes `content` into `folder`, which it makes. After a failure the folder is gone again.
+///
+/// # Errors
+///
+/// Returns [`PackProblem`] when something is at the place of the folder already or a file cannot be
+/// written.
+pub fn create(
+    files: &dyn FileService,
+    folder: &FileLocation,
+    content: &[PackFile],
+) -> Result<(), PackProblem> {
+    fs::create_dir(folder.as_path())?;
+    let written = write(files, folder, content);
+    if written.is_err() {
+        // The first error is the one to tell.
+        let _deleted = delete(folder);
+    }
+    written
+}
+
+/// Takes the pack `name` out of `folder`; one that is not there is no error.
+///
+/// # Errors
+///
+/// Returns [`PackProblem`] when `name` is no plain name of a folder or the pack cannot be deleted.
+pub fn remove(folder: &FileLocation, name: &str) -> Result<(), PackProblem> {
+    check_name(name)?;
+    let old = folder.join(&[OLD, name].concat());
+    delete(&old)?;
+    // Under its new name the pack is gone at once, even if deleting its files takes long or fails.
+    rename(&folder.join(name), &old)?;
+    Ok(delete(&old)?)
+}
+
+/// Checks that a pack stays in its folder and is not hidden.
+fn check_name(name: &str) -> Result<(), PackProblem> {
+    let is_plain = spwk_ports_storage::api::is_entry_name(name) && !name.contains('/');
+    if is_plain && !name.starts_with('.') {
+        Ok(())
+    } else {
+        Err(PackProblem::ForbiddenName)
+    }
+}
+
+fn write(
+    files: &dyn FileService,
+    folder: &FileLocation,
+    content: &[PackFile],
+) -> Result<(), PackProblem> {
+    for file in content {
+        check_name(&file.name)?;
+        let mut write = |output: &mut dyn Write| output.write_all(&file.content);
+        files.save(&folder.join(&file.name), &mut write)?;
+    }
+    Ok(())
+}
+
+/// Renames a folder and tells whether it was there.
+fn rename(from: &FileLocation, to: &FileLocation) -> io::Result<bool> {
+    is_there(fs::rename(from.as_path(), to.as_path()))
+}
+
+fn delete(folder: &FileLocation) -> io::Result<()> {
+    is_there(fs::remove_dir_all(folder.as_path())).map(|_| ())
+}
+
+fn is_there(done: io::Result<()>) -> io::Result<bool> {
+    match done {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// Gives a pack back whose replacement was interrupted between taking the old version away and
+/// putting the new one there.
+pub(crate) fn recover(folder: &FileLocation) -> io::Result<()> {
+    for entry in fs::read_dir(folder.as_path())? {
+        let old = entry?.file_name();
+        let Some(name) = old.to_str().and_then(|old| old.strip_prefix(OLD)) else {
+            continue;
+        };
+        let place = folder.join(name);
+        if check_name(name).is_ok() && !place.as_path().exists() {
+            let new = folder.join(&[NEW, name].concat());
+            if new.as_path().exists() {
+                fs::rename(folder.as_path().join(&old), place.as_path())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_testkit::api::DiskFileService;
+    use spwk_testkit::api::TestFolder;
+
+    use super::*;
+
+    fn file(name: &str, text: &str) -> PackFile {
+        PackFile {
+            name: name.to_owned(),
+            content: text.as_bytes().to_vec(),
+        }
+    }
+
+    fn put(folder: &TestFolder, name: &str, files: &[PackFile]) -> Result<(), PackProblem> {
+        install(&DiskFileService, &folder.location(""), name, files)
+    }
+
+    fn content(folder: &TestFolder, path: &str) -> Option<String> {
+        fs::read_to_string(folder.path().join(path)).ok()
+    }
+
+    #[test]
+    fn an_update_replaces_the_whole_pack() {
+        let folder = TestFolder::new();
+        put(
+            &folder,
+            "night",
+            &[file("theme.toml", "1"), file("old.toml", "")],
+        )
+        .unwrap();
+        put(&folder, "night", &[file("theme.toml", "2")]).unwrap();
+        assert_eq!(content(&folder, "night/theme.toml").as_deref(), Some("2"));
+        assert_eq!(content(&folder, "night/old.toml"), None);
+        assert_eq!(folder.names().unwrap(), ["night"]);
+    }
+
+    #[test]
+    fn a_failed_update_leaves_the_old_version() {
+        let folder = TestFolder::new();
+        put(&folder, "night", &[file("theme.toml", "1")]).unwrap();
+        let refused = put(
+            &folder,
+            "night",
+            &[file("theme.toml", "2"), file("../out", "")],
+        );
+        assert_eq!(refused, Err(PackProblem::ForbiddenName));
+        assert_eq!(content(&folder, "night/theme.toml").as_deref(), Some("1"));
+        assert_eq!(folder.names().unwrap(), ["night"]);
+    }
+
+    #[test]
+    fn a_new_folder_is_whole_or_not_there() {
+        let folder = TestFolder::new();
+        let made = |name: &str, content: &[PackFile]| {
+            create(&DiskFileService, &folder.location(name), content)
+        };
+        assert_eq!(made("template", &[file("theme.toml", "1")]), Ok(()));
+        let taken = made("template", &[file("theme.toml", "2")]);
+        assert!(matches!(taken, Err(PackProblem::File(_))));
+        let text = content(&folder, "template/theme.toml");
+        assert_eq!(text.as_deref(), Some("1"));
+        let broken = made("other", &[file("a", ""), file("..", "")]);
+        assert_eq!(broken, Err(PackProblem::ForbiddenName));
+        assert_eq!(folder.names().unwrap(), ["template"]);
+    }
+
+    #[test]
+    fn only_a_pack_in_the_folder_is_removed() {
+        let folder = TestFolder::new();
+        put(&folder, "night", &[file("theme.toml", "1")]).unwrap();
+        for name in ["", ".", "..", "../night", ".night", "a/b"] {
+            assert_eq!(
+                remove(&folder.location(""), name),
+                Err(PackProblem::ForbiddenName)
+            );
+            assert_eq!(put(&folder, name, &[]), Err(PackProblem::ForbiddenName));
+        }
+        assert_eq!(remove(&folder.location(""), "day"), Ok(()));
+        assert_eq!(folder.names().unwrap(), ["night"]);
+        assert_eq!(remove(&folder.location(""), "night"), Ok(()));
+        assert_eq!(folder.names().unwrap(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn an_interrupted_update_gives_the_old_version_back() {
+        let folder = TestFolder::new();
+        put(&folder, "night", &[file("theme.toml", "1")]).unwrap();
+        let place = |name: &str| folder.path().join(name);
+        fs::rename(place("night"), place(".old-night")).unwrap();
+        fs::create_dir(place(".new-night")).unwrap();
+        // One that was being removed stays gone.
+        fs::create_dir(place(".old-day")).unwrap();
+        recover(&folder.location("")).unwrap();
+        assert_eq!(content(&folder, "night/theme.toml").as_deref(), Some("1"));
+        assert!(!place("day").exists());
+    }
+}

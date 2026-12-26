@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -36,8 +36,12 @@ itself (O-34, O-83).
 | Reduce transparency (macOS) | Nothing to switch: version 1 has no translucent token |
 | Accent colour | Not taken: the accent has a fixed meaning here (§5); a user theme may change its value |
 
-The user can turn off following the platform and pick a theme by hand. Reduced motion and text
-scaling are covered in [06](06-motion.md) §4 and [04](04-typography.md) §6.
+The user can turn off following the platform and pick a theme by hand. Where the platform reports no
+preference for light or dark, the app shows the theme that the user picked, Dark on the first start.
+A platform that has no preference is not the same as one that does not report the setting at all:
+the settings page says which of light or dark, high contrast and reduced motion the platform does
+not report, also while the app does not follow it. Reduced motion and text scaling are covered in
+[06](06-motion.md) §4 and [04](04-typography.md) §6.
 
 ## 3. System contrast
 
@@ -48,20 +52,23 @@ them:
 | Role tokens | System colour |
 |---|---|
 | `surface.*`, `canvas.background`, `scene.background`, `scene.ground` | Window |
-| `text.primary`, `text.secondary`, `border.*`, `canvas.grid-*`, `scene.grid`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
+| `text.primary`, `text.secondary`, `border.*` except `border.hover`, `canvas.grid-*`, `scene.grid`, `focus.ring`, `accent.edge`, `selection.indicator` | Window text |
 | `text.disabled` | Grey text |
 | `text.link` | Hot light |
-| `accent.fill`, `selection.fill` | Highlight |
+| `accent.fill`, `selection.fill`, `border.hover` | Highlight |
 | `accent.on-fill`, `selection.on-fill`, `focus.inner` | Highlight text |
-| Component tokens of buttons ([10](10-components-actions.md) §1) | Button face, button text |
+| Component tokens of buttons ([10](10-components-actions.md) §1) | Button face, button text; label and border of a disabled button: grey text |
 
 - `status.*`, `safety.*`, `control-panel.*` and `canvas.polarity-*` take the values of High
   contrast dark when the window colour is darker than mid grey, and of High contrast light
   otherwise. Where such a value falls below its minimum against the window colour, the value of
-  the other high-contrast theme is used.
+  the other high-contrast theme is used, and the settings page names every safety token that this
+  changes.
 - The app does not check or change the user's other colours.
 - Transient surfaces (menus, popovers, tooltips) get a border of 2 dip in Window text.
-- Hover and pressed show a border of 2 dip in Highlight, because every surface is Window.
+- Hover and pressed show a border of 2 dip in Highlight, because every surface is Window: the tokens
+  `border.hover` and `stroke.hover` carry it, and the other themes set its width to 0.
+- A button that destroys something shows Button text like the others; its label says what it does.
 
 ## 4. Surfaces, borders and text
 
@@ -195,6 +202,7 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 | `surface.pressed` | `#373A40` | `#E2E5E8` | `#232528` | `#1F1F1F` | `#DCDCDC` |
 | `border.hairline` | `#2F3237` | `#D9DCE0` | `#24262A` | `#FFFFFF` | `#000000` |
 | `border.control` | `#767B83` | `#7A7F87` | `#62666C` | `#FFFFFF` | `#000000` |
+| `border.hover` | `#8E63DB` | `#3C1F66` | `#7E58C8` | `#FFFFFF` | `#3C1F66` |
 | `text.primary` | `#E8E9EB` | `#1A1C1F` | `#B9BCC1` | `#FFFFFF` | `#000000` |
 | `text.secondary` | `#A8ACB2` | `#53585F` | `#8A8E94` | `#FFFFFF` | `#000000` |
 | `text.disabled` | `#6A6F76` | `#9A9EA5` | `#55595F` | `#A0A0A0` | `#6E6E6E` |
@@ -220,7 +228,7 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 | `canvas.grid-major` | `#3A3E44` | `#C4C8CD` | `#2C2F33` | `#6E6E6E` | `#8A8A8A` |
 | `canvas.polarity-a` | `#E8833A` | `#B4560F` | `#C46F31` | `#FF9F55` | `#8F3F00` |
 | `canvas.polarity-b` | `#2BB3C0` | `#0B7A84` | `#23949F` | `#4FE3F0` | `#005C63` |
-| `control-panel.track-free` | `#6A6F76` | `#8C9198` | `#5E6268` | `#A0A0A0` | `#5F5F5F` |
+| `control-panel.track-free` | `#6A6F76` | `#8C9198` | `#5E6268` | `#909090` | `#5F5F5F` |
 | `control-panel.route` | `#B0B5BC` | `#53585F` | `#9EA2A8` | `#FFFFFF` | `#000000` |
 | `control-panel.occupied` | `#FFFFFF` | `#000000` | `#C9CCD0` | `#FFFFFF` | `#000000` |
 | `control-panel.unknown` | `#D6A11F` | `#B7791F` | `#B88A1C` | `#FFD24D` | `#6B4500` |
@@ -237,7 +245,8 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
 meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and `status.error` on
-`surface.raised`, which menus and dialogs use.
+`surface.raised`, which menus and dialogs use. Added 2026-12-24: `accent.edge` on
+`surface.sunken`, the filled part of a slider on its track.
 
 | Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|---|---|
@@ -272,6 +281,7 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 | `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
 | `accent.edge` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 13.2 |
+| `accent.edge` | `surface.sunken` | 3 | 4.3 | 13.2 | 3.8 | 21.0 | 13.2 |
 | `selection.indicator` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 21.0 |
 | `selection.indicator` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `surface.panel` | 3 | 16.5 | 12.4 | 11.5 | 21.0 | 21.0 |
@@ -289,7 +299,7 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 | `focus.ring` or `focus.inner` | `canvas.background` | 3 | 18.2 | 12.7 | 11.8 | 21.0 | 21.0 |
 | `canvas.polarity-a` | `canvas.background` | 3 | 6.7 | 4.7 | 5.1 | 10.3 | 7.2 |
 | `canvas.polarity-b` | `canvas.background` | 3 | 7.2 | 4.8 | 5.2 | 13.5 | 7.7 |
-| `control-panel.track-free` | `canvas.background` | 3 | 3.6 | 3.0 | 3.1 | 8.0 | 6.3 |
+| `control-panel.track-free` | `canvas.background` | 3 | 3.6 | 3.0 | 3.1 | 6.5 | 6.3 |
 | `control-panel.route` | `canvas.background` | 3 | 8.8 | 6.8 | 7.4 | 21.0 | 21.0 |
 | `control-panel.occupied` | `canvas.background` | 3 | 18.2 | 20.1 | 11.8 | 21.0 | 21.0 |
 | `control-panel.unknown` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
@@ -297,7 +307,7 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 | `control-panel.signal-stop` | `canvas.background` | 3 | 4.6 | 5.1 | 3.9 | 7.5 | 7.7 |
 | `control-panel.signal-proceed` | `canvas.background` | 3 | 5.7 | 4.3 | 4.5 | 12.7 | 8.0 |
 | `control-panel.signal-caution` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
-| `control-panel.route` | `control-panel.track-free` | none | 2.4 | 2.2 | 2.3 | 2.6 | 3.2 |
+| `control-panel.route` | `control-panel.track-free` | none | 2.4 | 2.2 | 2.3 | 3.1 | 3.2 |
 | `control-panel.occupied` | `control-panel.route` | none | 2.0 | 2.9 | 1.5 | 1.0 | 1.0 |
 | `canvas.polarity-a` | `canvas.polarity-b` | none | 1.0 | 1.0 | 1.0 | 1.3 | 1.0 |
 
@@ -313,6 +323,9 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
   square and a triangle, tell them apart ([15](15-control-panel-and-throttle.md) §4).
 - The two polarities have the same lightness, so they look alike in greyscale and wherever their
   hues merge; polarity B is always dashed ([14](14-plan-canvas.md) §5).
-- The simulation of [02](02-design-tokens.md) §5 test 5 runs from M1; simulations do not replace
+- The simulation of [02](02-design-tokens.md) §5 test 5 applies the matrices to linear and to
+  encoded sRGB values, because their source does not say which of the two they are for, and both
+  have to pass. In High contrast dark, free track was too close to occupied track (2.6:1), from
+  which it differs only in width; its grey became darker on 2026-12-25. Simulations do not replace
   tests with colour-blind people, which come with the usability tests after release 1.0 (R-UI-28,
   O-66).

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The themes that ship with the program beside the default one.
+
+use crate::error::ThemeError;
+use crate::installed::InstalledTheme;
+use crate::pack::Pack;
+use crate::pack::PackSource;
+use crate::token_file::TokenFile;
+
+/// The ID of the bundled theme Light.
+pub const LIGHT: &str = "light";
+
+/// The ID of the bundled theme High contrast dark.
+pub const HIGH_CONTRAST_DARK: &str = "high-contrast-dark";
+
+/// The ID of the bundled theme High contrast light.
+pub const HIGH_CONTRAST_LIGHT: &str = "high-contrast-light";
+
+macro_rules! source {
+    ($folder:literal) => {
+        PackSource {
+            manifest: include_str!(concat!("../themes/", $folder, "/theme.toml")),
+            token_files: &[TokenFile {
+                name: "colours.toml",
+                text: include_str!(concat!("../themes/", $folder, "/colours.toml")),
+            }],
+        }
+    };
+}
+
+/// In the order in which the user sees them.
+const SOURCES: [PackSource<'static>; 4] = [
+    source!("light"),
+    source!("dimmed"),
+    source!("high-contrast-dark"),
+    source!("high-contrast-light"),
+];
+
+/// The bundled themes that inherit from `default`, the theme Dark.
+///
+/// # Errors
+///
+/// Returns [`ThemeError`] when a bundled file is wrong, which the tests of this crate rule out.
+pub fn bundled_themes(default: &InstalledTheme) -> Result<Vec<InstalledTheme>, ThemeError> {
+    let themes = SOURCES.iter().map(|source| {
+        let pack = Pack::parse(source)?;
+        InstalledTheme::based_on(default, pack)
+    });
+    themes.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::colour::Colour;
+    use crate::installed::default_theme;
+    use crate::token::ColourToken;
+
+    /// The values of the design system, which has one column per theme.
+    const DESIGN_SYSTEM: &str = include_str!("../../../docs/design/system/03-colour-and-themes.md");
+
+    /// Dark and the others in the order of the columns.
+    fn all() -> Vec<InstalledTheme> {
+        let dark = default_theme().unwrap();
+        let others = bundled_themes(&dark).unwrap();
+        [dark].into_iter().chain(others).collect()
+    }
+
+    /// The cells of the rows of the table below the heading `title`.
+    fn table(title: &str) -> Vec<Vec<&'static str>> {
+        let (_, rest) = DESIGN_SYSTEM.split_once(title).unwrap();
+        let section = rest.split("\n## ").next().unwrap();
+        let rows = section.lines().filter(|line| line.starts_with("| `"));
+        let cells = |row: &'static str| row.trim_matches('|').split('|').map(str::trim).collect();
+        rows.map(cells).collect()
+    }
+
+    #[test]
+    fn every_bundled_theme_meets_every_contrast_minimum() {
+        for theme in all() {
+            let problems = theme.contrast_problems();
+            let lines: Vec<_> = problems.iter().map(ToString::to_string).collect();
+            assert!(lines.is_empty(), "{}: {}", theme.id(), lines.join("\n"));
+            assert_eq!(theme.replaced(), [], "{}", theme.id());
+        }
+    }
+
+    #[test]
+    fn the_design_system_lists_the_values_of_every_role() {
+        let themes = all();
+        let rows = table("## 10. Values");
+        let roles = ColourToken::ALL.iter().map(|token| token.name());
+        let roles: Vec<_> = roles
+            .filter(|name| !name.starts_with("component."))
+            .collect();
+        let listed: Vec<_> = rows.iter().map(|row| row[0].trim_matches('`')).collect();
+        assert_eq!(listed, roles);
+        for (row, token) in rows.iter().zip(ColourToken::ALL) {
+            for (cell, theme) in row[1..].iter().zip(&themes) {
+                let expected = Colour::from_hex(cell.trim_matches('`')).unwrap();
+                let colour = theme.theme().colour(*token);
+                assert_eq!(colour, expected, "{} in {}", token.name(), theme.id());
+            }
+        }
+    }
+
+    #[test]
+    fn the_names_say_which_theme_is_which() {
+        let names: Vec<_> = all()
+            .iter()
+            .map(|one| one.name("en-GB").to_owned())
+            .collect();
+        let expected = [
+            "Dark",
+            "Light",
+            "Dimmed",
+            "High contrast dark",
+            "High contrast light",
+        ];
+        assert_eq!(names, expected);
+        assert!(
+            all()
+                .iter()
+                .all(|one| one.name("de-DE") != one.name("en-GB"))
+        );
+    }
+
+    #[test]
+    fn the_design_system_lists_the_measured_contrast() {
+        let themes = all();
+        for row in table("## 11. Measured contrast") {
+            let tokens = |cell: &str| -> Vec<ColourToken> {
+                let names = cell.split(" or ").map(|name| name.trim_matches('`'));
+                let known = ColourToken::ALL.iter();
+                names
+                    .map(|name| *known.clone().find(|one| one.name() == name).unwrap())
+                    .collect()
+            };
+            let [ground] = tokens(row[1])[..] else {
+                panic!("{row:?}");
+            };
+            for (cell, theme) in row[3..].iter().zip(&themes) {
+                let colour = |token| theme.theme().colour(token);
+                let ratios = tokens(row[0]).into_iter();
+                let ratios = ratios.map(|token| colour(token).contrast_on(colour(ground)));
+                let ratio = (ratios.fold(0.0, f64::max) * 10.0).floor() / 10.0;
+                assert_eq!(format!("{ratio:.1}"), *cell, "{row:?} in {}", theme.id());
+            }
+        }
+    }
+}

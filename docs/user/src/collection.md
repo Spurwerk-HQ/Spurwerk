@@ -55,12 +55,13 @@ version in place of the whole Collection. You can undo that, and the file change
 
 ## If the Collection cannot be changed {#problems}
 
-Spurwerk never replaces a file of the Collection that it cannot read. It says so after the start, and
-you cannot change the Collection until the cause is gone.
+Spurwerk never replaces a file of the Collection on its own if it cannot read it. It says so after the
+start, and you cannot change the Collection until the cause is gone.
 
-- **The file is damaged:** quit Spurwerk and move the file `collection.zip` out of the folder
-  `collection` in your [data folder](data.md#where). After the next start the Collection is empty, and
-  you can restore an earlier version.
+- **The file is damaged:** choose *Restore newest version* in the message or in the panel *Rolling
+  stock*. If Spurwerk has no earlier version, the button is *Begin with an empty Collection*. The
+  damaged file is not deleted: it stays as `collection.unused.zip` in the folder `collection` of your
+  [data folder](data.md#where), and another one later gets a number.
 - **Another version of Spurwerk saved the file:** use the newest version of Spurwerk.
 - **The file cannot be reached:** check that you may read and write in the data folder, and start
   Spurwerk again.

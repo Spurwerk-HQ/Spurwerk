@@ -7,6 +7,7 @@ pub mod api;
 mod data_root;
 mod file;
 mod file_chooser;
+mod look;
 mod menu;
 mod menu_bar;
 mod open;

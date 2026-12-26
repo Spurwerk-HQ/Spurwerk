@@ -98,10 +98,15 @@ pub(crate) fn syntax(file: &str, text: &str, error: &toml::de::Error) -> ThemeEr
 
 /// The refusal of a pack for a problem at `offset`, in bytes, of a file.
 pub(crate) fn at(file: &str, text: &str, offset: usize, problem: ThemeProblem) -> ThemeError {
-    let before = text.bytes().take(offset);
     ThemeError::At {
         file: file.to_owned(),
-        line: 1 + before.filter(|byte| *byte == b'\n').count(),
+        line: line(text, offset),
         problem,
     }
+}
+
+/// The number of the line at `offset`, in bytes, starting at 1.
+pub(crate) fn line(text: &str, offset: usize) -> usize {
+    let before = text.bytes().take(offset);
+    1 + before.filter(|byte| *byte == b'\n').count()
 }

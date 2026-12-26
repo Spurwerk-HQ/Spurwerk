@@ -3,6 +3,7 @@
 
 //! A theme with a value for every token.
 
+use std::convert::Infallible;
 use std::time::Duration;
 
 use crate::colour::Colour;
@@ -62,6 +63,58 @@ impl Theme {
         self.mode
     }
 
+    /// Whether text is darker than the window behind it.
+    #[must_use]
+    pub fn is_light(&self) -> bool {
+        let [ground, text] = [ColourToken::SurfaceWindow, ColourToken::TextPrimary]
+            .map(|token| self.colour(token).luminance());
+        ground > text
+    }
+
+    /// The theme with text `factor` times as large, though never below the text floor (design
+    /// system 04 §6), and with room for it in controls and rows.
+    #[must_use]
+    pub fn with_text_scale(&self, factor: f32) -> Self {
+        let Ok(text_styles) = TextStyles::try_from_fn(|token| {
+            Ok::<_, Infallible>(self.text_style(token).scaled(factor))
+        });
+        let line = |styles: &TextStyles<TextStyle>| styles.get(TextToken::Body).line_height.get();
+        let growth = line(&text_styles) - line(&self.text_styles);
+        let smallest = self.length(LengthToken::SizeTargetMin).get();
+        let Ok(lengths) = Lengths::try_from_fn(|token| {
+            let length = self.length(token);
+            let is_line = matches!(token, LengthToken::SizeControl | LengthToken::SizeRowDense);
+            Ok::<_, Infallible>(if is_line {
+                Dip::new((length.get() + growth).max(smallest))
+            } else {
+                length
+            })
+        });
+        Self {
+            lengths,
+            text_styles,
+            ..self.clone()
+        }
+    }
+
+    /// The theme in which nothing moves (design system 06 §4).
+    #[must_use]
+    pub fn without_motion(&self) -> Self {
+        let Ok(durations) = Durations::try_from_fn(|token| {
+            Ok::<_, Infallible>(match token {
+                DurationToken::MotionInstant
+                | DurationToken::MotionFast
+                | DurationToken::MotionNormal
+                | DurationToken::MotionSlow => Duration::ZERO,
+                DurationToken::DelayTooltip | DurationToken::DelayToast => self.duration(token),
+            })
+        });
+        Self {
+            durations,
+            ..self.clone()
+        }
+    }
+
     /// The colour of `token`.
     #[must_use]
     pub fn colour(&self, token: ColourToken) -> Colour {
@@ -96,5 +149,51 @@ impl Theme {
     #[must_use]
     pub fn easing(&self, token: EasingToken) -> Easing {
         self.easings.get(token)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dark::dark;
+
+    #[test]
+    fn larger_text_gets_more_room() {
+        let dark = dark().unwrap();
+        let large = dark.with_text_scale(2.0);
+        let body = large.text_style(TextToken::Body);
+        assert_eq!([body.size, body.line_height], [28.0, 40.0].map(Dip::new));
+        assert_eq!(large.length(LengthToken::SizeControl), Dip::new(48.0));
+        assert_eq!(large.length(LengthToken::SizeRowDense), Dip::new(44.0));
+        for token in [LengthToken::Space3, LengthToken::SizeIcon] {
+            assert_eq!(large.length(token), dark.length(token), "{}", token.name());
+        }
+        assert_eq!(dark.with_text_scale(1.0), dark);
+    }
+
+    #[test]
+    fn small_text_stops_at_the_floor() {
+        let small = dark().unwrap().with_text_scale(0.5);
+        for token in TextToken::ALL {
+            let style = small.text_style(*token);
+            assert!(style.size >= TextStyle::FLOOR, "{}", token.name());
+        }
+        assert_eq!(small.text_style(TextToken::Speed).size, Dip::new(16.0));
+        assert_eq!(small.length(LengthToken::SizeRowDense), Dip::new(24.0));
+    }
+
+    #[test]
+    fn without_motion_only_the_delays_stay() {
+        let dark = dark().unwrap();
+        let still = dark.without_motion();
+        for token in DurationToken::ALL {
+            let is_delay = token.name().starts_with("delay.");
+            let expected = if is_delay {
+                dark.duration(*token)
+            } else {
+                Duration::ZERO
+            };
+            assert_eq!(still.duration(*token), expected, "{}", token.name());
+        }
     }
 }

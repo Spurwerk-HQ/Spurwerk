@@ -21,6 +21,7 @@ use spwk_shared_kernel::api::ObjectId;
 use super::OpenDialog;
 use super::Workbench;
 use crate::arrange_command::Arranged;
+use crate::backup_flow::BackupCommand;
 use crate::browser::Page;
 use crate::clipboard::Clipboard;
 use crate::clipboard::Pasting;
@@ -33,7 +34,6 @@ use crate::drawing_command::DrawingAction;
 use crate::easement_dialog::EasementDialog;
 use crate::joining;
 use crate::joining::Joining;
-use crate::layout_views::LayoutViews;
 use crate::parallel_dialog::ParallelDialog;
 use crate::paste_dialog::PasteDialog;
 use crate::plan_command::PlanCommand;
@@ -44,7 +44,7 @@ use crate::refit_dialog;
 use crate::refit_dialog::RefitDialog;
 use crate::refusal_text;
 use crate::settings_dialog::SettingsDialog;
-use crate::situation::Situation;
+use crate::situation::Surroundings;
 use crate::track_command::TrackCommand;
 use crate::update_dialog::UpdateDialog;
 use crate::workspace::Workspace;
@@ -56,12 +56,9 @@ impl Workbench {
     }
 
     pub(super) fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
-        let situation = situation(
-            ui,
-            self.shown,
-            &mut self.project,
-            (&self.views, &self.clipboard),
-        );
+        self.views.close_menu();
+        let surroundings = surroundings(ui, self.shown, &self.clipboard, &self.project);
+        let situation = self.views.situation(self.project.state(), surroundings);
         if !command.is_available(&situation) {
             return;
         }
@@ -128,6 +125,9 @@ impl Workbench {
             Command::Settings => {
                 self.dialog = Some(OpenDialog::Settings(SettingsDialog::default()));
             }
+            Command::Packs => self.packs.open(ui),
+            Command::Backup(BackupCommand::Save) => self.save_backup(ui),
+            Command::Backup(BackupCommand::Restore) => self.backups.restore(ui),
             Command::UpdateArticles => {
                 let state = self.project.state();
                 let updates = state.project.article_updates(&state.catalogue);
@@ -335,28 +335,17 @@ impl Workbench {
     }
 }
 
-/// What the commands depend on, in a window with these views of `project` and with what the user
-/// copied.
-pub(super) fn situation<'a>(
+/// What the commands depend on besides `project` and its views, in the window of `context`.
+pub(super) fn surroundings<'a>(
     context: &Context,
     shown: Workspace,
-    project: &'a mut ProjectFlow,
-    (views, clipboard): (&'a LayoutViews, &'a Clipboard),
-) -> Situation<'a> {
-    let abilities = project.abilities();
-    let project = project.state();
-    Situation {
-        abilities,
+    clipboard: &'a Clipboard,
+    project: &ProjectFlow,
+) -> Surroundings<'a> {
+    Surroundings {
         shown,
         screen: ScreenState::of(context),
-        project,
-        selection: views.selection(),
-        way: views.way(),
-        tool: views.tool(),
-        hand: views.hand(),
-        grid: views.grid(),
-        overlay: views.overlay(),
         clipboard,
-        layer: views.layer_of_new_track(&project.project),
+        abilities: project.abilities(),
     }
 }

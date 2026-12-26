@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+tag = "de-AT"
+native-name = "Deutsch (Österreich)"
+english-name = "German (Austria)"
+fallback = ["de-DE"]
+version = "1.0.0"
+licence = "MIT OR Apache-2.0"
+
+[formats]
+decimal-separator = ","
+group-separator = " "
+date = "dd.MM.yyyy"

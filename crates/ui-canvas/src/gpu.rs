@@ -26,9 +26,19 @@ const FIRST_CAPACITY: u32 = 64;
 /// The corners of a sleeper.
 const CORNERS: u32 = 4;
 
-/// Everything of the canvas on the graphics device.
+/// Everything of the canvases on the graphics device.
 pub(crate) struct PlanGpu {
     pipelines: Pipelines,
+    canvases: Vec<CanvasGpu>,
+}
+
+/// Tells the canvases of a frame apart, whose buffers egui fills before it draws any of them.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct CanvasKey(Arc<()>);
+
+/// What one canvas has on the device; it goes with the canvas.
+struct CanvasGpu {
+    owner: Weak<()>,
     grid: Uniforms,
     tiles: Uniforms,
     meshes: BTreeMap<TileKey, TileBuffers>,
@@ -67,63 +77,85 @@ pub(crate) struct SeenTile {
 
 impl PlanGpu {
     pub(crate) fn new(state: &RenderState) -> Self {
-        let device = &state.device;
-        let pipelines = Pipelines::new(device, state.target_format);
         Self {
-            grid: Uniforms::new(device, &pipelines, 1),
-            tiles: Uniforms::new(device, &pipelines, FIRST_CAPACITY),
-            pipelines,
-            meshes: BTreeMap::new(),
+            pipelines: Pipelines::new(&state.device, state.target_format),
+            canvases: Vec::new(),
         }
     }
 
     /// Uploads the uniform values of the ground.
-    pub(crate) fn prepare_ground(&self, queue: &wgpu::Queue, grid: &Bytes) {
-        queue.write_buffer(&self.grid.buffer, 0, grid.as_slice());
+    pub(crate) fn prepare_ground(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        key: &CanvasKey,
+        grid: &Bytes,
+    ) {
+        self.canvases
+            .retain(|canvas| canvas.owner.strong_count() > 0);
+        if self.canvas(key).is_none() {
+            let canvas = CanvasGpu::new(device, &self.pipelines, key);
+            self.canvases.push(canvas);
+        }
+        if let Some(canvas) = self.canvas(key) {
+            queue.write_buffer(&canvas.grid.buffer, 0, grid.as_slice());
+        }
     }
 
-    /// Uploads what changed; `tile_values` holds the uniform values of each of `tiles`.
+    /// Uploads what changed; `tile_values` holds the uniform values of each of `tiles`. The ground
+    /// of the canvas is prepared before.
     pub(crate) fn prepare_track(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        tiles: &[SeenTile],
-        tile_values: &Bytes,
+        key: &CanvasKey,
+        (tiles, tile_values): (&[SeenTile], &Bytes),
     ) {
+        let mut canvases = self.canvases.iter_mut();
+        let Some(canvas) = canvases.find(|canvas| canvas.belongs_to(key)) else {
+            return;
+        };
         let count = u32::try_from(tiles.len()).unwrap_or(u32::MAX);
-        if count > self.tiles.capacity {
-            self.tiles = Uniforms::new(device, &self.pipelines, count.next_power_of_two());
+        if count > canvas.tiles.capacity {
+            canvas.tiles = Uniforms::new(device, &self.pipelines, count.next_power_of_two());
         }
-        queue.write_buffer(&self.tiles.buffer, 0, tile_values.as_slice());
-        self.meshes.retain(|_, held| held.source.strong_count() > 0);
-        for tile in tiles {
-            let held = self.meshes.get(&tile.key);
-            let is_held = held.is_some_and(|held| held.source.ptr_eq(&Arc::downgrade(&tile.mesh)));
-            if !is_held {
-                self.meshes
-                    .insert(tile.key, TileBuffers::new(device, &tile.mesh));
-            }
-        }
+        queue.write_buffer(&canvas.tiles.buffer, 0, tile_values.as_slice());
+        canvas.keep(device, tiles);
     }
 
     /// Draws the background and the dots.
-    pub(crate) fn paint_ground(&self, pass: &mut wgpu::RenderPass<'static>) {
+    pub(crate) fn paint_ground(&self, pass: &mut wgpu::RenderPass<'static>, key: &CanvasKey) {
+        let Some(canvas) = self.canvas(key) else {
+            return;
+        };
         pass.set_pipeline(&self.pipelines.grid);
-        pass.set_bind_group(0, &self.grid.group, &[0]);
+        pass.set_bind_group(0, &canvas.grid.group, &[0]);
         pass.draw(0..3, 0..1);
     }
 
+    fn canvas(&self, key: &CanvasKey) -> Option<&CanvasGpu> {
+        self.canvases.iter().find(|canvas| canvas.belongs_to(key))
+    }
+
     /// Draws the track, all sleepers below all rails.
-    pub(crate) fn paint_track(&self, pass: &mut wgpu::RenderPass<'static>, tiles: &[SeenTile]) {
+    pub(crate) fn paint_track(
+        &self,
+        pass: &mut wgpu::RenderPass<'static>,
+        key: &CanvasKey,
+        tiles: &[SeenTile],
+    ) {
+        let Some(canvas) = self.canvas(key) else {
+            return;
+        };
         let offsets = (0..).step_by(UNIFORM_STRIDE as usize);
         let held = offsets.zip(tiles).filter_map(|(offset, tile): (u32, _)| {
-            Some((offset, tile.detail, self.meshes.get(&tile.key)?))
+            Some((offset, tile.detail, canvas.meshes.get(&tile.key)?))
         });
         let held: Vec<_> = held.collect();
         pass.set_pipeline(&self.pipelines.sleepers);
         for (offset, detail, tile) in &held {
             if let (Detail::Sleepers, Some(sleepers)) = (detail, &tile.sleepers) {
-                pass.set_bind_group(0, &self.tiles.group, &[*offset]);
+                pass.set_bind_group(0, &canvas.tiles.group, &[*offset]);
                 pass.set_vertex_buffer(0, sleepers.slice(..));
                 pass.draw(0..CORNERS, 0..tile.sleeper_count);
             }
@@ -135,10 +167,38 @@ impl PlanGpu {
                 Detail::Rails | Detail::Sleepers => &tile.rails,
             };
             if let Some(lines) = lines {
-                pass.set_bind_group(0, &self.tiles.group, &[*offset]);
+                pass.set_bind_group(0, &canvas.tiles.group, &[*offset]);
                 pass.set_vertex_buffer(0, lines.vertices.slice(..));
                 pass.set_index_buffer(lines.indices.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..lines.index_count, 0, 0..1);
+            }
+        }
+    }
+}
+
+impl CanvasGpu {
+    fn new(device: &wgpu::Device, pipelines: &Pipelines, CanvasKey(owner): &CanvasKey) -> Self {
+        Self {
+            owner: Arc::downgrade(owner),
+            grid: Uniforms::new(device, pipelines, 1),
+            tiles: Uniforms::new(device, pipelines, FIRST_CAPACITY),
+            meshes: BTreeMap::new(),
+        }
+    }
+
+    fn belongs_to(&self, CanvasKey(owner): &CanvasKey) -> bool {
+        std::ptr::eq(self.owner.as_ptr(), Arc::as_ptr(owner))
+    }
+
+    /// Uploads the triangles of `tiles` that the device lacks and drops those that are gone.
+    fn keep(&mut self, device: &wgpu::Device, tiles: &[SeenTile]) {
+        self.meshes.retain(|_, held| held.source.strong_count() > 0);
+        for tile in tiles {
+            let held = self.meshes.get(&tile.key);
+            let is_held = held.is_some_and(|held| held.source.ptr_eq(&Arc::downgrade(&tile.mesh)));
+            if !is_held {
+                self.meshes
+                    .insert(tile.key, TileBuffers::new(device, &tile.mesh));
             }
         }
     }

@@ -17,7 +17,7 @@ use crate::limit::MAX_NAME_CHARS;
 pub const MANIFEST_NAME: &str = "theme.toml";
 
 /// The version of the token set that this program knows.
-const SCHEMA: u32 = 1;
+pub const SCHEMA: u32 = 1;
 
 /// What `theme.toml` says about a theme.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

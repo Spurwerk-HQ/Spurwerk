@@ -26,6 +26,7 @@ impl OpenDialog {
             Self::Join(_) | Self::Cut(_) => GuideTopic::Joining,
             Self::Refit(_) => GuideTopic::StraightTrack,
             Self::Paste(_) => GuideTopic::Moving,
+            Self::Gallery(_) => GuideTopic::Packs,
             Self::Vehicle(_) => GuideTopic::Collection,
         }
     }
@@ -64,7 +65,10 @@ impl Workbench {
         let topic = if self.notices.is_empty() {
             let dialog = self.dialog.as_ref().map(OpenDialog::topic);
             let panel = || self.docks.entered_panel().map(panel_topic);
-            let topic = self.project.topic().or(dialog).or_else(panel);
+            let packs = self.packs.has_dialog().then_some(GuideTopic::Packs);
+            let backups = self.backups.has_dialog().then_some(GuideTopic::Backups);
+            let packs = packs.or(backups);
+            let topic = self.project.topic().or(packs).or(dialog).or_else(panel);
             topic.unwrap_or(GuideTopic::Workbench)
         } else {
             GuideTopic::Data

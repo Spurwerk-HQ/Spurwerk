@@ -46,7 +46,7 @@ impl VersionSubject {
         }
     }
 
-    /// Asks for ersion to be opened.
+    /// Asks for `version` to be opened.
     pub(crate) const fn open(self, version: VersionKey) -> ProjectRequest {
         match self {
             Self::Projects => ProjectRequest::OpenVersion(version),
@@ -54,7 +54,7 @@ impl VersionSubject {
         }
     }
 
-    /// Notes that the unsaved changes of ersion are not wanted.
+    /// Notes that the unsaved changes of `version` are not wanted.
     pub(crate) const fn give_up(self, version: VersionKey) -> ProjectRequest {
         match self {
             Self::Projects => ProjectRequest::GiveUp(version),

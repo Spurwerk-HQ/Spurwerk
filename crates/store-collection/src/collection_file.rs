@@ -6,9 +6,9 @@
 use spwk_collection::api::Collection;
 use spwk_format_container::api::Container;
 use spwk_format_container::api::History;
-use spwk_format_container::api::LARGEST_FILE;
 use spwk_format_container::api::Manifest as ContainerManifest;
 use spwk_format_container::api::PartKind;
+use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
 use spwk_ports_storage::api::Opened;
 use spwk_ports_storage::api::PartName;
 use spwk_ports_storage::api::ReadError;
@@ -46,7 +46,7 @@ impl Storage for CollectionFile {
     type Scope = Collection;
 
     fn size_limit(&self) -> u64 {
-        LARGEST_FILE as u64
+        MAX_ARCHIVE_BYTES as u64
     }
 
     fn read(&mut self, file: &[u8]) -> Result<Opened<Collection>, ReadError> {
@@ -75,6 +75,13 @@ impl Storage for CollectionFile {
         };
         self.0.write(&manifest, &[])
     }
+}
+
+/// The version of the whole file, which rises with that of its archive and that of any part.
+#[must_use]
+pub fn schema_version() -> u32 {
+    const ARCHIVE_CHANGES: u32 = Manifest::CONTAINER_VERSION - 1;
+    VEHICLES.history.version().saturating_add(ARCHIVE_CHANGES)
 }
 
 /// The file that holds this manifest and the part `vehicles` as they are, or `None` if a bound

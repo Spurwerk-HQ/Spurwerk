@@ -44,9 +44,30 @@ struct FocusKeeper {
 /// What each window has to know about its focus.
 #[derive(Debug, Default)]
 struct WindowFocus {
-    return_to: Option<Id>,
+    return_to: Option<Return>,
     /// The focused element that was brought into view.
     revealed: Option<Id>,
+}
+
+/// An element that gets the focus back.
+#[derive(Clone, Copy, Debug)]
+struct Return {
+    id: Id,
+    /// The passes left in which it can take the focus.
+    passes: u8,
+}
+
+impl Return {
+    /// The passes that egui needs to let go of a modal layer, and one to spare. An element that
+    /// has not taken the focus by then is gone or unavailable.
+    const PASSES: u8 = 3;
+
+    const fn new(id: Id) -> Self {
+        Self {
+            id,
+            passes: Self::PASSES,
+        }
+    }
 }
 
 impl Plugin for FocusKeeper {
@@ -71,13 +92,14 @@ impl Plugin for FocusKeeper {
         if focused(ui).is_none() {
             window.revealed = None;
         }
-        let Some(id) = window.return_to else {
+        let Some(wanted) = window.return_to.take() else {
             return;
         };
-        if focused(ui).is_some() {
-            window.return_to = None;
-        } else {
-            ui.memory_mut(|memory| memory.request_focus(id));
+        if focused(ui).is_none()
+            && let Some(passes) = wanted.passes.checked_sub(1)
+        {
+            window.return_to = Some(Return { passes, ..wanted });
+            ui.memory_mut(|memory| memory.request_focus(wanted.id));
             ui.request_repaint();
         }
     }
@@ -117,7 +139,7 @@ pub(crate) fn return_to(context: &Context, id: Option<Id>) {
             .windows
             .entry(context.viewport_id())
             .or_default()
-            .return_to = id;
+            .return_to = id.map(Return::new);
     }
 }
 
@@ -167,13 +189,21 @@ fn reveal(ui: &Ui, rect: Rect) {
     }
 }
 
+/// Whether the element that has the focus lies in `rect`.
+fn holds_focus(ui: &Ui, rect: Rect) -> bool {
+    let focused = focused(ui).and_then(|id| ui.read_response(id));
+    focused.is_some_and(|response| rect.contains(response.rect.center()))
+}
+
 /// Draws the focus indicator around `rect`, over whatever clips the element, and brings the
 /// element into view.
 pub fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
     let ring = kit.stroke(LengthToken::StrokeFocus, ColourToken::FocusRing);
     let inner = kit.stroke(LengthToken::StrokeControl, ColourToken::FocusInner);
     let reach = inner.width + ring.width;
-    reveal(ui, rect.expand(reach));
+    if kit.pose().is_none() || holds_focus(ui, rect) {
+        reveal(ui, rect.expand(reach));
+    }
     let mut painter = ui.painter().clone();
     painter.set_clip_rect(ui.clip_rect().expand(reach));
     let square = CornerRadius::ZERO;
@@ -208,5 +238,20 @@ mod tests {
         harness.key_press(Key::B);
         harness.run();
         assert!(harness.ctx.memory(Memory::focused).is_some());
+    }
+
+    #[test]
+    fn a_focus_whose_element_became_unavailable_is_given_up() {
+        let mut harness = Harness::builder().build_ui(|ui| {
+            install(ui);
+            ui.disable();
+            let button = ui.allocate_response(Vec2::splat(20.0), Sense::click());
+            if ui.input(|input| input.key_pressed(Key::A)) {
+                return_to(ui, Some(button.id));
+            }
+        });
+        harness.key_press(Key::A);
+        harness.run();
+        assert_eq!(harness.ctx.memory(Memory::focused), None);
     }
 }

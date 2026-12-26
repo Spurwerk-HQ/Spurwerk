@@ -12,5 +12,7 @@
 - [Print and export](export.md)
 - [Your vehicles](collection.md)
 - [Languages](languages.md)
+- [Create a theme](themes.md)
+- [Add a language](translations.md)
 - [Accessibility](accessibility.md)
 - [Your data](data.md)

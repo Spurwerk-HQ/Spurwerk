@@ -25,32 +25,48 @@ use crate::program_version::ProgramVersion;
 /// Returns [`DataRootError`] and deletes nothing when another program uses one of the folders, which
 /// the error names, or when the folder is no data root. A file that cannot be deleted ends the
 /// removal at that file.
-pub fn remove(root: &FileLocation, version: ProgramVersion) -> Result<(), DataRootError> {
+pub(crate) fn remove(root: &FileLocation, version: ProgramVersion) -> Result<(), DataRootError> {
     let folder = layout::folder_of(root, version);
     match layout::inspect(&folder)? {
         Content::Missing => return Ok(()),
         Content::Empty | Content::DataRoot => {}
         Content::Foreign => return Err(DataRootError::new(&folder, Problem::Foreign)),
     }
-    let mut folders = layout::pre_releases(&folder)?;
-    folders.push(folder);
-    let mut locked = Vec::with_capacity(folders.len());
-    for folder in folders {
-        let lock = Lock::acquire(&folder)?;
-        locked.push((folder, lock));
+    let lock = Lock::acquire(&folder)?;
+    let mut locked = Vec::new();
+    for pre_release in layout::pre_releases(&folder)? {
+        // A link and a file go with the folder around them.
+        if pre_release.as_path().is_dir() && !pre_release.as_path().is_symlink() {
+            let lock = Lock::acquire(&pre_release)?;
+            locked.push((pre_release, lock));
+        }
     }
     // The data root comes last, so that its pre-releases are gone before it.
+    locked.push((folder, lock));
     for (folder, lock) in locked {
-        remove_locked(&folder, lock)?;
+        empty_and_remove(&folder, lock)?;
     }
     if version.is_before_first_release() {
-        remove_if_empty(&root.join(PRE_RELEASES))?;
+        remove_emptied(root)?;
     }
     Ok(())
 }
 
+/// Deletes `folder`, in which a pre-release keeps its data below `root`.
+pub(crate) fn remove_pre_release(
+    root: &FileLocation,
+    folder: &FileLocation,
+) -> Result<(), DataRootError> {
+    if layout::inspect_pre_release(folder)? == Content::Foreign {
+        return Err(DataRootError::new(folder, Problem::Foreign));
+    }
+    let lock = Lock::acquire(folder)?;
+    empty_and_remove(folder, lock)?;
+    remove_emptied(root)
+}
+
 /// Deletes everything in `folder`, then the lock file and at last the folder.
-fn remove_locked(folder: &FileLocation, lock: Lock) -> Result<(), DataRootError> {
+fn empty_and_remove(folder: &FileLocation, lock: Lock) -> Result<(), DataRootError> {
     let fail = |error: io::Error| DataRootError::new(folder, error);
     for entry in fs::read_dir(folder.as_path()).map_err(fail)? {
         let entry = entry.map_err(fail)?;
@@ -69,12 +85,17 @@ fn remove_locked(folder: &FileLocation, lock: Lock) -> Result<(), DataRootError>
     fs::remove_dir(folder.as_path()).map_err(fail)
 }
 
-fn remove_if_empty(folder: &FileLocation) -> Result<(), DataRootError> {
-    match fs::remove_dir(folder.as_path()) {
-        Err(error) if error.kind() != io::ErrorKind::DirectoryNotEmpty => {
-            Err(DataRootError::new(folder, error))
+/// Deletes the folder around the pre-releases, and then `root`, as far as they are empty.
+fn remove_emptied(root: &FileLocation) -> Result<(), DataRootError> {
+    let around = root.join(PRE_RELEASES);
+    match fs::remove_dir(around.as_path()) {
+        Ok(()) => {
+            // It holds data of a release, or it is empty and has to stay, such as a mount point.
+            let _kept = fs::remove_dir(root.as_path());
+            Ok(())
         }
-        _ => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::DirectoryNotEmpty => Ok(()),
+        Err(error) => Err(DataRootError::new(&around, error)),
     }
 }
 
@@ -126,6 +147,20 @@ mod tests {
         remove(&root, NEXT_PRE_RELEASE).unwrap();
         assert!(!root.join(PRE_RELEASES).as_path().exists());
         assert!(root.join("logs").join("a.log").as_path().exists());
+    }
+
+    #[test]
+    fn the_last_pre_release_leaves_no_empty_folder() {
+        let folder = TestFolder::new();
+        let root = folder.location("Spurwerk");
+        for version in [PRE_RELEASE, NEXT_PRE_RELEASE] {
+            drop(open(&root, version));
+        }
+        remove(&root, PRE_RELEASE).unwrap();
+        assert_eq!(folder.names().unwrap(), ["Spurwerk"]);
+        let last = layout::folder_of(&root, NEXT_PRE_RELEASE);
+        remove_pre_release(&root, &last).unwrap();
+        assert_eq!(folder.names().unwrap(), Vec::<String>::new());
     }
 
     #[test]

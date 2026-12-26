@@ -193,6 +193,12 @@ project-save-title = Save Project as
 project-file-kind = Spurwerk Projects
 # Label of the field for the whole path of a file, in the program's own dialog for opening or saving.
 path-dialog-path = Path of the file
+# Label of the only field when a new folder is made.
+path-dialog-folder = Path of the new folder
+# Label of the field for the path of a folder that exists already.
+path-dialog-existing-folder = Path of the folder
+# Button that takes the folder with that path.
+path-dialog-choose = Choose
 # Hint below that field.
 path-dialog-hint = The whole path with all its folders. You can paste it from the file manager.
 # Button of that dialog that takes the file for reading.
@@ -207,6 +213,8 @@ path-dialog-no-file = There is no such file. Check the path.
 path-dialog-no-folder = The folder does not exist. Check the path.
 # Error at the path field: the path names a folder and not a file.
 path-dialog-is-folder = This is a folder. Add the name of a file.
+# At the field when a new folder is made: there is a file or a folder already.
+path-dialog-is-taken = This name is taken. Choose another one.
 # Error at the path field: the user's account may not look there.
 path-dialog-denied = You may not access this place. Choose another folder.
 # Error at the path field: the disk or the network does not answer.

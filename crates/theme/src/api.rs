@@ -3,6 +3,14 @@
 
 //! The interface of this crate.
 
+pub use crate::alias::FormerName;
+pub use crate::bundled::HIGH_CONTRAST_DARK;
+pub use crate::bundled::HIGH_CONTRAST_LIGHT;
+pub use crate::bundled::LIGHT;
+pub use crate::bundled::bundled_themes;
+pub use crate::check::ThemeCheck;
+pub use crate::check::ThemeFinding;
+pub use crate::check::check;
 pub use crate::colour::Colour;
 pub use crate::contrast::ContrastProblem;
 pub use crate::contrast::check_contrast;
@@ -20,12 +28,17 @@ pub use crate::line_pattern::LinePattern;
 pub use crate::manifest::MANIFEST_NAME;
 pub use crate::manifest::Manifest;
 pub use crate::manifest::Mode;
+pub use crate::manifest::SCHEMA;
 pub use crate::pack::Pack;
 pub use crate::pack::PackSource;
-pub use crate::pack::TokenFile;
 pub use crate::print::PrintColour;
 pub use crate::print::PrintLine;
 pub use crate::print::PrintText;
+pub use crate::system_contrast::SystemColours;
+pub use crate::system_contrast::SystemContrast;
+pub use crate::system_contrast::system_contrast;
+pub use crate::template::TemplateFile;
+pub use crate::template::template;
 pub use crate::theme::Theme;
 pub use crate::token::ColourToken;
 pub use crate::token::DurationToken;
@@ -33,6 +46,8 @@ pub use crate::token::EasingToken;
 pub use crate::token::LengthToken;
 pub use crate::token::PatternToken;
 pub use crate::token::TextToken;
+pub use crate::token_file::ThemePlace;
+pub use crate::token_file::TokenFile;
 pub use crate::value::ControlPoint;
 pub use crate::value::DashPattern;
 pub use crate::value::Dip;
@@ -53,6 +68,14 @@ pub const MIN_DIALOG_WIDTH: Dip = Dip::new(320.0);
 /// Width of a dialog with a table (design system 12 §3) where the window has room for it, which no
 /// theme changes.
 pub const TABLE_DIALOG_WIDTH: Dip = Dip::new(480.0);
+/// The width of a dialog with several pages of settings where the window has room for it, the same
+/// in every theme (design system 12 §3).
+pub const PAGES_DIALOG_WIDTH: Dip = Dip::new(640.0);
+/// The least height of such a page where the window has room for it, so that the dialog keeps its
+/// size from page to page (design system 12 §3).
+pub const PAGES_DIALOG_HEIGHT: Dip = Dip::new(360.0);
+/// The width below which the list of pages gives way to a drop-down list (design system 12 §2).
+pub const MIN_PAGE_WIDTH: Dip = Dip::new(280.0);
 
 /// Width of a dialog with a print preview (design system 12 §3) where the window has room for it,
 /// which no theme changes.

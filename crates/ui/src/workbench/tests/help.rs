@@ -154,6 +154,7 @@ fn f1_opens_the_place_for_the_dialog() {
         ("command-data-sets", GuideTopic::Imports),
         ("command-versions", GuideTopic::Versions),
         ("command-project-settings", GuideTopic::ProjectSettings),
+        ("command-packs", GuideTopic::Packs),
     ] {
         let mut window = Start::default().open();
         let (menu, command) = (window.text("menu-file"), window.text(command));

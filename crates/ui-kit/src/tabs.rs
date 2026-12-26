@@ -11,6 +11,7 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::kit::Kit;
+use crate::tab_strip::StripLine;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
 use crate::tab_strip::TabStrip;
@@ -60,6 +61,7 @@ impl<'a> Tabs<'a> {
             tabs: &tabs,
             selected_style: TextToken::Body,
             pointer: TabPointer::Click,
+            line: StripLine::Row,
         };
         let input = strip.show(ui, kit, selected);
 

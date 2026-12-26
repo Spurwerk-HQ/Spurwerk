@@ -12,6 +12,7 @@ use eframe::egui::Modifiers;
 use eframe::egui::Response;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
+use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
@@ -26,6 +27,7 @@ use crate::container::Container;
 use crate::floating_list;
 use crate::floating_list::PressedOutside;
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::menu_list;
@@ -90,7 +92,8 @@ impl<'a> MenuBar<'a> {
         let id = ui.make_persistent_id(self.key);
         let mut memory: Memory = state::take(ui, id).unwrap_or_default();
         let reachable = ui.memory(|memory| memory.allows_interaction(ui.layer_id()));
-        let called = memory.alt.follow(ui) || keys::is_pressed(ui, Key::F10);
+        let is_example = kit.pose().is_some();
+        let called = !is_example && (memory.alt.follow(ui) || keys::is_pressed(ui, Key::F10));
         if !reachable || self.menus.is_empty() {
             memory.active = None;
         } else if called {
@@ -107,7 +110,7 @@ impl<'a> MenuBar<'a> {
             name: self.label,
         };
         let titles = bar.show(ui, |ui| {
-            ui.horizontal(|ui| self.titles(ui, kit, id, &mut memory.active))
+            ui.horizontal_wrapped(|ui| self.titles(ui, kit, id, &mut memory.active))
                 .inner
         });
         let chosen = memory
@@ -163,7 +166,7 @@ impl<'a> MenuBar<'a> {
 
     /// Draws the titles and follows the pointer on them.
     fn titles(&self, ui: &mut Ui, kit: &Kit, id: Id, active: &mut Option<Active>) -> Vec<Response> {
-        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.spacing_mut().item_spacing = Vec2::ZERO;
         let before = *active;
         let titles: Vec<Response> = self
             .menus
@@ -197,10 +200,8 @@ impl<'a> MenuBar<'a> {
             }
         }
 
-        let focused = titles.iter().find(|title| title.has_focus());
-        if let Some(title) = focused
-            && focus::is_visible(ui)
-        {
+        let focused = titles.iter().find(|title| kit.shows_focus(ui, title));
+        if let Some(title) = focused {
             focus::paint_ring(ui, kit, title.rect);
         }
         titles
@@ -299,9 +300,10 @@ fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> 
     let response = ui.interact(rect, id, sense);
     response.widget_info(|| WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), name));
     popup::expose(ui, &response, HasPopup::Menu, is_open);
-    if is_open || response.hovered() || response.has_focus() {
+    if is_open || kit.shows_hover(&response) || response.has_focus() {
         let fill = kit.colour(ColourToken::MenuItemFillHover);
         ui.painter().rect_filled(rect, 0.0, fill);
+        hover::paint_outline(ui, kit, rect);
     }
     let place = rect.shrink2(vec2(padding, 0.0));
     text::paint_line(ui, place, label, kit.colour(ColourToken::TextPrimary));

@@ -27,8 +27,12 @@ fn write(files: &FakeFileService, content: &[u8]) {
 }
 
 fn present(files: &FakeFileService) -> Vec<u8> {
+    content_of(files, FILE)
+}
+
+fn content_of(files: &FakeFileService, name: &str) -> Vec<u8> {
     let limit = ByteLimit::new(u64::MAX);
-    files.read(&FakeFileService::location(FILE), limit).unwrap()
+    files.read(&FakeFileService::location(name), limit).unwrap()
 }
 
 #[test]
@@ -68,6 +72,57 @@ fn a_damaged_file_is_never_replaced() {
         assert_eq!(refused, Err(CollectionStoreError::Protected));
         assert_eq!(present(&files), content);
     }
+}
+
+#[test]
+fn a_damaged_file_stays_beside_the_collection_that_takes_its_place() {
+    let files = FakeFileService::default();
+    // The second round finds the first damaged file, and the third one brings it again.
+    for (content, unused, count) in [
+        (b"one", "collection.unused.zip", 2),
+        (b"two", "collection.unused-2.zip", 3),
+        (b"one", "collection.unused.zip", 3),
+    ] {
+        write(&files, content);
+        let mut store = open(&files).store;
+        assert_eq!(store.replace_damaged(&files, &several()), Ok(()));
+        assert_eq!(content_of(&files, unused), content);
+        assert_eq!(files.file_count(), count);
+        let mut again = open(&files);
+        assert_eq!((&again.collection, again.problem), (&several(), None));
+        let saved = store.save(&files, &Collection::default());
+        assert_eq!(
+            saved,
+            again
+                .store
+                .version(&several())
+                .map(Some)
+                .map_err(Into::into)
+        );
+    }
+}
+
+#[test]
+fn a_damaged_file_that_is_gone_leaves_nothing_beside_the_new_one() {
+    let files = FakeFileService::default();
+    write(&files, b"damaged");
+    let mut store = open(&files).store;
+    let files = FakeFileService::default();
+    assert_eq!(store.replace_damaged(&files, &several()), Ok(()));
+    assert_eq!(files.file_count(), 1);
+}
+
+#[test]
+fn only_a_damaged_file_is_replaced_like_that() {
+    let files = FakeFileService::default();
+    let protected = Err(CollectionStoreError::Protected);
+    let mut whole = open(&files).store;
+    assert_eq!(whole.replace_damaged(&files, &several()), protected);
+    let newer = file_of(NEWER.as_bytes(), br#"{"lastId":0,"vehicles":[]}"#).unwrap();
+    write(&files, &newer);
+    let mut store = open(&files).store;
+    assert_eq!(store.replace_damaged(&files, &several()), protected);
+    assert_eq!((present(&files), files.file_count()), (newer, 1));
 }
 
 #[test]

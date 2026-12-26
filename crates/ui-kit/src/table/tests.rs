@@ -79,7 +79,7 @@ impl Desk {
                 self.focused = Some(self.id(*focused));
                 self.selected = rows.clone().map(|row| self.id(row)).collect();
             }
-            TableRequest::Open(_) | TableRequest::Remove => {}
+            TableRequest::Open(_) | TableRequest::Remove | TableRequest::Menu { .. } => {}
             TableRequest::Sort(_) => self.is_reversed = !self.is_reversed,
         }
         self.requests.push(request);
