@@ -246,6 +246,7 @@ impl ProjectFlow {
             | ProjectNotice::ListNotImported(..)
             | ProjectNotice::PricesNotSaved(_)
             | ProjectNotice::PricesUnread
+            | ProjectNotice::FilesLost
             | ProjectNotice::Collection(_) => None,
         }
     }
