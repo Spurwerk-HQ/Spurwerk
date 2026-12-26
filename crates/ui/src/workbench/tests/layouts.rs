@@ -246,7 +246,7 @@ fn suggested_articles_count_only_after_the_user_confirmed_them() {
 fn suggested_articles_look_as_designed() {
     let mut window = open("en-GB", Vec2::new(900.0, 600.0));
     window.tell(ProjectMessage::Layout(preview_with_suggestions()));
-    window.harness.snapshot("layout-suggestions");
+    draw_alone(|| window.harness.snapshot("layout-suggestions"));
 }
 
 fn open(language: &str, size: Vec2) -> Window {
