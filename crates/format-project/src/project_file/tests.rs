@@ -31,11 +31,7 @@ fn entries(file: &[u8]) -> Entries {
 fn archived(entries: &Entries) -> Vec<u8> {
     let entries: Vec<_> = entries
         .iter()
-        .map(|(name, content)| Entry {
-            name,
-            content,
-            is_intact: true,
-        })
+        .map(|(name, content)| Entry::new(name, content))
         .collect();
     archive::write(&entries).unwrap()
 }
@@ -134,7 +130,21 @@ fn a_newer_part_is_read_as_far_as_it_is_known() {
 #[test]
 fn parts_of_extensions_stay_as_they_are() {
     let frame = frame::compress(b"anything").unwrap();
-    let file = changed(|entries| {
+    let file = with_extension(&frame);
+    let mut damaged = file.clone();
+    let place = file.windows(frame.len()).position(|bytes| bytes == frame);
+    damaged[place.unwrap() + frame.len() - 1] ^= 1;
+    for file in [file, damaged] {
+        let mut storage = storage();
+        let opened = storage.read(&file).unwrap();
+        assert_eq!(opened.access, Access::Editable);
+        assert_eq!(storage.write(&opened.scope), Ok(file));
+    }
+}
+
+/// The sample file with `frame` as the part of an extension.
+fn with_extension(frame: &[u8]) -> Vec<u8> {
+    changed(|entries| {
         let part = Part {
             name: "ext/org.example.trees".to_owned(),
             schema_version: 7,
@@ -143,13 +153,9 @@ fn parts_of_extensions_stay_as_they_are() {
                 version: "2.1.0".to_owned(),
             },
         };
-        entries.push((part.entry_name(), frame.clone()));
+        entries.push((part.entry_name(), frame.to_vec()));
         edit_manifest(entries, |manifest| manifest.parts.push(part));
-    });
-    let mut storage = storage();
-    let opened = storage.read(&file).unwrap();
-    assert_eq!(opened.access, Access::Editable);
-    assert_eq!(storage.write(&opened.scope), Ok(file));
+    })
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # The Project format
 
-> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -110,11 +110,12 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 ## Damaged and newer files
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong. The other parts stay
-  readable. A reader must not write over a file with a damaged part.
+  readable. A reader must not write over a file with a damaged part of the core.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.
 - A program must keep a part of an extension as it is, frame included, whether it knows the
-  extension or not.
+  extension or not. A damaged one keeps the CRC-32 that its entry names, so that the damage stays
+  visible in every later file.
 
 ## Examples
 

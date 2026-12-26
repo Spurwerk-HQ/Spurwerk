@@ -643,7 +643,9 @@ connections of ADR-0058 rule 5.
     encryption, ZIP64 only where needed, every entry dated 1980-01-01 00:00; one frame per part with
     its size and checksum, no dictionary, a window of at most 8 MB.
   - The reader refuses a file that breaks them or holds an entry the manifest does not name. It
-    opens a Project with a damaged core part read-only and offers to save a copy without that part.
+    opens a Project with a damaged core part read-only and offers to save a copy without that part. A
+    damaged part of an extension is kept with the CRC-32 that its entry names, so a save does not hide
+    the damage.
   - A JSON Schema per part is generated from the code, compared in CI with the schema of the
     specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
   - Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
