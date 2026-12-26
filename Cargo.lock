@@ -3587,6 +3587,7 @@ version = "0.0.0"
 dependencies = [
  "fluent-bundle",
  "serde",
+ "spwk-ports-storage",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
  "toml",

@@ -959,12 +959,22 @@ languages/
 - **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
   its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
   terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
-  of 512 KiB each, 20,000 messages of 8 KiB each, placeables and calls 16 levels deep, a formatted
-  text of 64 KiB. Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
+  of 512 KiB each, 20,000 messages of 8 KiB each with the terms and the repeated ones, which are
+  counted before the file is parsed, placeables and calls 16 levels deep, a formatted text of 64 KiB,
+  and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§8.1).
+  Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
   whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
   shows nothing when it holds only blanks, control characters, characters with the Unicode property
   `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
+- **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is
+  refused with that reason. The tag and up to 8 fallback tags have at most 64 characters and work as
+  the name of a folder on every platform; the names and the version have at most 64 characters, the
+  licence 256, all in one line without control characters and marks that change the direction of
+  text. So that every number and date is read as it was written, the decimal separator is a full
+  stop, a comma or U+066B; the separator of groups is another one of these, an apostrophe, U+2019,
+  U+066C, a space, U+00A0, U+2009, U+202F or nothing; and the date, of at most 32 characters, holds
+  `yyyy`, `MM` and `dd` once each and no other digit.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
 - **Translator tools:** template export, pack check with file and line, reload on request
