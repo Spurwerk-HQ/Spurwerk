@@ -21,7 +21,6 @@ use crate::fault_injection::Peer;
 use crate::fault_injection::rig::Rig;
 use crate::fault_injection::rig::Running;
 use crate::fault_injection::screen::Screen;
-use crate::runtime_thread::LayoutState;
 use crate::session_end;
 
 impl Cause {
@@ -32,7 +31,6 @@ impl Cause {
             Self::SilentPeer => CONNECTION_LIMIT,
             Self::Control
             | Self::Shortcut
-            | Self::Quit
             | Self::StopKey
             | Self::LostConnection
             | Self::End
@@ -44,7 +42,6 @@ impl Cause {
     pub(super) fn split<'a, F: Peer>(self, peers: &'a [&'a F; 2]) -> (&'a [&'a F], &'a [&'a F]) {
         match self {
             Self::LostConnection => peers.split_at(1),
-            Self::Quit => (peers, peers),
             // Its cable is intact, so the stop still arrives there.
             Self::SilentPeer => (peers, &peers[1..]),
             Self::Control
@@ -60,7 +57,6 @@ impl Cause {
     pub(super) fn obeying<'a, F: Peer>(self, peers: &'a [&'a F; 2]) -> &'a [&'a F] {
         match self {
             Self::LostConnection | Self::SilentPeer => &peers[..1],
-            Self::Quit => &[],
             Self::Control
             | Self::Shortcut
             | Self::StopKey
@@ -91,7 +87,6 @@ impl<F: Peer> Rig<'_, F> {
                 Cause::Silence(Watched::Windows)
                 | Cause::Control
                 | Cause::Shortcut
-                | Cause::Quit
                 | Cause::StopKey
                 | Cause::LostConnection
                 | Cause::End
@@ -109,15 +104,12 @@ impl<F: Peer> Rig<'_, F> {
 
     fn stop_through(&self, cause: Cause, screen: &mut Screen, operation: &Running) {
         let [first, second] = self.peers;
-        let layout = operation.runtime.layout();
         match cause {
             Cause::Control if screen.press() => operation.trigger.trigger(StopInput::Control),
             Cause::Shortcut => operation.trigger.trigger(StopInput::Shortcut),
-            Cause::Quit if layout.state() == LayoutState::MayRunOn => {
-                operation.trigger.trigger(StopInput::Quit);
-            }
             Cause::StopKey => first.press_stop_key(),
             Cause::SystemEnd => {
+                let layout = operation.runtime.layout();
                 // A peer that is slow or hangs may hold it up longer than the test waits.
                 let _outcome =
                     session_end::stop_layout(&operation.trigger, &layout, StopInput::SystemEnd);
@@ -133,7 +125,7 @@ impl<F: Peer> Rig<'_, F> {
             }
             // The last sign of life.
             Cause::Silence(Watched::Windows) => operation.windows.beat(),
-            Cause::Silence(Watched::Runtime) | Cause::End | Cause::Control | Cause::Quit => {}
+            Cause::Silence(Watched::Runtime) | Cause::End | Cause::Control => {}
         }
     }
 }

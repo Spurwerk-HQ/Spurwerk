@@ -20,7 +20,9 @@ use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::QueueFlow;
 use spwk_ui::api::OperationDesk as _;
 
+use crate::fault_injection::Failure;
 use crate::fault_injection::hang::Hang;
+use crate::fault_injection::wait_until;
 use crate::runtime_thread::RuntimeThread;
 
 /// How many commands go to a peer that takes in nothing, more than any queue holds.
@@ -29,7 +31,6 @@ const FLOOD: usize = 10_000;
 const SLOWNESS: Duration = Duration::from_millis(5);
 /// How many busy threads every processor gets.
 const LOAD: usize = 2;
-const POLL: Duration = Duration::from_micros(200);
 
 /// What is broken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,23 +57,30 @@ pub(super) struct Injection {
 
 impl Injection {
     /// Breaks something; the fault is in force when this returns.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Failure::NoFault`] when that does not come about.
     pub(super) fn start<'scope, F: BackendFixture>(
         scope: &'scope Scope<'scope, '_>,
         fault: Fault,
         peer: &F,
         hang: &Hang,
         runtime: &mut RuntimeThread,
-    ) -> Self {
+    ) -> Result<Self, Failure> {
         let is_ended = Arc::new(AtomicBool::new(false));
+        let injection = Self {
+            is_ended: Arc::clone(&is_ended),
+        };
         match fault {
             Fault::BlockedWindows => {}
-            Fault::HungRuntime => hang_up(hang, runtime),
+            Fault::HungRuntime => hang_up(hang, runtime)?,
             Fault::FullQueues => {
                 peer.set_queue(QueueFlow::Blocked);
                 for _ in 0..FLOOD {
                     ask_to_start(runtime);
                 }
-                hang_up(hang, runtime);
+                hang_up(hang, runtime)?;
                 while runtime.ask(request(TrackPower::On)).is_ok() {}
             }
             Fault::HighLoad => {
@@ -99,20 +107,16 @@ impl Injection {
             Fault::StalledFrame => {
                 // Only a change of the power makes a frame.
                 let _taken = runtime.ask(request(TrackPower::Off));
-                while peer.track_power() != TrackPower::Off {
-                    thread::sleep(POLL);
-                }
+                let is_off = || peer.track_power() == TrackPower::Off;
+                wait_until(is_off, Failure::NoFault)?;
                 peer.set_queue(QueueFlow::Stalled);
-                let passed_at = hang.passed_at();
                 let _taken = runtime.ask(request(TrackPower::On));
-                while hang.passed_at() == passed_at {
-                    thread::sleep(POLL);
-                }
+                wait_until(|| peer.is_frame_stalled(), Failure::NoFault)?;
             }
         }
         // They wait while the runtime hangs, and are under way otherwise.
         ask_to_start(runtime);
-        Self { is_ended }
+        Ok(injection)
     }
 
     /// Ends what the injection itself runs.
@@ -129,19 +133,24 @@ impl Drop for Injection {
 
 /// Lets a call of the runtime into the backend hang, right after one that went through: the last
 /// sign of life of the runtime comes between them.
-fn hang_up(hang: &Hang, runtime: &mut RuntimeThread) {
+fn hang_up(hang: &Hang, runtime: &mut RuntimeThread) -> Result<(), Failure> {
     let passed_at = hang.passed_at();
-    ask_until(runtime, || hang.passed_at() > passed_at);
+    ask_until(runtime, || hang.passed_at() > passed_at)?;
     hang.arm();
-    ask_until(runtime, || hang.is_hanging());
+    ask_until(runtime, || hang.is_hanging())
 }
 
-fn ask_until(runtime: &mut RuntimeThread, is_reached: impl Fn() -> bool) {
+/// Switches the track power until something is reached.
+fn ask_until(runtime: &mut RuntimeThread, is_reached: impl Fn() -> bool) -> Result<(), Failure> {
     let mut powers = [TrackPower::Off, TrackPower::On].into_iter().cycle();
-    while !is_reached() {
-        let _taken = powers.next().map(|power| runtime.ask(request(power)));
-        thread::sleep(POLL);
-    }
+    let ask = || {
+        let is_reached = is_reached();
+        if !is_reached {
+            let _taken = powers.next().map(|power| runtime.ask(request(power)));
+        }
+        is_reached
+    };
+    wait_until(ask, Failure::NoFault)
 }
 
 /// Asks for what an emergency stop has to void.

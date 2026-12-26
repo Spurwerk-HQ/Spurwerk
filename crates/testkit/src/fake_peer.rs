@@ -93,6 +93,10 @@ impl BackendFixture for FakePeer {
         self.station.set_queue(queue);
     }
 
+    fn is_frame_stalled(&self) -> bool {
+        self.station.is_frame_stalled()
+    }
+
     fn hang(&self) {
         self.station.set_answers(Answers::Never);
     }

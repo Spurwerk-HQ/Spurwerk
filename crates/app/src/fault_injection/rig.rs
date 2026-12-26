@@ -8,13 +8,10 @@ use std::time::Duration;
 
 use spwk_hal::api::ConnectionId;
 use spwk_hal::api::Sinks;
-use spwk_runtime::api::ConnectionState;
 use spwk_runtime::api::StopKey;
 use spwk_shared_kernel::api::Clock as _;
 use spwk_testkit::api::QueueFlow;
-use spwk_ui::api::OperationDesk as _;
 
-use crate::fault_injection::Cause;
 use crate::fault_injection::Failure;
 use crate::fault_injection::Peer;
 use crate::fault_injection::Repair;
@@ -23,9 +20,12 @@ use crate::fault_injection::Watch;
 use crate::fault_injection::fault::Injection;
 use crate::fault_injection::hang::Hang;
 pub(super) use crate::fault_injection::rig::quiet_peer::fall_silent;
+pub(super) use crate::fault_injection::rig::quitting::Situation;
+pub(super) use crate::fault_injection::rig::quitting::quit;
+pub(super) use crate::fault_injection::rig::quitting::stay;
+pub(super) use crate::fault_injection::rig::reconnection::Interrupted;
 pub(super) use crate::fault_injection::rig::reconnection::reconnect;
 use crate::fault_injection::screen::Screen;
-use crate::fault_injection::wait_until;
 use crate::operation;
 use crate::operation::Operation;
 use crate::operation::Plug;
@@ -35,6 +35,7 @@ use crate::system_clock::SystemClock;
 mod causes;
 mod layout;
 mod quiet_peer;
+mod quitting;
 mod reconnection;
 
 /// How long the peers are watched after a stop and after its release.
@@ -67,11 +68,6 @@ pub(super) fn measure<F: Peer>(
         clock,
         hang: &hang,
     };
-    if scene.cause == Cause::Quit {
-        for peer in peers {
-            peer.hang();
-        }
-    }
     let plugs = vec![
         plug(1, |sinks| {
             scene.sabotage.wire(&hang, connect(peers[0], sinks, clock))
@@ -79,7 +75,7 @@ pub(super) fn measure<F: Peer>(
         plug(2, |sinks| connect(peers[1], sinks, clock)),
     ];
     let outcome = operation::run(clock, plugs, |scope, mut operation| {
-        let injection = rig.prepare(scene.cause, &mut operation).map(|()| {
+        let injection = layout::start_train(peers, &mut operation).and_then(|()| {
             Injection::start(scope, scene.fault, peers[0], &hang, &mut operation.runtime)
         });
         let mut kept = Some(operation);
@@ -102,20 +98,6 @@ pub(super) fn measure<F: Peer>(
 }
 
 impl<F: Peer> Rig<'_, F> {
-    /// Waits until the program knows the layout, and lets a locomotive drive where it can.
-    fn prepare(&self, cause: Cause, operation: &mut Running) -> Result<(), Failure> {
-        if cause == Cause::Quit {
-            let is_unknown = |one: &ConnectionState| one.track_power.is_none();
-            let has_no_word = || {
-                let connections = &operation.runtime.snapshot().connections;
-                !connections.is_empty() && connections.iter().all(is_unknown)
-            };
-            wait_until(has_no_word, Failure::NoStart)
-        } else {
-            layout::start_train(self.peers, operation)
-        }
-    }
-
     /// Lets what was broken work again.
     fn repair(&self) {
         self.peers[0].set_queue(QueueFlow::Free);

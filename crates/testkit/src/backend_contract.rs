@@ -111,6 +111,10 @@ pub trait BackendFixture {
     /// next command at the latest.
     fn set_queue(&self, queue: QueueFlow);
 
+    /// Whether the writer of the queue stands still in the middle of a frame, as
+    /// [`QueueFlow::Stalled`] makes it.
+    fn is_frame_stalled(&self) -> bool;
+
     /// Lets the peer take in nothing more and answer nothing.
     fn hang(&self);
 

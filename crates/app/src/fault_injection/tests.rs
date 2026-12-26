@@ -9,6 +9,7 @@ use spwk_testkit::api::FakePeer;
 use spwk_testkit::api::FakeStation;
 
 use super::*;
+use crate::fault_injection::rig::Interrupted;
 
 /// The command station in memory.
 fn station() -> FakePeer {
@@ -19,6 +20,13 @@ fn station() -> FakePeer {
         station: FakeStation::new(TrackPower::On).with_driving(driving),
         support: TrackPowerSupport::Switched,
     }
+}
+
+/// The command station in memory whose queue finishes every frame that it has begun.
+fn careless() -> FakePeer {
+    let FakePeer { station, support } = station();
+    let station = station.with_void_frames();
+    FakePeer { station, support }
 }
 
 #[test]
@@ -82,10 +90,20 @@ fn a_command_station_that_answers_again_near_the_limit_leaves_no_half_of_a_stop(
 }
 
 #[test]
-fn what_waits_in_the_runtime_does_not_outlive_the_connection() {
-    assert_eq!(rig::reconnect(&station(), Sabotage::None), Ok(()));
-    let renewed = rig::reconnect(&station(), Sabotage::RenewedTickets);
-    assert_eq!(renewed, Err(Failure::CommandAfterStop));
+fn no_request_outlives_the_connection() {
+    for interrupted in [Interrupted::Call, Interrupted::Frame] {
+        let result = rig::reconnect(&station(), interrupted, Sabotage::None);
+        assert_eq!(result, Ok(()), "{interrupted:?}");
+    }
+}
+
+#[test]
+fn a_request_that_outlives_the_connection_is_found() {
+    let renewed = Sabotage::RenewedTickets;
+    let in_call = rig::reconnect(&station(), Interrupted::Call, renewed);
+    assert_eq!(in_call, Err(Failure::CommandAfterStop));
+    let in_frame = rig::reconnect(&careless(), Interrupted::Frame, Sabotage::None);
+    assert_eq!(in_frame, Err(Failure::CommandAfterStop));
 }
 
 #[test]
@@ -103,11 +121,6 @@ fn a_stop_arrives_beside_a_frame_that_stands_still() {
 
 #[test]
 fn a_frame_that_outlives_the_stop_is_found() {
-    let careless = || {
-        let FakePeer { station, support } = station();
-        let station = station.with_void_frames();
-        FakePeer { station, support }
-    };
     let broken = (Cause::Shortcut, Fault::StalledFrame);
     let result = check_cause(careless, Sabotage::None, broken);
     assert_eq!(result, Err(Failure::CommandAfterStop));
@@ -158,11 +171,25 @@ fn the_control_on_the_screen_stops_the_layout_under_every_fault() {
 }
 
 #[test]
-fn quitting_stops_a_layout_that_nobody_knows_anything_about() {
-    for fault in [Fault::BlockedWindows, Fault::HungRuntime, Fault::HighLoad] {
-        let result = check_cause(station, Sabotage::None, (Cause::Quit, fault));
-        assert_eq!(result, Ok(()), "{fault:?}");
+fn whoever_agrees_to_quit_stops_the_layout() {
+    for situation in [Situation::Running, Situation::Unknown] {
+        for fault in [None, Some(Fault::HungRuntime), Some(Fault::HighLoad)] {
+            let result = check_quit(station, situation, fault);
+            assert_eq!(result, Ok(()), "{situation:?} {fault:?}");
+        }
     }
+}
+
+#[test]
+fn whoever_does_not_agree_to_quit_leaves_the_layout_running() {
+    let peers = [station(), station()];
+    assert_eq!(rig::stay(peers.each_ref(), TrackPower::On), Ok(()));
+}
+
+#[test]
+fn quitting_without_track_power_neither_asks_nor_stops_anything() {
+    let peers = [station(), station()];
+    assert_eq!(rig::stay(peers.each_ref(), TrackPower::Off), Ok(()));
 }
 
 #[test]

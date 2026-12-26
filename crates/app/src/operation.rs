@@ -33,7 +33,7 @@ use crate::stop_path::Trigger;
 use crate::window_supervision::Stations;
 use crate::window_supervision::WindowSupervision;
 
-mod operation_end;
+pub(crate) mod operation_end;
 
 /// A backend with its priority lane.
 pub(crate) type WiredBackend = (Box<dyn Backend>, Box<dyn StopLane>);

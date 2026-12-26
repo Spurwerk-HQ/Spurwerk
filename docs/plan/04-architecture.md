@@ -1704,18 +1704,23 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   that drives, and stops it 40 times under each of these faults: blocked windows, a runtime that
   hangs in a call to the backend, a full inbox and a full command queue, two busy threads per
   processor, a peer that takes 5 ms per command, and a queue writer that stands still inside the
-  frame that switches the power on. The causes are the control on the screen, the shortcut, a quit
-  while no peer tells its track power, a stop key, a lost connection and the end of the program or
-  of the session. At least 95 % of the stops have to reach every peer that can be
-  reached within 50 ms of the input, the budget itself; a peer that returns after the release gets
+  frame that switches the power on; each fault has to be in force within 5 s, or the run fails. The
+  causes are the control on the screen, the shortcut, a stop key, a lost connection and the end of
+  the program or of the session. Quitting goes through the main window itself, which `ui` gives
+  without a desktop, and the question that it asks: whoever agrees stops tracks with power and
+  tracks that no peer has told about, also beside a runtime that hangs and under load, and the
+  window closes only afterwards; whoever does not agree, or quits without track power, stops
+  nothing. At least 95 % of the stops have to reach every peer that can be reached, and to take the
+  power from its track, within 50 ms of the input, the budget itself; each peer notes both times; a peer that returns after the release gets
   the stop within the same bound. On the hosted runners with macOS the bound is 500 ms: these
   virtual machines woke a waiting thread up to 200 ms late, so there the suite only shows that
   nothing holds the stop up. A silent runtime, silent windows and one silent peer beside another
   that answers are measured six times each from their limit, the peer from its last answer, and all
   six have to keep the bound. A peer that answers again within 20 ms of its limit either leaves the
   layout alone or stops all of it. No command may reach a peer between a stop and its release,
-  not even one whose frame had begun before the stop. What waited in a hanging runtime while a
-  connection broke and returned must not arrive. After the release and a reconnection, commands to
+  not even one whose frame had begun before the stop. When a connection breaks and returns, neither
+  a request in a hanging call, nor one whose frame had begun, nor one that waited behind them may
+  ever arrive. After the release and a reconnection, commands to
   drive and to switch the power on that waited since before the stop must not arrive either. A lock
   shared with the backend, a stop that waits in the command queue, a backend that sends voided
   commands and one that finishes a void frame have to make the suite fail. A backend joins by

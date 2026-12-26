@@ -3,8 +3,10 @@
 
 //! The interface of this crate.
 
+use eframe::App;
 use eframe::NativeOptions;
 use eframe::Renderer;
+use eframe::egui::Context;
 use eframe::egui::Vec2;
 use eframe::egui::ViewportBuilder;
 use spwk_l10n::api::LanguageError;
@@ -82,6 +84,18 @@ pub enum WindowError {
     /// No language can be shown.
     #[error("no language can be shown")]
     Language(#[from] LanguageError),
+}
+
+/// Makes the content of the main window with what `setup` gives it, for a program that runs the frames
+/// of `context` itself, such as a test without a desktop.
+///
+/// # Errors
+///
+/// Returns [`WindowError::Language`] when the source language is not among the languages.
+pub fn content(setup: Setup, context: &Context) -> Result<Box<dyn App>, WindowError> {
+    let mut workbench = Workbench::new(setup, Platform::current())?;
+    workbench.install(context);
+    Ok(Box::new(workbench))
 }
 
 /// Opens the main window with what `setup` gives it and runs it until the user closes it.

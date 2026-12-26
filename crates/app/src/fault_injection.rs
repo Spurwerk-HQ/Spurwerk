@@ -18,6 +18,7 @@ use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::measure_alone;
 
 use crate::fault_injection::fault::Fault;
+use crate::fault_injection::rig::Situation;
 use crate::fault_injection::sabotage::Sabotage;
 use crate::fault_injection::screen::Screen;
 
@@ -26,6 +27,7 @@ mod hang;
 mod rig;
 mod sabotage;
 mod screen;
+mod window;
 
 /// How often a stop is measured under one fault.
 const RUNS: usize = 40;
@@ -60,8 +62,6 @@ enum Cause {
     Control,
     /// The user at the keyboard.
     Shortcut,
-    /// The user confirms to quit while no command station tells its track power.
-    Quit,
     /// Someone at the first command station itself.
     StopKey,
     /// The connection to the second command station breaks.
@@ -81,6 +81,14 @@ enum Cause {
 enum Failure {
     /// The program did not take over the command stations in [`ARRIVAL_LIMIT`].
     NoStart,
+    /// What had to be broken did not break in [`ARRIVAL_LIMIT`].
+    NoFault,
+    /// The window did not ask before it closed, or asked without need.
+    WrongQuestion,
+    /// The window did not close after everything had stopped, or closed before.
+    WrongEnd,
+    /// The layout stopped although nobody wanted that.
+    Unwanted,
     /// The stop did not arrive in [`ARRIVAL_LIMIT`].
     Lost,
     /// A track kept its power although the stop had arrived.
@@ -163,6 +171,18 @@ fn check_cause<F: Peer>(
         let scene = Scene::new(sabotage, broken, run);
         rig::measure([&create(), &create()], scene, &mut screen)
     };
+    let latencies: Result<Vec<_>, _> = measure_alone(|| (0..RUNS).map(run).collect());
+    judge(latencies?)
+}
+
+/// Quits the program again and again through the question of its window while the layout is in
+/// `situation` and `fault` is broken, each time with new peers from `create`.
+fn check_quit<F: Peer>(
+    create: impl Fn() -> F,
+    situation: Situation,
+    fault: Option<Fault>,
+) -> Result<(), Failure> {
+    let run = |_| rig::quit([&create(), &create()], situation, fault);
     let latencies: Result<Vec<_>, _> = measure_alone(|| (0..RUNS).map(run).collect());
     judge(latencies?)
 }

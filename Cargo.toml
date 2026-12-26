@@ -42,6 +42,7 @@ eframe = { version = "0.38.1", default-features = false, features = [
     "x11",
 ] }
 egui_kittest = { version = "0.38.1", default-features = false, features = [
+    "eframe",
     "snapshot",
     "wgpu",
 ] }
