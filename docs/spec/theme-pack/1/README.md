@@ -26,7 +26,8 @@ at most 256 KiB of UTF-8 text in TOML 1.0, and files with other endings than the
 
 All files together have at most 8 MiB. A ZIP file has at most 64 MiB and 1,024 entries, which are
 stored or compressed with Deflate, not encrypted, and hold plain relative names that differ in more
-than their capitals. The folder of an installed theme has the name of its ID.
+than their capitals. The name of a file of the pack works on every platform and holds no control
+character and no mark that changes the direction of text. The folder of an installed theme has the name of its ID.
 
 ## The manifest
 

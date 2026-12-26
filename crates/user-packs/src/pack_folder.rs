@@ -18,6 +18,7 @@ use crate::library;
 use crate::pack::PackContent;
 use crate::pack::PackFile;
 use crate::pack::PackShape;
+use crate::pack::is_file_name;
 
 /// The largest number of packs that are read from one folder.
 pub(crate) const MAX_PACKS: usize = 256;
@@ -69,6 +70,9 @@ pub fn read_folder(
     }
     let mut left = shape.size.get();
     let read = |(size, name): (ByteLimit, String)| {
+        if !is_file_name(&name) {
+            return Err(PackProblem::ForbiddenName);
+        }
         let size = ByteLimit::new(size.get().min(left));
         let content = files.read(&folder.join(&name), size)?;
         left = left.saturating_sub(content.len() as u64);
@@ -170,6 +174,7 @@ mod tests {
         write(&folder, "many/c.ftl", b"");
         write(&folder, "much/a.ftl", b"1234567");
         write(&folder, "much/b.ftl", b"1234567");
+        write(&folder, "name/a\u{202e}.ftl", b"");
         write(&folder, "whole/a.ftl", b"");
         let problems: Vec<_> = read(&folder)
             .into_iter()
@@ -179,6 +184,7 @@ mod tests {
             Some(PackProblem::File(FileError::TooLarge)),
             Some(PackProblem::TooManyFiles),
             Some(PackProblem::File(FileError::TooLarge)),
+            Some(PackProblem::ForbiddenName),
             None,
         ];
         assert_eq!(problems, expected);

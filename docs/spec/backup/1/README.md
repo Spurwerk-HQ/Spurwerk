@@ -42,10 +42,14 @@ Names have to work on every platform. They hold no control characters and none o
 `\ : * ? " < > |`, do not end in a space or a full stop, are not `.` or `..` and are not the name of
 a device of Windows such as `con`. Two names in one backup differ in more than their capitals.
 The name of a Project also ends in `.spwk`, in any case, and has something before that but no full stop
-at its beginning, so that nothing among the restored files is run or obeyed by a system. Spurwerk
-leaves files with other names out and tells the user which.
+at its beginning, so that nothing among the restored files is run or obeyed by a system, and no mark
+that changes the direction of text. Spurwerk leaves files with other names out and tells the user
+which.
 
 ## The manifest
+
+Texts for people hold no control characters, no breaks of a line and no marks that change the
+direction of text (`Bidi_Control` in Unicode).
 
 The manifest is JSON in the I-JSON profile (RFC 7493). An unknown key is an error. `format` and
 `schemaVersion` keep their meaning in every version, so that a program can say that a backup is newer
@@ -55,10 +59,10 @@ than itself.
 |---|---|
 | `format` | `org.spurwerk.backup` |
 | `schemaVersion` | The version of this format, 1 |
-| `applicationVersion` | The version of the program that wrote the backup, for people |
+| `applicationVersion` | The version of the program that wrote the backup, for people: one line of at most 64 characters |
 | `created` | When it was written, in whole seconds since 1970-01-01T00:00:00Z |
 | `parts` | The parts, each with `id`, the `schemaVersion` of its files and its `files` |
-| `projects` | The Projects, each with the `name` of its file and the `folder` that it came from |
+| `projects` | The Projects, each with the `name` of its file and the `folder` that it came from: one line of at most 4,096 characters, or nothing |
 
 A file of a part has a `path` below the folder of the part, with `/` between names. Files and Projects
 have a `content` with the `size` in bytes and the `sha256` as 64 lower-case hexadecimal digits.

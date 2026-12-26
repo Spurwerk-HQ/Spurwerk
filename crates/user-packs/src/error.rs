@@ -42,8 +42,9 @@ pub enum PackProblem {
     /// The archive cannot be read, is damaged, is encrypted or packed in another way.
     #[error("the archive is damaged or of another kind")]
     NoArchive,
-    /// A name in the archive leads out of it, stands twice or does not work on every platform.
-    #[error("the archive has a forbidden name")]
+    /// A name leads out of the pack, stands twice, does not work on every platform or is not shown as
+    /// it is written.
+    #[error("a file or folder has a forbidden name")]
     ForbiddenName,
     /// A file that should be a font is none, or the program cannot draw with it.
     #[error("{0} is no font that Spurwerk can draw with")]

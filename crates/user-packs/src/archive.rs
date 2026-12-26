@@ -19,6 +19,7 @@ use crate::error::PackProblem;
 use crate::pack::PackContent;
 use crate::pack::PackFile;
 use crate::pack::PackShape;
+use crate::pack::is_file_name;
 
 /// The largest archive with a pack that is read.
 pub const MAX_ARCHIVE_SIZE: ByteLimit = ByteLimit::new(64 << 20);
@@ -46,6 +47,9 @@ pub fn unpack(archive: &[u8], shape: &PackShape) -> Result<PackContent, PackProb
         let Some((name, size)) = name.and_then(|name| Some((name, shape.size_of(name)?))) else {
             continue;
         };
+        if !is_file_name(name) {
+            return Err(PackProblem::ForbiddenName);
+        }
         if files.len() == shape.files {
             return Err(PackProblem::TooManyFiles);
         }
@@ -188,6 +192,9 @@ mod tests {
             "a\\b.toml",
             "a//b.toml",
             "THEME.toml",
+            "nul.toml",
+            "a?.toml",
+            "a\u{202e}.toml",
         ] {
             let refused = read(&[("theme.toml", b""), (name, b"")]);
             assert_eq!(refused, Err(PackProblem::ForbiddenName), "{name}");

@@ -14,6 +14,7 @@ use spwk_ports_platform::api::FileService;
 use crate::error::PackError;
 use crate::error::PackProblem;
 use crate::pack::PackFile;
+use crate::pack::is_file_name;
 
 /// Marks the folder that a pack is written to before it takes its place. The dot hides it from the
 /// reader.
@@ -98,8 +99,7 @@ pub fn remove(folder: &FileLocation, name: &str) -> Result<(), PackProblem> {
 
 /// Checks that a pack stays in its folder and is not hidden.
 fn check_name(name: &str) -> Result<(), PackProblem> {
-    let is_plain = spwk_ports_storage::api::is_entry_name(name) && !name.contains('/');
-    if is_plain && !name.starts_with('.') {
+    if is_file_name(name) && !name.starts_with('.') {
         Ok(())
     } else {
         Err(PackProblem::ForbiddenName)

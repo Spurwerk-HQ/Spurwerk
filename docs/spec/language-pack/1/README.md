@@ -27,7 +27,8 @@ other endings than these are left alone:
 
 All files together have at most 48 MiB. A ZIP file has at most 64 MiB and 1,024 entries, which are
 stored or compressed with Deflate, not encrypted, and hold plain relative names that differ in more
-than their capitals. The folder of an installed language has the name of its tag.
+than their capitals. The name of a file of the pack works on every platform and holds no control
+character and no mark that changes the direction of text. The folder of an installed language has the name of its tag.
 
 ## The manifest
 

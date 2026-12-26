@@ -76,7 +76,7 @@
           "$ref": "#/$defs/Content"
         },
         "folder": {
-          "description": "The folder that the file came from, to tell people; never a place to write to.",
+          "description": "The folder that the file came from, to tell people, or nothing if it cannot be shown in one\nline; never a place to write to.",
           "type": "string"
         },
         "name": {

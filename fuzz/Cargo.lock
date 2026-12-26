@@ -926,6 +926,7 @@ dependencies = [
  "skrifa",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-shared-kernel",
  "spwk-zip-reader",
  "thiserror",
  "zip",

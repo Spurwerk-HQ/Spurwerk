@@ -7,6 +7,9 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 use spwk_ports_platform::api::ByteLimit;
+use spwk_ports_storage::api::MAX_ENTRY_NAME;
+use spwk_ports_storage::api::is_portable;
+use spwk_shared_kernel::api::is_plain_line;
 
 use crate::error::PackProblem;
 
@@ -31,6 +34,11 @@ impl PackShape {
         let known = self.endings.iter().find(|(known, _)| *known == ending);
         known.map(|(_, size)| *size)
     }
+}
+
+/// Whether a file or folder of a pack can be called `name`: on every platform, and shown as it is.
+pub(crate) fn is_file_name(name: &str) -> bool {
+    is_portable(name) && is_plain_line(name, MAX_ENTRY_NAME)
 }
 
 /// The files of a pack in the folder or archive that it lies in.

@@ -6,6 +6,7 @@
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_shared_kernel::api::ContentHash;
+use spwk_shared_kernel::api::is_plain_line;
 
 use crate::error::BackupError;
 
@@ -13,6 +14,10 @@ pub(crate) const FORMAT: &str = "org.spurwerk.backup";
 pub(crate) const SCHEMA_VERSION: u32 = 1;
 /// The name of the manifest in the archive.
 pub(crate) const MANIFEST: &str = "manifest.json";
+
+/// The longest version of a program and the longest folder in characters.
+const MAX_VERSION_CHARS: usize = 64;
+const MAX_FOLDER_CHARS: usize = 4096;
 
 /// What tells the kind and version of a backup.
 #[derive(Debug, Deserialize)]
@@ -70,7 +75,8 @@ pub(crate) struct File {
 pub(crate) struct Project {
     /// The name of the file, different from those of the other Projects.
     pub(crate) name: String,
-    /// The folder that the file came from, to tell people; never a place to write to.
+    /// The folder that the file came from, to tell people, or nothing if it cannot be shown in one
+    /// line; never a place to write to.
     pub(crate) folder: String,
     pub(crate) content: Content,
 }
@@ -107,6 +113,18 @@ impl Manifest {
         }
         serde_json::from_slice(json).or(Err(BackupError::NoBackup))
     }
+
+    /// Whether the texts for people can be shown as they are.
+    pub(crate) fn has_plain_texts(&self) -> bool {
+        let mut projects = self.projects.iter();
+        is_plain_line(&self.application_version, MAX_VERSION_CHARS)
+            && projects.all(|project| is_plain_folder(&project.folder))
+    }
+}
+
+/// Whether the folder of a Project can be shown as it is.
+pub(crate) fn is_plain_folder(folder: &str) -> bool {
+    is_plain_line(folder, MAX_FOLDER_CHARS)
 }
 
 /// The name of a part's file in the archive.

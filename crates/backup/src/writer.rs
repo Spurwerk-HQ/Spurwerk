@@ -192,6 +192,7 @@ fn write_archive(
         let entry = manifest::project_entry(&name);
         let content = archive.add(&entry, place, CompressionMethod::Stored)?;
         let folder = place.as_path().parent().map(Path::to_string_lossy);
+        let folder = folder.filter(|folder| manifest::is_plain_folder(folder));
         projects.push(manifest::Project {
             name,
             folder: folder.unwrap_or_default().into_owned(),

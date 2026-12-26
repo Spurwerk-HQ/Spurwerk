@@ -127,9 +127,25 @@ fn only_the_file_of_a_project_is_one() {
         ".spwk",
         "Attic.spwk.lnk",
         "spwk",
+        "Attic\u{202e}.spwk",
     ] {
         let project = |one: &mut Manifest| name.clone_into(&mut one.projects[0].name);
         assert_eq!(read_changed(project), Err(BackupError::NoBackup), "{name}");
+    }
+}
+
+/// The program shows both in sentences of its own.
+#[test]
+fn texts_that_say_more_than_they_show_are_refused() {
+    let long = "1".repeat(65);
+    for text in ["1\n2", "a\u{202e}b", &long] {
+        let version = |one: &mut Manifest| text.clone_into(&mut one.application_version);
+        assert_eq!(read_changed(version), Err(BackupError::NoBackup), "{text}");
+    }
+    let long = "a".repeat(4097);
+    for text in ["1\n2", "a\u{202e}b", &long] {
+        let folder = |one: &mut Manifest| text.clone_into(&mut one.projects[0].folder);
+        assert_eq!(read_changed(folder), Err(BackupError::NoBackup), "{text}");
     }
 }
 

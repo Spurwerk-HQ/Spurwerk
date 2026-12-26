@@ -13,11 +13,11 @@ use std::io::Seek;
 
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_storage::api::is_portable;
+use spwk_ports_storage::api::is_portable_path;
 use zip::ZipArchive;
 
 use crate::error::BackupError;
-use crate::file_name::is_portable;
-use crate::file_name::is_portable_path;
 use crate::file_name::is_project_name;
 use crate::limits::FILE_LIMIT;
 use crate::limits::MANIFEST_LIMIT;
@@ -251,7 +251,9 @@ fn check_names(manifest: &Manifest, known: &[KnownPart]) -> Result<Vec<PartSumma
             return Err(BackupError::TooLarge);
         }
     }
-    let projects = &manifest.projects;
+    if !manifest.has_plain_texts() {
+        return Err(BackupError::NoBackup);
+    }
     let mut parts = Vec::new();
     let mut ids = BTreeSet::new();
     for part in &manifest.parts {
@@ -270,10 +272,8 @@ fn check_names(manifest: &Manifest, known: &[KnownPart]) -> Result<Vec<PartSumma
             files: part.files.len(),
         });
     }
-    if projects
-        .iter()
-        .all(|project| is_project_name(&project.name))
-    {
+    let mut projects = manifest.projects.iter();
+    if projects.all(|project| is_project_name(&project.name)) {
         Ok(parts)
     } else {
         Err(BackupError::NoBackup)

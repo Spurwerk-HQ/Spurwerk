@@ -8,9 +8,9 @@ use std::fs;
 use std::io::ErrorKind;
 
 use spwk_ports_platform::api::FileLocation;
+use spwk_ports_storage::api::is_portable_path;
 
 use crate::error::BackupError;
-use crate::file_name::is_portable_path;
 use crate::limits::MAX_DEPTH;
 use crate::limits::MAX_FILES;
 

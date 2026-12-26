@@ -4437,6 +4437,7 @@ dependencies = [
  "skrifa 0.50.0",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-zip-reader",
  "thiserror 2.0.21",
