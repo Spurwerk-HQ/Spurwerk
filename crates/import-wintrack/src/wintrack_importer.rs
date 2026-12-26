@@ -51,6 +51,6 @@ impl LayoutImporter for WintrackImporter {
         if u64::try_from(file.len()).map_or(true, |size| size > MOST_BYTES) {
             return Err(ImportError::TooLarge);
         }
-        Ok(plan_layout::layout(&plan_reader::read(file)?))
+        plan_layout::layout(&plan_reader::read(file)?)
     }
 }

@@ -5,8 +5,10 @@
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
 use spwk_ports_interchange::api::ImportedJoint;
@@ -21,6 +23,7 @@ use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::Cover;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::ImportedAs;
 use spwk_track::api::Marker;
 use spwk_track::api::TrackBed;
 use spwk_track::api::is_height;
@@ -40,15 +43,25 @@ use crate::suggestion;
 /// come from its neighbours.
 const TOLD_GAP: f64 = 1.5;
 
+/// The most points and bytes of text that the drawings of a plan have in all their places.
+const MOST_DRAWN: usize = 1_000_000;
+
 /// The own articles of a plan by their number; `None` where the drawing is not understood.
 type OwnDrawings = BTreeMap<ArticleNumber, Option<OwnDrawing>>;
 
 /// Turns a plan into a layout.
-pub(crate) fn layout(plan: &Plan) -> ImportedLayout {
+///
+/// # Errors
+///
+/// [`ImportError::TooLarge`] if its drawings have too many points and too much text.
+pub(crate) fn layout(plan: &Plan) -> Result<ImportedLayout, ImportError> {
     let own = plan.own_articles.iter();
     let own: OwnDrawings = own
         .map(|(number, article)| (*number, OwnDrawing::read(&article.drawing)))
         .collect();
+    if drawn(plan, &own) > MOST_DRAWN {
+        return Err(ImportError::TooLarge);
+    }
     let mut joints = Joints::certain(&plan.objects);
     let learnt = LearntEnds::of(plan, &joints);
     let objects = plan.objects.iter();
@@ -62,6 +75,7 @@ pub(crate) fn layout(plan: &Plan) -> ImportedLayout {
     let mut made = PlanLayout {
         plan,
         own,
+        labels: BTreeMap::new(),
         layer_numbers: used.iter().copied().zip(0..).collect(),
         layout: ImportedLayout {
             places: Places::Objects,
@@ -82,7 +96,17 @@ pub(crate) fn layout(plan: &Plan) -> ImportedLayout {
         made.add(number, object, ends);
     }
     made.add_joints(&joints, &ends);
-    made.layout
+    Ok(made.layout)
+}
+
+/// The points and bytes of text of all drawings of the plan, each counted in every place.
+fn drawn(plan: &Plan, own: &OwnDrawings) -> usize {
+    let things = plan.objects.iter();
+    let things = things.filter(|object| object.neighbours.is_empty());
+    let drawings = things.filter_map(|thing| own.get(&thing.article)?.as_ref());
+    drawings
+        .map(OwnDrawing::size)
+        .fold(0, usize::saturating_add)
 }
 
 fn imported_layer(plan: &Plan, layer: usize) -> Option<ImportedLayer> {
@@ -144,6 +168,8 @@ fn add_ends_of_neighbours(ends: &mut [Vec<Option<Pose>>], joints: &Joints) {
 struct PlanLayout<'a> {
     plan: &'a Plan,
     own: OwnDrawings,
+    /// What each article is called, shared by its places.
+    labels: BTreeMap<ArticleNumber, Arc<ImportedAs>>,
     /// The number of each layer among those that are taken over.
     layer_numbers: BTreeMap<usize, usize>,
     layout: ImportedLayout,
@@ -168,6 +194,8 @@ impl PlanLayout<'_> {
         }
 
         let own = self.plan.own_articles.get(&object.article);
+        let label = self.labels.entry(object.article);
+        let label = Arc::clone(label.or_insert_with(|| suggestion::label(object.article, own)));
         let known: Vec<_> = ends.iter().copied().flatten().collect();
         let missing = ends.len() - known.len();
         let piece = self.layout.pieces.len();
@@ -190,7 +218,7 @@ impl PlanLayout<'_> {
         }
         self.layout.pieces.push(ImportedPiece {
             line,
-            label: Some(suggestion::label(object.article, own)),
+            label: Some(label),
             suggestion: suggestion::suggestion(object.article, own),
             scale: None,
             shape: if missing == 0 {

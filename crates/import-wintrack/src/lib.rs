@@ -20,6 +20,8 @@ mod suggestion;
 mod wintrack_importer;
 
 #[cfg(test)]
+mod limit_tests;
+#[cfg(test)]
 mod real_plans;
 #[cfg(test)]
 mod test_plan;
