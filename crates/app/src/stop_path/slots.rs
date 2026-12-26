@@ -34,6 +34,10 @@ pub(super) struct Slots {
     /// one.
     pub(super) turns: Arc<Turns>,
     inputs: [CauseSlot; StopInput::ALL.len()],
+    /// How often someone has asked for a stop.
+    requests: AtomicU64,
+    /// How many of these requests the latch has handed on to the lanes.
+    handed_on: AtomicU64,
     /// The number of the stop that the user releases, or 0.
     release: AtomicU64,
     lives: [LifeSlot; Watched::ALL.len()],
@@ -60,6 +64,8 @@ impl Slots {
             latch,
             turns,
             inputs: StopInput::ALL.map(|input| CauseSlot::new(StopCause::Input(input))),
+            requests: AtomicU64::new(0),
+            handed_on: AtomicU64::new(0),
             release: AtomicU64::new(0),
             lives: Watched::ALL.map(LifeSlot::new),
             timer: Waker::default(),
@@ -71,12 +77,26 @@ impl Slots {
         }
     }
 
-    pub(super) fn trigger(&self, input: StopInput, at: Timestamp) {
+    /// Asks for a stop, and returns the number of this request.
+    pub(super) fn trigger(&self, input: StopInput, at: Timestamp) -> u64 {
         let cause = StopCause::Input(input);
         if let Some(slot) = self.inputs.iter().find(|slot| slot.cause() == cause) {
             slot.trigger(&self.turns, at);
         }
+        // It is counted last, so that whoever knows the number finds the trigger too.
+        let request = self.requests.fetch_add(1, Ordering::SeqCst) + 1;
         self.latch.wake();
+        request
+    }
+
+    /// How many requests there have been. Their triggers wait to be taken, or have been.
+    pub(super) fn requests(&self) -> u64 {
+        self.requests.load(Ordering::SeqCst)
+    }
+
+    /// Notes that the lanes have the stop that answers the first `requests`.
+    pub(super) fn hand_on(&self, requests: u64) {
+        self.handed_on.store(requests, Ordering::SeqCst);
     }
 
     /// Takes every trigger that waits, those of the user first.
@@ -85,9 +105,10 @@ impl Slots {
         self.inputs.iter().filter_map(CauseSlot::take).chain(alarms)
     }
 
-    /// Whether every lane has the stop and nothing left to do for it.
-    pub(super) fn is_stopped(&self) -> bool {
-        self.lanes.iter().all(LaneSlot::is_stopped)
+    /// Whether every lane has the stop that answers `request` and nothing left to do for it.
+    pub(super) fn is_stopped(&self, request: u64) -> bool {
+        let is_handed_on = self.handed_on.load(Ordering::SeqCst) >= request;
+        is_handed_on && self.lanes.iter().all(LaneSlot::is_stopped)
     }
 
     /// Notes a sign of life. The latch looks at most of them only when a limit is over.

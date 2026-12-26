@@ -212,6 +212,42 @@ fn whoever_must_not_go_on_waits_until_every_station_has_stopped_or_counts_as_los
 }
 
 #[test]
+fn whoever_must_not_go_on_does_not_take_the_stop_before_for_the_own_one() {
+    let station = FakeStation::new(TrackPower::On);
+    with_path(&[&station], |mut started, _backends| {
+        started.trigger.trigger(StopInput::Control);
+        wait_for(&mut started.path, is_confirmed);
+        station.set_answers(Answers::AllButStops);
+        let wait = |limit| {
+            started
+                .trigger
+                .trigger_and_wait(StopInput::SystemEnd, limit)
+        };
+        let without_an_answer = wait(Duration::from_millis(100));
+        station.set_answers(Answers::AtOnce);
+        let with_an_answer = wait(PATIENCE);
+        assert_eq!(without_an_answer, StopOutcome::Unsettled);
+        assert_eq!(with_an_answer, StopOutcome::Settled);
+    });
+}
+
+/// Nobody answers any more once the path has ended.
+#[test]
+fn whoever_asks_after_the_end_of_the_path_does_not_wait() {
+    let station = FakeStation::new(TrackPower::On);
+    let mut trigger = None;
+    with_path(&[&station], |started, _backends| {
+        trigger = Some(started.trigger.clone());
+    });
+    let asked_at = Instant::now();
+    let outcome = trigger
+        .unwrap()
+        .trigger_and_wait(StopInput::SystemEnd, PATIENCE);
+    assert_eq!(outcome, StopOutcome::Unsettled);
+    assert!(asked_at.elapsed() < PATIENCE);
+}
+
+#[test]
 fn without_a_command_station_nobody_waits() {
     with_path(&[], |started, _backends| {
         let outcome = started

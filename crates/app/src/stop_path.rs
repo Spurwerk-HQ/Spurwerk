@@ -290,19 +290,21 @@ impl Drop for LatchEnd<'_> {
 
 impl<C: Clock> StopTrigger for Trigger<C> {
     fn trigger(&self, input: StopInput) {
-        self.slots.trigger(input, self.clock.now());
+        // Whoever only triggers does not follow what becomes of it.
+        let _request = self.slots.trigger(input, self.clock.now());
     }
 }
 
 impl<C: Clock> Trigger<C> {
-    /// Triggers the stop and waits until it has settled, but no longer than `limit`.
+    /// Triggers the stop and waits until it has settled, but no longer than `limit` or the path
+    /// itself. A stop that stood there before does not count.
     ///
     /// Only the caller waits; the path does not notice.
     pub(crate) fn trigger_and_wait(&self, input: StopInput, limit: Duration) -> StopOutcome {
         let end = self.clock.now().after(limit);
-        self.trigger(input);
-        while !self.slots.is_stopped() {
-            if self.clock.now() >= end {
+        let request = self.slots.trigger(input, self.clock.now());
+        while !self.slots.is_stopped(request) {
+            if self.clock.now() >= end || self.slots.is_ended() {
                 return StopOutcome::Unsettled;
             }
             thread::sleep(SETTLED_POLL);

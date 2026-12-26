@@ -64,8 +64,10 @@ pub(super) fn run(
 fn decide(latch: &mut Latch, watchdogs: &mut Watchdogs, slots: &Slots, now: Timestamp) {
     // The look at the turn comes first: whatever triggers from here on changes it.
     let turn = slots.turns.now();
+    let requests = slots.requests();
     take_in(latch, watchdogs, slots, now);
     hand_on(latch.stop(), slots, turn);
+    slots.hand_on(requests);
 }
 
 /// Takes the release, the triggers and the signs of life.
