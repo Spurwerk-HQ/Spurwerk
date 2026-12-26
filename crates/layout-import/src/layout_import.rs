@@ -33,7 +33,6 @@ use spwk_track::api::Connection;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
-use spwk_track::api::ImportedAs;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Refusal;
@@ -44,6 +43,9 @@ use crate::article_fit::ArticleFit;
 use crate::derived_ways;
 use crate::matcher::Matcher;
 use crate::matcher::Recognition;
+use crate::piece_group::PieceGroup;
+use crate::piece_group::grouped;
+use crate::storable::Storable;
 
 /// The most characters of the title of a Project.
 const LONGEST_TITLE: usize = 200;
@@ -55,21 +57,6 @@ pub enum Suggestions {
     Unconfirmed,
     /// The user confirmed them.
     Confirmed,
-}
-
-/// The pieces of an imported layout that the file calls the same.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PieceGroup {
-    /// What the file calls them.
-    pub label: Option<Arc<ImportedAs>>,
-    /// The article that they probably are.
-    pub suggestion: Option<Arc<ImportedAs>>,
-    /// What the Catalogue knows of them.
-    pub recognition: Recognition,
-    /// Whether the file does not tell the ways, which were derived from the ends.
-    pub is_derived: bool,
-    /// How many there are.
-    pub count: usize,
 }
 
 /// Why an imported layout makes no Project.
@@ -123,20 +110,23 @@ impl LayoutImport {
         catalogue: &Catalogue,
         suggestions: Suggestions,
     ) -> Result<Self, LayoutImportError> {
-        let settings = settings(layout)?;
+        let mut storable = Storable::default();
+        let settings = settings(layout, &mut storable)?;
         let mut ids = Ids::default();
-        let layers = layers(&layout.layers, &mut ids)?;
+        let layers = layers(&layout.layers, &mut ids, &mut storable)?;
         let mut matcher = Matcher::new(catalogue);
         let mut groups = BTreeMap::new();
         let mut unshaped = Vec::new();
         let mut problems = layout.problems.clone();
         let mut placed = Vec::with_capacity(layout.pieces.len());
         for piece in &layout.pieces {
+            let own_label = storable.label(piece.line, piece.label.as_ref());
+            let suggestion = storable.label(piece.line, piece.suggestion.as_ref());
             let confirmed = match suggestions {
                 Suggestions::Unconfirmed => None,
-                Suggestions::Confirmed => piece.suggestion.as_ref(),
+                Suggestions::Confirmed => suggestion,
             };
-            let label = confirmed.or(piece.label.as_ref());
+            let label = confirmed.or(own_label);
             let (recognition, fit) = matcher.recognise(piece, label);
             let is_derived = fit.is_none() && !matches!(piece.shape, ImportedShape::Ways(_));
             if let (None, ImportedShape::SomeEnds { missing, .. }) = (&fit, &piece.shape) {
@@ -146,41 +136,49 @@ impl LayoutImport {
                 });
             }
             let layer = layers.get(piece.layer).ok_or(Refusal::UnknownLayer)?;
-            let one = place(piece, recognition, fit).map(|(source, geometry, placement, ends)| {
-                Ok::<_, LayoutImportError>(Placed {
-                    piece: Piece {
-                        id: ids.next()?,
-                        source,
-                        geometry: Some(geometry),
-                        placement,
-                        layer: layer.id,
-                        is_locked: false,
-                        heights: heights(piece, &ends),
-                        bed: piece.bed,
-                        imported_as: match recognition {
-                            Recognition::Article(_) => None,
-                            Recognition::OtherShape
-                            | Recognition::Unknown
-                            | Recognition::Nameless => label.cloned(),
+            let one = place(piece, recognition, fit, &mut storable).map(
+                |(source, geometry, placement, ends)| {
+                    Ok::<_, LayoutImportError>(Placed {
+                        piece: Piece {
+                            id: ids.next()?,
+                            source,
+                            geometry: Some(geometry),
+                            placement,
+                            layer: layer.id,
+                            is_locked: false,
+                            heights: heights(piece, &ends),
+                            bed: piece.bed,
+                            imported_as: match recognition {
+                                Recognition::Article(_) => None,
+                                Recognition::OtherShape
+                                | Recognition::Unknown
+                                | Recognition::Nameless => label.cloned(),
+                            },
                         },
-                    },
-                    ends,
-                })
-            });
+                        ends,
+                    })
+                },
+            );
             let one = one.transpose()?;
             if one.is_some() {
-                let label = piece.label.clone();
-                let group = (label, piece.suggestion.clone(), recognition, is_derived);
+                let label = own_label.cloned();
+                let group = (label, suggestion.cloned(), recognition, is_derived);
                 *groups.entry(group).or_default() += 1;
             } else {
                 unshaped.push(piece.line);
             }
             placed.push(one);
         }
-        problems.sort_by_key(|problem| problem.line);
         let connections = connections(&layout.joints, &placed)?;
         let pieces = placed.into_iter().flatten().map(|one| one.piece);
-        let drawings = drawings(&layout.drawings, &layers, &mut ids)?;
+        let drawings = drawings(&layout.drawings, &layers, &mut ids, &mut storable)?;
+        problems.append(&mut storable.problems);
+        problems.sort_by_key(|problem| problem.line);
+        let mut left_out = layout.left_out.clone();
+        let unseen = layout.drawings.len() - drawings.len();
+        if unseen > 0 {
+            *left_out.entry(LeftOut::Drawings).or_default() += unseen;
+        }
         let is_note = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Note(_));
         let notes = drawings.iter().filter(is_note).count();
         let is_marker = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Marker(_));
@@ -193,7 +191,7 @@ impl LayoutImport {
             project: Project::from_parts(settings, articles, track)?,
             groups: grouped(groups),
             problems,
-            left_out: layout.left_out.clone(),
+            left_out,
             unshaped,
             drawings: all - notes - markers,
             notes,
@@ -270,23 +268,32 @@ impl LayoutImport {
     }
 }
 
-fn settings(layout: &ImportedLayout) -> Result<ProjectSettings, ProjectSettingsError> {
+fn settings(
+    layout: &ImportedLayout,
+    storable: &mut Storable,
+) -> Result<ProjectSettings, ProjectSettingsError> {
     let title = layout.title.chars().filter(|letter| !letter.is_control());
     ProjectSettings::default()
         .with_scale(layout.scale)
-        .with_gauge(layout.gauge)?
+        .with_gauge(storable.gauge(layout.gauge))?
         .with_title(title.take(LONGEST_TITLE).collect())
 }
 
 /// The layers of the plan, which has at least one.
-fn layers(layers: &[ImportedLayer], ids: &mut Ids) -> Result<Vec<Layer>, LayoutImportError> {
+fn layers(
+    layers: &[ImportedLayer],
+    ids: &mut Ids,
+    storable: &mut Storable,
+) -> Result<Vec<Layer>, LayoutImportError> {
     if layers.is_empty() {
         return Ok(vec![Layer::new(ids.next()?, String::new())]);
     }
     let layers = layers.iter().map(|layer| {
+        let mut name = layer.name.clone();
+        storable.cut(None, &mut name);
         Ok(Layer {
             id: ids.next()?,
-            name: layer.name.clone(),
+            name,
             is_visible: layer.is_visible,
             is_locked: layer.is_locked,
             is_module: layer.is_module,
@@ -296,16 +303,20 @@ fn layers(layers: &[ImportedLayer], ids: &mut Ids) -> Result<Vec<Layer>, LayoutI
     layers.collect()
 }
 
-/// The drawings, texts and notes of the plan.
+/// The drawings, texts and notes of the plan, without those of which nothing can be seen.
 fn drawings(
     drawings: &[ImportedDrawing],
     layers: &[Layer],
     ids: &mut Ids,
+    storable: &mut Storable,
 ) -> Result<Vec<DrawingObject>, LayoutImportError> {
-    let drawings = drawings.iter().map(|drawn| {
-        let layer = layers.get(drawn.layer).ok_or(Refusal::UnknownLayer)?;
-        let id = ids.next()?;
-        Ok(DrawingObject::new(id, layer.id, drawn.drawing.clone()))
+    let drawings = drawings.iter().filter_map(|drawn| {
+        let drawing = storable.drawing(drawn)?;
+        let object = || {
+            let layer = layers.get(drawn.layer).ok_or(Refusal::UnknownLayer)?;
+            Ok(DrawingObject::new(ids.next()?, layer.id, drawing))
+        };
+        Some(object())
     });
     drawings.collect()
 }
@@ -315,12 +326,13 @@ fn place(
     piece: &ImportedPiece,
     recognition: Recognition,
     fit: Option<(ArticleFit, Arc<TrackGeometry>)>,
+    storable: &mut Storable,
 ) -> Option<(Source, Arc<TrackGeometry>, Placement, Vec<EndpointIndex>)> {
     if let (Recognition::Article(article), Some((fit, geometry))) = (recognition, fit) {
         return Some((Source::Article(article), geometry, fit.placement, fit.ends));
     }
     let geometry = match &piece.shape {
-        ImportedShape::Ways(geometry) => geometry.clone(),
+        ImportedShape::Ways(geometry) => storable.geometry(piece.line, geometry)?,
         ImportedShape::Ends(ends) | ImportedShape::SomeEnds { known: ends, .. } => {
             derived_ways::geometry(ends)?
         }
@@ -331,7 +343,9 @@ fn place(
     let placement = Placement::aligning(Pose::default(), start);
     let geometry = geometry.placed(placement.inverse());
     let ends = (0..geometry.endpoints().len()).map(EndpointIndex).collect();
-    Some((Source::Free, Arc::new(geometry), placement, ends))
+    placement
+        .is_finite()
+        .then_some((Source::Free, Arc::new(geometry), placement, ends))
 }
 
 /// The heights of a piece by the endpoint in the plan that each end in the file became.
@@ -369,34 +383,6 @@ fn connections(
         }
     });
     joints.collect()
-}
-
-type GroupKey = (
-    Option<Arc<ImportedAs>>,
-    Option<Arc<ImportedAs>>,
-    Recognition,
-    bool,
-);
-
-fn grouped(groups: BTreeMap<GroupKey, usize>) -> Vec<PieceGroup> {
-    let groups = groups.into_iter();
-    let groups = groups.map(
-        |((label, suggestion, recognition, is_derived), count)| PieceGroup {
-            label,
-            suggestion,
-            recognition,
-            is_derived,
-            count,
-        },
-    );
-    let mut groups: Vec<_> = groups.collect();
-    groups.sort_by_key(|group| match group.recognition {
-        Recognition::OtherShape => 0,
-        Recognition::Unknown => 1,
-        Recognition::Nameless => 2,
-        Recognition::Article(_) => 3,
-    });
-    groups
 }
 
 /// Numbers the objects of a new plan.

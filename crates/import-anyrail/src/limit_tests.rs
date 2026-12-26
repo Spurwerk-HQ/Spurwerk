@@ -219,16 +219,17 @@ fn the_figures_of_a_plan_have_a_limit_of_corners() {
 
 #[test]
 fn a_plan_has_a_limit_of_layers() {
+    let name = "x".repeat(10_002);
     let read = |count: usize| {
-        let layer = TestObject::new(&ELEMENT, [(Name::Text, "Track".into())]);
+        let layer = TestObject::new(&ELEMENT, [(Name::Text, name.as_str().into())]);
         let elements = TestObject::new(&ELEMENT, []);
         let layer = Put::List(vec![layer.into(), elements.into()]);
         let layers = Put::List(vec![layer; count]);
         let plan = TestObject::new(&plan::PLAN, [(Name::Layers, layers)]);
         let read = AnyrailLayoutImporter.read(&Edition::LAST.file(&plan));
-        read.map(|layout| layout.layers.len())
+        read.map(|layout| layout.layers.iter().map(|layer| layer.name.len()).collect())
     };
-    assert_eq!(read(1_000), Ok(1_000));
+    assert_eq!(read(1_000), Ok(vec![10_001; 1_000]));
     assert_eq!(read(1_001), Err(ImportError::TooLarge));
 }
 

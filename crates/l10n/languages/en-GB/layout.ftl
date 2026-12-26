@@ -176,6 +176,12 @@ layout-cut-off = The file ends too early; the rest is missing
 layout-unknown-scale = The scale { $scale } is not known; set it in the Project settings
 # The file says neither scale nor gauge.
 layout-no-scale = No scale or gauge; set them in the Project settings
+# The file tells a gauge that no track can have, such as zero or a kilometre.
+layout-no-gauge = The gauge in the file makes no sense; set it in the Project settings
+# A text, note or name in the file has more than 10,000 characters, the most that a Project stores.
+layout-cut-text = A text is too long; everything after 10,000 characters is missing
+# The article number or name of a piece or drawing has more than 10,000 characters. The piece or drawing itself is kept.
+layout-long-label = The name of the article is too long and is left out
 # The file does not say where some ends of a piece are. $count is their number.
 layout-missing-ends = { $count ->
     [one] The place of { $count } end is unknown; the piece lacks it

@@ -33,6 +33,10 @@ const COLLECTIONS: [Name; 6] = [
     Name::Groups,
 ];
 
+/// The most characters of the name of a layer, since many layers may share it. One more than a
+/// Project stores still tells that the name was longer.
+const LONGEST_NAME: usize = LONGEST_TEXT + 1;
+
 /// Something on a layer.
 #[derive(Clone, Debug)]
 pub(crate) struct Thing<'a> {
@@ -92,7 +96,7 @@ impl<'a> Plan<'a> {
         for (layer, elements) in plan.pairs(Name::Layers) {
             made.layers.push(ImportedLayer {
                 name: layer.map_or_else(String::new, |layer| {
-                    label::clean(shortened(layer.text(Name::Text), LONGEST_TEXT))
+                    label::clean(shortened(layer.text(Name::Text), LONGEST_NAME))
                 }),
                 is_visible: layer.is_none_or(|layer| layer.is_on(Name::IsVisible)),
                 is_locked: layer.is_some_and(|layer| layer.is_on(Name::Locked)),

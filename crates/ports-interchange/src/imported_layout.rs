@@ -184,6 +184,12 @@ pub enum LayoutProblemKind {
     NoScale,
     /// The scale with this name is not known.
     UnknownScale(String),
+    /// No track can have the gauge that the file tells.
+    NoGauge,
+    /// A text is longer than a Project stores and lacks its end.
+    CutText,
+    /// What the file calls the article is longer than a Project stores and is left out.
+    LongLabel,
     /// The entry cannot be read and is left out.
     Damaged,
     /// The entry is of this kind, which the importer does not know.

@@ -101,6 +101,9 @@ layout-missing-document = Das Dokument { $name } fehlt in der Datei; hänge es a
 layout-cut-off = Die Datei endet zu früh; der Rest fehlt
 layout-unknown-scale = Der Maßstab { $scale } ist unbekannt; stelle ihn in den Projekteinstellungen ein
 layout-no-scale = Maßstab und Spurweite fehlen; stelle sie im Projekt ein
+layout-no-gauge = Die Spurweite in der Datei ergibt keinen Sinn; stelle sie in den Projekteinstellungen ein
+layout-cut-text = Ein Text ist zu lang; alles nach 10.000 Zeichen fehlt
+layout-long-label = Die Bezeichnung des Artikels ist zu lang und wird ausgelassen
 layout-missing-ends = { $count ->
     [one] Die Lage von { $count } Ende ist unbekannt; es fehlt dem Stück
    *[other] Die Lage von { $count } Enden ist unbekannt; sie fehlen dem Stück

@@ -63,6 +63,35 @@ fn a_layout_becomes_an_unsaved_project_with_the_name_of_its_file() {
 }
 
 #[test]
+fn a_layout_with_texts_that_are_too_long_can_be_saved() {
+    let folder = TestFolder::new();
+    let layout = str::from_utf8(LAYOUT).unwrap();
+    let long = "x".repeat(10_001);
+    for (name, from, to) in [
+        ("Layer", "\"Main\"", format!("\"{long}\"")),
+        ("Article", "\tT-1\"", format!("\t{long}\"")),
+    ] {
+        assert!(layout.contains(from), "{from}");
+        let layout = layout.replace(from, &to);
+        with_desk(|desk| {
+            settled(desk);
+            let Some(ProjectMessage::Layout(preview)) = read(desk, "Long.xtc", layout.as_bytes())
+            else {
+                panic!("no preview");
+            };
+            ask(
+                desk,
+                ProjectRequest::OpenLayout(preview, Suggestions::Unconfirmed),
+            );
+            let file = folder.location(&format!("{name}.spwk"));
+            let saved = ask(desk, ProjectRequest::SaveAs(file.clone()));
+            assert_eq!(saved.changes, Changes::None, "{name}");
+            assert!(file.as_path().exists(), "{name}");
+        });
+    }
+}
+
+#[test]
 fn a_plan_of_wintrack_opens_with_the_origin_that_the_user_chose() {
     for (suggestions, brand) in [
         (Suggestions::Unconfirmed, ""),
