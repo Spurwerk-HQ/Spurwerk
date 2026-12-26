@@ -3,14 +3,11 @@
 
 //! Articles.
 
-use std::collections::BTreeSet;
-
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
-use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::Evidence;
 #[cfg(feature = "schema")]
 use spwk_catalogue::api::GREATEST_GAUGE;
@@ -29,6 +26,7 @@ use crate::invalid::Invalid;
 use crate::measure_value::EvidenceValue;
 use crate::measures::MeasuresValue;
 use crate::names::NamesValue;
+use crate::source::Sources;
 use crate::values::Millimetres;
 use crate::values::Number;
 use crate::values::Text;
@@ -75,10 +73,10 @@ struct TrackValue {
     geometry_origin: GeometryOriginValue,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
-enum GeometryOriginValue {
+pub(crate) enum GeometryOriginValue {
     /// The measures fix it.
     Derived,
     /// A source of its own states it.
@@ -87,6 +85,14 @@ enum GeometryOriginValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         evidence: Option<EvidenceValue>,
     },
+}
+
+crate::deserialize_tagged! {
+    GeometryOriginValue by kind {
+        evidence: EvidenceValue,
+    }
+    Derived {}
+    Stated { ; evidence }
 }
 
 impl From<&GeometryOrigin> for GeometryOriginValue {
@@ -159,7 +165,7 @@ impl ArticleValue {
     /// # Errors
     ///
     /// The error says that a value breaks the schema or contradicts another.
-    pub fn into_article(self, origin: Origin, sources: &[DataSource]) -> Result<Article, Invalid> {
+    pub fn into_article(self, origin: Origin, sources: &Sources<'_>) -> Result<Article, Invalid> {
         let track = self.track;
         let systems = track.track_systems.into_iter().map(TrackSystemId::try_from);
         let replaced_by = self.replaced_by.map(ArticleId::try_from);
@@ -181,11 +187,7 @@ impl ArticleValue {
                 geometry_origin: track.geometry_origin.into(),
             },
         };
-        let used: BTreeSet<_> = article.evidence().map(|one| one.source.as_str()).collect();
-        let used_sources = sources
-            .iter()
-            .filter(|source| used.contains(source.key.as_str()));
-        article.sources = used_sources.cloned().collect();
+        article.sources = sources.with_keys(article.evidence().map(|one| one.source.as_str()));
         Ok(article)
     }
 

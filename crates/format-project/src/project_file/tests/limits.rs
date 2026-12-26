@@ -7,6 +7,7 @@ use serde_json::Value;
 use serde_json::json;
 
 use super::*;
+use crate::attachments::AttachmentValue;
 use crate::parts::ARTICLES;
 
 /// The sample file with `value` at `pointer` in its entry of this index.
@@ -66,4 +67,24 @@ fn a_bezier_without_a_finite_length_is_damage() {
         let file = with_value(3, "/drawings/0/shape", &path);
         assert_eq!(damaged(&file).len(), 1, "{points}");
     }
+}
+
+#[test]
+fn a_file_holds_so_many_attachments() {
+    let with = |count: usize| {
+        changed(|entries| {
+            entries.truncate(4);
+            let mut attached = vec![sample::attachment()];
+            let more = (1..count).map(|number| number.to_string());
+            attached.extend(more.map(|text| Attachment::new(text.as_bytes(), "txt").unwrap()));
+            let values: Vec<_> = attached.iter().map(AttachmentValue::from).collect();
+            for (value, attachment) in values.iter().zip(&attached) {
+                entries.push((value.name.clone(), attachment.content().to_vec()));
+            }
+            edit_manifest(entries, |manifest| manifest.attachments = values);
+        })
+    };
+    let most = Project::MOST_ATTACHMENTS;
+    assert_eq!(read(&with(most)).unwrap().access, Access::Editable);
+    assert_eq!(read(&with(most + 1)), Err(ReadError::TooLarge));
 }

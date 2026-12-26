@@ -17,7 +17,7 @@ use crate::values::Degrees;
 use crate::values::Millimetres;
 
 /// The measures of an article by its kind.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -118,6 +118,38 @@ pub(crate) enum MeasuresValue {
     },
     /// Any other track.
     Other,
+}
+
+crate::deserialize_tagged! {
+    MeasuresValue by kind {
+        length_mm: MeasureValue<Millimetres>,
+        crossing_length_mm: MeasureValue<Millimetres>,
+        diameter_mm: MeasureValue<Millimetres>,
+        spacing_mm: MeasureValue<Millimetres>,
+        lead_mm: MeasureValue<Millimetres>,
+        radius_mm: MeasureValue<Millimetres>,
+        inner_radius_mm: MeasureValue<Millimetres>,
+        outer_radius_mm: MeasureValue<Millimetres>,
+        angle_deg: MeasureValue<Degrees>,
+        inner_angle_deg: MeasureValue<Degrees>,
+        outer_angle_deg: MeasureValue<Degrees>,
+        division_deg: MeasureValue<Degrees>,
+        tracks: MeasureValue<u16>,
+        side: SideValue,
+    }
+    Straight { length_mm }
+    Curve { radius_mm, angle_deg }
+    Turnout { length_mm, lead_mm, radius_mm, angle_deg, side }
+    CurvedTurnout {
+        inner_radius_mm, inner_angle_deg, lead_mm, outer_radius_mm, outer_angle_deg, side
+    }
+    Crossing { length_mm, crossing_length_mm, angle_deg, side }
+    SingleSlip { length_mm, angle_deg, radius_mm }
+    DoubleSlip { length_mm, angle_deg, radius_mm }
+    Turntable { diameter_mm, division_deg }
+    TransferTable { length_mm, spacing_mm, tracks }
+    Flex { length_mm }
+    Other {}
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

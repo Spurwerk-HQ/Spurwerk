@@ -13,6 +13,7 @@ use spwk_catalogue::api::PublishedSet;
 use spwk_catalogue::api::TrackSystem;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::SourceValue;
+use spwk_format_article::api::Sources;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::TrackSystemValue;
 use spwk_ports_platform::api::FileError;
@@ -65,11 +66,12 @@ pub fn read_published(json: &[u8]) -> Result<PublishedSet, DataSetError> {
         let system = TrackSystem::try_from(value);
         systems.push(system.map_err(|Invalid| DataSetError::Entry(label))?);
     }
+    let known = Sources::new(&sources);
     let mut articles = Vec::with_capacity(set.articles.len());
     for value in set.articles {
         let licence = licence.0.clone();
         let origin = Origin::Bundled { licence };
-        articles.push(data_set::article(value, origin, &sources)?);
+        articles.push(data_set::article(value, origin, &known)?);
     }
     let id = set.id.try_into();
     let id = id.map_err(|Invalid| DataSetError::Schema("the ID is no UUID".to_owned()))?;

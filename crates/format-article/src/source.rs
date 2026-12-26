@@ -3,6 +3,8 @@
 
 //! What values rest on.
 
+use std::collections::BTreeSet;
+
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::DataSource;
@@ -29,6 +31,32 @@ pub struct SourceValue {
     /// Its address on the web, which starts with `https://` or `http://`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     address: Option<Text>,
+}
+
+/// The sources that a file lists, for its articles to look up.
+#[derive(Clone, Debug)]
+pub struct Sources<'a> {
+    list: &'a [DataSource],
+    /// The key and the place in the list of every source.
+    places: BTreeSet<(&'a str, usize)>,
+}
+
+impl<'a> Sources<'a> {
+    /// The sources in `list`.
+    #[must_use]
+    pub fn new(list: &'a [DataSource]) -> Self {
+        let keys = list.iter().map(|source| source.key.as_str());
+        let places = keys.enumerate().map(|(place, key)| (key, place)).collect();
+        Self { list, places }
+    }
+
+    /// Those with one of `keys`, in the order of the list.
+    pub(crate) fn with_keys<'k>(&self, keys: impl Iterator<Item = &'k str>) -> Vec<DataSource> {
+        let of_key = |key| self.places.range((key, 0)..=(key, usize::MAX));
+        let places: BTreeSet<_> = keys.flat_map(of_key).map(|(_, place)| *place).collect();
+        let sources = places.into_iter().filter_map(|place| self.list.get(place));
+        sources.cloned().collect()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

@@ -747,7 +747,8 @@ connections of ADR-0058 rule 5.
 - **Limits:** archive size, entry count, compressed and decompressed size per part and in total,
   Zstandard window size, JSON depth and string lengths are bounded for every untrusted input, and so
   are the coordinates and lengths of a model: 10 km from zero, one limit in `geometry` that every
-  reader and every edit of a Project keeps;
+  reader and every edit of a Project keeps. A list with a limit is counted while it is read, and an
+  unknown member is refused before its value is read, so that memory grows with what a file may hold;
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).

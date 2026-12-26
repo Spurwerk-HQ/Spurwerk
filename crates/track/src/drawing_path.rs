@@ -9,8 +9,6 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Length;
 
-/// The most parts of a path.
-const MOST_CURVES: usize = 10_000;
 /// Up to which distance in millimetres the end of a part and the start of the next are one point.
 const TOGETHER: f64 = 1e-3;
 
@@ -19,6 +17,9 @@ const TOGETHER: f64 = 1e-3;
 pub struct DrawingPath(Vec<Curve>);
 
 impl DrawingPath {
+    /// The most parts of a path.
+    pub const MOST_CURVES: usize = 10_000;
+
     /// The path along `curves`, or `None` if there is none, one does not begin where the one before
     /// ends or there are more than a path can have.
     #[must_use]
@@ -27,7 +28,7 @@ impl DrawingPath {
             [one, next] => is_together(one.end().position, next.start().position),
             _ => true,
         });
-        let is_path = is_joined && !curves.is_empty() && curves.len() <= MOST_CURVES;
+        let is_path = is_joined && !curves.is_empty() && curves.len() <= Self::MOST_CURVES;
         is_path.then_some(Self(curves))
     }
 
@@ -105,7 +106,10 @@ mod tests {
         let line = closed.line(Length::from_millimetres(0.1));
         assert_eq!(line.len(), 4);
         assert!((closed.bounds().size() - DVec2::new(30.0, 40.0)).length() < 0.01);
-        assert_eq!(DrawingPath::new(vec![first; MOST_CURVES + 1]), None);
+        assert_eq!(
+            DrawingPath::new(vec![first; DrawingPath::MOST_CURVES + 1]),
+            None
+        );
     }
 
     #[test]

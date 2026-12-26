@@ -18,8 +18,6 @@ use crate::drawing_object::LONGEST_TEXT;
 use crate::edit::Edit;
 use crate::plan::TrackPlan;
 
-/// The most files of one note.
-const MOST_FILES: usize = 100;
 /// The most characters of the title of a file.
 const LONGEST_TITLE: usize = 200;
 
@@ -81,10 +79,13 @@ impl NoteFile {
 }
 
 impl Note {
+    /// The most files of one note.
+    pub const MOST_FILES: usize = 100;
+
     pub(crate) fn is_valid(&self) -> bool {
         is_place(self.at)
             && self.text.chars().count() <= LONGEST_TEXT
-            && self.files.len() <= MOST_FILES
+            && self.files.len() <= Self::MOST_FILES
             && self.files.iter().all(NoteFile::is_valid)
     }
 }
@@ -176,7 +177,7 @@ mod tests {
                 files,
             })
         };
-        assert!(note(vec![file.clone(); MOST_FILES]).is_valid());
+        assert!(note(vec![file.clone(); Note::MOST_FILES]).is_valid());
         assert!(
             note(vec![with(
                 "Signal",
@@ -185,7 +186,7 @@ mod tests {
             .is_valid()
         );
         for files in [
-            vec![file.clone(); MOST_FILES + 1],
+            vec![file.clone(); Note::MOST_FILES + 1],
             vec![with(
                 &"a".repeat(LONGEST_TITLE + 1),
                 Alternative::Decorative,

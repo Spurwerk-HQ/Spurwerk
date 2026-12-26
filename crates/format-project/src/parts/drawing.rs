@@ -10,12 +10,14 @@ use serde::Serialize;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_format_article::api::CurveValue;
 use spwk_format_article::api::Invalid;
+use spwk_format_article::api::List;
 use spwk_format_article::api::Millimetres;
 use spwk_format_article::api::Point;
 use spwk_format_article::api::PoseValue;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::point;
 use spwk_format_article::api::vector;
+use spwk_format_article::deserialize_tagged;
 use spwk_geometry::api::Curve;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::WebAddress;
@@ -77,7 +79,7 @@ struct FigureValue {
 }
 
 /// What a drawing object shows.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -120,7 +122,7 @@ enum ShapeValue {
     /// A line of straight and curved parts, or the area within it.
     Path {
         /// The parts in their order, at least one. The end of one lies at the start of the next.
-        curves: Vec<CurveValue>,
+        curves: List<CurveValue, { DrawingPath::MOST_CURVES }>,
     },
     /// Text on the plan.
     Text {
@@ -141,8 +143,8 @@ enum ShapeValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         link: Option<Text>,
         /// The files that belong to the note, at most 100.
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        files: Vec<FileValue>,
+        #[serde(default, skip_serializing_if = "List::is_empty")]
+        files: List<FileValue, { Note::MOST_FILES }>,
     },
     /// The place of an object, such as a building, that an imported layout only names.
     Marker {
@@ -154,15 +156,43 @@ enum ShapeValue {
     /// Several figures that are one object, such as the outline of a building.
     Group {
         /// The figures, the lowest first, at least one and at most 10,000.
-        figures: Vec<FigureValue>,
+        figures: List<FigureValue, { Group::MOST_FIGURES }>,
         /// What the file of another program says about the object that it was imported as.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         imported_as: Option<ImportedValue>,
     },
 }
 
+deserialize_tagged! {
+    ShapeValue by kind {
+        ends_mm: [Point; 2],
+        anchors: [Option<AnchorValue>; 2],
+        offset_mm: Millimetres,
+        text_size_mm: Millimetres,
+        centre: PoseValue,
+        size_mm: [Millimetres; 2],
+        curves: List<CurveValue, { DrawingPath::MOST_CURVES }>,
+        start: PoseValue,
+        text: Text,
+        at_mm: Point,
+        link: Text,
+        files: List<FileValue, { Note::MOST_FILES }>,
+        imported_as: ImportedValue,
+        figures: List<FigureValue, { Group::MOST_FIGURES }>,
+    }
+    Line { ends_mm }
+    Dimension { ends_mm, offset_mm, text_size_mm;; anchors }
+    Rectangle { centre, size_mm }
+    Ellipse { centre, size_mm }
+    Path { curves }
+    Text { start, text_size_mm, text }
+    Note { at_mm, text; link; files }
+    Marker { at_mm, imported_as }
+    Group { figures; imported_as }
+}
+
 /// A place on a piece, which moves with it.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -187,6 +217,16 @@ enum AnchorValue {
     },
 }
 
+deserialize_tagged! {
+    AnchorValue by kind {
+        piece: Id,
+        endpoint: u32,
+        at_mm: Point,
+    }
+    End { piece, endpoint }
+    Within { piece, at_mm }
+}
+
 /// A file that belongs to a note.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
@@ -202,7 +242,7 @@ struct FileValue {
 }
 
 /// What stands for an image where it cannot be seen.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 enum AlternativeValue {
@@ -213,6 +253,14 @@ enum AlternativeValue {
         /// The text.
         text: Text,
     },
+}
+
+deserialize_tagged! {
+    AlternativeValue by kind {
+        text: Text,
+    }
+    Decorative {}
+    Text { text }
 }
 
 impl From<&DrawingObject> for DrawingValue {
@@ -458,5 +506,51 @@ impl TryFrom<FileValue> for NoteFile {
                 Some(AlternativeValue::Text { text }) => Alternative::Text(text.0),
             },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde::de::DeserializeOwned;
+
+    use super::*;
+    use crate::parts::articles::UseValue;
+    use crate::parts::drawing_look::WidthValue;
+
+    fn error_of<T: DeserializeOwned>(json: &str) -> String {
+        let read = serde_json::from_str::<T>(json);
+        read.err().expect("the JSON is refused").to_string()
+    }
+
+    #[test]
+    fn an_unknown_member_is_refused_before_it_is_read() {
+        const JSON: &str = r#"{"spare":[0,0"#;
+        for error in [
+            error_of::<ShapeValue>(JSON),
+            error_of::<AnchorValue>(JSON),
+            error_of::<AlternativeValue>(JSON),
+            error_of::<PurposeValue>(JSON),
+            error_of::<WidthValue>(JSON),
+            error_of::<UseValue>(JSON),
+        ] {
+            assert!(error.contains("unknown field `spare`"), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_list_is_read_up_to_its_limit() {
+        let point = r#"{"kind":"bezier","pointsMm":[[0,0],[0,0],[0,0],[0,0]]},"#;
+        let figure = r#"{"shape":{"kind":"line","endsMm":[[0,0],[0,0]]}},"#;
+        let file = r#"{"sha256":"","title":""},"#;
+        for (name, entry, most) in [
+            ("curves", point, DrawingPath::MOST_CURVES),
+            ("figures", figure, Group::MOST_FIGURES),
+            ("files", file, Note::MOST_FILES),
+        ] {
+            let json = format!(r#"{{"{name}":[{}"#, entry.repeat(most + 1));
+            let error = error_of::<ShapeValue>(&json);
+            let expected = format!("more than {most} entries");
+            assert!(error.contains(&expected), "{name}: {error}");
+        }
     }
 }

@@ -6,13 +6,14 @@
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_format_article::api::Millimetres;
+use spwk_format_article::deserialize_tagged;
 use spwk_track::api::Laid;
 use spwk_track::api::Profile;
 use spwk_track::api::Purpose;
 use spwk_track::api::Timber;
 
 /// What a drawing object stands for on the layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -35,6 +36,16 @@ pub(crate) enum PurposeValue {
     /// The outline of a building or of another object beside the track, of the same shapes as a
     /// table edge.
     Building,
+}
+
+deserialize_tagged! {
+    PurposeValue by kind {
+        timber: TimberValue,
+    }
+    Sketch {}
+    TableEdge {}
+    Benchwork { ; timber }
+    Building {}
 }
 
 /// The timber of a piece of benchwork.

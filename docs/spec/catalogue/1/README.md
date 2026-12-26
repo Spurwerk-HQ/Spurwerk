@@ -23,7 +23,8 @@ Examples, with invented articles: [a data set of the database](examples/publishe
 A data set is one uncompressed file, an object in the I-JSON profile (RFC 7493) that matches the
 [schema](../schemas/data-set-1.json). `format` is `org.spurwerk.catalogue` and `schemaVersion` is 1. A
 member that the schema does not name must not occur. A file is at most 64 MiB, a text at most 10,000
-characters.
+characters. A shape has at most 1,000 endpoints, 1,000 positions, 1,000 ways in all positions together
+and 10,000 curves in all ways together.
 
 The name of a member ends with its unit: `Mm` for millimetres, `Deg` for decimal degrees against the
 clock, `PerMm` for a curvature, which is one divided by the radius. A coordinate or length is at most

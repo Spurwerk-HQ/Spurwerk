@@ -14,6 +14,7 @@ mod bounds;
 mod conversion;
 mod curvature;
 mod curve;
+mod curve_key;
 mod easement;
 mod error;
 mod intersection;
