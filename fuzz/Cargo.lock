@@ -731,7 +731,7 @@ dependencies = [
  "spwk-rolling-stock",
  "spwk-shared-kernel",
  "spwk-track",
- "zip",
+ "spwk-zip-reader",
 ]
 
 [[package]]
@@ -925,6 +925,14 @@ dependencies = [
  "skrifa",
  "spwk-ports-platform",
  "spwk-ports-storage",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "spwk-zip-reader"
+version = "0.0.0"
+dependencies = [
  "thiserror",
  "zip",
 ]

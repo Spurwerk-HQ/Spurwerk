@@ -113,7 +113,7 @@ flowchart TB
         ui["ui, ui-canvas, ui-view3d, ui-panel, ui-kit,<br/>ui-translator-tools, ui-theme-tools"]
     end
     subgraph L3["3 Adapters and backends"]
-        store["format-article, format-container, format-project,<br/>store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
+        store["zip-reader, format-article, format-container, format-project,<br/>store-collection, store-catalogue,<br/>store-prices, store-settings, store-secrets, store-registry,<br/>store-recording, store-autosave, backup, data-root"]
         io["l10n, theme, document-layout, platform-native, audio,<br/>input-stop-devices, input-controllers"]
         ix["import-xtrackcad, import-wintrack, import-anyrail,<br/>import-rocrail, import-jmri,<br/>import-csv, import-dxf, interchange-omrif, export-print,<br/>export-cad, export-lists, export-image"]
         depot["Spurwerk Depot adapter"]
@@ -219,6 +219,7 @@ types only, no I/O.
 |---|---|
 | `format-article` | The JSON form of an article, which the Project format and the Catalogue's data sets share (ADR-0054 rule 12): numbers, names, sources, track systems, measures and geometry, with the unit in the name of every field. |
 | `format-container` | The container that the Project and the Collection share (ADR-0005, ADR-0023 rule 1): the archive of stored entries, the Zstandard frame of each part, the owners and schema versions of the parts, forward-only migrations and the limits for untrusted input. It works on byte streams and knows no scope; each format has its own manifest and its own parts. |
+| `zip-reader` | Opens ZIP archives from others for the readers that need Deflate, such as the importer of XTrackCAD's `.xtce` (added 2026-12-26): it checks the number of files before it keeps their directory, refuses two files with one name and an archive with a second directory, and counts what comes out of a file. |
 | `format-project` | The Project format (§6, ADR-0005): the manifest, the parts with their schema versions and migrations, and the attachments, in the container of `format-container`; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). In M1a the container has the part `vehicles`, in the file `collection/collection.zip` of the data root. A file that is damaged, that another version wrote or that cannot be read is never replaced on its own: the Collection can then only be read. When the user asks for it, the newest version that can be read takes the place of a damaged file, which stays beside it as `collection.unused.zip`, further ones with a number. |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root, each import a file of its own with every version kept until the user removes it; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |

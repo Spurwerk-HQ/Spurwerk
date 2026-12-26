@@ -4041,6 +4041,7 @@ dependencies = [
  "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-track",
+ "spwk-zip-reader",
  "zip",
 ]
 
@@ -4430,6 +4431,14 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-ports-storage",
  "spwk-testkit",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "spwk-zip-reader"
+version = "0.0.0"
+dependencies = [
  "thiserror 2.0.21",
  "zip",
 ]
