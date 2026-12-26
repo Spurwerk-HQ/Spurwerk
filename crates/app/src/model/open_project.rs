@@ -14,8 +14,8 @@ use spwk_ui::api::OpenedProject;
 use spwk_ui::api::ProjectAccess;
 use spwk_ui::api::Work;
 
-use crate::project_files::FileJob;
-use crate::project_files::VersionNote;
+use crate::file_job::FileJob;
+use crate::file_job::VersionNote;
 
 /// An open Project.
 #[derive(Debug)]

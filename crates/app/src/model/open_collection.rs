@@ -26,8 +26,8 @@ use super::problems::save_problem;
 use crate::collection_keeper::CollectionJob;
 use crate::collection_keeper::FoundCollection;
 use crate::collection_keeper::RecoveredCollection;
+use crate::file_job::FileJob;
 use crate::file_problem::FileProblem;
-use crate::project_files::FileJob;
 
 /// The Collection and what is known about its file.
 #[derive(Debug, Default)]

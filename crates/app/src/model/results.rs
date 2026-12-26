@@ -44,11 +44,11 @@ use crate::catalogue_keeper::CatalogueChange;
 use crate::catalogue_keeper::ChangedCatalogue;
 use crate::catalogue_keeper::ReadLayout;
 use crate::collection_keeper::CollectionResult;
+use crate::file_job::FileResult;
+use crate::file_job::NotePlace;
+use crate::file_job::Start;
 use crate::file_problem::FileProblem;
 use crate::price_keeper::ChangedPrices;
-use crate::project_files::FileResult;
-use crate::project_files::NotePlace;
-use crate::project_files::Start;
 use crate::version_keeper::KeptVersions;
 
 impl Model {

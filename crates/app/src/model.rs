@@ -33,11 +33,11 @@ use spwk_ui::api::Work;
 use self::open_collection::OpenCollection;
 use self::open_project::OpenProject;
 use crate::catalogue_keeper::CatalogueChange;
+use crate::file_job::FileJob;
+use crate::file_job::FileResult;
+use crate::file_job::NotePlace;
+use crate::file_job::VersionNote;
 use crate::price_keeper::PriceChange;
-use crate::project_files::FileJob;
-use crate::project_files::FileResult;
-use crate::project_files::NotePlace;
-use crate::project_files::VersionNote;
 use crate::version_keeper::KeptVersions;
 
 /// What the model thread is told.
