@@ -720,7 +720,9 @@ connections of ADR-0058 rule 5.
     encryption, ZIP64 only where needed, every entry dated 1980-01-01 00:00; one frame per part with
     its size and checksum, no dictionary, a window of at most 8 MB.
   - The reader refuses a file that breaks them or holds an entry the manifest does not name. It
-    opens a Project with a damaged core part read-only and offers to save a copy without that part.
+    opens a Project with a damaged core part read-only and offers to save a copy without that part. A
+    damaged part of an extension is kept with the CRC-32 that its entry names, so a save does not hide
+    the damage.
   - A JSON Schema per part is generated from the code, compared in CI with the schema of the
     specification in `docs/spec/`, and published (ADR-0016 rules 2 to 4).
   - Before 1.0.0 a pre-release opens only Project files whose manifest names its own app version
@@ -802,6 +804,15 @@ connections of ADR-0058 rule 5.
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
+  - A TOML file that the program reads (settings, files of the data root, manifests and token files
+    of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
+    and the depth is measured before the file is parsed.
+  - A name that a file gives and the program shows in one line has a largest length and holds no
+    control character, no break of a line and no mark that changes the direction of text
+    (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
+    escapes and cuts it to a length that fits.
+  - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
+    such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
   OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
@@ -1027,10 +1038,22 @@ languages/
 - **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
   its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
   terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
-  of 512 KiB each, 20,000 messages of 8 KiB each, placeables and calls 16 levels deep, a formatted
-  text of 64 KiB. Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
+  of 512 KiB each, 20,000 messages of 8 KiB each with the terms and the repeated ones, which are
+  counted before the file is parsed, placeables and calls 16 levels deep, a formatted text of 64 KiB,
+  and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
+  Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
-  whose text is blank, too long or cannot be formatted falls back like a missing one.
+  whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
+  shows nothing when it holds only blanks, control characters, characters with the Unicode property
+  `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
+- **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is
+  refused with that reason. The tag and up to 8 fallback tags have at most 64 characters and work as
+  the name of a folder on every platform; the names and the version have at most 64 characters, the
+  licence 256, all in one line without control characters and marks that change the direction of
+  text. So that every number and date is read as it was written, the decimal separator is a full
+  stop, a comma or U+066B; the separator of groups is another one of these, an apostrophe, U+2019,
+  U+066C, a space, U+00A0, U+2009, U+202F or nothing; and the date, of at most 32 characters, holds
+  `yyyy`, `MM` and `dd` once each and no other digit.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
 - **Translator tools:** template export, pack check with file and line, reload on request
@@ -1076,15 +1099,18 @@ themes/
 - **Values:** the token set and the values of the bundled themes come from the design system
   (§7.8, R-UI-23; [docs/design/system/](../design/system/README.md)).
 - **Guardrails:** contrast checks against WCAG 2.2 (level AA, high-contrast themes AAA for text);
-  safety tokens fall back to the base values when a theme makes them unreadable; state patterns,
-  symbols and labels and the emergency-stop and track-power symbols cannot be changed by a theme
-  (R-UI-5, R-UI-16). A translucent colour is measured as it looks on its surface.
+  safety tokens fall back to the base values when a theme makes them unreadable, gives opposite
+  states colours that look alike, or takes a length or a text style out of the limits that keep the
+  safety controls legible and inside the window (design system 02 §6); state patterns, symbols and
+  labels and the emergency-stop and track-power symbols cannot be changed by a theme (R-UI-5,
+  R-UI-16). A translucent colour is measured as it looks on its surface.
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
   refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
-  files of 256 KiB, 4,096 values, 8 references in a row, 8 base themes) or shows a safety token on
-  a surface where the value of no base theme can be read either; its author then has to set that
-  token as well. The settings name the safety tokens that a base theme gives, and otherwise count
+  files of 256 KiB, the depth of §6, 4,096 values, 8 references in a row, 8 base themes, 64
+  characters for an ID, a version and a name, 256 for the author and the licence) or shows a safety
+  token on a surface where the value of no base theme can be read either; its author then has to
+  set that token as well. The settings name the tokens that a base theme gives, and otherwise count
   the pairs with too little contrast.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
   (R-UI-17, R-UI-18).
@@ -1352,6 +1378,12 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   list `overrides.toml`, and the subfolders `settings` and `logs`; every further subfolder comes
   with the part that writes it. A folder that holds nothing but the lock file, the remains of an
   interrupted save of the version file or empty folders of pre-releases counts as empty.
+  `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
+  bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
+  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  settings file that nests too deep counts as damaged: the program starts with its defaults and the
+  next save keeps the old file beside the new one. A larger one stays as it is and is not read, and a
+  save that would write a larger one fails and leaves the file as it is.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
   already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).

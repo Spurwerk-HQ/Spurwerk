@@ -86,6 +86,8 @@ mod tests {
     use std::process;
     use std::process::Command;
 
+    use spwk_ports_platform::api::FileError;
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
     use spwk_testkit::api::DiskFileService;
     use spwk_testkit::api::TestFolder;
 
@@ -203,6 +205,26 @@ mod tests {
         assert_eq!(problem(&folder.location(""), RELEASE), Problem::Newer);
         fs::write(file.as_path(), "schema").unwrap();
         assert_eq!(problem(&folder.location(""), RELEASE), Problem::Damaged);
+    }
+
+    #[test]
+    fn a_version_file_beyond_its_limits_is_not_read() {
+        /// The largest version file in bytes.
+        const LARGEST: usize = 4096;
+        let folder = TestFolder::new();
+        let too_deep = "[".repeat(MAX_TOML_DEPTH + 1);
+        let too_large = "x".repeat(LARGEST);
+        for (more, expected) in [
+            (
+                format!("more = {too_deep}{}", too_deep.replace('[', "]")),
+                Problem::Damaged,
+            ),
+            (format!("#{too_large}"), FileError::TooLarge.into()),
+        ] {
+            let text = format!("schema = 1\n{more}\n");
+            fs::write(folder.location("data-root.toml").as_path(), text).unwrap();
+            assert_eq!(problem(&folder.location(""), RELEASE), expected);
+        }
     }
 
     #[test]

@@ -164,29 +164,32 @@ impl<'a> TrackPowerControl<'a> {
 
     fn paint(&self, ui: &Ui, kit: &Kit, response: &Response, label: &str) {
         let fill = if response.is_pointer_button_down_on() && response.contains_pointer() {
-            ColourToken::SurfacePressed
+            ColourToken::TrackPowerFillPressed
         } else if response.hovered() {
-            ColourToken::SurfaceHover
+            ColourToken::TrackPowerFillHover
         } else {
-            ColourToken::SurfaceSunken
+            ColourToken::TrackPowerFillRest
         };
         ui.painter().rect(
             response.rect,
             kit.radius(LengthToken::RadiusControl),
             kit.colour(fill),
-            kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl),
+            kit.stroke(
+                LengthToken::StrokeControl,
+                ColourToken::TrackPowerBorderRest,
+            ),
             StrokeKind::Inside,
         );
 
         let inside = response
             .rect
             .shrink2(vec2(kit.length(LengthToken::Space3), 0.0));
-        let warning = kit.colour(ColourToken::StatusWarning);
-        let text = kit.colour(ColourToken::TextPrimary);
+        let warning = kit.colour(ColourToken::TrackPowerSymbolOff);
+        let text = kit.colour(ColourToken::TrackPowerLabelRest);
         let power = if self.state == PowerState::Off {
             warning
         } else {
-            text
+            kit.colour(ColourToken::TrackPowerSymbolOn)
         };
         let half = kit.length(LengthToken::SizeIcon) / 2.0;
         paint_symbol(ui, kit, SafetySymbol::Power, inside, half, power);

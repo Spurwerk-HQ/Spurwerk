@@ -5,14 +5,14 @@
 
 use crate::contrast;
 use crate::contrast::ContrastProblem;
-use crate::contrast::SAFETY_TOKENS;
 use crate::dark;
 use crate::error::ThemeError;
+use crate::fallback;
+use crate::fallback::GuardedToken;
 use crate::limit::MAX_BASES;
 use crate::manifest::Manifest;
 use crate::pack::Pack;
 use crate::theme::Theme;
-use crate::token::ColourToken;
 use crate::token_settings::TokenSettings;
 
 /// A complete theme with what it says about itself.
@@ -24,7 +24,7 @@ pub struct InstalledTheme {
     theme: Theme,
     /// The themes that this one inherits from, the nearest first.
     bases: Vec<Theme>,
-    replaced: Vec<ColourToken>,
+    replaced: Vec<GuardedToken>,
 }
 
 impl InstalledTheme {
@@ -54,25 +54,8 @@ impl InstalledTheme {
         settings.fill_from(&base.settings);
         let nearest = std::iter::once(&base.theme);
         let bases: Vec<Theme> = nearest.chain(&base.bases).cloned().collect();
-        let mut theme = Theme::resolve(manifest.mode, &settings)?;
-        let mut replaced = Vec::new();
-        for token in SAFETY_TOKENS {
-            if contrast::is_readable(&theme, token, theme.colour(token)) {
-                continue;
-            }
-            let mut colours = bases.iter().map(|base| base.colour(token));
-            let readable = colours.find(|colour| contrast::is_readable(&theme, token, *colour));
-            let colour = readable.ok_or(ThemeError::Unreadable(token.name()))?;
-            settings.colours.replace(token, colour);
-            theme = Theme::resolve(manifest.mode, &settings)?;
-            replaced.push(token);
-        }
-        // A surface that refers to a safety colour changes with it.
-        let spoilt =
-            |token: &&ColourToken| !contrast::is_readable(&theme, **token, theme.colour(**token));
-        if let Some(token) = SAFETY_TOKENS.iter().find(spoilt) {
-            return Err(ThemeError::Unreadable(token.name()));
-        }
+        let theme = Theme::resolve(manifest.mode, &settings)?;
+        let (theme, replaced) = fallback::guard(&mut settings, theme, &bases)?;
         Ok(Self {
             manifest,
             settings,
@@ -82,15 +65,18 @@ impl InstalledTheme {
         })
     }
 
-    /// Whether every safety colour can be read, which holds for every theme that is offered.
+    /// Whether the safety controls and safety states can be seen, read and told apart, which holds for
+    /// every theme that is offered.
     #[must_use]
     pub fn is_safe(&self) -> bool {
-        unreadable_safety_token(&self.theme).is_none()
+        let default = self.bases.last().unwrap_or(&self.theme);
+        fallback::is_guarded(&self.theme, default)
     }
 
-    /// The safety colours that a base theme gives, because those of the theme are unreadable.
+    /// The tokens whose value a base theme gives, because with that of the theme a safety control or a
+    /// safety state would be hard to see or to tell from others.
     #[must_use]
-    pub fn replaced(&self) -> &[ColourToken] {
+    pub fn replaced(&self) -> &[GuardedToken] {
         &self.replaced
     }
 
@@ -130,12 +116,6 @@ impl InstalledTheme {
 /// Returns [`ThemeError`] when a bundled file is wrong, which the tests of this crate rule out.
 pub fn default_theme() -> Result<InstalledTheme, ThemeError> {
     InstalledTheme::root(dark::pack()?)
-}
-
-fn unreadable_safety_token(theme: &Theme) -> Option<ColourToken> {
-    let is_unreadable =
-        |token: &ColourToken| !contrast::is_readable(theme, *token, theme.colour(*token));
-    SAFETY_TOKENS.into_iter().find(is_unreadable)
 }
 
 /// A theme pack that is not offered.
@@ -204,6 +184,7 @@ mod tests {
     use super::*;
     use crate::colour::Colour;
     use crate::test_pack::pack;
+    use crate::token::ColourToken;
 
     const RED: Colour = Colour::opaque(0xda, 0x1a, 0x32);
 
@@ -265,7 +246,10 @@ mod tests {
             let tokens = format!("[safety]\nstop-fill = \"{colour}\"\n");
             let theme = only(vec![pack("own", "dark", &tokens)]);
             assert_eq!(theme.theme().colour(ColourToken::SafetyStopFill), RED);
-            assert_eq!(theme.replaced(), [ColourToken::SafetyStopFill]);
+            assert_eq!(
+                theme.replaced(),
+                [GuardedToken::Colour(ColourToken::SafetyStopFill)]
+            );
         }
     }
 

@@ -7,6 +7,8 @@
 //! puts each number between two marks from the private use area, and the finished text gets the
 //! number's final form.
 
+use std::borrow::Cow;
+
 use fluent_bundle::FluentValue;
 
 use crate::convention::Conventions;
@@ -24,7 +26,10 @@ pub(crate) fn mark<M>(value: &FluentValue<'_>, _memoizer: &M) -> Option<String> 
 }
 
 /// Replaces every marked number of `text` by its form in the language.
-pub(crate) fn resolve(text: &str, conventions: &Conventions) -> String {
+pub(crate) fn resolve<'a>(text: Cow<'a, str>, conventions: &Conventions) -> Cow<'a, str> {
+    if !text.contains(START) {
+        return text;
+    }
     let mut parts = text.split(START);
     let mut result = parts.next().unwrap_or_default().to_owned();
     for part in parts {
@@ -36,5 +41,5 @@ pub(crate) fn resolve(text: &str, conventions: &Conventions) -> String {
             None => result.push_str(part),
         }
     }
-    result
+    Cow::Owned(result)
 }

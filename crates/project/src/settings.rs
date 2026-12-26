@@ -5,6 +5,7 @@
 
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_shared_kernel::api::is_plain_line;
 
 /// The longest title in characters.
 const LONGEST_TITLE: usize = 200;
@@ -22,8 +23,8 @@ pub struct ProjectSettings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ProjectSettingsError {
-    /// The title is too long or holds a control character.
-    #[error("the title is too long or holds a control character")]
+    /// The title is too long or no plain line.
+    #[error("the title is too long or holds a character that hides or reorders text")]
     Title,
     /// A length is not above zero.
     #[error("a length is not above zero")]
@@ -59,9 +60,9 @@ impl ProjectSettings {
     ///
     /// # Errors
     ///
-    /// Returns an error if the title is too long or holds a control character.
+    /// Returns an error if the title has more than 200 characters or is no plain line.
     pub fn with_title(self, title: String) -> Result<Self, ProjectSettingsError> {
-        if title.chars().count() > LONGEST_TITLE || title.chars().any(char::is_control) {
+        if !is_plain_line(&title, LONGEST_TITLE) {
             return Err(ProjectSettingsError::Title);
         }
         Ok(Self { title, ..self })
@@ -117,7 +118,7 @@ mod tests {
     fn takes_only_what_a_document_can_show() {
         let settings = ProjectSettings::default();
         let long = "x".repeat(LONGEST_TITLE + 1);
-        for title in [long, "two\nlines".to_owned()] {
+        for title in [long, "two\nlines".to_owned(), "a\u{202e}b".to_owned()] {
             let refused = settings.clone().with_title(title);
             assert_eq!(refused, Err(ProjectSettingsError::Title));
         }

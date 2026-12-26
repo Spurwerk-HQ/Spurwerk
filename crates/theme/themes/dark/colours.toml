@@ -267,3 +267,19 @@ text-selected = "selection.on-fill"
 indicator = "selection.indicator"
 # The titles of the columns.
 header = "text.secondary"
+
+[component.track-power]
+# The fill of the track-power control at rest.
+fill-rest = "surface.sunken"
+# The fill of the track-power control under the pointer.
+fill-hover = "surface.hover"
+# The fill of the track-power control while it is pressed.
+fill-pressed = "surface.pressed"
+# The outline of the track-power control.
+border-rest = "border.control"
+# The label that says whether track power is on.
+label-rest = "text.primary"
+# The power symbol while track power is on.
+symbol-on = "text.primary"
+# The power symbol while track power is off, and the warning symbol.
+symbol-off = "status.warning"

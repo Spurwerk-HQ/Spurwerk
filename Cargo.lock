@@ -3571,6 +3571,7 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "spwk-ports-platform",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
@@ -3630,6 +3631,7 @@ version = "0.0.0"
 dependencies = [
  "fluent-bundle",
  "serde",
+ "spwk-ports-storage",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
  "toml",
@@ -3705,12 +3707,17 @@ dependencies = [
 [[package]]
 name = "spwk-shared-kernel"
 version = "0.0.0"
+dependencies = [
+ "proptest",
+ "toml",
+]
 
 [[package]]
 name = "spwk-store-settings"
 version = "0.0.0"
 dependencies = [
  "spwk-ports-platform",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
@@ -3734,6 +3741,8 @@ name = "spwk-theme"
 version = "0.0.0"
 dependencies = [
  "serde",
+ "spwk-ports-storage",
+ "spwk-shared-kernel",
  "thiserror 2.0.21",
  "toml",
 ]

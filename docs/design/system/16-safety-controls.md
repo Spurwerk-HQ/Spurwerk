@@ -244,6 +244,6 @@ stop triggered at Z21." (ADR-0032), and a stop by quitting "Quitting triggered t
 ## 9. What no theme, pack or setting changes
 
 The place, size, symbols, labels and colours of both controls beyond what
-[03](03-colour-and-themes.md) §7 allows, the notice band, the default shortcut as the binding that
+[03](03-colour-and-themes.md) §7 and [05](05-layout-and-density.md) §9 allow, the notice band, the default shortcut as the binding that
 exists until the user sets another, and the rule that a release needs the band (R-SAFE-8,
 ADR-0010 rule 7, ADR-0011).

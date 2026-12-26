@@ -3,9 +3,16 @@
 
 //! Why a theme is refused.
 
+use spwk_shared_kernel::api::MAX_TOML_DEPTH;
+use spwk_shared_kernel::api::TomlTooDeep;
+use spwk_shared_kernel::api::check_toml_depth;
+use spwk_shared_kernel::api::quoted;
+
 use crate::limit::MAX_BASES;
 use crate::limit::MAX_FILE_BYTES;
+use crate::limit::MAX_NAME_CHARS;
 use crate::limit::MAX_REFERENCE_DEPTH;
+use crate::limit::MAX_TEXT_CHARS;
 use crate::limit::MAX_TOKEN_FILES;
 use crate::limit::MAX_VALUES;
 
@@ -34,8 +41,12 @@ pub enum ThemeError {
     /// Too many themes lie between this one and the default theme.
     #[error("it has more than {MAX_BASES} base themes")]
     TooManyBases,
-    /// A colour that keeps people and trains safe could not be told from what is behind it.
-    #[error("`{0}` is unreadable on this theme's surfaces, and so is that of every base theme")]
+    /// A colour that keeps people and trains safe could not be told from what is behind it or from
+    /// the colour of an opposite state.
+    #[error(
+        "`{0}` is unreadable on this theme's surfaces or looks like the colour of another state, \
+         and so does that of every base theme"
+    )]
     Unreadable(&'static str),
     /// No theme of the chain gives the token a value.
     #[error("`{token}` has no value")]
@@ -57,6 +68,9 @@ pub enum ThemeProblem {
     /// The file is larger than allowed.
     #[error("the file is larger than {MAX_FILE_BYTES} bytes")]
     FileTooLarge,
+    /// Tables and arrays lie too deep in one another.
+    #[error("more than {MAX_TOML_DEPTH} tables and arrays lie in one another")]
+    TooDeep,
     /// The pack holds more values than allowed.
     #[error("the theme sets more than {MAX_VALUES} values")]
     TooManyValues,
@@ -77,31 +91,38 @@ pub enum ThemeProblem {
     Value(&'static str),
 }
 
-/// Refuses a file that is larger than allowed.
-pub(crate) fn check_size(file: &str, text: &str) -> Result<(), ThemeError> {
-    if text.len() <= MAX_FILE_BYTES {
-        return Ok(());
+/// Refuses a file that is larger or nests deeper than allowed.
+pub(crate) fn check_limits(file: &str, text: &str) -> Result<(), ThemeError> {
+    if text.len() > MAX_FILE_BYTES {
+        return Err(at_line(file, 1, ThemeProblem::FileTooLarge));
     }
-    Err(ThemeError::At {
-        file: file.to_owned(),
-        line: 1,
-        problem: ThemeProblem::FileTooLarge,
-    })
+    check_toml_depth(text.as_bytes())
+        .map_err(|TomlTooDeep { line }| at_line(file, line, ThemeProblem::TooDeep))
 }
 
 /// The refusal of a file that the TOML parser does not accept.
 pub(crate) fn syntax(file: &str, text: &str, error: &toml::de::Error) -> ThemeError {
     let offset = error.span().map_or(0, |span| span.start);
-    let problem = ThemeProblem::Syntax(error.message().to_owned());
+    let problem = ThemeProblem::Syntax(quoted(error.message(), MAX_TEXT_CHARS));
     at(file, text, offset, problem)
 }
 
 /// The refusal of a pack for a problem at `offset`, in bytes, of a file.
 pub(crate) fn at(file: &str, text: &str, offset: usize, problem: ThemeProblem) -> ThemeError {
     let before = text.bytes().take(offset);
+    let line = 1 + before.filter(|byte| *byte == b'\n').count();
+    at_line(file, line, problem)
+}
+
+fn at_line(file: &str, line: usize, problem: ThemeProblem) -> ThemeError {
     ThemeError::At {
-        file: file.to_owned(),
-        line: 1 + before.filter(|byte| *byte == b'\n').count(),
+        file: quoted_name(file),
+        line,
         problem,
     }
+}
+
+/// `name` from a pack as a message shows it.
+pub(crate) fn quoted_name(name: &str) -> String {
+    quoted(name, MAX_NAME_CHARS)
 }

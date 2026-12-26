@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use spwk_ports_storage::api::Access;
+use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
 use spwk_ports_storage::api::Opened;
 use spwk_ports_storage::api::PartName;
 use spwk_ports_storage::api::PartProblem;
@@ -57,6 +58,8 @@ struct StoredPart {
 struct ExtensionPart {
     part: Part,
     frame: Vec<u8>,
+    /// The CRC-32 from the archive, which shows damage in the frame also after a save.
+    checksum: u32,
 }
 
 /// The JSON of a part, or why it cannot be read.
@@ -106,7 +109,7 @@ impl Storage for ProjectFile {
     type Scope = Project;
 
     fn size_limit(&self) -> u64 {
-        limits::FILE as u64
+        MAX_ARCHIVE_BYTES as u64
     }
 
     fn read(&mut self, file: &[u8]) -> Result<Opened<Project>, ReadError> {
@@ -139,6 +142,7 @@ impl Storage for ProjectFile {
                 read.extensions.push(ExtensionPart {
                     part: part.clone(),
                     frame: entry.content.to_vec(),
+                    checksum: entry.checksum,
                 });
             }
         }
@@ -184,20 +188,15 @@ impl Storage for ProjectFile {
         let manifest = self.manifest();
         let json = serde_json::to_vec(&manifest).or(Err(WriteError::Unwritable))?;
         let names: Vec<_> = manifest.parts.iter().map(Part::entry_name).collect();
+        let (core_names, extension_names) = names.split_at_checked(CORE.len()).unwrap_or_default();
         let core = CORE.iter().filter_map(|name| self.core.get(name));
-        let extensions = self.extensions.iter().map(|extension| &extension.frame);
-        let frames = core.map(|part| &part.frame).chain(extensions);
-        let first = Entry {
-            name: manifest::NAME,
-            content: &json,
-            is_intact: true,
-        };
-        let others = names.iter().zip(frames).map(|(name, frame)| Entry {
-            name,
-            content: frame,
-            is_intact: true,
-        });
-        let entries: Vec<_> = [first].into_iter().chain(others).collect();
+        let core = core_names.iter().zip(core);
+        let core = core.map(|(name, part)| Entry::new(name, &part.frame));
+        let extensions = extension_names.iter().zip(&self.extensions);
+        let extensions =
+            extensions.map(|(name, part)| Entry::stored(name, &part.frame, part.checksum));
+        let first = Entry::new(manifest::NAME, &json);
+        let entries: Vec<_> = [first].into_iter().chain(core).chain(extensions).collect();
         archive::write(&entries).ok_or(WriteError::TooLarge)
     }
 }
@@ -218,11 +217,7 @@ pub fn file_of(manifest: &[u8], parts: [&[u8]; 3]) -> Option<Vec<u8>> {
     }
     let entries: Vec<_> = contents
         .iter()
-        .map(|(name, content)| Entry {
-            name,
-            content,
-            is_intact: true,
-        })
+        .map(|(name, content)| Entry::new(name, content))
         .collect();
     archive::write(&entries)
 }
