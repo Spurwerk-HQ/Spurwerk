@@ -58,7 +58,7 @@ impl Workbench {
         };
         if let Some(text) = text {
             self.toast = Some(Toast::new(self.translator.text(text).into_owned()));
-        } else if safety.has_band() {
+        } else if safety.is_stopped() {
             self.toast = None;
         }
         let close = self.translator.text(MessageId::new("dialog-close"));

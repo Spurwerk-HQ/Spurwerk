@@ -75,7 +75,7 @@ impl Workbench {
         let monitor = &mut self.monitor;
         let operation = OperationView {
             snapshot: self.safety.snapshot(),
-            is_stopped: safety.has_band(),
+            is_stopped: safety.is_stopped(),
         };
         let kit = &self.kit;
         let mut fill = |ui: &mut Ui, panel: Panel| match panel {

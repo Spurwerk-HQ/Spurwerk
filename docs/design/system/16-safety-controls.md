@@ -193,6 +193,9 @@ Releasing:
 Changed 2026-12-25 by @greluc: the warning after the release can be closed. The band of a stop that
 is not released still cannot.
 
+Added 2026-12-26: the warning band is a region in the F6 order as well, in both directions, and gives
+the focus to its button.
+
 The same band, with its cause, reports a stop that a watchdog triggered ("The app stopped
 responding. The watchdog triggered the emergency stop.", and the same for "The operation of the
 layout"), a stop after a lost connection ("Connection to Z21 lost. This triggered the emergency

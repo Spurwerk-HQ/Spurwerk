@@ -302,7 +302,7 @@ impl SafetyView {
     /// What has to happen before the program may end (ADR-0011 rule 11).
     pub(crate) fn need_before_quitting(&self) -> StopNeed {
         let is_settled = |lane: &LaneState| lane.progress.is_settled();
-        let is_stopped = self.stop.stop.is_some();
+        let is_stopped = self.is_stopped();
         if self.has_waiting_trigger || is_stopped && !self.stop.lanes.iter().all(is_settled) {
             StopNeed::Await
         } else if is_stopped || self.layout == Layout::AtRest {
@@ -317,9 +317,21 @@ impl SafetyView {
         self.trigger.trigger(input);
     }
 
-    /// Whether the band about an emergency stop is open.
-    pub(crate) const fn has_band(&self) -> bool {
+    /// Whether the emergency stop holds the layout.
+    pub(crate) const fn is_stopped(&self) -> bool {
         self.stop.stop.is_some()
+    }
+
+    /// Whether the band is open: about the emergency stop, or with the warning after its release.
+    pub(crate) fn has_band(&self) -> bool {
+        self.is_stopped() || self.open_warning().is_some()
+    }
+
+    /// The released stop that a command station has not confirmed, until the user closes its warning.
+    fn open_warning(&self) -> Option<Stop> {
+        let is_open = |stop: &Stop| self.closed_warning != Some(stop.number);
+        let released = self.stop.released.filter(is_open)?;
+        self.stop.unconfirmed().next().map(|_| released)
     }
 
     /// Adds the row of the safety controls to `ui`, and below it the band while the layout is
@@ -350,21 +362,20 @@ impl SafetyView {
                 is_clicked
             })
         });
-        let Some(stop) = self.stop.stop else {
-            let is_open = |stop: &Stop| self.closed_warning != Some(stop.number);
-            if let Some(released) = self.stop.released.filter(is_open)
-                && stop_view::show_warning(ui, kit, translator, &self.stop)
-            {
-                return Some(SafetyAction::CloseWarning(released.number));
-            }
-            let state = power_state(self.power).filter(|_| is_power_clicked)?;
-            return Some(SafetyAction::SwitchTrackPower(next(state)));
-        };
         let window = ui.viewport_id();
         let focus = if self.awaited == Some(window) {
             StopBandFocus::Taken
         } else {
             StopBandFocus::Left
+        };
+        let Some(stop) = self.stop.stop else {
+            if let Some(released) = self.open_warning()
+                && stop_view::show_warning(ui, kit, translator, &self.stop, focus)
+            {
+                return Some(SafetyAction::CloseWarning(released.number));
+            }
+            let state = power_state(self.power).filter(|_| is_power_clicked)?;
+            return Some(SafetyAction::SwitchTrackPower(next(state)));
         };
         if stop_view::show_band(ui, kit, translator, (stop, &self.stop), focus) {
             return Some(SafetyAction::ReleaseStop(stop.number));

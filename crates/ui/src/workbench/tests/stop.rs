@@ -92,7 +92,10 @@ impl Lane {
                     }
                     self.station.settle();
                 }
-                LaneStep::Release => self.writer.release(),
+                LaneStep::Release => {
+                    self.writer.release();
+                    self.duty.note_released();
+                }
                 LaneStep::AwaitUntil(_) | LaneStep::Await | LaneStep::Rest => return,
             }
         }
@@ -191,6 +194,9 @@ impl StopDesk for Desk {
         self.latch.release(number);
     }
 }
+
+/// No window of these tests has more parts that F6 goes through.
+const PARTS_OF_WINDOW: usize = 8;
 
 const BY_CONTROL: &str = "emergency-stop-cause-control";
 const BY_SHORTCUT: &str = "emergency-stop-cause-shortcut";
@@ -308,6 +314,35 @@ fn the_keys_stop_the_layout_also_from_a_field_that_waits_for_keys() {
     assert!(window.saved.borrow().is_empty());
 }
 
+/// Whether F6 with `held` leads to the button with the text `id`.
+fn leads_to(window: &mut Window, held: Modifiers, id: &'static str) -> bool {
+    let label = window.text(id);
+    (0..PARTS_OF_WINDOW).any(|_| {
+        window.press(held, Key::F6);
+        window.settle();
+        window.focused().as_ref() == Some(&label)
+    })
+}
+
+#[test]
+fn the_keys_lead_to_the_warning_after_the_release_in_both_directions() {
+    let (station, mut window) = powered();
+    station.cut();
+    window.settle();
+    window.click_text("emergency-stop-release");
+    for held in [Modifiers::NONE, Modifiers::SHIFT] {
+        assert!(leads_to(&mut window, held, "emergency-stop-close-warning"));
+    }
+    window.press(Modifiers::NONE, Key::Enter);
+    window.settle();
+    assert!(!window.is_stopped("emergency-stop-released-unconfirmed"));
+    assert!(!leads_to(
+        &mut window,
+        Modifiers::NONE,
+        "emergency-stop-close-warning"
+    ));
+}
+
 #[test]
 fn a_silent_station_is_told_and_the_band_is_a_part_of_the_window() {
     let (station, mut window) = powered();
@@ -315,14 +350,11 @@ fn a_silent_station_is_told_and_the_band_is_a_part_of_the_window() {
     window.press(Modifiers::NONE, Key::Pause);
     window.settle();
     window.harness.get_by_value("Station: sent");
-    for _ in 0..4 {
-        window.press(Modifiers::NONE, Key::F6);
-        window.settle();
-        if window.focused().as_deref() == Some("Release emergency stop") {
-            return;
-        }
-    }
-    panic!("F6 does not lead to the band");
+    assert!(leads_to(
+        &mut window,
+        Modifiers::NONE,
+        "emergency-stop-release"
+    ));
 }
 
 #[test]
