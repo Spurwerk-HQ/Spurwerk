@@ -24,6 +24,6 @@ written from right to left are not shown in the right order yet.
 
 Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again.
 
-A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or
-for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so
-in the settings.
+A theme cannot hide what keeps a layout safe. If the emergency stop, track power, errors, occupied
+track or signals would be hard to see or to tell apart with its colours and sizes, Spurwerk uses
+those of the theme it is based on and says so in the settings.

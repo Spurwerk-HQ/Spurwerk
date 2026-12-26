@@ -52,7 +52,7 @@ fn install(pack: Pack) {
     assert_eq!(themes.len() + refused.len(), 1, "a theme was lost");
     for theme in &themes {
         // Taking the values of the base themes once has to be enough.
-        assert!(theme.is_safe(), "a safety colour is unreadable");
+        assert!(theme.is_safe(), "a safety control or state is hidden");
         hint::black_box(theme.contrast_problems());
         hint::black_box(theme.name("de-DE"));
     }

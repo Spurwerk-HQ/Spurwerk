@@ -41,8 +41,12 @@ pub enum ThemeError {
     /// Too many themes lie between this one and the default theme.
     #[error("it has more than {MAX_BASES} base themes")]
     TooManyBases,
-    /// A colour that keeps people and trains safe could not be told from what is behind it.
-    #[error("`{0}` is unreadable on this theme's surfaces, and so is that of every base theme")]
+    /// A colour that keeps people and trains safe could not be told from what is behind it or from
+    /// the colour of an opposite state.
+    #[error(
+        "`{0}` is unreadable on this theme's surfaces or looks like the colour of another state, \
+         and so does that of every base theme"
+    )]
     Unreadable(&'static str),
     /// No theme of the chain gives the token a value.
     #[error("`{token}` has no value")]

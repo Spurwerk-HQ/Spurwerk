@@ -1008,17 +1008,18 @@ themes/
 - **Values:** the token set and the values of the bundled themes come from the design system
   (§7.8, R-UI-23; [docs/design/system/](../design/system/README.md)).
 - **Guardrails:** contrast checks against WCAG 2.2 (level AA, high-contrast themes AAA for text);
-  safety tokens fall back to the base values when a theme makes them unreadable; state patterns,
-  symbols and labels and the emergency-stop and track-power symbols cannot be changed by a theme
-  (R-UI-5, R-UI-16). A translucent colour is measured as it looks on its surface.
+  safety tokens fall back to the base values when a theme makes them unreadable, gives opposite
+  states colours that look alike, or takes a length or a text style out of the limits that keep the
+  safety controls legible and inside the window (design system 02 §6); state patterns, symbols and
+  labels and the emergency-stop and track-power symbols cannot be changed by a theme (R-UI-5,
+  R-UI-16). A translucent colour is measured as it looks on its surface.
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
   refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
   files of 256 KiB, the depth of §6, 4,096 values, 8 references in a row, 8 base themes, 64
   characters for an ID, a version and a name, 256 for the author and the licence) or shows a safety
-  token on
-  a surface where the value of no base theme can be read either; its author then has to set that
-  token as well. The settings name the safety tokens that a base theme gives, and otherwise count
+  token on a surface where the value of no base theme can be read either; its author then has to
+  set that token as well. The settings name the tokens that a base theme gives, and otherwise count
   the pairs with too little contrast.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
   (R-UI-17, R-UI-18).

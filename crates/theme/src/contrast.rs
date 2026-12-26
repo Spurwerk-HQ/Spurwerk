@@ -163,13 +163,23 @@ const PAIRS: &[Pairs] = &[
     non_text(&[C::TabBarSelected], PANEL_OR_DIALOG),
     text(&[C::TextPrimary], &[C::DialogFill]),
     non_text(&[C::DialogBorder], PANEL),
+    text(&[C::TrackPowerLabelRest], &TRACK_POWER_FILLS),
+    non_text(&[C::TrackPowerSymbolOn], &TRACK_POWER_FILLS),
+    non_text(
+        &[C::TrackPowerSymbolOff],
+        &[C::TrackPowerFillRest, C::TrackPowerFillHover],
+    ),
+    non_text(
+        &[C::TrackPowerBorderRest],
+        &[C::SurfacePanel, C::TrackPowerFillRest],
+    ),
 ];
 
 /// The colours of the emergency stop, track power, errors, occupied track, short circuits and
 /// signals at stop, which a theme cannot make unreadable (design system 03 §7).
 ///
 /// A colour comes after those that it is drawn on.
-pub(crate) const SAFETY_TOKENS: [ColourToken; 8] = [
+pub(crate) const SAFETY_TOKENS: [ColourToken; 12] = [
     C::SafetyStopFill,
     C::SafetyStopOnFill,
     C::StatusWarning,
@@ -178,6 +188,17 @@ pub(crate) const SAFETY_TOKENS: [ColourToken; 8] = [
     C::ControlPanelOccupied,
     C::ControlPanelShortCircuit,
     C::ControlPanelSignalStop,
+    C::TrackPowerLabelRest,
+    C::TrackPowerSymbolOn,
+    C::TrackPowerSymbolOff,
+    C::TrackPowerBorderRest,
+];
+
+/// The fills of the track-power control, which its label and symbols are drawn on.
+pub(crate) const TRACK_POWER_FILLS: [ColourToken; 3] = [
+    C::TrackPowerFillRest,
+    C::TrackPowerFillHover,
+    C::TrackPowerFillPressed,
 ];
 
 /// Whether `colour` could stand for `token` in `theme`, by level AA.
@@ -187,6 +208,17 @@ pub(crate) fn is_readable(theme: &Theme, token: ColourToken, colour: Colour) -> 
         let minimum = pairs.kind.minimum(Level::Aa);
         let mut grounds = pairs.backgrounds.iter().map(|ground| theme.colour(*ground));
         grounds.all(|ground| colour.contrast_on(ground) >= minimum)
+    })
+}
+
+/// Whether every safety colour of `theme` that is drawn on `token` could be read there if `token`
+/// had the value `colour`, by level AA.
+pub(crate) fn is_readable_ground(theme: &Theme, token: ColourToken, colour: Colour) -> bool {
+    let mut pairs = PAIRS.iter().filter(|one| one.backgrounds.contains(&token));
+    pairs.all(|pairs| {
+        let minimum = pairs.kind.minimum(Level::Aa);
+        let mut tones = pairs.foreground.iter().map(|tone| theme.colour(*tone));
+        tones.all(|tone| tone.contrast_on(colour) >= minimum)
     })
 }
 

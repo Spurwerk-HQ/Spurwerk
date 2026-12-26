@@ -229,13 +229,13 @@ fn language_text(language: &Language, translator: &Translator) -> String {
     translator.text_with(MessageId::new("settings-language-choice"), &arguments)
 }
 
-/// Says which colours of a theme are hard to see, once some are.
+/// Says which values of a theme are replaced for safety, or else how many colours are hard to see.
 fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
     let replaced: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
     if !replaced.is_empty() {
         let tokens = replaced.join(", ");
         let arguments = Arguments::new().text("tokens", &tokens);
-        let id = MessageId::new("settings-theme-safety-colours");
+        let id = MessageId::new("settings-theme-safety-values");
         return Some(translator.text_with(id, &arguments));
     }
     let count = u32::try_from(theme.contrast_problems().len()).unwrap_or(u32::MAX);
