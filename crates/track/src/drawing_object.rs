@@ -12,6 +12,7 @@ use spwk_geometry::api::Side;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::dimension::Dimension;
 use crate::drawing_look::DrawingLook;
@@ -23,8 +24,6 @@ use crate::marker::Marker;
 use crate::note::Note;
 use crate::purpose::Purpose;
 
-/// The most characters of a text or a note.
-pub(crate) const LONGEST_TEXT: usize = 10_000;
 /// The width of a letter as a share of the font size, as far as it matters without the font.
 const LETTER_WIDTH: f64 = 0.6;
 /// The distance of two lines of text as a share of the font size.
@@ -277,7 +276,6 @@ impl DrawingShape {
     #[must_use]
     pub fn is_valid(&self) -> bool {
         let is_size = |size: Length| size.is_finite() && size > Length::ZERO;
-        let is_text = |text: &str| text.chars().count() <= LONGEST_TEXT;
         let are_ends = |[from, to]: [DVec2; 2]| from.is_finite() && to.is_finite() && from != to;
         match self {
             Self::Line(ends) => are_ends(*ends),
@@ -291,7 +289,7 @@ impl DrawingShape {
             }
             Self::Path(path) => path.curves().iter().all(|curve| curve.start().is_finite()),
             Self::Text(label) => {
-                let has_text = !label.text.trim().is_empty() && is_text(&label.text);
+                let has_text = !label.text.trim().is_empty() && is_storable_text(&label.text);
                 label.start.is_finite() && is_size(label.text_size) && has_text
             }
             Self::Note(note) => note.is_valid(),
@@ -444,6 +442,8 @@ pub(crate) fn upright(pose: Pose) -> Pose {
 
 #[cfg(test)]
 mod tests {
+    use spwk_shared_kernel::api::LONGEST_TEXT;
+
     use super::*;
 
     fn mm(value: f64) -> Length {

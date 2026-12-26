@@ -9,11 +9,11 @@ use glam::DVec2;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::annotating::redrawn;
 use crate::drawing_object::DrawingObject;
 use crate::drawing_object::DrawingShape;
-use crate::drawing_object::LONGEST_TEXT;
 use crate::edit::Edit;
 use crate::plan::TrackPlan;
 
@@ -70,19 +70,18 @@ impl NoteFile {
     }
 
     fn is_valid(&self) -> bool {
-        let is_text = |text: &str, longest| text.chars().count() <= longest;
         let is_described = match &self.alternative {
             Alternative::Missing | Alternative::Decorative => true,
-            Alternative::Text(text) => !text.trim().is_empty() && is_text(text, LONGEST_TEXT),
+            Alternative::Text(text) => !text.trim().is_empty() && is_storable_text(text),
         };
-        is_described && is_text(&self.title, LONGEST_TITLE)
+        is_described && self.title.chars().count() <= LONGEST_TITLE
     }
 }
 
 impl Note {
     pub(crate) fn is_valid(&self) -> bool {
         self.at.is_finite()
-            && self.text.chars().count() <= LONGEST_TEXT
+            && is_storable_text(&self.text)
             && self.files.len() <= MOST_FILES
             && self.files.iter().all(NoteFile::is_valid)
     }

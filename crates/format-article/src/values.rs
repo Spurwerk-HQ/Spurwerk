@@ -14,11 +14,9 @@ use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::TrackSystemId;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::invalid::Invalid;
-
-/// The longest text in characters.
-pub const LONGEST_TEXT: usize = 10_000;
 
 /// A finite number; JSON has no others.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -82,15 +80,17 @@ impl Degrees {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "schema", schemars(transparent))]
-pub struct Text(#[cfg_attr(feature = "schema", schemars(length(max = "LONGEST_TEXT")))] pub String);
-
-fn is_short(text: &str) -> bool {
-    text.len() <= LONGEST_TEXT || text.chars().count() <= LONGEST_TEXT
-}
+pub struct Text(
+    #[cfg_attr(
+        feature = "schema",
+        schemars(length(max = "spwk_shared_kernel::api::LONGEST_TEXT"))
+    )]
+    pub String,
+);
 
 impl Serialize for Text {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        if !is_short(&self.0) {
+        if !is_storable_text(&self.0) {
             return Err(ser::Error::custom("a text is too long"));
         }
         serializer.serialize_str(&self.0)
@@ -100,7 +100,7 @@ impl Serialize for Text {
 impl<'de> Deserialize<'de> for Text {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
-        if is_short(&text) {
+        if is_storable_text(&text) {
             Ok(Self(text))
         } else {
             Err(de::Error::custom("a text is too long"))
@@ -179,6 +179,7 @@ impl TryFrom<Uuid> for ArticleId {
 #[cfg(test)]
 mod tests {
     use proptest::prelude::*;
+    use spwk_shared_kernel::api::LONGEST_TEXT;
 
     use super::*;
 
