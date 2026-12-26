@@ -732,6 +732,8 @@ connections of ADR-0058 rule 5.
     control character, no break of a line and no mark that changes the direction of text
     (`Bidi_Control` in Unicode). A message that quotes a refused text writes such characters as
     escapes and cuts it after 64 characters.
+  - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
+    such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
   OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
   export), CSV for lists and the Collection (RFC 4180 in the profile of ADR-0013 rule 11), glTF
