@@ -297,6 +297,17 @@ mod tests {
     }
 
     #[test]
+    fn too_many_elements_stop() {
+        let count = |inner: usize| {
+            let text = format!("<a>{}</a>", "<b/>".repeat(inner));
+            let mut elements = ElementReader::new(&text);
+            elements.try_fold(0, |count, element| element.map(|_| count + 1))
+        };
+        assert_eq!(count(MOST_ELEMENTS - 1), Ok(MOST_ELEMENTS));
+        assert_eq!(count(MOST_ELEMENTS), Err(Stop::Limit));
+    }
+
+    #[test]
     fn deep_nesting_stops() {
         let text = "<a>".repeat(DEEPEST + 1);
         let (read, stop) = names(&text);

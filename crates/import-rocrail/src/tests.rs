@@ -13,6 +13,7 @@ use spwk_ports_interchange::api::VehicleImporter;
 use spwk_ports_interchange::api::VehicleProblemKind;
 use spwk_shared_kernel::api::Length;
 use spwk_testkit::api::VehicleSample;
+use spwk_testkit::api::check_fuzz_seed;
 use spwk_testkit::api::check_vehicle_importer;
 
 use crate::api::RocrailImporter;
@@ -151,6 +152,23 @@ fn files_of_other_kinds_are_refused() {
 fn old_files_in_latin_1_are_read() {
     let read = RocrailImporter.read(b"<plan><carlist><car id=\"K\xFChlwagen\"/></carlist></plan>");
     assert_eq!(read.unwrap().vehicles[0].vehicle.data().name, "Kühlwagen");
+}
+
+#[test]
+fn a_file_has_a_limit_of_bytes() {
+    let most = 64 * 1024 * 1024;
+    assert_eq!(RocrailImporter.size_limit(), most);
+    let longer = vec![b' '; usize::try_from(most + 1).unwrap()];
+    assert_eq!(RocrailImporter.read(&longer), Err(ImportError::TooLarge));
+}
+
+#[test]
+fn an_ampersand_that_begins_no_reference_stays() {
+    let file = "<plan><lclist><lc id=\"A\" desc=\"&&&&&#0000000228;&&uuml;&\"/></lclist></plan>\n";
+    let read = read(file);
+    let note = &read.vehicles[0].vehicle.data().note;
+    assert_eq!(note, "&&&&&#0000000228;&ü&");
+    check_fuzz_seed("rocrail-plan", "ampersands.xml", file.as_bytes()).unwrap();
 }
 
 #[test]

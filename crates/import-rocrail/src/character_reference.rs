@@ -30,11 +30,7 @@ pub(crate) fn decoded(text: &str) -> Cow<'_, str> {
     let mut result = String::with_capacity(text.len());
     result.push_str(before);
     loop {
-        let reference = rest
-            .split_once(';')
-            .filter(|(name, _)| name.len() <= LONGEST)
-            .and_then(|(name, after)| Some((character(name)?, after)));
-        if let Some((character, after)) = reference {
+        if let Some((character, after)) = reference(rest) {
             result.push(character);
             rest = after;
         } else {
@@ -47,6 +43,13 @@ pub(crate) fn decoded(text: &str) -> Cow<'_, str> {
         result.push_str(before);
         rest = after;
     }
+}
+
+/// The character that the reference at the beginning of `text` stands for, and what follows it.
+fn reference(text: &str) -> Option<(char, &str)> {
+    let mut near = text.bytes().take(LONGEST + 1);
+    let (name, after) = text.split_at_checked(near.position(|letter| letter == b';')?)?;
+    Some((character(name)?, after.strip_prefix(';')?))
 }
 
 /// The character with this name or number.
@@ -93,6 +96,15 @@ mod tests {
         );
         assert_eq!(decoded("&#xD800; &#99999999;"), "&#xD800; &#99999999;");
         assert!(matches!(decoded("plain"), Cow::Borrowed("plain")));
+    }
+
+    #[test]
+    fn a_reference_has_a_limit_of_characters() {
+        assert_eq!(decoded("&#000000228;"), "ä");
+        assert_eq!(decoded("&#0000000228;"), "&#0000000228;");
+        // The end is only looked for within that limit, however many there are.
+        let many = "&".repeat(1_000_000);
+        assert_eq!(decoded(&many), many);
     }
 
     #[test]
