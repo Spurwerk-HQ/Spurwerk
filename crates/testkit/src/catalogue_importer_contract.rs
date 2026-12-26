@@ -3,10 +3,12 @@
 
 //! The rules that every importer of articles keeps.
 
+use spwk_catalogue::api::Article;
 use spwk_catalogue::api::Origin;
 use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::ImportError;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -83,6 +85,12 @@ pub fn check_catalogue_importer(
             &articles.all(|article| article.origin == origin),
             &true,
         )?;
+        let mut articles = read.set.articles();
+        expect(
+            "a Project can store the texts of every article",
+            &articles.all(|article| texts(article).all(is_storable_text)),
+            &true,
+        )?;
         let limit = usize::try_from(importer.size_limit());
         expect(
             "a file of the format is within the limit",
@@ -91,4 +99,15 @@ pub fn check_catalogue_importer(
         )?;
     }
     Ok(())
+}
+
+/// What an article calls itself, its numbers and its positions.
+fn texts(article: &Article) -> impl Iterator<Item = &str> {
+    let numbers = article.numbers.iter();
+    let numbers = numbers.flat_map(|number| [&*number.brand, &*number.number]);
+    let positions = article.track.geometry.positions().iter();
+    let names = article.names.values().map(|name| &**name);
+    names
+        .chain(numbers)
+        .chain(positions.map(|position| &*position.name))
 }

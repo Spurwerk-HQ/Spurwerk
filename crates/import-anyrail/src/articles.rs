@@ -28,6 +28,7 @@ use spwk_ports_interchange::api::ImportedShape;
 use spwk_ports_interchange::api::SkipReason;
 use spwk_ports_interchange::api::SkippedEntry;
 use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::geometry;
 use crate::label;
@@ -81,13 +82,10 @@ pub(crate) fn articles(node: Node<'_>, source: ThirdPartySource) -> ImportedArti
     for (label, track) in found {
         match track {
             Ok(track) => articles.push(article(label, track, &source)),
-            Err(reason) => skipped.push(SkippedEntry {
-                name: format!("{} {}", label.library, label.number)
-                    .trim()
-                    .to_owned(),
-                line: None,
-                reason,
-            }),
+            Err(reason) => {
+                let name = format!("{} {}", label.library, label.number);
+                skipped.push(SkippedEntry::new(&name, None, reason));
+            }
         }
     }
     ImportedArticles {
@@ -102,6 +100,11 @@ fn add(found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>, part: Node
     let label = Label::of(part);
     let track = if label.number.is_empty() {
         Err(SkipReason::Unreadable)
+    } else if ![&label.library, &label.number]
+        .into_iter()
+        .all(|text| is_storable_text(text))
+    {
+        Err(SkipReason::LongText)
     } else {
         track(part)
     };

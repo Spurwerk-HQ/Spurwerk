@@ -29,4 +29,9 @@ impl Title {
             number,
         }
     }
+
+    /// The maker, the description and the number.
+    pub(crate) fn fields(&self) -> [&str; 3] {
+        [&self.brand, &self.description, &self.number]
+    }
 }

@@ -3,6 +3,8 @@
 
 //! The objects of a parameter file, line by line.
 
+use std::collections::BTreeMap;
+
 use spwk_ports_interchange::api::ImportError;
 
 use crate::decoding;
@@ -39,8 +41,8 @@ pub(crate) struct ParameterFile {
     /// The title, or an empty text.
     pub(crate) title: String,
     pub(crate) entries: Vec<Entry>,
-    /// The scales that the file describes itself.
-    pub(crate) scales: Vec<OwnScale>,
+    /// The scales that the file describes itself, by their names.
+    pub(crate) scales: BTreeMap<String, OwnScale>,
     /// The other files that belong to this one, each with its line.
     pub(crate) included: Vec<(usize, String)>,
     /// The number of objects that are no track.
@@ -102,7 +104,9 @@ impl ParameterFile {
             let known = Words::new(version).index().and_then(FormatVersion::new);
             known.ok_or_else(|| ImportError::OtherVersion(shown(version)))?;
         } else if let Some(scale) = after(line, SCALE) {
-            self.scales.extend(OwnScale::read(scale));
+            if let Some((name, scale)) = OwnScale::read(scale) {
+                self.scales.entry(name).or_insert(scale);
+            }
         } else if let Some(name) = after(line, INCLUDED) {
             self.included.push((number, name.trim().to_owned()));
         }
@@ -132,6 +136,8 @@ fn after<'a>(line: &'a str, keyword: &str) -> Option<&'a str> {
 
 #[cfg(test)]
 mod tests {
+    use spwk_shared_kernel::api::Scale;
+
     use super::*;
 
     #[test]
@@ -175,6 +181,13 @@ mod tests {
         let read = ParameterFile::read(b"INCLUDE more.xtp\nSCALE Own, 50, 0.5\n").unwrap();
         assert_eq!(read.included, [(1, "more.xtp".to_owned())]);
         assert_eq!(read.scales.len(), 1);
+    }
+
+    #[test]
+    fn the_first_scale_with_a_name_counts() {
+        let read = ParameterFile::read(b"SCALE Own, 50, 0.5\nSCALE Own, 60, 0.5\n").unwrap();
+        assert_eq!(read.scales.len(), 1);
+        assert_eq!(read.scales["Own"].scale, Scale::new(50.0).unwrap());
     }
 
     #[test]

@@ -832,6 +832,9 @@ file is refused; what is over a limit of one entry is left out, and the preview 
 Each limit lies well above what real files hold and is a named constant of the importer's crate with
 a test for the last value within it and the first beyond it.
 
+A Project stores texts of up to 10,000 characters (`LONGEST_TEXT` of `shared-kernel`). An article with
+a longer name or number is left out and told; the longer title of its file is shortened.
+
 | Files | Of the whole file | Of one entry |
 |---|---|---|
 | XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |

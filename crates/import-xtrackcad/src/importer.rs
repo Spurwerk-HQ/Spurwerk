@@ -27,7 +27,10 @@ use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::SkipReason;
 use spwk_ports_interchange::api::SkippedEntry;
 use spwk_shared_kernel::api::ContentHash;
+use spwk_shared_kernel::api::LONGEST_TEXT;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::is_storable_text;
+use spwk_shared_kernel::api::shortened;
 
 use crate::entry::Entry;
 use crate::parameter_file::MOST_BYTES;
@@ -93,7 +96,7 @@ impl CatalogueImporter for XtrackcadImporter {
             collection: if title.is_empty() {
                 TOOL.to_owned()
             } else {
-                title
+                shortened(&title, LONGEST_TEXT).to_owned()
             },
             licence: None,
             version,
@@ -101,27 +104,17 @@ impl CatalogueImporter for XtrackcadImporter {
         let origin = ArticleOrigin::ThirdParty(source.clone());
         let ids = Ids::of(&entries);
         let mut articles = Vec::new();
-        let unread = included.into_iter().map(|(line, name)| SkippedEntry {
-            name,
-            line: Some(line),
-            reason: SkipReason::OtherFile,
-        });
+        let unread = included.into_iter();
+        let unread =
+            unread.map(|(line, name)| SkippedEntry::new(&name, Some(line), SkipReason::OtherFile));
         let mut skipped: Vec<_> = unread.collect();
         for entry in &entries {
             match track(entry, &scales) {
                 Ok(track) => articles.push(article(entry, ids.id(entry), track, origin.clone())),
-                Err(reason) => skipped.push(SkippedEntry {
-                    name: [
-                        &*entry.title.brand,
-                        &*entry.title.description,
-                        &*entry.title.number,
-                    ]
-                    .join(" ")
-                    .trim()
-                    .to_owned(),
-                    line: Some(entry.line),
-                    reason,
-                }),
+                Err(reason) => {
+                    let name = entry.title.fields().join(" ");
+                    skipped.push(SkippedEntry::new(&name, Some(entry.line), reason));
+                }
             }
         }
         skipped.sort_by_key(|entry| entry.line);
@@ -133,11 +126,21 @@ impl CatalogueImporter for XtrackcadImporter {
     }
 }
 
-fn track(entry: &Entry, own: &[OwnScale]) -> Result<TrackArticle, SkipReason> {
+fn track(entry: &Entry, own: &BTreeMap<String, OwnScale>) -> Result<TrackArticle, SkipReason> {
     if !entry.is_readable {
         return Err(SkipReason::Unreadable);
     }
-    let own = own.iter().find(|own| own.name == entry.scale);
+    let positions = entry.track.paths.iter().map(|path| &*path.name);
+    if !entry
+        .title
+        .fields()
+        .into_iter()
+        .chain(positions)
+        .all(is_storable_text)
+    {
+        return Err(SkipReason::LongText);
+    }
+    let own = own.get(&entry.scale);
     let scale = scales::scale(&entry.scale).or(own.map(|own| (own.scale, own.gauge)));
     let (scale, gauge) = scale.ok_or(SkipReason::Scale)?;
     let geometry = shape::geometry(&entry.track).map_err(|_unusable| SkipReason::Shape)?;

@@ -97,24 +97,20 @@ pub(crate) fn scale(name: &str) -> Option<(Scale, Length)> {
 /// A scale that a parameter file describes itself.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct OwnScale {
-    pub(crate) name: String,
     pub(crate) scale: Scale,
     pub(crate) gauge: Length,
 }
 
 impl OwnScale {
-    /// Reads `name, ratio, gauge` with the gauge in inches.
-    pub(crate) fn read(line: &str) -> Option<Self> {
+    /// Reads `name, ratio, gauge` with the gauge in inches, as the name and the scale.
+    pub(crate) fn read(line: &str) -> Option<(String, Self)> {
         let mut fields = line.split(',').map(str::trim);
         let name = fields.next().filter(|name| !name.is_empty())?;
         let mut number = || Words::new(fields.next()?).number();
         let (ratio, gauge) = (number()?, number()?);
         let gauge = (gauge > 0.0).then(|| Length::from_inches(gauge))?;
-        Some(Self {
-            name: name.to_owned(),
-            scale: Scale::new(ratio)?,
-            gauge,
-        })
+        let scale = Scale::new(ratio)?;
+        Some((name.to_owned(), Self { scale, gauge }))
     }
 }
 
@@ -134,8 +130,8 @@ mod tests {
 
     #[test]
     fn a_file_describes_a_scale_in_one_line() {
-        let own = OwnScale::read("My narrow, 87.1, 0.5").unwrap();
-        assert_eq!(own.name, "My narrow");
+        let (name, own) = OwnScale::read("My narrow, 87.1, 0.5").unwrap();
+        assert_eq!(name, "My narrow");
         assert_eq!(own.scale, Scale::new(87.1).unwrap());
         assert!((own.gauge.millimetres() - 12.7).abs() < 1e-9);
         for line in ["N", ", 1, 1", "x, 0, 1", "x, 1, -1", "x, 1"] {

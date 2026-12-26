@@ -85,6 +85,10 @@ import-other-file = { $place ->
     [line] Andere Datei, importiere sie ebenfalls (Zeile { $line })
    *[none] Andere Datei, importiere sie ebenfalls
 }
+import-long-text = { $place ->
+    [line] Name oder Nummer zu lang (Zeile { $line })
+   *[none] Name oder Nummer zu lang
+}
 import-action = { $count ->
     [one] { $count } Artikel importieren
    *[other] { $count } Artikel importieren

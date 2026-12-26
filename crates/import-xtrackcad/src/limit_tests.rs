@@ -7,6 +7,7 @@ use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::SkipReason;
+use spwk_shared_kernel::api::LONGEST_TEXT;
 
 use crate::api::XtrackcadImporter;
 
@@ -66,4 +67,36 @@ fn a_file_has_a_limit_of_entries() {
     let file = |entries| "TURNOUT N \"\"\n".repeat(entries);
     assert_eq!(read(&file(20_000)).unwrap().skipped.len(), 20_000);
     assert_eq!(read(&file(20_001)), Err(ImportError::TooLarge));
+}
+
+#[test]
+fn a_text_that_no_project_stores_leaves_out_its_entry_only() {
+    let longest = "n".repeat(LONGEST_TEXT);
+    let track = |[brand, name, number, position]: [&str; 4]| {
+        let path = WAY.replace("Normal", position);
+        format!("TURNOUT N \"{brand}\t{name}\t{number}\"\n{path}{STRAIGHT}{END}\tEND\n")
+    };
+    let texts = ["Example", "Straight", "S1", "Normal"];
+    for which in 0..texts.len() {
+        let mut longer = texts;
+        longer[which] = &longest;
+        assert_eq!(read(&track(longer)).unwrap().skipped, [], "{which}");
+        let too_long = longest.clone() + "n";
+        longer[which] = &too_long;
+        let read = read(&(track(texts) + &track(longer))).unwrap();
+        assert_eq!(read.set.articles().len(), 1, "{which}");
+        let [skipped] = read.skipped.as_slice() else {
+            panic!("{which}");
+        };
+        assert_eq!(skipped.reason, SkipReason::LongText, "{which}");
+        assert!(skipped.name.chars().count() <= 200, "{which}");
+    }
+}
+
+#[test]
+fn a_long_title_is_shortened() {
+    let title = "t".repeat(LONGEST_TEXT + 1);
+    let read = read(&format!("CONTENTS {title}\n")).unwrap();
+    let shortened = read.set.source().collection.chars().count();
+    assert_eq!(shortened, LONGEST_TEXT);
 }

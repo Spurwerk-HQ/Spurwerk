@@ -7,6 +7,7 @@ use std::fmt::Debug;
 
 use spwk_catalogue::api::ImportedSet;
 use spwk_ports_component::api::ComponentDescriptor;
+use spwk_shared_kernel::api::shortened;
 
 use crate::exporter::FileType;
 
@@ -34,7 +35,12 @@ pub enum SkipReason {
     Flexible,
     /// It names another file, whose articles have to be imported from there.
     OtherFile,
+    /// One of its texts is longer than a Project stores.
+    LongText,
 }
+
+/// The most characters that a list shows of the name of an entry.
+const LONGEST_NAME: usize = 200;
 
 /// An entry of a file that does not become an article.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,6 +51,18 @@ pub struct SkippedEntry {
     pub line: Option<usize>,
     /// Why it is left out.
     pub reason: SkipReason,
+}
+
+impl SkippedEntry {
+    /// An entry of which the beginning of a long name is told.
+    #[must_use]
+    pub fn new(name: &str, line: Option<usize>, reason: SkipReason) -> Self {
+        Self {
+            name: shortened(name.trim(), LONGEST_NAME).to_owned(),
+            line,
+            reason,
+        }
+    }
 }
 
 /// What a file holds, for the preview before anything changes.
