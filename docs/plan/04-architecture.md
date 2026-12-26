@@ -746,8 +746,8 @@ connections of ADR-0058 rule 5.
   read-only with a clear message, never silently downgraded.
 - **Limits:** archive size, entry count, compressed and decompressed size per part and in total,
   Zstandard window size, JSON depth and string lengths are bounded for every untrusted input;
-  decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
-  (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
+  decompression runs as a stream that stops at the bound; imports have their own limits
+  (§6.2, R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack and AnyRail plans (import),
   OMRIF (import and export), JMRI decoder definitions and roster (import), DXF (import of room outlines and turnout templates,
@@ -824,6 +824,18 @@ Corrected 2026-12-20: the PDF row named the errata collection 2 of 2024 and the 
 2nd edition. The PDF Association's Errata Collection 3 replaces collection 2 completely, and
 ECMA-404's 3rd edition of December 2026 changes the 2nd editorially only, according to its
 editors' repository; @greluc adopted both (ADR-0013).
+
+### 6.2 Limits of the importers
+
+An importer reads a file that anyone could have written (R-SEC-2). A file over a limit of the whole
+file is refused; what is over a limit of one entry is left out, and the preview tells it (R-IO-17).
+Each limit lies well above what real files hold and is a named constant of the importer's crate with
+a test for the last value within it and the first beyond it.
+
+| Files | Of the whole file | Of one entry |
+|---|---|---|
+| XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |
+| XTrackCAD layouts | 64 MiB, 1,000 files in an archive, 500,000 objects, 2,000,000 curves named by the paths of all pieces | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
 
 ## 7. User interface
 
