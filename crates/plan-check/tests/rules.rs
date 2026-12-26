@@ -232,6 +232,19 @@ fn track_over_track_of_another_layer_is_only_noted() {
 }
 
 #[test]
+fn track_of_any_length_is_compared_with_what_lies_on_it() {
+    let long = [0.0, 0.0, 9e6, 0.0];
+    for other in [
+        [4_000_003.0, 4.0, 4_000_103.0, 4.0],
+        [4_500_001.0, -4e6, 4_500_004.0, 5e6],
+    ] {
+        let project = layout(None, Some(16.0), lines(&[long, other]));
+        let findings = find(&Overlaps, &project);
+        assert_eq!(findings.len(), 1, "{other:?}");
+    }
+}
+
+#[test]
 fn stranded_track_keeps_the_contract() {
     let line = [[0.0, 0.0, 100.0, 0.0], [100.0, 0.0, 200.0, 0.0]];
     let apart = [[0.0, 50.0, 90.0, 50.0], [0.0, 90.0, 90.0, 90.0]];
@@ -253,6 +266,47 @@ fn stranded_track_keeps_the_contract() {
     assert_eq!(lengths, [("length", mm(90.0)); 2]);
     let first = faulty[1].0.track().pieces().next().unwrap().id;
     assert_ne!(find(&StrandedTrack, &faulty[1].0)[0].piece, first);
+}
+
+#[test]
+fn a_heap_of_track_has_a_finding_for_each_end() {
+    let project = layout(None, None, vec![straight(0.0, 100.0); 50]);
+    let findings = find(&LooseEnds, &project);
+    assert!(findings.len() <= 100, "{}", findings.len());
+    let is_gap = |finding: &Finding| finding.other.is_some();
+    assert!(findings.iter().all(is_gap));
+}
+
+#[test]
+fn an_end_belongs_to_the_nearest_one() {
+    let project = layout(
+        None,
+        None,
+        vec![
+            straight(0.0, 100.0),
+            straight(104.0, 200.0),
+            straight(101.0, 300.0),
+        ],
+    );
+    let findings = find(&LooseEnds, &project);
+    let gaps = findings
+        .iter()
+        .filter_map(|finding| Some(finding.lengths.first()?.1));
+    assert_eq!(gaps.collect::<Vec<_>>(), [mm(1.0), mm(3.0)]);
+}
+
+#[test]
+fn a_run_ends_between_two_places_of_a_track() {
+    let project = layout(
+        None,
+        None,
+        lines(&[[0.0, 0.0, 200.0, 0.0], [0.0, 2.0, 200.0, 2.0]]),
+    );
+    let asked = std::cell::Cell::new(0);
+    let is_outdated = || asked.replace(asked.get() + 1) > 2;
+    let mut report = Report::new(&is_outdated);
+    Overlaps.check(&project, &mut report);
+    assert_eq!(report.into_findings(), []);
 }
 
 #[test]

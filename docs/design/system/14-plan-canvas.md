@@ -1,6 +1,6 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
 and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
@@ -254,7 +254,9 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
   other, only that of the worst finding is shown, until the user zooms in. A click on a marker, like its `Click`,
   selects the pieces and opens the findings list at that row; the pointer over it shows its name.
 - The findings list is a table with the columns severity, finding and where, the worst first.
-  Choosing a row selects its pieces and brings its place into view; Enter goes there.
+  Choosing a row selects its pieces and brings its place into view; Enter goes there. A check shows
+  at most 10,000 findings and, behind them, one that says that there are more, at the first piece
+  left out.
 - Mark an excessive grade with the warning symbol at the affected track. The finding names the
   gauge, actual grade, exceeded limit and its source. Show enough precision to distinguish the
   two percentages. The warning leaves the track colour unchanged and allows the edit.
