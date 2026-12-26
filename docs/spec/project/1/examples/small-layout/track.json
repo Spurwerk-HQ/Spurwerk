@@ -1,0 +1,279 @@
+{
+  "connections": [
+    [
+      {
+        "endpoint": 1,
+        "piece": 3
+      },
+      {
+        "endpoint": 0,
+        "piece": 4
+      }
+    ]
+  ],
+  "layers": [
+    {
+      "colour": [
+        0,
+        90,
+        181
+      ],
+      "id": 1,
+      "locked": false,
+      "module": true,
+      "name": "Ground level",
+      "visible": true
+    },
+    {
+      "id": 2,
+      "locked": true,
+      "module": false,
+      "name": "Hidden yard",
+      "visible": false
+    }
+  ],
+  "pieces": [
+    {
+      "article": "01010101-0101-4101-8101-010101010101",
+      "id": 3,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          0.0,
+          0.0
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    },
+    {
+      "article": "01010101-0101-4101-8101-010101010101",
+      "id": 4,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          119.5,
+          0.0
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    },
+    {
+      "article": "02020202-0202-4202-8202-020202020202",
+      "id": 5,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          400.0,
+          0.0
+        ],
+        "mirrored": true,
+        "rotation": 0.5235987755982988
+      }
+    },
+    {
+      "article": "01010101-0101-4101-8101-010101010101",
+      "geometry": {
+        "endpoints": [
+          {
+            "at": [
+              0.0,
+              0.0
+            ],
+            "direction": 3.141592653589793
+          },
+          {
+            "at": [
+              149.55978301699878,
+              8.553452883833616
+            ],
+            "direction": 0.17142857142857143
+          }
+        ],
+        "positions": [
+          {
+            "name": "",
+            "ways": [
+              [
+                {
+                  "curvature": [
+                    0.0,
+                    0.002285714285714286
+                  ],
+                  "kind": "sweep",
+                  "length": 150.0,
+                  "start": {
+                    "at": [
+                      0.0,
+                      0.0
+                    ],
+                    "direction": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 6,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          0.0,
+          200.0
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    },
+    {
+      "article": "03030303-0303-4303-8303-030303030303",
+      "id": 7,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          0.0,
+          300.0
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    },
+    {
+      "article": "04040404-0404-4404-8404-040404040404",
+      "id": 8,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          0.0,
+          400.0
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    },
+    {
+      "geometry": {
+        "endpoints": [
+          {
+            "at": [
+              0.0,
+              0.0
+            ],
+            "direction": 3.141592653589793
+          },
+          {
+            "at": [
+              200.0,
+              40.0
+            ],
+            "direction": 0.0
+          }
+        ],
+        "positions": [
+          {
+            "name": "",
+            "ways": [
+              [
+                {
+                  "kind": "bezier",
+                  "points": [
+                    [
+                      0.0,
+                      0.0
+                    ],
+                    [
+                      80.0,
+                      0.0
+                    ],
+                    [
+                      120.0,
+                      40.0
+                    ],
+                    [
+                      200.0,
+                      40.0
+                    ]
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 9,
+      "layer": 2,
+      "locked": true,
+      "placement": {
+        "at": [
+          0.1,
+          0.2
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    },
+    {
+      "geometry": {
+        "endpoints": [
+          {
+            "at": [
+              0.0,
+              0.0
+            ],
+            "direction": 3.141592653589793
+          },
+          {
+            "at": [
+              -8.817456953860943e-14,
+              1.0798270435165376e-29
+            ],
+            "direction": 0.0
+          }
+        ],
+        "positions": [
+          {
+            "name": "",
+            "ways": [
+              [
+                {
+                  "curvature": [
+                    0.002777777777777778,
+                    0.002777777777777778
+                  ],
+                  "kind": "sweep",
+                  "length": 2261.946710584651,
+                  "start": {
+                    "at": [
+                      0.0,
+                      0.0
+                    ],
+                    "direction": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 10,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "at": [
+          -500.0,
+          0.0
+        ],
+        "mirrored": false,
+        "rotation": 0.0
+      }
+    }
+  ]
+}

@@ -36,7 +36,7 @@ packaged as a DEB package and an OCI container image (R-NF-12, ADR-0014). Minimu
 platform table in 03 §4.17 (O-40). Everything the app writes for a user lives in one data root
 (R-NF-14, ADR-0015).
 
-**Status: planning phase, no code yet.** The owner's initial plan (German, verbatim) is
+**Status: M0, the first code.** The tree holds what the merged slices of M0 have built. The owner's initial plan (German, verbatim) is
 [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md); its review is
 [`01-review.md`](docs/plan/01-review.md); the living plan is 03–05. The stack is Rust
 (edition 2024, stable) with egui/eframe and wgpu (ADR-0001, accepted after the M0 spikes);
@@ -261,8 +261,7 @@ Exported files carry no user names, host names or absolute local paths.
   here are more specific where they differ; the guide allows a codebase to avoid panics entirely,
   and this one does.
 - **No nightly and no unstable features.** The toolchain is pinned in `rust-toolchain.toml`; the
-  minimum Rust version is 1.101, set as `rust-version` in the workspace manifest once it is
-  released (planned for 2026-12-24, O-76).
+  minimum Rust version is 1.101, set as `rust-version` in the workspace manifest (O-76).
 - **Lints:** every crate opts into the workspace lints (`[lints] workspace = true`) and cannot
   change them; the set is in [04](docs/plan/04-architecture.md) §12. They are set to `warn`,
   `unsafe_code` to `forbid`, and `cargo xtask check` and CI deny every warning. The one crate that
@@ -408,10 +407,51 @@ comments; both short and precise, describing only the current state.
 
 ## Commands
 
-None yet. From M0 the intended interface is `cargo xtask check` (format, Clippy, rustdoc, tests,
-architecture rules, `cargo-deny`, licence headers, changelog fragments) plus `cargo fmt`, `cargo
-clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked`; at
-a release, `cargo xtask changelog <version>`. Check the tree before relying on any command.
+- `cargo run --locked` starts the desktop application.
+- `cargo xtask check` runs every check of the repository, goes on after a failure and names each
+  failed one: licence headers, changelog fragments, links in Markdown, issue forms (in the part of
+  YAML that `xtask/src/yaml.rs` reads), architecture, the fuzz targets, colour, size and font literals outside
+  `theme`, message IDs and catalogues, texts inside view code, format, Clippy, rustdoc, tests,
+  the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
+  `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
+  cargo-deny`).
+- `cargo xtask changelog <version>` folds the fragments of `changelog.d/` into `CHANGELOG.md` for a
+  release and deletes them.
+- `cargo xtask contributions <range>` checks the DCO sign-off and the CLA signature of every commit
+  in the range, such as `origin/main..HEAD`.
+- `cargo xtask fuzz run <target> <seconds>` runs a fuzz target on Linux on x86-64, and
+  `cargo xtask fuzz list` names them ([`fuzz/README.md`](fuzz/README.md)).
+- `cargo xtask guide build` builds the user guide in both languages and checks it, and
+  `cargo xtask guide update` brings the German PO file in line with the pages; both need mdBook
+  ([`docs/user/README.md`](docs/user/README.md)).
+- `cargo xtask site part` packs what this version publishes on the website, and
+  `cargo xtask site build <folder>` builds the website from the parts of all releases
+  ([`docs/site/README.md`](docs/site/README.md)).- `cargo xtask package portable` builds the portable version for Windows, with the guide, and
+  `cargo xtask package try <file>` starts its programs and checks what they write.
+- `cargo xtask package msi <folder>` builds the installer for Windows with WiX 7; `<folder>` holds the
+  WiX files of msi-path-guard. `cargo xtask package try-msi` installs and removes it, changes `PATH`
+  and the registry and runs only on GitHub's own runners.
+- `cargo xtask package deb` lays out the DEB package on Linux; `dpkg-deb` packs it, as the release
+  workflow does.
+- `cargo xtask package appimage` lays out the AppImage on Linux; `appimagetool` packs it in the
+  release workflow.
+- `cargo xtask package flatpak` lays out the Flatpak on Linux; `flatpak-builder` packs it in the
+  release workflow, and `cargo xtask package seal-flatpak <file>` gives the bundle the time of the
+  source.
+- `cargo xtask package macos-app` builds the app for macOS on a Mac with Apple Silicon and packs it
+  into a ZIP archive.
+- `cargo xtask package rpm` collects the source and the spec file of the RPM package on Linux;
+  `rpmbuild` packs it in the release workflow.
+- `cargo xtask compare <first> <second>` compares the packages of two builds and names what differs.
+- `cargo xtask sbom <folder>` writes the list of parts of every package in the folder beside it, with
+  the parts of `packaging/components.json`; it needs `cargo-cyclonedx`.
+- `cargo xtask release-notes <folder> [scan]` prints the release notes for the packages in the folder.
+- `cargo xtask release-tag <tag>` checks a tag against the version of the workspace.
+- Single steps: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked -- -D warnings`
+  and `cargo test --workspace --locked`.
+
+`rustup` installs the toolchain that `rust-toolchain.toml` pins at the first call. Planned commands
+are in [04](docs/plan/04-architecture.md) §12; check the tree before relying on any command.
 
 ## When you change…
 

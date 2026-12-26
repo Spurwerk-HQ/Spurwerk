@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
 [03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
@@ -81,8 +81,9 @@ and their measured ratios are in [03](03-colour-and-themes.md) §11, those of th
 
 ## 5. Tests
 
-From M1, `cargo xtask check` runs these tests on the real theme files, never on copies of their
-values:
+`cargo xtask check` runs these tests on the real theme files, never on copies of their values:
+literals, completeness and contrast from the first theme file on, the others with the light and
+dimmed themes, the theme editor and the gallery that they need:
 
 1. **Literals.** No colour, size or font literal outside the `theme` crate (ADR-0010 rule 1).
 2. **Completeness.** Dark, the default theme, sets every token with a comment; every bundled theme
@@ -99,16 +100,22 @@ values:
    (R-UI-5).
 7. **Gallery.** Every token is used by at least one entry of the gallery (R-UI-17).
 
-Until the bundled theme files exist in M1, the tables in [03](03-colour-and-themes.md) are the
-source of the values; from then on the theme files are, and a change to them updates those tables
-in the same change.
+The theme files under `crates/theme/themes/` are the source of the values, and a change to them
+updates the tables in [03](03-colour-and-themes.md) in the same change; for a theme without files
+yet, those tables are the source.
+
+*Corrected 2026-12-23: this section placed the tests and the theme files in M1; the files of Dark
+and tests 1, 2 and 4 come with M0b.*
 
 ## 6. Themes and inheritance
 
 A theme sets values for role tokens and, where a component needs it, for component tokens; every
 token it does not set resolves along its base chain to the default theme (ADR-0010 rule 4). The
 bundled themes of [03](03-colour-and-themes.md) §1 set every colour role. A user theme may set any
-token; a safety token below its minimum falls back as ADR-0010 rule 7 says.
+token; a safety token below its minimum falls back as ADR-0010 rule 7 says. The safety tokens are
+`safety.stop-fill`, `safety.stop-on-fill`, `status.warning`, `status.error`, `status.error-text`,
+`control-panel.occupied`, `control-panel.short-circuit` and `control-panel.signal-stop`. A theme
+whose surfaces make one of them unreadable with the value of every base theme too is refused.
 
 ## 7. What a theme cannot change
 

@@ -1,0 +1,900 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Spurwerk user guide\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/SUMMARY.md
+msgid "Summary"
+msgstr "Übersicht"
+
+#: src/SUMMARY.md src/index.md
+msgid "About this guide"
+msgstr "Über dieses Handbuch"
+
+#: src/SUMMARY.md src/install.md
+msgid "Install Spurwerk"
+msgstr "Spurwerk installieren"
+
+#: src/SUMMARY.md src/workbench.md
+msgid "The workbench"
+msgstr "Die Arbeitsumgebung"
+
+#: src/SUMMARY.md src/projects.md
+msgid "Projects"
+msgstr "Projekte"
+
+#: src/SUMMARY.md src/languages.md
+msgid "Languages"
+msgstr "Sprachen"
+
+#: src/SUMMARY.md src/data.md
+msgid "Your data"
+msgstr "Deine Daten"
+
+#: src/index.md
+msgid "Spurwerk is a desktop application for model railways. It is made to plan, simulate, build, manage and operate a layout in one tool."
+msgstr "Spurwerk ist ein Programm für Modellbahnen am PC. Mit ihm sollst du eine Anlage in einem Werkzeug planen, simulieren, bauen, verwalten und betreiben können."
+
+#: src/index.md
+msgid "This version is an early one. It shows the window with its workspaces and panels, and it keeps your settings. The panels are still empty: you cannot draw a track plan or control a layout yet."
+msgstr "Dies ist eine frühe Version. Sie zeigt das Fenster mit seinen Arbeitsbereichen und Panels und behält deine Einstellungen. Die Panels sind noch leer: Du kannst noch keinen Gleisplan zeichnen und keine Anlage steuern."
+
+#: src/index.md
+msgid "This guide comes with the program and works without an internet connection. Spurwerk sends nothing over the network, and neither does the guide."
+msgstr "Dieses Handbuch wird mit dem Programm geliefert und funktioniert ohne Internetverbindung. Spurwerk sendet nichts über das Netz, und das Handbuch auch nicht."
+
+#: src/index.md
+msgid "You want to"
+msgstr "Du möchtest"
+
+#: src/index.md
+msgid "Read"
+msgstr "Lies"
+
+#: src/index.md
+msgid "start Spurwerk for the first time"
+msgstr "Spurwerk zum ersten Mal starten"
+
+#: src/index.md
+msgid "[Install Spurwerk](install.md)"
+msgstr "[Spurwerk installieren](install.md)"
+
+#: src/index.md
+msgid "find your way in the window and arrange it"
+msgstr "dich im Fenster zurechtfinden und es einrichten"
+
+#: src/index.md
+msgid "[The workbench](workbench.md)"
+msgstr "[Die Arbeitsumgebung](workbench.md)"
+
+#: src/index.md
+msgid "begin, open or save a Project"
+msgstr "ein Projekt beginnen, öffnen oder speichern"
+
+#: src/index.md
+msgid "[Projects](projects.md)"
+msgstr "[Projekte](projects.md)"
+
+#: src/index.md
+msgid "change the language, the theme or the size of everything"
+msgstr "Sprache, Theme oder die Größe von allem ändern"
+
+#: src/index.md
+msgid "[Languages](languages.md)"
+msgstr "[Sprachen](languages.md)"
+
+#: src/index.md
+msgid "find, move or remove what Spurwerk stores"
+msgstr "finden, verschieben oder entfernen, was Spurwerk speichert"
+
+#: src/index.md
+msgid "[Your data](data.md)"
+msgstr "[Deine Daten](data.md)"
+
+#: src/index.md
+msgid "Open the guide from the program"
+msgstr "Das Handbuch aus dem Programm öffnen"
+
+#: src/index.md
+msgid "Choose _Help > User guide_, or press F1 on Windows and Linux. The guide opens in your web browser, at the chapter that fits what is on the screen. It appears in German if Spurwerk runs in German, and in English otherwise."
+msgstr "Wähle _Hilfe > Handbuch_ oder drücke unter Windows und Linux F1. Das Handbuch öffnet sich in deinem Webbrowser, und zwar in dem Kapitel, das zum Bildschirminhalt passt. Es erscheint auf Deutsch, wenn Spurwerk auf Deutsch läuft, und sonst auf Englisch."
+
+#: src/install.md
+msgid "What you need"
+msgstr "Was du brauchst"
+
+#: src/install.md
+msgid "The installer and the portable version for Windows run on 64-bit Windows, on x86-64 and on arm64 processors. They need no administrator rights."
+msgstr "Das Installationsprogramm und die portable Version für Windows laufen unter 64-Bit-Windows, auf x86-64- und auf arm64-Prozessoren. Sie brauchen keine Administratorrechte."
+
+#: src/install.md
+msgid "The AppImage is one file that runs on Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. It needs no installation and no administrator rights."
+msgstr "Das AppImage ist eine einzige Datei, die unter Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 und Rocky Linux 10 läuft, auf denselben Prozessoren. Es braucht keine Installation und keine Administratorrechte."
+
+#: src/install.md
+msgid "The Flatpak runs on the same systems and processors and on other Linux distributions with Flatpak. It brings what it needs, except for the runtime that Flatpak downloads from Flathub."
+msgstr "Das Flatpak läuft auf denselben Systemen und Prozessoren und auf anderen Linux-Distributionen mit Flatpak. Es bringt mit, was es braucht, außer der Laufzeitumgebung, die Flatpak von Flathub herunterlädt."
+
+#: src/install.md
+msgid "The app for macOS runs on macOS 26 and later, on Macs with Apple Silicon."
+msgstr "Die App für macOS läuft ab macOS 26 auf Macs mit Apple-Chip."
+
+#: src/install.md
+msgid "The DEB package runs on Debian 13 and Ubuntu 26.04, the RPM package on Red Hat Enterprise Linux 10 and Rocky Linux 10, on the same processors. Installing them needs administrator rights."
+msgstr "Das DEB-Paket läuft unter Debian 13 und Ubuntu 26.04, das RPM-Paket unter Red Hat Enterprise Linux 10 und Rocky Linux 10, auf denselben Prozessoren. Zum Installieren brauchst du Administratorrechte."
+
+#: src/install.md
+msgid "Install Spurwerk on Windows"
+msgstr "Spurwerk unter Windows installieren"
+
+#: src/install.md
+msgid "Download the installer for your processor, a file that ends in `.msi`: `x86_64` for most computers, `aarch64` for Windows on Arm."
+msgstr "Lade das Installationsprogramm für deinen Prozessor herunter, eine Datei mit der Endung `.msi`: `x86_64` für die meisten Computer, `aarch64` für Windows auf Arm."
+
+#: src/install.md
+msgid "Open it and follow its steps. It installs Spurwerk for your account only."
+msgstr "Öffne es und folge seinen Schritten; seine Fenster sind auf Englisch. Es installiert Spurwerk nur für dein Konto."
+
+#: src/install.md
+msgid "Start Spurwerk from the Start menu, or with `spurwerk` in a terminal that you open afterwards."
+msgstr "Starte Spurwerk über das Startmenü oder mit `spurwerk` in einem Terminal, das du danach öffnest."
+
+#: src/install.md
+msgid "The installer carries no signature of a certificate authority. Windows may therefore warn you when you open it. Only go on if you downloaded the file from the project's own release page."
+msgstr "Das Installationsprogramm trägt keine Signatur einer Zertifizierungsstelle. Windows kann dich deshalb beim Öffnen warnen. Fahre nur fort, wenn du die Datei von der Release-Seite des Projekts heruntergeladen hast."
+
+#: src/install.md
+msgid "To update Spurwerk, open the installer of the newer version. Your data stays as it is. An older version does not replace a newer one."
+msgstr "Zum Aktualisieren öffnest du das Installationsprogramm der neueren Version. Deine Daten bleiben, wie sie sind. Eine ältere Version ersetzt keine neuere."
+
+#: src/install.md
+msgid "To remove Spurwerk, use Windows' list of installed apps. Your data stays in the [data folder](data.md#where)."
+msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If both are installed, `spurwerk` in a terminal starts the one you installed last."
+msgstr "Eine Vorabversion wird neben einer Version installiert, mit eigenem Ordner und eigenem Eintrag im Startmenü. Sind beide installiert, startet `spurwerk` in einem Terminal die zuletzt installierte."
+
+#: src/install.md
+msgid "What stays in the registry"
+msgstr "Was in der Registry bleibt"
+
+#: src/install.md
+msgid "The installer adds the program's folder to your `PATH`, the list of folders in which a terminal looks for programs, and removes it with the program. If the folder was in the list before, it stays there. So that the list is exactly the same afterwards, the installer notes the values before and after its last change in the registry, below `HKEY_CURRENT_USER\\Software\\Spurwerk-Installer`, for a pre-release below `HKEY_CURRENT_USER\\Software\\SpurwerkPrerelease-Installer`. These notes stay when you remove Spurwerk."
+msgstr "Das Installationsprogramm trägt den Ordner des Programms in deinen `PATH` ein, die Liste der Ordner, in denen ein Terminal nach Programmen sucht, und entfernt ihn mit dem Programm. Stand der Ordner schon vorher in der Liste, bleibt er dort. Damit die Liste danach genau dieselbe ist, merkt sich das Installationsprogramm die Werte vor und nach seiner letzten Änderung in der Registry, unter `HKEY_CURRENT_USER\\Software\\Spurwerk-Installer`, bei einer Vorabversion unter `HKEY_CURRENT_USER\\Software\\SpurwerkPrerelease-Installer`. Diese Einträge bleiben, wenn du Spurwerk entfernst."
+
+#: src/install.md
+msgid "Install without questions"
+msgstr "Ohne Rückfragen installieren"
+
+#: src/install.md
+msgid "In a terminal in the folder with the installer:"
+msgstr "In einem Terminal im Ordner mit dem Installationsprogramm:"
+
+#: src/install.md
+msgid "With `/x` instead of `/i`, the same command removes Spurwerk."
+msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk."
+
+#: src/install.md
+msgid "Use the portable version on Windows"
+msgstr "Die portable Version unter Windows verwenden"
+
+#: src/install.md
+msgid "Download the ZIP file for your processor: `x86_64` for most computers, `aarch64` for Windows on Arm."
+msgstr "Lade die ZIP-Datei für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Windows auf Arm."
+
+#: src/install.md
+msgid "Unpack it into a folder in which you may write, such as a folder on a USB drive. Do not start Spurwerk from inside the ZIP file, because it could not keep your data there."
+msgstr "Entpacke sie in einen Ordner, in dem du schreiben darfst, zum Beispiel auf einem USB-Stick. Starte Spurwerk nicht aus der ZIP-Datei heraus, denn dort könnte es deine Daten nicht behalten."
+
+#: src/install.md
+msgid "Open the folder `Spurwerk` and start `spurwerk.exe`."
+msgstr "Öffne den Ordner `Spurwerk` und starte `spurwerk.exe`."
+
+#: src/install.md
+msgid "The program carries no signature of a certificate authority. Windows may therefore warn you at the first start. Only go on if you downloaded the file from the project's own release page."
+msgstr "Das Programm trägt keine Signatur einer Zertifizierungsstelle. Windows warnt dich deshalb vielleicht beim ersten Start. Fahre nur fort, wenn du die Datei von der Release-Seite des Projekts heruntergeladen hast."
+
+#: src/install.md
+msgid "The portable version keeps your settings beside the program, in the folder `spurwerk-data`. It writes nothing to the Windows registry."
+msgstr "Die portable Version speichert deine Einstellungen neben dem Programm im Ordner `spurwerk-data`. Sie schreibt nichts in die Windows-Registrierung."
+
+#: src/install.md
+msgid "Update the portable version"
+msgstr "Die portable Version aktualisieren"
+
+#: src/install.md
+msgid "Quit Spurwerk."
+msgstr "Beende Spurwerk."
+
+#: src/install.md
+msgid "Unpack the new version into the same place, and let it replace the files."
+msgstr "Entpacke die neue Version an dieselbe Stelle und lass sie die Dateien ersetzen."
+
+#: src/install.md
+msgid "Your data in `spurwerk-data` stays as it is."
+msgstr "Deine Daten in `spurwerk-data` bleiben, wie sie sind."
+
+#: src/install.md
+msgid "Remove the portable version"
+msgstr "Die portable Version entfernen"
+
+#: src/install.md
+msgid "Quit Spurwerk and delete the folder `Spurwerk`. If you want to keep your settings, copy the folder `spurwerk-data` first."
+msgstr "Beende Spurwerk und lösche den Ordner `Spurwerk`. Wenn du deine Einstellungen behalten möchtest, kopiere vorher den Ordner `spurwerk-data`."
+
+#: src/install.md
+msgid "Install Spurwerk on macOS"
+msgstr "Spurwerk unter macOS installieren"
+
+#: src/install.md
+msgid "Download the ZIP file whose name ends in `-aarch64.zip`, without the word `portable`."
+msgstr "Lade die ZIP-Datei herunter, deren Name auf `-aarch64.zip` endet und das Wort `portable` nicht enthält."
+
+#: src/install.md
+msgid "Open it in the Finder if your browser has not unpacked it already."
+msgstr "Öffne sie im Finder, falls dein Browser sie nicht schon entpackt hat."
+
+#: src/install.md
+msgid "Drag _Spurwerk_ into the folder _Applications_ and start it from there."
+msgstr "Ziehe _Spurwerk_ in den Ordner _Programme_ und starte es von dort."
+
+#: src/install.md
+msgid "Spurwerk is not registered with Apple, so macOS refuses to open it the first time. Only go on if you downloaded the file from the project's own release page:"
+msgstr "Spurwerk ist nicht bei Apple registriert, deshalb weigert sich macOS beim ersten Mal, es zu öffnen. Mach nur weiter, wenn du die Datei von der Veröffentlichungsseite des Projekts heruntergeladen hast:"
+
+#: src/install.md
+msgid "Close the message."
+msgstr "Schließe die Meldung."
+
+#: src/install.md
+msgid "Open _System Settings_, then _Privacy & Security_, and go down to _Security_."
+msgstr "Öffne die _Systemeinstellungen_, dann _Datenschutz & Sicherheit_, und gehe nach unten zu _Sicherheit_."
+
+#: src/install.md
+msgid "Choose _Open Anyway_ beside the name of Spurwerk and confirm it. The button is there for about an hour after you tried to start the app."
+msgstr "Wähle neben dem Namen von Spurwerk _Dennoch öffnen_ und bestätige es. Der Knopf ist etwa eine Stunde lang da, nachdem du versucht hast, die App zu starten."
+
+#: src/install.md
+msgid "macOS remembers this for the version that you installed."
+msgstr "macOS merkt sich das für die Version, die du installiert hast."
+
+#: src/install.md
+msgid "To update Spurwerk, quit it and drag the newer version into _Applications_ in the same way. To remove it, move _Spurwerk_ from _Applications_ to the bin. Your data stays in the [data folder](data.md#where)."
+msgstr "Um Spurwerk zu aktualisieren, beende es und ziehe die neuere Version ebenso in den Ordner _Programme_. Um es zu entfernen, lege _Spurwerk_ aus dem Ordner _Programme_ in den Papierkorb. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "The program without a window is inside the app:"
+msgstr "Das Programm ohne Fenster liegt in der App:"
+
+#: src/install.md
+msgid "Use the AppImage on Linux"
+msgstr "Das AppImage unter Linux verwenden"
+
+#: src/install.md
+msgid "Download the file for your processor: `x86_64` for most computers, `aarch64` for computers with an Arm processor."
+msgstr "Lade die Datei für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Computer mit Arm-Prozessor."
+
+#: src/install.md
+msgid "Allow your computer to run it. A browser saves it without that permission, and the file manager then does nothing when you open the file. In a terminal in the folder with the file:"
+msgstr "Erlaube deinem Computer, sie auszuführen. Ein Browser speichert sie ohne diese Berechtigung, und der Dateimanager tut dann nichts, wenn du die Datei öffnest. In einem Terminal im Ordner mit der Datei:"
+
+#: src/install.md
+msgid "Open the file in the file manager, or start it in the terminal."
+msgstr "Öffne die Datei im Dateimanager oder starte sie im Terminal."
+
+#: src/install.md
+msgid "To update Spurwerk, download the new file and delete the old one. To remove Spurwerk, delete the file. Your data stays in the [data folder](data.md#where)."
+msgstr "Um Spurwerk zu aktualisieren, lade die neue Datei herunter und lösche die alte. Um Spurwerk zu entfernen, lösche die Datei. Deine Daten bleiben im [Datenordner](data.md#where)."
+
+#: src/install.md
+msgid "If it does not start"
+msgstr "Wenn es nicht startet"
+
+#: src/install.md
+msgid "The AppImage needs FUSE 3. If a message says that no suitable `fusermount` was found, install the package `fuse3`: with `sudo apt install fuse3` on Debian and Ubuntu, with `sudo dnf install fuse3` on Red Hat Enterprise Linux and Rocky Linux."
+msgstr "Das AppImage braucht FUSE 3. Meldet es, dass kein passendes `fusermount` gefunden wurde, installiere das Paket `fuse3`: mit `sudo apt install fuse3` unter Debian und Ubuntu, mit `sudo dnf install fuse3` unter Red Hat Enterprise Linux und Rocky Linux."
+
+#: src/install.md
+msgid "Without FUSE, start it in a terminal with an option that unpacks it first:"
+msgstr "Ohne FUSE startest du es in einem Terminal mit einer Option, die es zuerst entpackt:"
+
+#: src/install.md
+msgid "This leaves a folder whose name begins with `appimage_extracted_` in the folder for temporary files, usually `/tmp`. You can delete it once you have quit Spurwerk."
+msgstr "Dabei bleibt im Ordner für temporäre Dateien, meist `/tmp`, ein Ordner zurück, dessen Name mit `appimage_extracted_` beginnt. Du kannst ihn löschen, sobald du Spurwerk beendet hast."
+
+#: src/install.md
+msgid "Keep your data beside the file"
+msgstr "Deine Daten neben der Datei behalten"
+
+#: src/install.md
+msgid "Create an empty file named `spurwerk.portable` beside the AppImage. Spurwerk then keeps your data in the folder `spurwerk-data` beside it, for example on a USB drive, and a newer AppImage in the same place finds it again."
+msgstr "Lege neben dem AppImage eine leere Datei mit dem Namen `spurwerk.portable` an. Spurwerk legt deine Daten dann im Ordner `spurwerk-data` daneben ab, zum Beispiel auf einem USB-Laufwerk, und ein neueres AppImage am selben Ort findet sie wieder."
+
+#: src/install.md
+msgid "The drive needs a file system from which Linux starts programs, such as exFAT, NTFS or ext4. From a drive with FAT32 the AppImage does not start."
+msgstr "Das Laufwerk braucht ein Dateisystem, von dem Linux Programme startet, etwa exFAT, NTFS oder ext4. Von einem Laufwerk mit FAT32 startet das AppImage nicht."
+
+#: src/install.md
+msgid "Install the Flatpak on Linux"
+msgstr "Das Flatpak unter Linux installieren"
+
+#: src/install.md
+msgid "Install Flatpak if your distribution does not bring it, on Debian and Ubuntu with `sudo apt install flatpak`."
+msgstr "Installiere Flatpak, falls deine Distribution es nicht mitbringt, unter Debian und Ubuntu mit `sudo apt install flatpak`."
+
+#: src/install.md
+msgid "Open a terminal in the folder with the file and install it for your account. With a newer version, the same command updates Spurwerk:"
+msgstr "Öffne ein Terminal im Ordner mit der Datei und installiere sie für dein Konto. Mit einer neueren Version aktualisiert derselbe Befehl Spurwerk:"
+
+#: src/install.md
+msgid "Start Spurwerk from the menu of your desktop, or with `flatpak run org.spurwerk.spurwerk`."
+msgstr "Starte Spurwerk über das Menü deiner Arbeitsumgebung oder mit `flatpak run org.spurwerk.spurwerk`."
+
+#: src/install.md
+msgid "Spurwerk runs in a sandbox and reaches only the files that you choose in its dialogs. It keeps this access when you start it again."
+msgstr "Spurwerk läuft in einer Sandbox und erreicht nur die Dateien, die du in seinen Dialogen auswählst. Diesen Zugriff behält es, wenn du es erneut startest."
+
+#: src/install.md
+msgid "The program without a window:"
+msgstr "Das Programm ohne Fenster:"
+
+#: src/install.md
+msgid "A pre-release installs beside a release. If both are installed, add `--branch=beta` after `flatpak run` to start the pre-release and `--branch=stable` to start the release."
+msgstr "Eine Vorabversion wird neben einer Release-Version installiert. Sind beide installiert, ergänze nach `flatpak run` die Option `--branch=beta`, um die Vorabversion zu starten, und `--branch=stable`, um die Release-Version zu starten."
+
+#: src/install.md
+msgid "If the user guide stays empty"
+msgstr "Wenn die Anleitung leer bleibt"
+
+#: src/install.md
+msgid "A browser that is a Flatpak or a Snap itself, such as the Firefox of Ubuntu, sees only the first page of the guide in the Flatpak and in the AppImage, which leads nowhere there. Use another browser or the DEB package."
+msgstr "Ein Browser, der selbst ein Flatpak oder ein Snap ist, wie der Firefox von Ubuntu, sieht beim Flatpak und beim AppImage nur die erste Seite der Anleitung, die dort ins Leere führt. Nimm einen anderen Browser oder das DEB-Paket."
+
+#: src/install.md
+msgid "Remove the Flatpak"
+msgstr "Das Flatpak entfernen"
+
+#: src/install.md
+msgid "This removes Spurwerk with your data:"
+msgstr "So entfernst du Spurwerk mit deinen Daten:"
+
+#: src/install.md
+msgid "Without `--delete-data` your data stays. The list of the files that you opened, which your desktop keeps for the sandbox, stays in both cases."
+msgstr "Ohne `--delete-data` bleiben deine Daten erhalten. Die Liste der Dateien, die du geöffnet hast, führt deine Arbeitsumgebung für die Sandbox; sie bleibt in beiden Fällen."
+
+#: src/install.md
+msgid "Install the DEB package on Debian and Ubuntu"
+msgstr "Das DEB-Paket unter Debian und Ubuntu installieren"
+
+#: src/install.md
+msgid "Download the package for your processor: `amd64` for most computers, `arm64` for computers with an Arm processor."
+msgstr "Lade das Paket für deinen Prozessor herunter: `amd64` für die meisten Computer, `arm64` für Computer mit einem Arm-Prozessor."
+
+#: src/install.md
+msgid "Open a terminal in the folder with the package and install it. With a newer version, the same command updates Spurwerk:"
+msgstr "Öffne ein Terminal im Ordner mit dem Paket und installiere es. Mit einer neueren Version aktualisiert derselbe Befehl Spurwerk:"
+
+#: src/install.md
+msgid "Start Spurwerk from the menu of your desktop, or with `spurwerk` in a terminal."
+msgstr "Starte Spurwerk über das Menü deines Desktops oder mit `spurwerk` in einem Terminal."
+
+#: src/install.md
+msgid "On a computer without a desktop, add `--no-install-recommends` to the command. There you use `spurwerk-headless`, the program without a window."
+msgstr "Auf einem Computer ohne Desktop hängst du `--no-install-recommends` an den Befehl an. Dort verwendest du `spurwerk-headless`, das Programm ohne Fenster."
+
+#: src/install.md
+msgid "Remove the DEB package"
+msgstr "Das DEB-Paket entfernen"
+
+#: src/install.md
+msgid "This leaves the data folder of every user, because a package cannot know whether you still need it. Delete it yourself if you do not; [Your data](data.md#where) says where it is."
+msgstr "Dabei bleibt der Datenordner jedes Benutzers erhalten, weil ein Paket nicht wissen kann, ob du ihn noch brauchst. Lösche ihn selbst, wenn du ihn nicht mehr brauchst; [Deine Daten](data.md#where) sagt, wo er liegt."
+
+#: src/install.md
+msgid "Install the RPM package on Red Hat Enterprise Linux and Rocky Linux"
+msgstr "Das RPM-Paket unter Red Hat Enterprise Linux und Rocky Linux installieren"
+
+#: src/install.md
+msgid "Download the package for your processor: `x86_64` for most computers, `aarch64` for computers with an Arm processor."
+msgstr "Lade das Paket für deinen Prozessor herunter: `x86_64` für die meisten Computer, `aarch64` für Computer mit Arm-Prozessor."
+
+#: src/install.md
+msgid "On a computer without a desktop, add `--setopt=install_weak_deps=False` to the command. There you use `spurwerk-headless`, the program without a window."
+msgstr "Auf einem Computer ohne Desktop ergänzt du den Befehl um `--setopt=install_weak_deps=False`. Dort verwendest du `spurwerk-headless`, das Programm ohne Fenster."
+
+#: src/install.md
+msgid "To remove the package, use `sudo dnf remove spurwerk`. This leaves the data folder of every user, as with the DEB package."
+msgstr "Zum Entfernen des Pakets verwendest du `sudo dnf remove spurwerk`. Der Datenordner jedes Benutzers bleibt dabei erhalten, wie beim DEB-Paket."
+
+#: src/install.md
+msgid "What Spurwerk cannot remove"
+msgstr "Was Spurwerk nicht entfernen kann"
+
+#: src/install.md
+msgid "The driver of your graphics card may keep files of its own for every program that it draws, usually in your user profile, on Linux in `~/.cache/mesa_shader_cache`. Spurwerk cannot remove them."
+msgstr "Der Treiber deiner Grafikkarte legt möglicherweise für jedes Programm, das er zeichnet, eigene Dateien ab, meist in deinem Benutzerprofil, unter Linux in `~/.cache/mesa_shader_cache`. Spurwerk kann sie nicht entfernen."
+
+#: src/workbench.md
+msgid "The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen."
+msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
+
+#: src/workbench.md
+msgid "Workspaces"
+msgstr "Arbeitsbereiche"
+
+#: src/workbench.md
+msgid "A workspace holds the panels for one kind of work."
+msgstr "Ein Arbeitsbereich enthält die Panels für eine Art von Arbeit."
+
+#: src/workbench.md
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: src/workbench.md
+msgid "What it is for"
+msgstr "Wofür er da ist"
+
+#: src/workbench.md
+msgid "Keys on Windows and Linux"
+msgstr "Tasten unter Windows und Linux"
+
+#: src/workbench.md
+msgid "Plan"
+msgstr "Planen"
+
+#: src/workbench.md
+msgid "Draw the track plan and design heights, wiring and scenery"
+msgstr "Gleisplan zeichnen und Höhen, Verdrahtung und Landschaft entwerfen"
+
+#: src/workbench.md
+msgid "Ctrl+1"
+msgstr "Strg+1"
+
+#: src/workbench.md
+msgid "Simulate"
+msgstr "Simulieren"
+
+#: src/workbench.md
+msgid "Run trains on the virtual layout"
+msgstr "Züge auf der virtuellen Anlage fahren lassen"
+
+#: src/workbench.md
+msgid "Ctrl+2"
+msgstr "Strg+2"
+
+#: src/workbench.md
+msgid "Build"
+msgstr "Bauen"
+
+#: src/workbench.md
+msgid "Get lists, templates and documents for building the layout"
+msgstr "Listen, Schablonen und Unterlagen für den Bau der Anlage erhalten"
+
+#: src/workbench.md
+msgid "Ctrl+3"
+msgstr "Strg+3"
+
+#: src/workbench.md
+msgid "Manage"
+msgstr "Verwalten"
+
+#: src/workbench.md
+msgid "Look after rolling stock, decoders and maintenance"
+msgstr "Fahrzeuge, Decoder und Wartung pflegen"
+
+#: src/workbench.md
+msgid "Ctrl+4"
+msgstr "Strg+4"
+
+#: src/workbench.md
+msgid "Operate"
+msgstr "Betreiben"
+
+#: src/workbench.md
+msgid "Control trains, turnouts, routes and signals"
+msgstr "Züge, Weichen, Fahrstraßen und Signale steuern"
+
+#: src/workbench.md
+msgid "Ctrl+5"
+msgstr "Strg+5"
+
+#: src/workbench.md
+msgid "Choose a workspace by its tab, in the menu _View_ or with its keys. On macOS, hold ⌘ instead of Ctrl."
+msgstr "Wähle einen Arbeitsbereich über seinen Tab, im Menü _Ansicht_ oder mit seinen Tasten. Unter macOS hältst du ⌘ statt Strg."
+
+#: src/workbench.md
+msgid "Arrange the panels"
+msgstr "Die Panels anordnen"
+
+#: src/workbench.md
+msgid "Every panel has a header with its title and a button for its menu."
+msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü."
+
+#: src/workbench.md
+msgid "**Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go."
+msgstr "**Ein Panel mit der Maus verschieben:** Ziehe seinen Titel an eine andere Stelle. Spurwerk zeigt an, wohin es kommt."
+
+#: src/workbench.md
+msgid "**Move a panel with the keyboard:** open the menu of the panel and choose _Move to…_. Then choose the window, the panel it goes next to and the position."
+msgstr "**Ein Panel mit der Tastatur verschieben:** Öffne das Menü des Panels und wähle _Verschieben nach …_. Wähle dann das Fenster, das Panel, neben das es kommt, und die Lage."
+
+#: src/workbench.md
+msgid "**Change the size:** drag the line between two panels, or go to the line with Tab and press the arrow keys."
+msgstr "**Die Größe ändern:** Ziehe die Linie zwischen zwei Panels, oder gehe mit der Tabulatortaste zu der Linie und drücke die Pfeiltasten."
+
+#: src/workbench.md
+msgid "**Go from panel to panel:** press F6, or Shift+F6 to go back."
+msgstr "**Von Panel zu Panel gehen:** Drücke F6, oder Umschalt+F6 für den Weg zurück."
+
+#: src/workbench.md
+msgid "Spurwerk remembers the arrangement of each workspace."
+msgstr "Spurwerk merkt sich die Anordnung jedes Arbeitsbereichs."
+
+#: src/workbench.md
+msgid "Give a panel a window of its own"
+msgstr "Einem Panel ein eigenes Fenster geben"
+
+#: src/workbench.md
+msgid "Choose _Float_ in the menu of the panel, for example to show it on a second monitor. Close the window to bring the panel back into the main window. A floating window belongs to its workspace and is hidden while you work in another one."
+msgstr "Wähle im Menü des Panels _Eigenes Fenster_, zum Beispiel um es auf einem zweiten Monitor zu zeigen. Schließe das Fenster, um das Panel ins Hauptfenster zurückzuholen. Ein eigenes Fenster gehört zu seinem Arbeitsbereich und ist ausgeblendet, solange du in einem anderen arbeitest."
+
+#: src/workbench.md
+msgid "Screen readers cannot read a floating window yet. Keep panels in the main window if you use one."
+msgstr "Screenreader können ein eigenes Fenster noch nicht vorlesen. Lass die Panels im Hauptfenster, wenn du einen verwendest."
+
+#: src/workbench.md
+msgid "On Linux with Wayland, the desktop decides where a window appears, so Spurwerk cannot put windows back in their places. You also cannot drop a panel from one window on another in every desktop; use _Move to…_ instead. If you turn on _Run through XWayland_ in the preferences, windows return to their places from the next start on. Text can then look blurred on a desktop with a fractional scale."
+msgstr "Unter Linux mit Wayland entscheidet der Desktop, wo ein Fenster erscheint. Spurwerk kann Fenster dort nicht an ihre Plätze zurückstellen. Auch lässt sich nicht auf jedem Desktop ein Panel aus einem Fenster in einem anderen ablegen; verwende dann _Verschieben nach …_. Wenn du in den Einstellungen _Über XWayland ausführen_ einschaltest, kehren die Fenster ab dem nächsten Start an ihre Plätze zurück. Auf einem Desktop mit gebrochener Skalierung kann Text dann unscharf wirken."
+
+#: src/workbench.md
+msgid "Fill a monitor"
+msgstr "Einen Monitor ausfüllen"
+
+#: src/workbench.md
+msgid "Choose _View > Full screen…_, or press F11 on Windows and Linux. If you have several monitors, a dialog asks which one to use. The same command ends full screen."
+msgstr "Wähle _Ansicht > Vollbild …_ oder drücke unter Windows und Linux F11. Wenn du mehrere Monitore hast, fragt ein Dialog, welchen das Fenster ausfüllen soll. Derselbe Befehl beendet das Vollbild."
+
+#: src/workbench.md
+msgid "Change the shortcuts"
+msgstr "Die Tastenkürzel ändern"
+
+#: src/workbench.md src/languages.md
+msgid "Open the settings with _File > Settings_. On Linux, they are called _Preferences_."
+msgstr "Öffne die Einstellungen mit _Datei > Einstellungen_."
+
+#: src/workbench.md
+msgid "Choose the tab _Shortcuts_."
+msgstr "Wähle den Tab _Tastenkürzel_."
+
+#: src/workbench.md
+msgid "Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it."
+msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
+
+#: src/workbench.md
+msgid "Spurwerk refuses keys that another command, the system or the emergency stop needs. _Restore all shortcuts_ brings the original ones back."
+msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl, das System oder der Nothalt braucht. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
+
+#: src/projects.md
+msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."
+msgstr "Ein Projekt enthält alles über eine Anlage. Es ist eine Datei mit der Endung `.spwk`, die du wie jede andere Datei kopieren, verschieben und sichern kannst."
+
+#: src/projects.md
+msgid "Begin, open and save a Project"
+msgstr "Ein Projekt beginnen, öffnen und speichern"
+
+#: src/projects.md
+msgid "What you want"
+msgstr "Was du möchtest"
+
+#: src/projects.md
+msgid "Menu _File_"
+msgstr "Menü _Datei_"
+
+#: src/projects.md
+msgid "Windows and Linux"
+msgstr "Windows und Linux"
+
+#: src/projects.md src/data.md
+msgid "macOS"
+msgstr "macOS"
+
+#: src/projects.md
+msgid "Begin an empty Project"
+msgstr "Ein leeres Projekt beginnen"
+
+#: src/projects.md
+msgid "_New_"
+msgstr "_Neu_"
+
+#: src/projects.md
+msgid "Ctrl+N"
+msgstr "Strg+N"
+
+#: src/projects.md
+msgid "⌘N"
+msgstr "⌘N"
+
+#: src/projects.md
+msgid "Open a file"
+msgstr "Eine Datei öffnen"
+
+#: src/projects.md
+msgid "_Open…_"
+msgstr "_Öffnen …_"
+
+#: src/projects.md
+msgid "Ctrl+O"
+msgstr "Strg+O"
+
+#: src/projects.md
+msgid "⌘O"
+msgstr "⌘O"
+
+#: src/projects.md
+msgid "Write to the same file"
+msgstr "In dieselbe Datei schreiben"
+
+#: src/projects.md
+msgid "_Save_"
+msgstr "_Speichern_"
+
+#: src/projects.md
+msgid "Ctrl+S"
+msgstr "Strg+S"
+
+#: src/projects.md
+msgid "⌘S"
+msgstr "⌘S"
+
+#: src/projects.md
+msgid "Write to another file"
+msgstr "In eine andere Datei schreiben"
+
+#: src/projects.md
+msgid "_Save as…_"
+msgstr "_Speichern unter …_"
+
+#: src/projects.md
+msgid "Ctrl+Shift+S"
+msgstr "Strg+Umschalt+S"
+
+#: src/projects.md
+msgid "⇧⌘S"
+msgstr "⇧⌘S"
+
+#: src/projects.md
+msgid "The title of the window shows the name of the Project. _(changed)_ means that something is not saved yet. If you begin or open another Project or quit then, Spurwerk asks whether to save."
+msgstr "Der Titel des Fensters zeigt den Namen des Projekts. _(geändert)_ bedeutet, dass etwas noch nicht gespeichert ist. Wenn du dann ein anderes Projekt beginnst oder öffnest oder das Programm beendest, fragt Spurwerk, ob es speichern soll."
+
+#: src/projects.md
+msgid "You can keep working while a file is written. If the program or the computer stops at that moment, the old file stays as it was."
+msgstr "Während eine Datei geschrieben wird, kannst du weiterarbeiten. Wenn das Programm oder der Rechner in diesem Moment stehen bleibt, bleibt die alte Datei, wie sie war."
+
+#: src/projects.md
+msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
+msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
+
+#: src/projects.md
+msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_. If Spurwerk says that there is no dialog for files, install the package `xdg-desktop-portal` and the portal for your desktop."
+msgstr "_Öffnen…_ und _Speichern unter…_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn dein Desktop über _XDG Desktop Portal_ bereit. Meldet Spurwerk, dass es keinen Dateidialog gibt, installiere das Paket `xdg-desktop-portal` und das Portal für deinen Desktop."
+
+#: src/projects.md
+msgid "Undo"
+msgstr "Rückgängig machen"
+
+#: src/projects.md
+msgid "_Edit > Undo_ takes the last change back, and _Redo_ does it again. The menu names the change. You can undo every change since you opened the Project, also after saving."
+msgstr "_Bearbeiten > Rückgängig_ nimmt die letzte Änderung zurück, und _Wiederholen_ führt sie noch einmal aus. Das Menü nennt die Änderung. Du kannst jede Änderung seit dem Öffnen des Projekts zurücknehmen, auch nach dem Speichern."
+
+#: src/projects.md
+msgid "If a file does not open"
+msgstr "Wenn sich eine Datei nicht öffnen lässt"
+
+#: src/projects.md
+msgid "**The file is damaged:** Spurwerk opens what it can read, says which part is missing and does not let you change the Project. Choose _Save a copy…_ to go on without that part. The damaged file is never replaced."
+msgstr "**Die Datei ist beschädigt:** Spurwerk öffnet, was es lesen kann, sagt, welcher Teil fehlt, und lässt dich das Projekt nicht ändern. Wähle _Kopie speichern …_, um ohne diesen Teil weiterzuarbeiten. Die beschädigte Datei wird nie ersetzt."
+
+#: src/projects.md
+msgid "**A newer version saved the file:** you can look at the Project if the file can be read. Update Spurwerk to change it."
+msgstr "**Eine neuere Version hat die Datei gespeichert:** Du kannst das Projekt ansehen, wenn die Datei lesbar ist. Aktualisiere Spurwerk, um es zu ändern."
+
+#: src/projects.md
+msgid "**A version for testing saved the file:** such versions, whose number has an ending such as `-beta.1`, open only files that they saved themselves."
+msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
+
+#: src/languages.md
+msgid "Choose language, theme and scale"
+msgstr "Sprache, Theme und Skalierung wählen"
+
+#: src/languages.md
+msgid "On the tab _General_, choose the language, the theme or the scale."
+msgstr "Wähle auf dem Tab _Allgemein_ die Sprache, das Theme oder die Skalierung."
+
+#: src/languages.md
+msgid "A change takes effect at once and is kept for the next start."
+msgstr "Eine Änderung wirkt sofort und bleibt für den nächsten Start erhalten."
+
+#: src/languages.md
+msgid "**Language:** English and German come with the program. Every language is listed in itself, with the share of the texts that it has. A text that is missing appears in English."
+msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
+
+#: src/languages.md
+msgid "**Theme:** the colours of the program."
+msgstr "**Theme:** die Farben des Programms."
+
+#: src/languages.md
+msgid "**Scale:** the size of everything in the window, from 80 % to 200 %."
+msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %."
+
+#: src/languages.md
+msgid "Add a language"
+msgstr "Eine Sprache hinzufügen"
+
+#: src/languages.md
+msgid "A language pack is a folder with text files. Put it into the folder `languages` of your [data folder](data.md#content) and start Spurwerk again. The language is then in the list."
+msgstr "Ein Sprachpaket ist ein Ordner mit Textdateien. Lege ihn in den Ordner `languages` deines [Datenordners](data.md#content) und starte Spurwerk neu. Danach steht die Sprache in der Liste."
+
+#: src/languages.md
+msgid "If a pack has an error, Spurwerk names it at the start and runs without it. Languages that are written from right to left are not shown in the right order yet."
+msgstr "Hat ein Paket einen Fehler, nennt Spurwerk ihn beim Start und läuft ohne das Paket. Sprachen, die von rechts nach links geschrieben werden, erscheinen noch nicht in der richtigen Reihenfolge."
+
+#: src/languages.md
+msgid "Add a theme"
+msgstr "Ein Theme hinzufügen"
+
+#: src/languages.md
+msgid "Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again."
+msgstr "Lege den Ordner des Themes in den Ordner `themes` deines Datenordners und starte Spurwerk neu."
+
+#: src/languages.md
+msgid "A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so in the settings."
+msgstr "Ein Theme kann nicht verbergen, was eine Anlage sicher hält. Sind seine Farben für den Nothalt, für Fehler oder für besetzte Gleise zu schlecht zu sehen, verwendet Spurwerk die des Themes, auf dem es beruht, und sagt das in den Einstellungen."
+
+#: src/data.md
+msgid "Where your data is"
+msgstr "Wo deine Daten sind"
+
+#: src/data.md
+msgid "Spurwerk keeps everything it stores for you in one folder, the data folder."
+msgstr "Spurwerk bewahrt alles, was es für dich speichert, in einem Ordner auf, dem Datenordner."
+
+#: src/data.md
+msgid "Version"
+msgstr "Version"
+
+#: src/data.md
+msgid "Data folder"
+msgstr "Datenordner"
+
+#: src/data.md
+msgid "Portable version for Windows"
+msgstr "Portable Version für Windows"
+
+#: src/data.md
+msgid "`spurwerk-data`, beside the program"
+msgstr "`spurwerk-data`, neben dem Programm"
+
+#: src/data.md
+msgid "AppImage with the file `spurwerk.portable` beside it"
+msgstr "AppImage mit der Datei `spurwerk.portable` daneben"
+
+#: src/data.md
+msgid "`spurwerk-data`, beside the AppImage"
+msgstr "`spurwerk-data`, neben dem AppImage"
+
+#: src/data.md
+msgid "Windows"
+msgstr "Windows"
+
+#: src/data.md
+msgid "`%LOCALAPPDATA%\\Spurwerk`"
+msgstr "`%LOCALAPPDATA%\\Spurwerk`"
+
+#: src/data.md
+msgid "`~/Library/Application Support/org.spurwerk.spurwerk`"
+msgstr "`~/Library/Application Support/org.spurwerk.spurwerk`"
+
+#: src/data.md
+msgid "Flatpak"
+msgstr "Flatpak"
+
+#: src/data.md
+msgid "`~/.var/app/org.spurwerk.spurwerk/data/spurwerk`"
+msgstr "`~/.var/app/org.spurwerk.spurwerk/data/spurwerk`"
+
+#: src/data.md
+msgid "Linux, other packages"
+msgstr "Linux, andere Pakete"
+
+#: src/data.md
+msgid "`$XDG_DATA_HOME/spurwerk`, usually `~/.local/share/spurwerk`"
+msgstr "`$XDG_DATA_HOME/spurwerk`, meist `~/.local/share/spurwerk`"
+
+#: src/data.md
+msgid "What is in the data folder"
+msgstr "Was im Datenordner liegt"
+
+#: src/data.md
+msgid "Folder"
+msgstr "Ordner"
+
+#: src/data.md
+msgid "Content"
+msgstr "Inhalt"
+
+#: src/data.md
+msgid "`settings`"
+msgstr "`settings`"
+
+#: src/data.md
+msgid "Language, theme, scale, shortcuts and the arrangement of the windows"
+msgstr "Sprache, Theme, Skalierung, Tastenkürzel und die Anordnung der Fenster"
+
+#: src/data.md
+msgid "`languages`"
+msgstr "`languages`"
+
+#: src/data.md
+msgid "Language packs that you added"
+msgstr "Sprachpakete, die du hinzugefügt hast"
+
+#: src/data.md
+msgid "`themes`"
+msgstr "`themes`"
+
+#: src/data.md
+msgid "Themes that you added"
+msgstr "Themes, die du hinzugefügt hast"
+
+#: src/data.md
+msgid "`logs`"
+msgstr "`logs`"
+
+#: src/data.md
+msgid "What the program noted about problems, for example a file it could not read"
+msgstr "Was das Programm über Probleme notiert hat, zum Beispiel über eine Datei, die es nicht lesen konnte"
+
+#: src/data.md
+msgid "Use another folder"
+msgstr "Einen anderen Ordner verwenden"
+
+#: src/data.md
+msgid "Start Spurwerk with the option `--data-root` and the path of the folder:"
+msgstr "Starte Spurwerk mit der Option `--data-root` und dem Pfad des Ordners:"
+
+#: src/data.md
+msgid "Instead of the option you can set the environment variable `SPWK_DATA_ROOT`. The option goes before the variable. The folder must be missing, empty or a data folder of Spurwerk already, so that no other files are mixed with it."
+msgstr "Statt der Option kannst du die Umgebungsvariable `SPWK_DATA_ROOT` setzen. Die Option geht der Variablen vor. Der Ordner muss fehlen, leer sein oder schon ein Datenordner von Spurwerk sein, damit sich keine anderen Dateien darunter mischen."
+
+#: src/data.md
+msgid "The Flatpak reaches such a folder only after you allow it, with `flatpak override --user --filesystem=<folder> org.spurwerk.spurwerk`."
+msgstr "Das Flatpak erreicht einen solchen Ordner erst, wenn du es erlaubst, mit `flatpak override --user --filesystem=<folder> org.spurwerk.spurwerk`."
+
+#: src/data.md
+msgid "Move or save your data"
+msgstr "Deine Daten verschieben oder sichern"
+
+#: src/data.md
+msgid "Quit Spurwerk before you copy or move the data folder. Only one running program can use it at a time."
+msgstr "Beende Spurwerk, bevor du den Datenordner kopierst oder verschiebst. Nur ein laufendes Programm kann ihn zur selben Zeit verwenden."
+
+#: src/data.md
+msgid "A newer version takes over the data of an older one. An older version does not change data that a newer one wrote."
+msgstr "Eine neuere Version übernimmt die Daten einer älteren. Eine ältere Version ändert keine Daten, die eine neuere geschrieben hat."
+
+#: src/data.md
+msgid "If something cannot be read"
+msgstr "Wenn sich etwas nicht lesen lässt"
+
+#: src/data.md
+msgid "If the settings or a pack cannot be read, Spurwerk starts anyway and lists the problems in a dialog. It keeps the damaged file, so nothing is lost. The folder `logs` holds the details."
+msgstr "Lassen sich die Einstellungen oder ein Paket nicht lesen, startet Spurwerk trotzdem und nennt die Probleme in einem Dialog. Die beschädigte Datei bleibt erhalten, es geht also nichts verloren. Die Einzelheiten stehen im Ordner `logs`."

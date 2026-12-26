@@ -1,6 +1,6 @@
 # Tool inventory
 
-> **Doc type:** Living reference — review of M0, proposals open. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — review of M0, proposals open. Last reviewed: 2026-12-24.
 
 The languages and tools that M0 uses for editing, building, testing, checking, packaging and
 releasing, each compared with the current guidance of its makers, as
@@ -17,7 +17,7 @@ the program itself.
 
 | Tool | Version here | Latest stable | Source | Guidance read, and how we stand |
 |---|---|---|---|---|
-| Rust, Cargo, rustfmt, rustup's `rust-toolchain.toml` | 1.101.0-beta.7 (channel `beta-2026-12-18`) | 1.100.1; 1.101.0 is planned for 2026-12-24 | [rust-lang/rust](https://github.com/rust-lang/rust/releases) | A dated pin makes every machine and CI use one toolchain. The beta is a stopgap of O-76 and ends with the release of 1.101.0 |
+| Rust, Cargo, rustfmt, rustup's `rust-toolchain.toml` | 1.101.0 | 1.101.0 (2026-12-24) | [rust-lang/rust](https://github.com/rust-lang/rust/releases) | An exact pin makes every machine and CI use one toolchain (O-76) |
 | Clippy | 0.1.101 | Comes with the toolchain | [Clippy's book, CI](https://github.com/rust-lang/rust-clippy/blob/master/book/src/continuous_integration/README.md), [lint groups](https://github.com/rust-lang/rust-clippy/blob/master/book/src/lints.md) | Recommends `-Dwarnings` in CI, Clippy from the compiling toolchain, and single lints instead of the whole group `restriction`. All three hold |
 | Google Rust Style Guide | Page of 2026-12-23 | – | [Style guide](https://google.github.io/styleguide/rustguide.html) | Read fresh at the start of M0's code |
 | `cargo-deny` | 0.22.3 | 0.22.3 | [Its book, advisories](https://github.com/EmbarkStudios/cargo-deny/blob/main/docs/src/checks/advisories/cfg.md) | A yanked crate only warns by default; our supply-chain rule forbids it, so `deny.toml` sets `yanked = "deny"` |
@@ -25,7 +25,15 @@ the program itself.
 | gitleaks | 8.30.1 | 8.30.1 | [README](https://github.com/gitleaks/gitleaks) | **Its author calls it feature complete:** only security patches follow, and new work goes into Betterleaks. See proposal P4 |
 | actionlint | 1.7.12 | 1.7.12 | [Usage](https://github.com/rhysd/actionlint/blob/main/docs/usage.md) | Runs ShellCheck on scripts when it is installed, as on the Ubuntu runner. It does not know the Ubuntu 26.04 labels yet, which `.github/actionlint.yaml` adds |
 | zizmor | 1.33.1 | 1.33.1 | [Usage](https://github.com/zizmorcore/zizmor/blob/main/docs/usage.md) | Runs offline with the persona `pedantic`, stricter than the default |
+| `cargo-fuzz` with `libfuzzer-sys` | 0.13.2 with 0.4.13 | 0.13.2 with 0.4.13 | [README](https://github.com/rust-fuzz/cargo-fuzz) | Asks for a nightly compiler because of the sanitizers; ADR-0018 runs it on the pinned toolchain with `--sanitizer none` |
+| `actions/cache` | 6.1.0, pinned by commit | 6.1.0 | [Releases](https://github.com/actions/cache/releases) | Keeps the inputs of the fuzz targets; restoring and saving are separate steps |
+| `actions/upload-artifact` | 7.0.2, pinned by commit | 7.0.2 | [Releases](https://github.com/actions/upload-artifact/releases) | Uploads the encrypted report of a crash, and hands packages from one job of `release.yml` to the next |
+| `actions/download-artifact` | 8.0.2, pinned by commit | 8.0.2 (read 2026-12-23) | [Releases](https://github.com/actions/download-artifact/releases) | Fetches those packages; checks their digest itself |
 | Rocky Linux 10 container | Digest in `check.yml` | – | [Image](https://hub.docker.com/r/rockylinux/rockylinux) | Pinned by digest; the digest needs renewing by hand. See proposal P2 |
+| mdBook with `mdbook-i18n-helpers` | 0.5.4 with 0.4.0 | 0.5.4 with 0.4.0 | [mdBook](https://github.com/rust-lang/mdBook), [helpers](https://github.com/google/mdbook-i18n-helpers) | Installed with `--locked` at exact versions. We use a template of our own, so an update of mdBook is read for changes to its default template |
+| Nu Html Checker | 26.12.22, npm package `vnu-jar`, pinned by checksum | 26.12.22 | [validator](https://github.com/validator/validator) | Its GitHub release `latest` moves, so CI takes the npm package, whose versions stay. In CI only |
+| axe-core | 4.14.1, pinned by checksum | 4.14.1 | [axe-core](https://github.com/dequelabs/axe-core) | Runs in the Chrome of the runner over the built guide, without a test framework. In CI only |
+| diffoscope | Package `diffoscope-minimal` of the runner's Ubuntu | – | [diffoscope](https://diffoscope.org) | Installed only when the two builds of a release differ, to explain the difference (O-51) |
 | Git | 2.56.1 on the owner's machine | 2.56.1 | [Git for Windows](https://github.com/git-for-windows/git/releases) | SHA-256 repositories need 2.30 or later (O-63) |
 | GitHub CLI | 2.108.0 | 2.108.0 | [cli/cli](https://github.com/cli/cli/releases) | – |
 | PowerShell | 7.7.1 | 7.7.1 | [PowerShell](https://github.com/PowerShell/PowerShell/releases) | The exit code of each native program is checked at once (`development.md`) |
@@ -43,8 +51,6 @@ They enter with the slice that needs them, and their version is read again on th
 | `proptest` | 1.12.0 | Property tests | Its README says that it "sees passive maintenance"; it still released in October 2026 |
 | `insta` | 1.49.0 | Snapshot tests | – |
 | `criterion` | 0.8.2 | Benchmarks | – |
-| `cargo-fuzz` | 0.13.2 | Fuzz targets (ADR-0018) | [Its README](https://github.com/rust-fuzz/cargo-fuzz) asks for a nightly compiler because of the sanitizers; ADR-0018 runs it on stable with `--sanitizer none` |
-| mdBook with `mdbook-i18n-helpers` | 0.5.4 with 0.4.0 | User guide (ADR-0019) | – |
 | `cargo-cyclonedx` | 0.5.10 | SBOM (O-46) | – |
 | Cosign | 3.1.7 | Signatures (O-46) | 04 §10 names 3.1.6 of 2026-12-09 |
 | `actions/attest` | 4.2.2 | Attestations (ADR-0035) | – |

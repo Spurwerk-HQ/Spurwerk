@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Placing pieces and taking them away.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use spwk_catalogue::api::Article;
+use spwk_catalogue::api::Measures;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::ObjectId;
+
+use crate::connecting::Parting;
+use crate::connecting::Partners;
+use crate::connecting::Tolerance;
+use crate::edit::Change;
+use crate::edit::Edit;
+use crate::piece::Piece;
+use crate::piece::Source;
+use crate::plan::TrackPlan;
+use crate::refusal::Refusal;
+
+/// A piece that is not part of the plan yet.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NewPiece {
+    /// What it is made of.
+    pub source: Source,
+    /// Its shape about its own origin.
+    pub geometry: Arc<TrackGeometry>,
+    /// Where it goes.
+    pub placement: Placement,
+    /// The layer it goes on.
+    pub layer: ObjectId,
+}
+
+impl NewPiece {
+    /// A piece of `article`.
+    #[must_use]
+    pub fn of_article(article: &Article, placement: Placement, layer: ObjectId) -> Self {
+        let source = if matches!(article.track.measures, Measures::Flex { .. }) {
+            Source::Flex(article.id)
+        } else {
+            Source::Article(article.id)
+        };
+        Self {
+            source,
+            geometry: Arc::new(article.track.geometry.clone()),
+            placement,
+            layer,
+        }
+    }
+
+    /// Track of no article along `curve`.
+    #[must_use]
+    pub fn free(curve: Curve, layer: ObjectId) -> Self {
+        Self {
+            source: Source::Free,
+            geometry: Arc::new(TrackGeometry::of_curve(curve)),
+            placement: Placement::IDENTITY,
+            layer,
+        }
+    }
+
+    pub(crate) fn with_id(self, id: ObjectId) -> Piece {
+        Piece {
+            id,
+            source: self.source,
+            geometry: Some(self.geometry),
+            placement: self.placement,
+            layer: self.layer,
+            is_locked: false,
+        }
+    }
+}
+
+impl TrackPlan {
+    /// Places pieces, numbered from `first_id` on, and joins them to what they meet.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says why nothing was placed.
+    pub fn place(
+        &self,
+        pieces: impl IntoIterator<Item = NewPiece>,
+        first_id: ObjectId,
+        tolerance: Tolerance,
+    ) -> Result<Edit, Refusal> {
+        let mut next = Some(first_id);
+        let mut placed = BTreeSet::new();
+        let mut edit = Edit::default();
+        for piece in pieces {
+            let layer = self.layer(piece.layer).ok_or(Refusal::UnknownLayer)?;
+            if layer.is_locked {
+                return Err(Refusal::Locked);
+            }
+            if !piece.placement.is_finite() {
+                return Err(Refusal::OutOfRange);
+            }
+            let id = next.ok_or(Refusal::Full)?;
+            next = id.next();
+            placed.insert(id);
+            edit.push(Change::Piece {
+                id,
+                before: None,
+                after: Some(Arc::new(piece.with_id(id))),
+            });
+        }
+        self.join_after(&mut edit, &placed, Partners::Any, tolerance);
+        Ok(edit)
+    }
+    /// Takes pieces away, together with their connections.
+    ///
+    /// # Errors
+    ///
+    /// The refusal says that a piece is unknown or locked.
+    pub fn remove(&self, pieces: &BTreeSet<ObjectId>) -> Result<Edit, Refusal> {
+        let removed = pieces
+            .iter()
+            .map(|id| self.editable(*id))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut edit = Edit::default();
+        self.part(&mut edit, pieces, Parting::All);
+        for piece in removed {
+            edit.push(Change::Piece {
+                id: piece.id,
+                before: Some(Arc::clone(piece)),
+                after: None,
+            });
+        }
+        Ok(edit)
+    }
+}

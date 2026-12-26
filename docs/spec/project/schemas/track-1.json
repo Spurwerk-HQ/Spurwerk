@@ -1,0 +1,358 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "CurveValue": {
+      "description": "A curve of the centre line.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A curve whose curvature changes evenly along its length: a straight with none, an arc with\nthe same at both ends, otherwise a clothoid.",
+          "properties": {
+            "curvature": {
+              "description": "The curvature at both ends in radians per millimetre, positive to the left.",
+              "items": {
+                "$ref": "#/$defs/Number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "kind": {
+              "const": "sweep",
+              "type": "string"
+            },
+            "length": {
+              "$ref": "#/$defs/Number",
+              "description": "The length in millimetres."
+            },
+            "start": {
+              "$ref": "#/$defs/PoseValue",
+              "description": "The start, looking along the curve."
+            }
+          },
+          "required": [
+            "kind",
+            "start",
+            "length",
+            "curvature"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A cubic Bézier.",
+          "properties": {
+            "kind": {
+              "const": "bezier",
+              "type": "string"
+            },
+            "points": {
+              "description": "The start, the two handles and the end in millimetres.",
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/Number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "points"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EndpointValue": {
+      "additionalProperties": false,
+      "description": "An endpoint of a piece.",
+      "properties": {
+        "endpoint": {
+          "description": "The place of the endpoint in the list of its geometry, from 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "piece": {
+          "$ref": "#/$defs/Id",
+          "description": "The piece."
+        }
+      },
+      "required": [
+        "piece",
+        "endpoint"
+      ],
+      "type": "object"
+    },
+    "GeometryValue": {
+      "additionalProperties": false,
+      "description": "The endpoints of track and the ways between them.",
+      "properties": {
+        "endpoints": {
+          "description": "The endpoints, which look away from the track.",
+          "items": {
+            "$ref": "#/$defs/PoseValue"
+          },
+          "type": "array"
+        },
+        "positions": {
+          "description": "The positions of the moving parts; track without any has one.",
+          "items": {
+            "$ref": "#/$defs/PositionValue"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "endpoints",
+        "positions"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "description": "The ID of an object of the Project, from 1 to 2^53 - 1.",
+      "format": "uint64",
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "LayerValue": {
+      "additionalProperties": false,
+      "description": "A layer.",
+      "properties": {
+        "colour": {
+          "description": "The red, green and blue of its track in sRGB; without it the theme gives the colour.",
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The ID, which no piece or other layer has."
+        },
+        "locked": {
+          "description": "Whether the pieces of the layer are locked.",
+          "type": "boolean"
+        },
+        "module": {
+          "description": "Whether the layer is a module.",
+          "type": "boolean"
+        },
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The name, which may be empty."
+        },
+        "visible": {
+          "description": "Whether the plan shows the layer.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "visible",
+        "locked",
+        "module"
+      ],
+      "type": "object"
+    },
+    "Number": {
+      "description": "A finite number; JSON has no others.",
+      "format": "double",
+      "type": "number"
+    },
+    "PieceValue": {
+      "additionalProperties": false,
+      "description": "A track piece. It has an article, a geometry or, as flex track, both.",
+      "properties": {
+        "article": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Uuid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The article, listed in the part `articles`."
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GeometryValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The shape of free track, or of flex track as it was bent and cut."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The ID, which no layer or other piece has."
+        },
+        "layer": {
+          "$ref": "#/$defs/Id",
+          "description": "The layer that the piece lies on."
+        },
+        "locked": {
+          "description": "Whether the piece is locked.",
+          "type": "boolean"
+        },
+        "placement": {
+          "$ref": "#/$defs/PlacementValue",
+          "description": "Where the piece lies."
+        }
+      },
+      "required": [
+        "id",
+        "layer",
+        "placement",
+        "locked"
+      ],
+      "type": "object"
+    },
+    "PlacementValue": {
+      "additionalProperties": false,
+      "description": "Where a shape lies: mirrored at its x axis if so, then turned about its origin, then moved.",
+      "properties": {
+        "at": {
+          "description": "Where the origin of the shape goes, in millimetres.",
+          "items": {
+            "$ref": "#/$defs/Number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "mirrored": {
+          "description": "Whether the shape is mirrored.",
+          "type": "boolean"
+        },
+        "rotation": {
+          "$ref": "#/$defs/Number",
+          "description": "The turn in radians against the clock."
+        }
+      },
+      "required": [
+        "at",
+        "rotation",
+        "mirrored"
+      ],
+      "type": "object"
+    },
+    "PoseValue": {
+      "additionalProperties": false,
+      "description": "A place and a direction.",
+      "properties": {
+        "at": {
+          "description": "The place in millimetres, x to the right and y up.",
+          "items": {
+            "$ref": "#/$defs/Number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "direction": {
+          "$ref": "#/$defs/Number",
+          "description": "The direction in radians against the clock from the x axis."
+        }
+      },
+      "required": [
+        "at",
+        "direction"
+      ],
+      "type": "object"
+    },
+    "PositionValue": {
+      "additionalProperties": false,
+      "description": "The ways that are open in one position of the moving parts.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "The name of the position, which may be empty."
+        },
+        "ways": {
+          "description": "Each way as its curves in their order. The end of one lies at the start of the next.",
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CurveValue"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "ways"
+      ],
+      "type": "object"
+    },
+    "Text": {
+      "description": "A text of at most 10,000 characters.",
+      "maxLength": 10000,
+      "type": "string"
+    },
+    "Uuid": {
+      "description": "A UUID as RFC 9562 §4 writes it, in lower-case letters.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "type": "string"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/project/track-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The track plan.",
+  "properties": {
+    "connections": {
+      "description": "The pairs of joined endpoints. No endpoint is in two of them.",
+      "items": {
+        "items": {
+          "$ref": "#/$defs/EndpointValue"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "layers": {
+      "description": "The layers, the lowest first; there is at least one.",
+      "items": {
+        "$ref": "#/$defs/LayerValue"
+      },
+      "type": "array"
+    },
+    "pieces": {
+      "description": "The track pieces.",
+      "items": {
+        "$ref": "#/$defs/PieceValue"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "layers",
+    "pieces",
+    "connections"
+  ],
+  "title": "TrackPart",
+  "type": "object"
+}

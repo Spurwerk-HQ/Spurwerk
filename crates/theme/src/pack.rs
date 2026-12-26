@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Reading a theme pack: its manifest and its token files.
+
+use std::ops::Range;
+
+use toml::de::DeTable;
+use toml::de::DeValue;
+
+use crate::error;
+use crate::error::ThemeError;
+use crate::error::ThemeProblem;
+use crate::limit::MAX_TOKEN_FILES;
+use crate::limit::MAX_VALUES;
+use crate::manifest;
+use crate::manifest::Manifest;
+use crate::setting;
+use crate::setting::Palette;
+use crate::token_settings::TokenSettings;
+
+const PALETTE: &str = "palette";
+const COMPONENT: &str = "component";
+
+/// The texts of a theme pack, which can come from anyone.
+#[derive(Clone, Copy, Debug)]
+pub struct PackSource<'a> {
+    /// The text of `theme.toml`.
+    pub manifest: &'a str,
+    /// The files that set tokens.
+    pub token_files: &'a [TokenFile<'a>],
+}
+
+/// One file that sets tokens.
+#[derive(Clone, Copy, Debug)]
+pub struct TokenFile<'a> {
+    /// The name that messages use.
+    pub name: &'a str,
+    /// The text, in TOML.
+    pub text: &'a str,
+}
+
+/// A theme pack that was read: well formed, though not yet complete.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pack {
+    manifest: Manifest,
+    settings: TokenSettings,
+}
+
+impl Pack {
+    /// Reads a pack within fixed limits for size, count and depth.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ThemeError`] with file and line of the first problem.
+    pub fn parse(source: &PackSource<'_>) -> Result<Self, ThemeError> {
+        let manifest = manifest::parse(source.manifest)?;
+        if source.token_files.len() > MAX_TOKEN_FILES {
+            return Err(ThemeError::TooManyFiles);
+        }
+        let documents = source
+            .token_files
+            .iter()
+            .map(Document::parse)
+            .collect::<Result<Vec<_>, _>>()?;
+        check_count(&documents)?;
+        let palette = read_palette(&documents)?;
+        let mut pack = Self {
+            manifest,
+            settings: TokenSettings::default(),
+        };
+
+        for document in &documents {
+            for entry in document.entries()? {
+                if entry.group == PALETTE {
+                    continue;
+                }
+
+                pack.settings
+                    .set(entry.name(), entry.value, &palette)
+                    .map_err(|problem| document.error(entry.span, problem))?;
+            }
+        }
+        Ok(pack)
+    }
+
+    /// What the pack says about itself.
+    #[must_use]
+    pub fn manifest(&self) -> &Manifest {
+        &self.manifest
+    }
+
+    pub(crate) fn into_parts(self) -> (Manifest, TokenSettings) {
+        (self.manifest, self.settings)
+    }
+}
+
+/// One line that sets a value.
+struct Entry<'a> {
+    group: &'a str,
+    /// The component whose part the value is for, in the group of component tokens.
+    component: Option<&'a str>,
+    key: &'a str,
+    value: &'a DeValue<'a>,
+    span: Range<usize>,
+}
+
+impl Entry<'_> {
+    /// The full name of the token.
+    fn name(&self) -> String {
+        match self.component {
+            Some(component) => format!("{}.{component}.{}", self.group, self.key),
+            None => format!("{}.{}", self.group, self.key),
+        }
+    }
+}
+
+/// A token file whose TOML is sound.
+struct Document<'a> {
+    file: &'a TokenFile<'a>,
+    table: DeTable<'a>,
+}
+
+impl<'a> Document<'a> {
+    fn parse(file: &'a TokenFile<'a>) -> Result<Self, ThemeError> {
+        error::check_size(file.name, file.text)?;
+        let table = DeTable::parse(file.text)
+            .map_err(|error| error::syntax(file.name, file.text, &error))?
+            .into_inner();
+        Ok(Self { file, table })
+    }
+
+    fn error(&self, span: Range<usize>, problem: ThemeProblem) -> ThemeError {
+        error::at(self.file.name, self.file.text, span.start, problem)
+    }
+
+    /// Every value of the file with its group, or an error for a value outside a group.
+    fn entries(&self) -> Result<Vec<Entry<'_>>, ThemeError> {
+        let mut entries = Vec::new();
+        for (group, content) in &self.table {
+            let Some(roles) = content.get_ref().as_table() else {
+                let problem = ThemeProblem::Value("a group of tokens, such as `[surface]`");
+                return Err(self.error(group.span(), problem));
+            };
+            if group.get_ref() != COMPONENT {
+                entries.extend(group_entries(group.get_ref(), None, roles));
+                continue;
+            }
+
+            for (component, content) in roles {
+                let Some(parts) = content.get_ref().as_table() else {
+                    let problem = ThemeProblem::Value(
+                        "the tokens of a component, such as `[component.button]`",
+                    );
+                    return Err(self.error(component.span(), problem));
+                };
+                entries.extend(group_entries(
+                    group.get_ref(),
+                    Some(component.get_ref()),
+                    parts,
+                ));
+            }
+        }
+        Ok(entries)
+    }
+}
+
+fn group_entries<'a>(
+    group: &'a str,
+    component: Option<&'a str>,
+    values: &'a DeTable<'a>,
+) -> impl Iterator<Item = Entry<'a>> {
+    values.iter().map(move |(key, value)| Entry {
+        group,
+        component,
+        key: key.get_ref(),
+        value: value.get_ref(),
+        span: key.span(),
+    })
+}
+
+fn check_count(documents: &[Document<'_>]) -> Result<(), ThemeError> {
+    let mut count = 0;
+    for document in documents {
+        let entries = document.entries()?;
+        count += entries.len();
+        if count > MAX_VALUES {
+            return Err(document.error(0..0, ThemeProblem::TooManyValues));
+        }
+    }
+    Ok(())
+}
+
+fn read_palette(documents: &[Document<'_>]) -> Result<Palette, ThemeError> {
+    let mut palette = Palette::new();
+    for document in documents {
+        for entry in document.entries()? {
+            if entry.group != PALETTE {
+                continue;
+            }
+            let colour = setting::raw_colour(entry.value)
+                .map_err(|problem| document.error(entry.span.clone(), problem))?;
+            if palette.insert(entry.key.to_owned(), colour).is_some() {
+                let problem = ThemeProblem::Duplicate(format!("{PALETTE}.{}", entry.key));
+                return Err(document.error(entry.span, problem));
+            }
+        }
+    }
+    Ok(palette)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Write;
+
+    use super::*;
+    use crate::colour::Colour;
+    use crate::limit::MAX_FILE_BYTES;
+    use crate::test_pack::MANIFEST;
+    use crate::token::ColourToken;
+    use crate::token::LengthToken;
+    use crate::token::PatternToken;
+    use crate::token::TextToken;
+    use crate::value::Dip;
+
+    fn parse(text: &str) -> Result<Pack, ThemeError> {
+        Pack::parse(&PackSource {
+            manifest: MANIFEST,
+            token_files: &[TokenFile {
+                name: "a.toml",
+                text,
+            }],
+        })
+    }
+
+    fn problem(text: &str) -> (usize, ThemeProblem) {
+        match parse(text) {
+            Err(ThemeError::At { line, problem, .. }) => (line, problem),
+            other => panic!("expected a problem with a line, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn follows_references_through_the_palette_and_other_tokens() {
+        let pack = parse(
+            "[text]\nlink = \"text.primary\"\nprimary = \"palette.ink\"\n[palette]\nink = \"#010203\"",
+        )
+        .unwrap();
+        let link = pack.settings.colours.resolve(ColourToken::TextLink);
+        assert_eq!(link, Ok(Colour::opaque(1, 2, 3)));
+    }
+
+    #[test]
+    fn reads_the_tokens_of_a_component() {
+        let pack =
+            parse("[component.menu]\nfill = \"surface.raised\"\n[surface]\nraised = \"#010203\"")
+                .unwrap();
+        let fill = pack.settings.colours.resolve(ColourToken::MenuFill);
+        assert_eq!(fill, Ok(Colour::opaque(1, 2, 3)));
+        assert_eq!(
+            problem("[component.menu]\nfil = \"#010203\""),
+            (
+                2,
+                ThemeProblem::UnknownToken("component.menu.fil".to_owned())
+            )
+        );
+        assert!(matches!(
+            problem("[component]\nmenu = 1"),
+            (2, ThemeProblem::Value(_))
+        ));
+    }
+
+    #[test]
+    fn stops_at_a_circle_of_references() {
+        let pack = parse("[text]\nlink = \"text.primary\"\nprimary = \"text.link\"").unwrap();
+        assert_eq!(
+            pack.settings.colours.resolve(ColourToken::TextLink),
+            Err(ThemeError::ReferenceDepth { token: "text.link" })
+        );
+    }
+
+    #[test]
+    fn reads_every_kind_of_value() {
+        let pack = parse(
+            "[space]\n1 = 4\n[stroke]\nicon = 1.5\n[pattern]\ndash = [9, 6]\n[type]\n\
+             body = { face = \"sans\", weight = 400, size = 14, line-height = 20 }",
+        )
+        .unwrap();
+        assert_eq!(
+            pack.settings.lengths.resolve(LengthToken::Space1),
+            Ok(Dip::new(4.0))
+        );
+        assert_eq!(
+            pack.settings.lengths.resolve(LengthToken::StrokeIcon),
+            Ok(Dip::new(1.5))
+        );
+        let pattern = pack.settings.patterns.resolve(PatternToken::Dash).unwrap();
+        assert_eq!((pattern.dash, pattern.gap), (Dip::new(9.0), Dip::new(6.0)));
+        let body = pack.settings.text_styles.resolve(TextToken::Body).unwrap();
+        assert_eq!(
+            (body.size, body.line_height),
+            (Dip::new(14.0), Dip::new(20.0))
+        );
+    }
+
+    #[test]
+    fn names_the_line_of_a_problem() {
+        assert_eq!(
+            problem("[surface]\n\nwindos = \"#000000\""),
+            (3, ThemeProblem::UnknownToken("surface.windos".to_owned()))
+        );
+        assert_eq!(
+            problem("[text]\nlink = \"palette.ink\""),
+            (2, ThemeProblem::UnknownReference("palette.ink".to_owned()))
+        );
+        assert_eq!(
+            problem("[text]\nlink = \"space.1\""),
+            (2, ThemeProblem::UnknownReference("space.1".to_owned()))
+        );
+        assert!(matches!(
+            problem("[text]\nlink = "),
+            (2, ThemeProblem::Syntax(_))
+        ));
+        assert!(matches!(problem("text = 1"), (1, ThemeProblem::Value(_))));
+    }
+
+    #[test]
+    fn refuses_values_of_the_wrong_form() {
+        let wrong = [
+            "[text]\nlink = 5",
+            "[text]\nlink = \"#12345\"",
+            "[palette]\nink = \"text.link\"",
+            "[space]\n1 = -4",
+            "[space]\n1 = 1001",
+            "[space]\n1 = nan",
+            "[space]\n1 = \"#000000\"",
+            "[delay]\ntoast = 10001",
+            "[delay]\ntoast = -1",
+            "[delay]\ntoast = 0.5",
+            "[easing]\nenter = [0, 0, 1]",
+            "[easing]\nenter = [0, 0, 1, 1, 1]",
+            "[easing]\nenter = [0, 0, 1, 1.5]",
+            "[pattern]\ndash = [9]",
+            "[pattern]\ndash = [9, 0]",
+            "[pattern]\ndash = [9, 6, 3]",
+            "[type]\nbody = { face = \"serif\", weight = 400, size = 14, line-height = 20 }",
+            "[type]\nbody = { face = \"sans\", weight = 500, size = 14, line-height = 20 }",
+            "[type]\nbody = { face = \"sans\", weight = 400, size = 11, line-height = 20 }",
+            "[type]\nbody = { face = \"sans\", weight = 400, size = 14, line-height = 13 }",
+            "[type]\nbody = { face = \"sans\", weight = 400, size = 14 }",
+        ];
+        for text in wrong {
+            assert!(
+                matches!(problem(text), (2, ThemeProblem::Value(_))),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_a_token_set_twice() {
+        let token_files = ["a.toml", "b.toml"].map(|name| TokenFile {
+            name,
+            text: "[space]\n1 = 4",
+        });
+        let result = Pack::parse(&PackSource {
+            manifest: MANIFEST,
+            token_files: &token_files,
+        });
+        assert_eq!(
+            result,
+            Err(ThemeError::At {
+                file: "b.toml".to_owned(),
+                line: 2,
+                problem: ThemeProblem::Duplicate("space.1".to_owned()),
+            })
+        );
+    }
+
+    #[test]
+    fn refuses_more_than_the_limits_allow() {
+        let too_large = "#".repeat(MAX_FILE_BYTES + 1);
+        assert_eq!(problem(&too_large), (1, ThemeProblem::FileTooLarge));
+
+        let mut entries = "[palette]\n".to_owned();
+        for number in 0..=MAX_VALUES {
+            writeln!(entries, "c{number} = \"#000000\"").unwrap();
+        }
+        assert_eq!(problem(&entries).1, ThemeProblem::TooManyValues);
+
+        let deep = format!("[text]\nlink = {}", "[".repeat(1000));
+        assert!(matches!(problem(&deep), (2, ThemeProblem::Syntax(_))));
+
+        let files = [TokenFile {
+            name: "a",
+            text: "",
+        }; MAX_TOKEN_FILES + 1];
+        let source = PackSource {
+            manifest: MANIFEST,
+            token_files: &files,
+        };
+        assert_eq!(Pack::parse(&source), Err(ThemeError::TooManyFiles));
+    }
+}

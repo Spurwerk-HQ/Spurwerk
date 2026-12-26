@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-24.
+> accepted on 2026-12-20). Last reviewed: 2026-12-26.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -215,14 +215,14 @@ types only, no I/O.
 | `format-project` | The Project format (§6, ADR-0005): container, manifest with one entry per part, schema versions, forward-only migrations, limits for untrusted input; also reads Project templates from packages. Works on byte streams only; atomic save is the file service's (`ports-platform`). |
 | `store-collection` | Persistence of the Collection: the container of JSON parts, the photos and documents beside it and the removal of unreferenced files (ADR-0023, ADR-0041). |
 | `store-catalogue` | The Catalogue's data sets (ADR-0054): reads the starter set next to the program, reads and writes own entries and imports in the data root; and the reader of every Catalogue package kind (07 §4.2), with limits for untrusted input; keeps each entry's origin and licence (§2). |
-| `store-settings` | The settings as TOML in the data root. |
+| `store-settings` | The settings as TOML in the data root. A file it cannot read or convert leaves the defaults in force and is kept as `settings.unused.toml` when the next save replaces it; a file of a newer schema version is never replaced. Entries it does not know survive a save. |
 | `store-secrets` | Secrets (§2) apart from the settings; never in a backup or a log. Depot credentials are protected by the operating system: DPAPI, the Keychain, the Secret Service or the Flatpak's secret portal; on Linux without a keyring a file only the user can read, after the user confirms it; otherwise persistent pairing is refused (ADR-0029 rule 6). The signing key of a Depot pairing is protected the same way; `store-secrets` signs with it and never hands it out (ADR-0050 rule 4). |
 | `store-registry` | The package registry (§2): installed packages and versions, the active version, granted capabilities, quarantine state, the hashes checked at activation (07 §4.3, 08 §9.2), and the indexes the user added with their keys and the highest version accepted from each (ADR-0024). |
 | `store-recording` | Session recordings and session logs in the data root (R-SIM-9, R-OPS-6). |
 | `store-autosave` | The autosave ring per Project and the offer after a crash (R-NF-7, §6). |
 | `backup` | Backup archives (R-NF-17, R-NF-18, §6): writes the chosen parts through the storage port of each store, which `app` passes it, leaves secrets out, restores an archive as untrusted input with limits and a fuzz target after checking every checksum and saving the current state. |
 | `data-root` | The layout of the data root and its schema version (§8.1); the order of the stores' migrations, run through the storage port, at the first start after an update, after the safety copy of the affected parts (R-NF-16); the removal command where no uninstaller of ours exists (R-NF-15). |
-| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), workers and timers. A browser build adds a second implementation (§8). |
+| `platform-native` | The native platform services of `ports-platform`: the file service with atomic save (temporary file and rename; in the Flatpak in the folders the file-chooser portal granted, verified with O-49), the data root from the known-folder API, the XDG paths, the bundle folder or the portable marker and the `SPWK_` override (§8.1), the accessibility settings from WinRT `UISettings` and `AccessibilitySettings` on Windows, the XDG settings portal on Linux and `NSWorkspace` on macOS (§7.8, O-83), the menu bar of macOS with `muda` (ADR-0056), the dialogs for files (`rfd` on Windows and macOS, the desktop portal on Linux), workers and timers. A browser build adds a second implementation (§8). |
 | `audio` | Audio output for announcements and simulated sound (R-CTL-14, R-SIM-14) behind `ports-platform`; a native-code candidate (§11). |
 | `input-stop-devices` | Dedicated emergency-stop devices (R-SAFE-10, O-69): USB push buttons and foot switches at the computer from M5, and buttons of game controllers assigned as a stop from M8b. `app` runs it on a thread of its own, and it puts every trigger, and the loss of an enabled device, on its own channel to the latch, never through the runtime or the UI (ADR-0011). A device that types a key counts only where this thread reads it. |
 | `input-controllers` | Game controllers and USB joysticks as throttles (R-CTL-20), sending throttle commands to the runtime; a button assigned as a stop reaches the latch through `input-stop-devices`, never through the runtime. |
@@ -241,11 +241,11 @@ types only, no I/O.
 | `export-lists` | Parts, shopping, wiring, feeder, address and cut lists as CSV and JSON; their printable form is a `document`. |
 | `export-image` | PNG of the plan (R-IO-5) and image sequences of the 3D view (R-SCN-6), from the raster images the 2D and 3D views render, with the title and the alternative text as `iTXt` chunks (ADR-0013 rule 12). |
 | Further importers and exporters | One crate each when built: timetables (FPLedit, XPLN, CSV, JMRI; R-IO-9), JMRI and Rocrail panel files (R-IO-10), JMRI roster export and operations files (R-IO-16), glTF of own structures (R-SCN-8); control-program projects and command-station vehicle lists (R-IO-11) and other planning programs' layouts (R-IO-8) only where the format is documented or after O-21. |
-| `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M0c, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
+| `transport` | The native connections behind `ports-connection`: UDP for the Z21 and WebSocket for JMRI from M5, with TLS once O-14 is decided (ADR-0031); USB through `nusb` with bulk endpoints for the main lane and interrupt endpoints for the stop lane, and TCP, for Spurwerk Link (ADR-0026); after 1.0 serial and MQTT to brokers the user enters (R-HW-16); reconnect and timeouts. Every connection has a priority write path for the emergency stop: a lane thread outside the shared I/O runtime that takes the connection from the queue writer at the next frame boundary (§5.2). mDNS discovery queries run only while the connection dialog is open (R-HW-15, §9.3 D5). |
 | `backend-link` | Spurwerk Link behind `hal` (ADR-0026): translates between the protocol and the hardware ports, runs the Noise session over IP and the pairing over USB, writes the stop lane and the heartbeat through the priority write path, and offers the protocol monitor (R-HW-20). Real hardware before 1.0 is reached through it and the Z21 and JMRI backends (ADR-0031). |
 | `link-device-sim` | A Spurwerk Link device in memory, kind `connection`: serves the protocol over an in-memory connection and drives the `hal` implementation `app` gives it, in M4 the virtual layout, so that `backend-link` and the conformance suite run against it unchanged (ADR-0026). |
 | `link-conformance` | The conformance suite of Spurwerk Link, kind `support`: greeting, versions and features, stop, heartbeat and watchdog, reconnect, firmware update and limits, against `link-device-sim` in CI and against a device through `SPWK_HARDWARE_TEST` (ADR-0026). |
-| `backend-*` | One crate per protocol family behind `hal` (ADR-0003): `backend-z21` (R-HW-4) and `backend-jmri` over JMRI JSON (R-HW-3) in M0c (ADR-0031); after 1.0 (ADR-0025) direct backends for the other systems JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; it keeps at most the frames its peer processes in 20 ms below the app; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
+| `backend-*` | One crate per protocol family behind `hal` (ADR-0003): `backend-z21` (R-HW-4) and `backend-jmri` over JMRI JSON (R-HW-3) in M5 (ADR-0031, ADR-0067); after 1.0 (ADR-0025) direct backends for the other systems JMRI supports (R-HW-18) by the order in [05](05-roadmap.md), and a generic backend for self-built nodes over MQTT and a documented serial text protocol (R-HW-16). Each receives its connection by constructor, translates between its wire protocol and `hal` and nothing else (anti-corruption layer), and offers a protocol monitor (R-HW-20). Its priority lane writes the emergency stop through the connection's priority write path; it keeps at most the frames its peer processes in 20 ms below the app; after a stop it drops queued drive and track-power frames and refuses new ones until the latch is released (ADR-0011). |
 | `server` | The core of the optional network services for other clients: listeners, binding (off by default, loopback until the user enables the LAN, R-SEC-5), pairing, rate limits, TLS, and the client-protocol port. Each listener recognises a client's stop message on its own thread before any parsing queue or rate limit and puts it on its own channel to the latch; stop messages are exempt from rate limits (§5.2). The mDNS advertisement of each service, with a switch of its own, off by default, and only while the service is reachable on the LAN (§9.3 D6, O-53). The interface of the server variant (§8). |
 | `server-withrottle` | After 1.0 (ADR-0025): a WiThrottle-compatible server for handheld throttle apps (R-CTL-3). |
 | `server-z21` | After 1.0 (ADR-0025): a server for the Z21 app and the WLANmaus (R-CTL-4). |
@@ -280,7 +280,7 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 
 Support crates: `testkit` (fakes of every port, the contract suite of every extension point,
 builders for test layouts, the virtual layout in fast-forward), `xtask` (repository checks), fuzz
-targets (§12), and a crate named in M0b whose two binaries are the Windows MSI's `PATH` helpers on
+targets (§12), and `path-helper`, whose two binaries are the Windows MSI's `PATH` helpers on
 msi-path-guard, one per installer ID, without `unsafe` of their own (§8, §11, ADR-0043 rule 1).
 
 ### 3.7 Components and extension points
@@ -598,7 +598,10 @@ connections of ADR-0058 rule 5.
 |---|---|---|---|
 | UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, console endpoint, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
+| Project file thread | Reading and writing Project files through `format-project` and the file service, one job after another | Jobs of the model thread, with an immutable snapshot to write | What was read or written, to the model thread |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
+| Dialog thread | The dialogs for files, one after another; it may outlive the window, as a dialog may | Questions from the UI, once the window exists | The chosen file, by channel |
+| Settings writer | Writing the settings file through `store-settings` | Changed settings from the UI; it writes the newest one waiting | Saved or not, by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime: at start, every 5 minutes, before each send and on the user's command (ADR-0029 rule 11) | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
@@ -612,6 +615,7 @@ connections of ADR-0058 rule 5.
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |
 | Extension operation worker, one per extension | Operation calls of that extension, handed to its process (08 §9.1) | Runtime events (the latest state when it falls behind); the answers of the process | Calls to the process; commands to the runtime (rate-limited) |
 | Extension stop reader, one per process of an extension in operation | Reading the stop requests of that process on their own channel, and nothing else (ADR-0057 rule 4) | Stop requests | Stop triggers to the latch |
+| Log thread | Writes the log of `app` (R-NF-22) | Events over a bounded channel; one that finds no room is dropped and counted, and the count is logged | Lines in the log files |
 | Background tasks | Autosave, automatic backups, recording writes | Snapshots, events | Files through the file service |
 
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
@@ -647,6 +651,11 @@ connections of ADR-0058 rule 5.
   - Its media type is `application/vnd.spurwerk.project+zip`, registered with IANA. The format ID
     is the manifest's first member, so that Linux can tell a Project from other ZIP files by its
     content. Its identifiers on each platform are in ADR-0038 (O-91).
+  - The specification is in [`docs/spec/project/`](../spec/project/1/README.md). It fixes the first
+    member as `format` with the value `org.spurwerk.project`, and the limits: 256 MiB per file,
+    1,024 entries, 64 MiB per part and 128 MiB for all parts, decompressed. They lie below what ZIP64
+    is needed for. The compression level is 3: measured on 2026-12-24 with 5,000 free arcs
+    (2.5 MB of JSON), level 3 took 8 ms for 508 kB and level 15 took 224 ms for 474 kB.
 - **Atomic save:** `format-project` and the stores read and write byte streams only. Saving is a
   service of the platform port's file service, which writes a temporary file and renames it; in
   the Flatpak it writes both in the folder of the file the file-chooser portal granted, which the
@@ -727,7 +736,13 @@ connections of ADR-0058 rule 5.
 - **Outside the register** (ADR-0013 rule 2): files only the app reads, such as the lock file of
   the data root (ADR-0015 rule 10) and caches, and the logs. A log is UTF-8 text with one event per
   line: the time in UTC as RFC 3339, the level, the component, then the message and its fields; a
-  line break inside a message is written as the two characters `\n` (R-NF-22).
+  line break inside a message is written as the two characters `\n` (R-NF-22). An example is
+  `2026-12-23T18:04:05.123Z WARNING app: started with a problem cause="the log cannot be written"`. The
+  level is `INFO`, `WARNING` or `ERROR`; every field is `name="value"`; a quotation mark is written as
+  `\"`, a backslash as `\\` and any other control character as `\u{…}`. Messages and field names are
+  fixed in the code, and values are numbers, fixed words or errors whose text names no user, host or
+  path. `spurwerk.log` in the subfolder `logs` takes at most 1 MiB; then it becomes `spurwerk.1.log`,
+  and four closed files are kept.
 
 ### 6.1 Format register
 
@@ -801,16 +816,25 @@ share the control panel and throttles; only the active backend differs.
   egui release carries the fix, docking is the accessible way (O-92, ADR-0049).
 - **Layout model:** panels by stable ID, groups, splits and per window its position where the
   platform reports it, size and scale, kept with the settings (§2) and migrated with them; `ui`
-  builds the trees from it, and the crate's serialised form is never stored. It also holds per
-  window its full-screen monitor and, under Wayland, the compositor's session ID (ADR-0040).
+  builds the trees from it in every frame and reads a drop back, and the crate's serialised form is
+  never stored. Every workspace has an arrangement of its own, whose floating windows are open while
+  the workspace is shown. A window whose title bar would be on no monitor opens where the platform
+  puts it, and its stored place stays until the user moves it. The model also holds per window its
+  full-screen monitor and will hold, under Wayland, the compositor's session ID (ADR-0040).
 - **Full screen on a chosen monitor** (R-UI-30, ADR-0040): every window, through egui's
   `ViewportBuilder::with_monitor` and `ViewportCommand::SetMonitor`. egui 0.38.1 names a monitor
   only by its position in winit's `available_monitors()` order and gives the app no list of
-  monitors, so the layout model stores the position the user chose with the monitor's size and
+  monitors (Corrected 2026-12-23: eframe's `Frame::winit_window` and `CreationContext::winit_window`
+  reach winit's list), so the layout model stores the position the user chose with the monitor's size and
   refresh rate from `ViewportInfo`. A restore that finds no monitor there, or one whose size
   differs by more than 0.5 dip or refresh rate by more than 0.5 Hz, leaves full screen as soon as
   the window reports its monitor and opens a normal window; Xwayland reports refresh rates up to
-  0.23 Hz off.
+  0.23 Hz off. Corrected 2026-12-23: because winit's list is within reach, the app compares the
+  stored monitor with that list before it asks for full screen. A window whose monitor is not
+  recognised opens as a normal window at once, never for a moment on the wrong monitor. Position,
+  size and refresh rate come from winit's list; the stored choice stays until the user enters or
+  leaves full screen. Checked on Windows the same day with several monitors at 150 %, for the
+  workbench and a floating window.
 - **Wayland** (O-89, ADR-0040): each window keeps its panels and size, the compositor places it,
   and "Move to…" moves panels between windows. A header released outside its window docks into
   the first group of the app's window that reports the pointer's enter within 250 ms of the
@@ -819,7 +843,11 @@ share the control panel and throttles; only the active backend differs.
   egui update. A setting runs the app as an X11 client under XWayland from the next start: `ui`
   opens a probe connection to the X server and, if it succeeds, builds eframe's event loop for
   X11 through `NativeOptions::event_loop_builder`; otherwise it builds it for Wayland and says
-  so, as winit 0.30.13 creates only one event loop per process.
+  so, as winit 0.30.13 creates only one event loop per process. Corrected 2026-12-23:
+  a connection alone proves too little. winit loads its X11 libraries itself, and without
+  `libxkbcommon-x11` it panicked although the X server answered (seen in WSLg). So the probe is a
+  second process of the program with the only argument `--check-x11`, which builds the event loop
+  for X11 and ends; only when it succeeds within 3 seconds does the program build its own.
 - Measured in the [docking spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/35) on
   2026-12-19 with eframe 0.38.1: on Windows and X11 a floating window opens at the release point
   on a second monitor and returns there after a restart; Wayland reports no window positions, and
@@ -917,6 +945,15 @@ languages/
   (R-LIB-8). A user pack overrides a bundled pack of the same tag message by message.
 - **Resolution:** user pack, bundled pack of the same tag, fallback tags, `en-GB`; per message,
   never a raw ID; the language changes at run time (R-L10N-6).
+- **Completeness:** the settings show for each language how many percent of the messages of `en-GB`
+  come from its own packs or its fallback languages, without `en-GB` itself, rounded down.
+- **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
+  its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
+  terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
+  of 512 KiB each, 20,000 messages of 8 KiB each, placeables and calls 16 levels deep, a formatted
+  text of 64 KiB. Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
+  that ends within a character, `l10n` looks through a file before that parser reads it. A message
+  whose text is blank, too long or cannot be formatted falls back like a missing one.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
 - **Translator tools:** template export, pack check with file and line, reload on request
@@ -964,7 +1001,14 @@ themes/
 - **Guardrails:** contrast checks against WCAG 2.2 (level AA, high-contrast themes AAA for text);
   safety tokens fall back to the base values when a theme makes them unreadable; state patterns,
   symbols and labels and the emergency-stop and track-power symbols cannot be changed by a theme
-  (R-UI-5, R-UI-16).
+  (R-UI-5, R-UI-16). A translucent colour is measured as it looks on its surface.
+- **User themes:** the program reads the folders in `themes/` of the data root at its start, each
+  named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
+  refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
+  files of 256 KiB, 4,096 values, 8 references in a row, 8 base themes) or shows a safety token on
+  a surface where the value of no base theme can be read either; its author then has to set that
+  token as well. The settings name the safety tokens that a base theme gives, and otherwise count
+  the pairs with too little contrast.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
   (R-UI-17, R-UI-18).
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in
@@ -1036,13 +1080,14 @@ spikes.
     `%LOCALAPPDATA%\Programs\Spurwerk` without a UAC prompt, through a minimal dialog set of its
     own without a licence page (ADR-0043 rule 5). It registers the file types with the
     ProgIDs of ADR-0038, writes one value per component under `HKCU\Software\Spurwerk` as that
-    component's key path, and adds its folder to the user's `PATH` through msi-path-guard 0.1.0
+    component's key path, and adds its folder to the user's `PATH` through msi-path-guard 0.2.0
     from @greluc's account `greluc` (ADR-0036, ADR-0043), built into a helper of a support crate
     of ours with the installer ID `Spurwerk` (`SpurwerkPrerelease` for pre-releases) and embedded
     in the MSI. Its uninstall runs the app's removal command (§8.1). The portable version is a ZIP
     archive. Every Windows program links the MSVC runtime statically, so neither the MSI nor the
     ZIP ships a runtime DLL (ADR-0043 rule 6).
-  - **macOS:** a DMG made with `hdiutil`, holding the app and a link to Applications; no portable
+  - **macOS:** a ZIP archive of the app written by `cargo xtask`, because two builds of a DMG
+    differ (ADR-0035 rule 3, checked on 2026-12-25); no portable
     version, because Gatekeeper's translocation hides a folder next to the app.
 - **Linux desktop as Flatpak, AppImage, DEB package and RPM package** (R-NF-13, O-58, decided by
   @greluc on 2026-12-08, the RPM package added the same day with O-40): the Linux desktop app ships
@@ -1095,8 +1140,12 @@ spikes.
     for those product IDs. They declare as hard dependencies only what both programs need; the
     libraries that only the window loads (Wayland, X11, xkbcommon, Vulkan and EGL) are
     recommended dependencies (`Recommends`), so that a computer without a desktop installs them
-    without these for `spurwerk-headless` (ADR-0014 rule 3). M0b checks which libraries the
-    programs link and which they load at run time.
+    without these for `spurwerk-headless` (ADR-0014 rule 3). Checked 2026-12-24: both programs link
+    only the C library (2.39) and `libgcc_s`; the window loads the eleven libraries that
+    `xtask/src/package/shared_library.rs` lists with their packages, and the build of a package
+    fails when a program names another library or no longer names one of them. The DEB package also
+    recommends a Vulkan driver, `xdg-utils`, which opens the user guide (ADR-0063), and
+    `xdg-desktop-portal`, which shows the dialogs for files.
 
   The channel of all four: for now artefacts of GitHub releases only (O-41, decided 2026-12-08).
   Their build tools: `flatpak-builder` from Flathub's `org.flatpak.Builder`, `appimagetool`,
@@ -1109,7 +1158,7 @@ spikes.
   for both architectures, from which WiX derives its UpgradeCode, and
   `org.spurwerk.spurwerk.prerelease` for pre-releases; the Windows and macOS artefacts are
   `Spurwerk-<version>-<arch>.msi`, `Spurwerk-<version>-<arch>-portable.zip` and
-  `Spurwerk-<version>-aarch64.dmg` (ADR-0035 rules 1 and 2).
+  `Spurwerk-<version>-aarch64.zip` (ADR-0035 rules 1 to 3).
 - **Depot before 1.0** (R-COL-13): pair, search and link from the desktop and the headless build
   at M2. At M6 an operator must be able to install the headless build and use it to create,
   edit, save and reconcile records. The operator starts `spurwerk-headless serve` by hand, which
@@ -1176,9 +1225,9 @@ spikes.
   builds are reproducible, which
   CI checks with a second build (R-SEC-12, O-51); the tool versions are verified at the source in
   M0. No operating-system code signing (O-11), so Windows SmartScreen and macOS Gatekeeper warn on
-  first start and the user guide says how to proceed; on Apple Silicon the linker still adds an ad
-  hoc signature to every binary, which is no Developer ID signature, and whether it is deterministic
-  is checked in M0b. Package formats and build tools of the desktop variant: ADR-0035. Every
+  first start and the user guide says how to proceed. The app for macOS carries an ad hoc signature
+  over the whole bundle, which is no Developer ID signature (ADR-0070). Package formats and build
+  tools of the desktop variant: ADR-0035. Every
   package of either variant is a signed release artefact with an SBOM of its own (R-SEC-6), with
   the components that Cargo does not know (ADR-0014 rule 8).
 
@@ -1222,6 +1271,10 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   file that also marks the folder as a data root. Corrected 2026-12-20: the list named backups,
   which are saved where the user chooses; only safety copies live in the data root (ADR-0015
   rule 7).
+  In M0 the version file is `data-root.toml` with `schema = 1`, the lock file `data-root.lock`, the
+  list `overrides.toml`, and the subfolders `settings` and `logs`; every further subfolder comes
+  with the part that writes it. A folder that holds nothing but the lock file, the remains of an
+  interrupted save of the version file or empty folders of pre-releases counts as empty.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
   already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).
@@ -1261,7 +1314,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   offers it, never for the Windows MSI, and with administrator rights only where the format
   requires them (the DEB and RPM packages). The AppImage needs no installation. The installed
   files are the program and its read-only resources (bundled language packs, themes, the bundled
-  Catalogue, the user guide in every bundled language, ADR-0019).
+  Catalogue, the user guide in every bundled language, ADR-0019; where it lies: ADR-0063).
 - **Update:** a newer installer or package installs over the old one in the same scope and never
   touches the data root. On its first start the new version migrates the data root forward
   (forward-only migrations with tests from every released version) after copying the affected
@@ -1314,7 +1367,7 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
 | Source | Risk | Measure |
 |---|---|---|
 | Files from others (parameter files, layouts, OMRIF, decoder definitions, Project files, packages, language packs and theme packs with their fonts and icons) | Crash, memory exhaustion, decompression bombs, path traversal from archives; a pack disguising a safety control or making a safety state unreadable; scripts or external references in SVG icons | Parsers without panics, explicit limits on compressed and decompressed size, fuzz targets, no path from an archive is used as a file path; reserved safety symbols, safety-token contrast fallback (R-UI-16); SVG only in a restricted subset |
-| Hardware on the LAN and JMRI (from M0c, ADR-0031); after 1.0 MQTT brokers | Anyone on the segment driving trains; unauthenticated protocols of third-party systems (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed; a discovery answer can name a false device | Spurwerk Link over IP only in a Noise session with keys paired over USB, and the stop lane and track power only inside it (ADR-0026); connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, ADR-0046); on Linux the OS trust store is the system's CA files without revocation checking, on Windows and macOS the OS may fetch revocation data and certificates (D9) |
+| Hardware on the LAN and JMRI (from M5, ADR-0031, ADR-0067); after 1.0 MQTT brokers | Anyone on the segment driving trains; unauthenticated protocols of third-party systems (Z21, LocoNet over TCP, DCC-EX, JMRI JSON, MQTT without TLS) can be spoofed; a discovery answer can name a false device | Spurwerk Link over IP only in a Noise session with keys paired over USB, and the stop lane and track power only inside it (ADR-0026); connect only to configured hosts and brokers the user entered; found devices only proposed, never connected without the user's confirmation (D5); document "trusted LAN segment" as a precondition; TLS where a peer offers it (JMRI behind a reverse proxy, verified with the OS trust store or a pinned certificate, R-SEC-4, ADR-0046); on Linux the OS trust store is the system's CA files without revocation checking, on Windows and macOS the OS may fetch revocation data and certificates (D9) |
 | Clients of our `server` (handheld throttles, companion programs) | Anyone on the LAN driving trains; a local program reading the Collection or driving trains; a flooding client delaying a stop | Off by default, loopback until enabled, pairing token, rate limits (R-SEC-5); stop messages recognised on the listener's own thread and exempt from rate limits (§5.2); capabilities per companion program and the session switch for commands (ADR-0009, R-SEC-10, R-SAFE-7) |
 | Spurwerk Depot (D7) | Disclosure across inventories, invalid records, conflicting or repeated updates; photos and documents carrying metadata, macros or malformed content | Verify the service identity. Bind revocable grants to the installation, user and inventory. Start read-only. Check each operation and field, bound and fuzz the parser (R-SEC-2) and reconcile retries (§6). Check each file's type, size and SHA-256, remove photo metadata and refuse documents with macros (ADR-0041). |
 | The console endpoint of the headless build (ADR-0029 rule 13) | Another local user or program driving the Depot workflow, or flooding or crashing the service | Only the same operating-system user, checked through the operating system; one client at a time; a bounded, versioned protocol with a fuzz target; no network listener; the O-70 security review. |
@@ -1336,7 +1389,7 @@ booster's stop, booster short-circuit shutdown) stays the last line.
 
 | # | Destination | Data | When | Default |
 |---|---|---|---|---|
-| D1 | A Spurwerk Link device the user confirmed (USB or LAN); a Z21 or JMRI host the user configured, from M0c (ADR-0031); after 1.0 another hardware host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values; to Spurwerk Link devices also the computer's public key at pairing, device configuration, the DCC-A table of decoder identities and addresses, and firmware images the user chose (ADR-0026) | While connected | No connection until configured |
+| D1 | A Spurwerk Link device the user confirmed (USB or LAN); a Z21 or JMRI host the user configured, from M5 (ADR-0031, ADR-0067); after 1.0 another hardware host the user configured, or an MQTT broker the user entered (R-HW-16) (LAN or loopback) | Control commands, feedback, CV values; to Spurwerk Link devices also the computer's public key at pairing, device configuration, the DCC-A table of decoder identities and addresses, and firmware images the user chose (ADR-0026) | While connected | No connection until configured |
 | D2 | Download URL or package index the user confirms (track libraries, decoder definitions, language packs, theme packs, releases of the open article database, R-LIB-9; data packages and extensions, R-EXT-5, O-30; the project's index comes entered with its public key and is read only on the user's action; another index is added with its address and public key, ADR-0024) | HTTP request without user data | On the user's action | Off |
 | D3 | Update check (GitHub Releases API of `Spurwerk-HQ/Spurwerk`, ADR-0016) | One anonymous request | On start, if enabled | Off (R-SEC-11, O-13) |
 | D4 | Clients of the `server` crate | Layout state, throttle commands; for companion programs the data their capabilities grant (ADR-0009, O-33); after 1.0, to paired clients, the video of cameras the server relays (R-HW-29, ADR-0044) | While the server runs | Off |
@@ -1399,10 +1452,14 @@ workspace with the features this table names and no others.
 
 | Area | Candidate | Version | Note |
 |---|---|---|---|
-| Toolchain | Rust stable, edition 2024 | 1.101 (planned for 2026-12-24) | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96 |
+| Toolchain | Rust stable, edition 2024 | 1.101.0 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96. Updated 2026-12-24: 1.101.0 is released (2026-12-24) and pinned; its release notes name `profile.trim-paths` as stable, and its platform floors are those of 1.100.1 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`; `default_fonts` left out by @greluc on 2026-12-21, so egui's Hack and Ubuntu Light are not bundled and the app loads only the fonts of ADR-0022 rule 2 (Noto Sans, Noto Sans Mono); corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named, or libwayland is linked at build time; `winit`'s `wayland-csd-adwaita` is kept, chosen by @greluc on 2026-12-21, so GNOME, which offers no server-side decorations, draws a frame with the title: it resolves to `sctk-adwaita` 0.10.1 (MIT, pure Rust), embeds the font Cantarell Regular (OFL-1.1), which takes a row in 06 §7 and the third-party notices under ADR-0022 rule 2 when it is pinned in M0b, and runs `gsettings`, `fc-match` and `dbus-send` as child processes; without it the frame is a plain bar without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
-| Docking | `egui_tiles` | 0.19.0 | Chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
-| macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the item is rebuilt; the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
+| Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
+| Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide in the browser (ADR-0063), and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
+| Dialogs for files on Windows and macOS | `rfd` | 0.18.0 | Only on Windows and macOS, without default features, in `platform-native`; chosen by @greluc on 2026-12-25. Read on 2026-12-25: MIT, `rust-version` 1.92, no compiled native code; its `build.rs` only links AppKit. On Windows the blocking call runs on the dialog thread of `app` (§5.4), because the asynchronous one starts a thread of its own; on macOS that thread waits while the sheet runs on the main thread, which `rfd` supports once a window runs, although it recommends to start from the main thread; not yet seen on a Mac (O-74). New in the tree is `objc2-uniform-type-identifiers` 0.3.2. Not used on Linux, where it loads `libdbus` or starts `zenity`; covered by the system-bindings row of §11 |
+| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.0, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
+| Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
+| macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
 | Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows), which @greluc kept on 2026-12-21 as the fallback for machines without Vulkan, DX12 or Metal |
 | Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
@@ -1413,11 +1470,11 @@ workspace with the features this table names and no others.
 | Spatial index | `rstar` | 0.14.0 | |
 | Parsing | `winnow` | 1.0.5 | Parameter files, text protocols |
 | Serialisation | `serde`, `serde_json`, `schemars` | 1.0.230, 1.0.157, 1.2.3 | |
-| Container | `zip` | 9.10.0 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends |
+| Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
 | Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |
-| WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend in M0c (ADR-0031); verified at source before it; without default features, with `connect`, no TLS feature; TLS where JMRI offers it uses the provider and verifier of ADR-0046, and how the stream reaches this crate is read at source before M0c |
+| WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend in M5 (ADR-0031, ADR-0067); verified at source before it; without default features, with `connect`, no TLS feature; TLS where JMRI offers it uses the provider and verifier of ADR-0046, and how the stream reaches this crate is read at source before that backend |
 | USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026, ADR-0042); Apache-2.0 OR MIT, pure Rust; in the Flatpak it opens devices through `--device=all`, without the USB portal, and M5 checks enumeration and hot-plugging there; read on 2026-12-21: no C and no `build.rs`, raw system calls on Linux, `windows-sys` 0.61 on Windows, IOKit and CoreFoundation on macOS, covered by the system-bindings row of §11; it starts threads of its own (§5.4); it cannot read HID devices |
 | Noise primitives | `x25519-dalek`, `chacha20poly1305`, `sha2` | 3.0.0, 0.11.0, 0.11.3 | The Noise handshake in `spwk-link` (ADR-0026 rule 9); BSD-3-Clause, Apache-2.0 OR MIT, MIT OR Apache-2.0; without an allocator, so `chacha20poly1305` goes without default features (they enable `alloc` and `getrandom`); `Cargo.lock` holds `curve25519-dalek` 5.1.0 or later, as RUSTSEC-2026-0620 (its AVX-512 backend) affects 1.1.0 to 5.0.0 (read 2026-12-21); verified at source again in M4 |
 | Noise interoperability | `snow` | 0.10.3 | Development dependency of `spwk-link`'s tests only, as the independent implementation of ADR-0026 rule 9; Apache-2.0 OR MIT |
@@ -1436,7 +1493,7 @@ workspace with the features this table names and no others.
 | RTSP client | `retina` | 0.4.22 | Cameras over RTSP 1.0 with RTP interleaved over TCP, Basic and Digest, for H.264, H.265 and MJPEG, without TLS (ADR-0044); MIT OR Apache-2.0, pure Rust; read 2026-12-20 |
 | Camera video decoding | `rusty_h264-decoder` without default features but `std` (H.264), `rusty_h265` with `simd` (H.265), `zune-jpeg` (MJPEG) | 0.19.0, 1.0.0, 0.5.17 | Pure Rust on every target, no native code (ADR-0047 rule 1); H.265 and the HEIC decoder only with the Cargo feature `hevc`, in no release artefact (ADR-0047 rule 7, ADR-0051); chosen by @greluc on 2026-12-22 on the [camera decoding spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/200). Read 2026-12-22: `rusty_h264-decoder` BSD-2-Clause, forbids `unsafe` with its default features off; `rusty_h265` Apache-2.0, whose `simd` feature brings about 740 lines with `unsafe` in `rusty_h265-accel`; both less than a year old. MJPEG wider or higher than 2040 pixels comes over HTTP only (RFC 2435) |
 | Recording writer | A writer of our own on `mp4-atom` | 0.18.0 | Fragmented MP4 by stream copy, no encoder (ADR-0047 rule 2); MIT OR Apache-2.0, no `unsafe`; chosen by @greluc on 2026-12-22 on the camera decoding spike, whose recordings passed MP4Box, FFprobe and a full decode |
-| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures), diffoscope (explains a mismatch of the two builds) | 0.5.10 / 3.1.6 / 341 | Versions checked on 2026-12-08, those of `cargo-cyclonedx` and Cosign again on 2026-12-09, Cosign's at its GitHub releases; fixed at the source in M0 (R-SEC-6, O-46, O-51). Decided on 2026-12-09: CycloneDX 1.7 in JSON through `--spec-version 1.7`, because the tool writes 1.3 without it, completed by `cargo xtask sbom`; Cosign signs with a key and logs into Rekor v2; diffoscope (GPL-3.0-or-later) runs only in CI |
+| Release tools | `cargo-cyclonedx` (CycloneDX SBOM), Sigstore Cosign (signatures), diffoscope (explains a mismatch of the two builds) | 0.5.10 / 3.1.7 / 341 | Cosign raised from 3.1.6 to 3.1.7 on 2026-12-25, checked at its GitHub releases. Versions checked on 2026-12-08, those of `cargo-cyclonedx` and Cosign again on 2026-12-09, Cosign's at its GitHub releases; fixed at the source in M0 (R-SEC-6, O-46, O-51). Decided on 2026-12-09: CycloneDX 1.7 in JSON through `--spec-version 1.7`, because the tool writes 1.3 without it, completed by `cargo xtask sbom`; Cosign signs with a key and logs into Rekor v2; diffoscope (GPL-3.0-or-later) runs only in CI |
 | Extension sandbox | `wasmtime`, long-term release line 48 | 48.0.12 | Chosen by @greluc on 2026-12-23 (ADR-0057, O-10), replacing the candidate `wasmi` 2.0.6 of 2026-12-21; Apache-2.0 WITH LLVM-exception; without default features, with `std`, `runtime`, `cranelift`, `pulley` and `component-model`, target `pulley64` on every platform. Read on 2026-12-23: with these features no executable memory, no signal handlers and no threads, files or connections of its own; compiles `helpers.c` on Linux and macOS and no C on Windows (§11); Windows arm64 is only checked, not tested, upstream, so our CI runs the sandbox tests there; supported for 24 months from 2026-08-20, the next long-term release is 60. Tried on 2026-12-23 in the [sandbox spike](https://github.com/Spurwerk-HQ/Spurwerk/issues/228) (ADR-0058); its 98 crates on Windows, read there, are under permissive licences. Corrected 2026-12-23: this row said that `wasmi` limits the module size through `EnforcedLimits`; it has only a fixed cap of 1 GiB |
 | Script interpreter, shipped as an extension | Monty | 1.8, once stable | For the Python subset of 08 §5.5 (ADR-0057 rule 9); chosen by @greluc on 2026-12-23 on the sandbox spike, which ran 1.8.0-beta.4, and shipped as Pulley bytecode (ADR-0058). Waits for a stable 1.8 and for a component without SIMD, which the dependency `bytecount` 0.6.9 uses without a condition. The licences of its 163 crates, read that day, are permissive: beside MIT and Apache-2.0 among them Unicode-3.0, and BlueOak-1.0.0 for `minicbor` and `minicbor-serde`, which the FSF's list does not name; they are read again when it is pinned. CPython 3.15.2 with `componentize-py` 0.26.0 stays the second implementation in the conformance suite. Read on 2026-12-23: Monty (`monty`, `MIT AND Python-2.0.1`) is pure Rust, enforces its memory limit only with `monty-alloc`, and its published WebAssembly build includes a type checker, so we build a component of our own; `componentize-py` (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) by default downloads a prebuilt CPython while it builds and can build it from the source instead. RustPython 0.6.0 is out, as it needs `malachite` (LGPL-3.0-only). Licences of all dependencies are read when it is pinned |
 | Extension connection | `interprocess`, without features | 2.4.11 | The local socket between the app and an extension's process (ADR-0058 rule 5); chosen by @greluc on 2026-12-23. Read that day: 0BSD OR Apache-2.0, no `build.rs`, no compiled native code; system calls through `windows-sys` on Windows and `libc` elsewhere, with about 320 uses of `unsafe` in its sources; on Windows with `recvmsg` (0BSD) and `widestring` (MIT OR Apache-2.0). It names the process at the other end on Windows and Linux and only its user on macOS, and has no read timeout on Windows. A candidate for the console's peer check too (ADR-0029 rule 13) |
@@ -1446,7 +1503,7 @@ workspace with the features this table names and no others.
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
-| SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
+| SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
@@ -1474,14 +1531,14 @@ The dependency set, its features and the native-code rows below are decided with
 | Crate | Native code | Licence | Why | Approved | Re-check |
 |---|---|---|---|---|---|
 | `zstd` 0.14.5 with `zstd-safe` 8.4.0 and `zstd-sys` 2.2.0+zstd.1.6.0 | The C library `libzstd` 1.6.0, bundled and built with a C compiler by `zstd-sys` | `zstd`, `zstd-safe`: BSD-3-Clause; `zstd-sys`: BSD-3-Clause AND BSD-2-Clause (crates.io, 2026-12-07) | Zstandard compression of the Project file at every level (ADR-0005) | @greluc, 2026-12-07 (O-24) | Verified at source on 2026-12-21: libzstd is upstream tag v1.6.0; upstream offers BSD or GPL-2.0 and Spurwerk takes BSD-3-Clause; on x86-64 Linux and macOS `huf_decompress_amd64.S` is assembled too; the BSD-2-Clause part is the legacy decoders, left out without default features; `ZSTD_SYS_USE_PKG_CONFIG` stays unset in CI, as it switches to a system libzstd. Again when a stable pure-Rust encoder with comparable levels exists |
-| System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal, `muda` 0.22.3 for the macOS menu bar) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2` (`muda` too, read 2026-12-23), whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform, the menu bar on macOS | @greluc, 2026-12-21, for the parts read on that day, wgpu's GLES backend included, and 2026-12-23 for `muda` (ADR-0056); certificates and serial ports with their own candidates ([Remaining crate candidates of 04 §10 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/195)) | M0, and with every update of these crates |
+| System bindings of the UI and platform stack: the `-sys` crates and crates with prebuilt import libraries that `eframe` (windowing on Wayland, X11, Windows and macOS, clipboard), `wgpu`, AccessKit's platform adapters, `rustls-platform-verifier`, `serialport` and `platform-native` (known-folder API, Flatpak portal, `muda` 0.22.3 for the macOS menu bar, `rfd` 0.18.0 for the dialogs for files on Windows and macOS) pull in | Bindings to system libraries; whether any bundles or compiles C code is to verify in M0. Read on 2026-12-21 with the features of §10: none compiles C, except a log shim of `wayland-backend` behind its `log` feature, not confirmed as enabled; `windows_x86_64_msvc` and `windows_aarch64_msvc` 0.52.6 ship prebuilt import libraries (through winit's `windows-sys` 0.52); Linux loads libwayland, libEGL, libvulkan, libxcb, the libX11 family and libxkbcommon at run time; macOS links libobjc, Foundation and AppKit through `objc2` (`muda` too, read 2026-12-23), whose licence file calls the distribution of these SDK-derived bindings "unclear"; `x11-dl`'s `build.rs` writes the build machine's library paths into the binary (O-51) | To verify in M0, per crate | Window, GPU, accessibility, clipboard, certificates, serial ports and the data root on every platform, the menu bar on macOS | @greluc, 2026-12-21, for the parts read on that day, wgpu's GLES backend included, 2026-12-23 for `muda` (ADR-0056) and 2026-12-25 for `rfd`; certificates and serial ports with their own candidates ([Remaining crate candidates of 04 §10 at source](https://github.com/Spurwerk-HQ/Spurwerk/issues/195)) | M0, and with every update of these crates |
 | `cpal` 0.18.2 without features, for `audio` (R-CTL-14, R-SIM-14) | Links `libasound.so.2` on Linux through `alsa` 0.11.0 and `alsa-sys` 0.4.0 (pkg-config at build time); WASAPI through `windows` 0.62 on Windows; CoreAudio through `objc2` on macOS; no bundled C; the `asio` feature stays off, as its `build.rs` downloads the Steinberg ASIO SDK | Apache-2.0 (read 2026-12-21) | Announcements and simulated sound | @greluc, 2026-12-21 | Before M7 and with every update |
 | `gilrs` 0.11.2 with its default `wgi` feature, for `input-controllers` (R-CTL-20) and stop buttons of game controllers (O-69) | Links `libudev` on Linux through `libudev-sys` 0.1.4 (last released 2018), and in the Flatpak watches `/dev/input` with inotify; Windows.Gaming.Input on Windows; IOKit on macOS; compiles SDL's game-controller database (Zlib) into the binary, which goes into the third-party notices | Apache-2.0 OR MIT; the SDL database Zlib (read 2026-12-21) | Game controllers as throttles and stop buttons | @greluc, 2026-12-21 | Before M8b and with every update |
 | `faer` 0.24.4 with `pulp` 0.22.3 and `private-gemm-x86` 0.1.22, for the quantitative electrical analysis (M3) | x86-64 assembler that `pulp`'s `build.rs` always generates and embeds with `global_asm!`, and matrix-multiplication kernels in assembler that `private-gemm-x86` generates, enabled by `faer`'s `std` feature; no C and no system library | `faer`: MIT (read 2026-12-21); `pulp` and `private-gemm-x86` read when pinned before M3 | Sparse LU with fill-in-reducing ordering, which no pure-Rust crate read on 2026-12-21 offers | @greluc, 2026-12-21, subject to a check at source before M3 | Before M3 and with every update |
 | `aws-lc-rs` 1.20.0 with `aws-lc-sys` 0.48.0, the crypto provider of `rustls` (ADR-0046) | AWS-LC's C and assembler, compiled by `aws-lc-sys`'s `build.rs` with a C compiler (clang-cl on Windows arm64), without CMake or Go, as `fips` stays off; on Windows x86-64 the prebuilt NASM objects of its repository, taken with `AWS_LC_SYS_PREBUILT_NASM=1` and no NASM on the path, in every build including the second build of O-51 | Read at its sources when it is pinned in M0b (crates.io, 2026-12-21: `aws-lc-rs` `ISC AND (Apache-2.0 OR ISC)`, `aws-lc-sys` `ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)`) | TLS 1.3 with `X25519MLKEM768` (O-87) for downloads, the update check, Depot, JMRI and HTTPS cameras | @greluc, 2026-12-21 (O-14) | With every release of `aws-lc-rs` or `aws-lc-sys` a build takes in |
 | `alloca` 0.4.0, a dependency of `criterion` 0.8.2, in benchmarks only | `alloca.c`, compiled with a C compiler by `cc` in its `build.rs`; never shipped | Read when it is pinned in M0b (crates.io: MIT) | `criterion` 0.8 depends on it unconditionally; benchmarks of the performance targets (04 §12, O-52) | @greluc, 2026-12-21 | With every update of `criterion` or `alloca` |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
-| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036): `msi-path-guard` 0.1.0 from crates.io (published 2026-12-20, `rust-version` 1.100.1), with `windows-sys` 0.61.2, `winreg` 0.56.0 and `getrandom` 0.4.3 on Windows; built into the helper binaries of a support crate of ours (ADR-0043 rule 1) | Bindings to Windows system libraries, and `unsafe` calls (`EnumWindows`, `SendMessageTimeoutW`) in one adapter file that sends `WM_SETTINGCHANGE`, pinned by SHA-256 in the crate's own checks; the rest of the crate allows no `unsafe`. Embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE` and the SPDX lines of its files at tag `v0.1.0`, read 2026-12-20 | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | @greluc, 2026-12-20 (ADR-0043) | With every release of the helper that a build takes in |
+| The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036): `msi-path-guard` 0.2.0 from crates.io (published 2026-12-25, `rust-version` 1.100.1; its WiX files work with dialogs, O-99), with `windows-sys` 0.61.2, `winreg` 0.56.0 and `getrandom` 0.4.4 on Windows; built into the helper binaries of a support crate of ours (ADR-0043 rule 1) | Bindings to Windows system libraries, and `unsafe` calls (`EnumWindows`, `SendMessageTimeoutW`) in one adapter file that sends `WM_SETTINGCHANGE`, pinned by SHA-256 in the crate's own checks; the rest of the crate allows no `unsafe`. Embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE` and the SPDX lines of its files at tag `v0.2.0`, read 2026-12-25 | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | @greluc, 2026-12-20 (ADR-0043) | With every release of the helper that a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08). Corrected 2026-12-21: the vendored libFuzzer files carry `SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`, which crates.io and the README do not name | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 | `wasmtime` 48.0.12 for the extension sandbox (ADR-0057) | `helpers.c`, one small file compiled by `cc` in its `build.rs` on Linux and macOS; no C on Windows while its feature `async` stays off. `debug-builtins` and `profiling` stay off too, as they add C | Apache-2.0 WITH LLVM-exception (read 2026-12-23) | The sandbox of extensions and user scripts (08 §6) | @greluc, 2026-12-23 | Its third-party crates when it is pinned; with every release a build takes in |
 | `psm`, a dependency of Monty through `stacker`, in the script interpreter the app ships (ADR-0058 rule 1); 0.1.32 in the sandbox spike | The prebuilt object `src/arch/wasm32.o`, linked into the interpreter's component; it runs only in the sandbox | MIT OR Apache-2.0 | Monty checks the depth of its stack with it | @greluc, 2026-12-23 (ADR-0058) | When Monty is pinned, and with every release of it a build takes in |
@@ -1510,16 +1567,25 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   (ADR-0006) and the theme checks: token IDs, no literals outside `theme`, completeness and
   contrast of the bundled themes (ADR-0010), the `changelog.d/` fragments, and the PDF
   conformance check with veraPDF when Docker is available, reported as skipped otherwise
-  (ADR-0034).
+  (ADR-0034). It also checks, without the network, the links and anchors in Markdown and the issue
+  forms against GitHub's form schema (read on 2026-12-23); no YAML crate is in the stack, so `xtask`
+  reads the part of YAML that the forms use and refuses the rest.
+- The workflow `.github/workflows/check.yml` runs on every pull request and on `main`:
+  `cargo xtask check` on the five runners of O-68, the release builds and tests of the Linux
+  programs in the Rocky Linux 10 container pinned by digest, and gitleaks, actionlint and zizmor in
+  fixed versions with checked checksums. gitleaks searches the history of the commit under test,
+  because the branch `spike/sha256-ci-tools` holds a throwaway key as its positive control (O-63).
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
 - **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against
-  1.101 again in M0a, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
+  1.101.0 on 2026-12-24, with no lint renamed or removed, O-76): declared once in `[workspace.lints]`. Every crate has `[lints]
   workspace = true`, which Cargo lets no crate extend or override, so an exception is an `#[expect]`
   or an `#[allow]` with a reason at the code it concerns. Every lint is `warn` except `unsafe_code`,
   which is `forbid`; `cargo xtask check` and CI pass `-D warnings`, so no warning is merged. One crate
   is the exception: the one that loads the bundled interpreter's bytecode repeats this set in a table
   of its own with `unsafe_code = "deny"` (ADR-0058 rule 3), and `cargo xtask check` compares the two.
+  The fuzz workspace cannot inherit the set, because it is a workspace of its own; it forbids
+  `unsafe_code` and warns of Clippy's `pedantic` group, and its workflow passes `-D warnings`.
   - rustc: `unsafe_code`, `missing_docs`, `unreachable_pub`, `unnameable_types`,
     `missing_debug_implementations`, `unused_qualifications`, `elided_lifetimes_in_paths`,
     `let_underscore_drop`, `non_ascii_idents`, `unused_crate_dependencies`. An integration-test or
@@ -1547,10 +1613,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   verify that local work and the Virtual layout remain usable and the emergency-stop suite still
   passes. Repeat the M2 and M6
   checks at M9. Missing or failed results block 1.0 (R-COL-12, R-COL-13).
-- From M0c, the emergency-stop fault-injection suite runs on every change against the emulated
-  peers of the Z21 and JMRI backends, and from M4 also against the Virtual layout (R-SAFE-11,
-  ADR-0011, ADR-0031), including a simulation model that misses its deadline (§5.3). On hosted
-  runners it checks a CI-specific bound with repeated runs and a percentile, both fixed in M0c.
+- The emergency-stop fault-injection suite runs on every change against the fake backend, from M4
+  also against the Virtual layout and from M5 against the emulated peers of the Z21 and JMRI
+  backends (R-SAFE-11, ADR-0011, ADR-0031, ADR-0067), including a simulation model that misses its
+  deadline (§5.3). On hosted runners it checks a CI-specific bound with repeated runs and a
+  percentile, both fixed with the suite.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
   reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order
@@ -1569,7 +1636,7 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The repository uses the SHA-256 object format (ADR-0016 rule 9). `actions/checkout` detects it
   itself since v6.0.3. CI uses v7.0.1, pinned by full commit SHA; a test workflow confirmed on
   2026-12-20 the checkout on every runner label of O-68 and in the Rocky Linux 10 container,
-  gitleaks and signed tags, and the DCO and CLA check is confirmed when it is built in M0b (O-63).
+  gitleaks and signed tags, and the DCO and CLA check read this repository on 2026-12-23 (O-63).
   A job in a container adds the workspace to Git's `safe.directory` before its first Git command,
   because the container runs as root and the workspace belongs to the runner user. Corrected
   2026-12-08: this item said that `actions/checkout` v7.0.1 has no object-format input and
@@ -1579,14 +1646,22 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   x86-64. A PR that touches a parser or `fuzz/` builds every target and runs each affected target
   for 60 s, and a crash or a failed build blocks the merge; a scheduled daily job runs every target
   for 3,600 s from the corpus in the Actions cache. A crash input of the daily job is uploaded only
-  encrypted to @greluc's OpenPGP key. Memory errors in C code such as `libzstd` go unseen unless
+  encrypted to @greluc's OpenPGP key, which lies in `fuzz/` and which the job compares with the
+  fingerprint in `fuzz.yml`. `cargo xtask fuzz list` names the affected targets from the folders that
+  `fuzz/Cargo.toml` gives for each. Memory errors in C code such as `libzstd` go unseen unless
   they crash; zstd is fuzzed upstream in OSS-Fuzz.
 - The user guide (ADR-0019, O-47): mdBook builds `docs/user/` in English and German, the German from
   its PO file. A change of the guide or its theme is checked with the Nu Html Checker and axe-core
   in a headless browser, for network requests and for broken links and anchors, and a missing or
   fuzzy German entry fails the build. Check keyboard navigation with forced colours enabled.
+  `cargo xtask guide build` does all of it but the first two, which the job `guide` of `check.yml`
+  adds with `cargo xtask guide check` ([`docs/user/README.md`](../user/README.md)).
   Each release publishes the guide under a versioned path on the Pages site.
-- Benchmarks for every performance target measured on the reference hardware, each from the
+- The website (ADR-0016 rule 4, [`docs/site/`](../site/README.md)): the release workflow builds a signed
+  part with the guide, specifications and schemas of the version. `site.yml` checks the signature of
+  every release's part, puts them together with `cargo xtask site build` and publishes the result. A
+  file that a stable release published under a version stays as it is, and a changed schema fails the
+  build. Every pull request builds the site with an invented publisher and checks it like the guide.- Benchmarks for every performance target measured on the reference hardware, each from the
   milestone that builds its function: cold and warm start (R-NF-3) from M0b, the plan canvas
   (R-NF-1) from M1a, the electrical analysis (R-NF-10) from M3, the runtime reaction (R-NF-20) from
   M4 and the 3D view (R-NF-21) from M8a, on large synthetic layouts (A3), and the camera view
@@ -1615,11 +1690,52 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
 - The desktop packages are built with pinned tools (ADR-0035 rules 2 to 5): WiX Toolset 7 as a .NET
   tool at an exact version, with `-acceptEula wix7` after @greluc's acceptance of the OSMF EULA;
   `hdiutil`; `dpkg-deb` in a Debian 13 container pinned by digest; `rpmbuild` in the Rocky Linux 10
-  container, with `desktop-file-validate`, `appstream-util` and `rpmlint` from its own repositories
-  (ADR-0037); `flatpak-builder` from Flathub's `org.flatpak.Builder`, pinned by commit;
+  container, with `desktop-file-validate` and `appstream-util` from its own repositories and
+  `rpmlint` from EPEL 10 in a job of its own (ADR-0037, O-98); `flatpak-builder` from Flathub's
+  `org.flatpak.Builder`, pinned by commit;
   `appimagetool` 1.9.1, pinned by digest. `cargo xtask` writes the portable ZIP and the macOS app
   bundle and sets the MSI's values that WiX would draw at random or from the clock. CI validates
-  every MSI with `wix msi validate`.
+  every MSI with `wix msi validate`. Built so far: `cargo xtask package portable` builds both
+  Windows programs, refuses one that imports a C runtime, and packs them with the user guide, the
+  marker, the licences and the notices of every linked crate; every file in it carries the same time.
+  `cargo xtask package try <file>` unpacks it, starts both programs with the user's folders
+  redirected and fails when they write anything but `spurwerk-data`. It accepts the shader caches of
+  graphics drivers, which no program can prevent (ADR-0015, consequences). `cargo xtask package deb`
+  builds both Linux programs and lays out the DEB package with fixed permissions; `dpkg-deb` packs
+  it with `SOURCE_DATE_EPOCH` and one thread. The release workflow then installs, starts, updates
+  and removes it on Debian 13 and Ubuntu 26.04. `cargo xtask package appimage` lays out the same files
+  without the headless program, and the release workflow packs them with `appimagetool` and the
+  pinned runtime, whose digest and signature it checks. It then starts the AppImage without FUSE,
+  mounted and as the portable version, and opens the user guide out of it. `cargo xtask package
+  flatpak` lays out the Flatpak with both programs; `flatpak-builder` packs it. `OSTree` writes the
+  current time into the bundle (its source, read on 2026-12-25), so `cargo xtask package seal-flatpak`
+  replaces it with that of the source. Pre-releases have the branch `beta`, releases `stable`. The
+  release workflow checks the permissions, opens the window under X11 and Wayland, reads it through
+  the accessibility bus, opens the user guide in a browser on the host, saves a Project through the
+  portal, updates and removes it. `cargo xtask package rpm`
+  collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
+  Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
+  under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it
+  fails on every message that `packaging/linux/rpmlint.toml` does not accept. All four
+  Linux packages carry the AppStream file with the version and the date of the package (ADR-0065);
+  `appstream-util` checks it in `%check` of the RPM package. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
+  read on 2026-12-25. `cargo xtask package msi` builds the installer for Windows with WiX 7.0.1 and
+  validates it. A pre-release `1.0.0-alpha.N`, `-beta.N` or `-rc.N` has the `ProductVersion` `0.1.N`,
+  `0.2.N` or `0.3.N`; a release has its own three numbers, and no other pre-release has one yet. After
+  WiX the command replaces what depends on the clock or on chance: the times in the cabinet, the
+  summary information and the container, and the PackageCode, which it derives from the content; two
+  local builds on 2026-12-25 were identical. The release workflow then installs, repairs, updates and
+  removes the installer on hosted runners for x64 and arm64, through its dialogs as well
+  (ADR-0043 rule 7). The uninstall leaves the user's data until the program's removal command
+  exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
+  macos-app` draws the app icon from its master, lets `iconutil` pack it, lets `codesign` sign the
+  app bundle and writes it into a ZIP archive. Both builds use Xcode 26.3, the newest version that
+  the images `macos-26` and `macos-15` share (read on 2026-12-25). `codesign` belongs to macOS and
+  not to Xcode; its default page size is 16 KiB on macOS 26 and 4 KiB on macOS 15, so the command
+  names 16 KiB (added 2026-12-26). The release workflow checks the signature and starts the app
+  where it was unpacked and from the Applications folder. What the packages hold besides the
+  programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,
   made with `cargo-cyclonedx` for its program and completed by `cargo xtask sbom` with the parts of
@@ -1632,7 +1748,13 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   second job builds (R-SEC-12, O-51, O-68). The second build shares no cache or artefact with the
   first and varies build path, user, locale, time zone and umask; every shipped file must match
   bit for bit on every platform, a mismatch stops the release, and diffoscope explains it. Docker
-  Buildx's default provenance attestations are turned off. The supply-chain tool set is minimal
+  Buildx's default provenance attestations are turned off. `cargo xtask compare <first> <second>`
+  compares two folders of packages and names each that differs, with the file inside a ZIP. On Windows
+  both builds load the MSVC toolset 14.44 and the Windows SDK 10.0.26100.0, because the hosted images
+  bring different versions of Visual Studio, and link with `/Brepro`, which takes the time and the ID
+  in the header of a program from its content (checked 2026-12-23: two builds of the portable version
+  in different folders and Cargo homes gave identical files; without the option only those header
+  fields differed). The supply-chain tool set is minimal
   (O-12): `cargo-deny`, no `cargo-vet`, no vendoring; attestations only through `actions/attest`,
   as below.
 - The release workflow follows p4kx's (ADR-0035 rule 6). Its jobs have least privilege: only the
@@ -1647,10 +1769,20 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
     the app without operating-system code signing (O-11) and the commands that verify the Cosign
     bundles, the checksum files and the attestations; the full notes are kept as an artefact.
 
+  Built on 2026-12-25: `cargo xtask sbom` takes the paths of the building computer out of what
+  `cargo-cyclonedx` writes, joins the programs of a package with the parts of
+  `packaging/components.json`, and derives the serial number from the content, so that both builds
+  give the same file. A dry run on a pull request writes the SBOMs twice, checks them against the
+  published schema and writes the release notes. The scan, the signatures, the attestations and the
+  draft of the release run on tags only, so the first pre-release proves them. The publishing job
+  leaves a draft, which @greluc publishes after the checklist
+  ([runbook](../runbook/release.md)).
+
   GitHub's attestation service, Sigstore and VirusTotal are destinations of CI, not of the app
   (§9.3).
 - Checks on every pull request: the DCO sign-off and a signature of CLA 1.1 or later in the roster
-  (O-56) through a `cargo xtask` check that uses only the `git` program (O-71); secret scanning with
+  (O-56) through `cargo xtask contributions`, which uses only the `git` program (O-71); secret
+  scanning with
   the gitleaks program in a fixed version with a checked checksum, plus GitHub's secret scanning
   with push protection; workflow linting with actionlint and zizmor. The gitleaks Action is not
   used, because it needs a licence key for organisations. GitHub's secret scanning and push

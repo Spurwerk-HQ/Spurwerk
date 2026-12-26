@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! The commands of the workbench.
+
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::CommandId;
+use spwk_ports_platform::api::Key;
+use spwk_ports_platform::api::Modifiers;
+use spwk_ports_platform::api::Shortcut;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::Platform;
+
+use crate::docking::full_screen::ScreenState;
+use crate::project_desk::ProjectAccess;
+use crate::project_desk::ProjectState;
+use crate::project_flow::FileCommand;
+use crate::project_text;
+use crate::workspace::Workspace;
+
+/// Something the user can tell the workbench to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Command {
+    /// Begins, opens or saves a Project.
+    File(FileCommand),
+    /// Undoes the last edit of the Project.
+    Undo,
+    /// Does the last undone edit again.
+    Redo,
+    /// Shows a workspace.
+    Show(Workspace),
+    /// Lets the window fill a monitor, or ends that.
+    FullScreen,
+    /// Opens the settings.
+    Settings,
+    /// Opens the user guide.
+    Guide,
+    /// Ends the program.
+    Quit,
+}
+
+const PRIMARY: Modifiers = Modifiers {
+    primary: true,
+    shift: false,
+    alt: false,
+};
+const PRIMARY_SHIFT: Modifiers = Modifiers {
+    primary: true,
+    shift: true,
+    alt: false,
+};
+const ALT: Modifiers = Modifiers {
+    primary: false,
+    shift: false,
+    alt: true,
+};
+
+impl Command {
+    /// Every command of a workbench with these workspaces.
+    pub(crate) fn all(workspaces: &[Workspace]) -> Vec<Self> {
+        let shown = workspaces.iter().copied().map(Self::Show);
+        let project = [
+            Self::File(FileCommand::New),
+            Self::File(FileCommand::Open),
+            Self::File(FileCommand::Save),
+            Self::File(FileCommand::SaveAs),
+            Self::Undo,
+            Self::Redo,
+        ];
+        let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
+        project.into_iter().chain(shown).chain(program).collect()
+    }
+
+    /// The ID under which menus and settings know the command.
+    pub(crate) const fn id(self) -> CommandId {
+        CommandId::new(match self {
+            Self::File(FileCommand::New) => "new",
+            Self::File(FileCommand::Open) => "open",
+            Self::File(FileCommand::Save) => "save",
+            Self::File(FileCommand::SaveAs) => "save-as",
+            Self::Undo => "undo",
+            Self::Redo => "redo",
+            Self::Show(Workspace::Plan) => "workspace-plan",
+            Self::Show(Workspace::Simulate) => "workspace-simulate",
+            Self::Show(Workspace::Build) => "workspace-build",
+            Self::Show(Workspace::Manage) => "workspace-manage",
+            Self::Show(Workspace::Operate) => "workspace-operate",
+            Self::FullScreen => "full-screen",
+            Self::Settings => "settings",
+            Self::Guide => "guide",
+            Self::Quit => "quit",
+        })
+    }
+
+    /// The name of the command in menus and in the list of shortcuts.
+    pub(crate) fn label(self, translator: &Translator, platform: Platform) -> String {
+        let id = match self {
+            Self::File(FileCommand::New) => MessageId::new("command-new"),
+            Self::File(FileCommand::Open) => MessageId::new("command-open"),
+            Self::File(FileCommand::Save) => MessageId::new("command-save"),
+            Self::File(FileCommand::SaveAs) => MessageId::new("command-save-as"),
+            Self::Undo => return project_text::undo_label(None, translator),
+            Self::Redo => return project_text::redo_label(None, translator),
+            Self::Show(workspace) => workspace.descriptor().name,
+            Self::FullScreen => return ScreenState::Normal.command_label(translator),
+            Self::Settings => {
+                let platform = Arguments::new().text("platform", platform_name(platform));
+                return translator.text_with(MessageId::new("command-settings"), &platform);
+            }
+            Self::Guide => MessageId::new("command-guide"),
+            Self::Quit => MessageId::new("command-quit"),
+        };
+        translator.text(id).into_owned()
+    }
+
+    /// Whether the command can start while the Project is in `state`.
+    pub(crate) fn is_available(self, state: &ProjectState) -> bool {
+        match self {
+            Self::File(FileCommand::Save) => state.access == ProjectAccess::Editable,
+            Self::File(FileCommand::SaveAs) => state.access.allows_copy(),
+            Self::Undo => state.undo.is_some(),
+            Self::Redo => state.redo.is_some(),
+            Self::File(FileCommand::New | FileCommand::Open)
+            | Self::Show(_)
+            | Self::FullScreen
+            | Self::Settings
+            | Self::Guide
+            | Self::Quit => true,
+        }
+    }
+
+    /// The keys that start the command unless the user changes them (design system 13 §2).
+    pub(crate) fn default_shortcut(self, platform: Platform) -> Option<Shortcut> {
+        let (modifiers, key) = match (self, platform) {
+            (Self::File(FileCommand::New), _) => (PRIMARY, Key::N),
+            (Self::File(FileCommand::Open), _) => (PRIMARY, Key::O),
+            (Self::File(FileCommand::Save), _) => (PRIMARY, Key::S),
+            (Self::File(FileCommand::SaveAs), _) => (PRIMARY_SHIFT, Key::S),
+            (Self::Undo, _) => (PRIMARY, Key::Z),
+            (Self::Redo, Platform::Windows) => (PRIMARY, Key::Y),
+            (Self::Redo, Platform::MacOs | Platform::Linux) => (PRIMARY_SHIFT, Key::Z),
+            (Self::Show(workspace), _) => (PRIMARY, digit(workspace)),
+            (Self::FullScreen, Platform::Windows | Platform::Linux) => {
+                (Modifiers::default(), Key::F11)
+            }
+            (Self::Guide, Platform::Windows | Platform::Linux) => (Modifiers::default(), Key::F1),
+            (Self::FullScreen | Self::Guide, Platform::MacOs)
+            | (Self::Settings, Platform::Windows) => {
+                return None;
+            }
+            (Self::Settings, Platform::MacOs | Platform::Linux) => (PRIMARY, Key::Comma),
+            (Self::Quit, Platform::Windows) => (ALT, Key::F4),
+            (Self::Quit, Platform::MacOs | Platform::Linux) => (PRIMARY, Key::Q),
+        };
+        Shortcut::new(modifiers, key).ok()
+    }
+
+    /// Further keys of the platform for the command, which count while no command has them and the
+    /// user has not changed those of this one.
+    pub(crate) fn second_shortcut(self, platform: Platform) -> Option<Shortcut> {
+        (self == Self::Redo && platform == Platform::Windows)
+            .then(|| Shortcut::new(PRIMARY_SHIFT, Key::Z).ok())
+            .flatten()
+    }
+}
+
+/// The digit that stands for the place of a workspace in the full program.
+const fn digit(workspace: Workspace) -> Key {
+    match workspace {
+        Workspace::Plan => Key::Digit1,
+        Workspace::Simulate => Key::Digit2,
+        Workspace::Build => Key::Digit3,
+        Workspace::Manage => Key::Digit4,
+        Workspace::Operate => Key::Digit5,
+    }
+}
+
+/// The platform as messages select by it.
+pub(crate) const fn platform_name(platform: Platform) -> &'static str {
+    match platform {
+        Platform::Windows => "windows",
+        Platform::MacOs => "macos",
+        Platform::Linux => "linux",
+    }
+}

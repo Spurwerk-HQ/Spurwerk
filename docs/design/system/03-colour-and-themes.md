@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -236,7 +236,8 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
-meets its minimum.
+meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and `status.error` on
+`surface.raised`, which menus and dialogs use.
 
 | Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|---|---|
@@ -267,15 +268,18 @@ meets its minimum.
 | `status.success-text` | `surface.panel` | 4.5 (HC 7) | 9.4 | 6.0 | 7.6 | 12.7 | 8.0 |
 | `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.0 | 5.0 | 5.0 | 7.8 | 7.3 |
 | `border.control` | `surface.panel` | 3 | 3.8 | 3.7 | 3.2 | 21.0 | 21.0 |
+| `border.control` | `surface.raised` | 3 | 3.4 | 4.0 | 3.0 | 21.0 | 21.0 |
 | `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
 | `accent.edge` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 13.2 |
 | `selection.indicator` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 21.0 |
+| `selection.indicator` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `surface.panel` | 3 | 16.5 | 12.4 | 11.5 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `surface.raised` | 3 | 14.6 | 13.2 | 10.8 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `accent.fill` | 3 | 13.2 | 13.2 | 8.2 | 13.2 | 13.2 |
 | `focus.ring` or `focus.inner` | `selection.fill` | 3 | 13.2 | 10.2 | 8.2 | 13.2 | 13.2 |
 | `status.error` | `surface.panel` | 3 | 4.2 | 5.0 | 3.8 | 7.5 | 7.7 |
+| `status.error` | `surface.raised` | 3 | 3.7 | 5.3 | 3.6 | 7.5 | 7.7 |
 | `status.warning` | `surface.panel` | 3 | 7.0 | 3.4 | 5.9 | 14.5 | 8.4 |
 | `status.success` | `surface.panel` | 3 | 5.1 | 4.2 | 4.4 | 12.7 | 8.0 |
 | `safety.stop-fill` | `surface.panel` | 3 | 3.2 | 4.7 | 3.6 | 7.8 | 7.3 |

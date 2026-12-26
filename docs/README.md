@@ -1,6 +1,6 @@
 # Documentation
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 `docs/` is the project's single source of truth ([`AGENTS.md`](../AGENTS.md), "The documentation
 is the project"). This file says what belongs where. A new directory or top-level file under
@@ -17,7 +17,8 @@ is the project"). This file says what belongs where. A new directory or top-leve
 | [`agents/`](agents/) | Per-repository configuration for agents and the engineering skills: issue tracker, triage labels, domain docs |
 | [`design/`](design/README.md) | The research of UI and UX practice and of the accessibility standards and laws (R-UI-22), and the design system (R-UI-23); both before the UI is built (ADR-0012) |
 | [spec/](spec/README.md) | The specifications of the formats and interfaces that programs or people outside the project read or write: per format a folder with the specification text, a JSON Schema per version (a CDDL schema for CBOR, as Spurwerk Link has, ADR-0026) and examples (ADR-0016 rule 2), for Spurwerk Link also its generated Wireshark dissector (ADR-0027). The Depot draft precedes the first persisted format in M0b. |
-| `user/` | The user guide: mdBook source in English, its German PO file and the guide's theme (ADR-0019); from the first milestone with a window |
+| [`user/`](user/README.md) | The user guide: mdBook source in English, its German PO file and the guide's theme (ADR-0019) |
+| [`site/`](site/README.md) | The website's own pages in English and German and the template of its specifications (ADR-0016 rule 4) |
 | [`runbook/`](runbook/README.md) | Operational procedures: the reference profile for performance measurements; from M0 also the release checklist, the security-review checklist and the opt-in hardware test procedure |
 | `security-reviews/` | One record per security review of a parser or network service: what was reviewed, the version, the checklist and the reviewers; from M0b (O-70) |
 

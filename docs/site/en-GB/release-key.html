@@ -1,0 +1,10 @@
+<h1>Release key</h1>
+<p>Every file of a release has a signature beside it, named after the file with
+<code>.sigstore.json</code>. This public key belongs to it:</p>
+<pre>@KEY@</pre>
+<p>Check a file with <a href="https://github.com/sigstore/cosign">Cosign</a>. Save the key as
+<code>cosign.pub</code> and put the name of your file in place of <code>FILE</code>:</p>
+<pre>cosign verify-blob --key cosign.pub --bundle FILE.sigstore.json FILE</pre>
+<p>Compare the key with the one in the
+<a href="https://github.com/Spurwerk-HQ/Spurwerk/tree/main/release-keys">repository</a>. If they
+differ, do not trust the file.</p>

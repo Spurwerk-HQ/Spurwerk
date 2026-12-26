@@ -1,0 +1,10 @@
+---
+---
+---
+[motion]
+instant = 0
+fast = 100
+normal = "motion.fast"
+[easing]
+enter = [0, 0, 0.58, 1]
+exit = "easing.enter"

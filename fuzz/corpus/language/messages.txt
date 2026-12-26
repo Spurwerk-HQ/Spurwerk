@@ -1,0 +1,12 @@
+---
+# comment
+-term = T
+    .case = x
+a = { $count ->
+    [one] { $count } { -term }
+   *[other] { NUMBER($count, digits: 2) } { "}" }
+ }
+b = { a } { $name }
+c = { -term.case ->
+   *[x] { { "\u0041\"" } }
+ }

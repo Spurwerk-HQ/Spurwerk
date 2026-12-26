@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the main window is given at the start.
+
+use spwk_l10n::api::Languages;
+use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::NativeMenuBar;
+use spwk_theme::api::InstalledTheme;
+
+use crate::help::Guide;
+use crate::preferences::PreferenceStore;
+use crate::preferences::Preferences;
+use crate::project_desk::ProjectDesk;
+use crate::workspace::Workspace;
+
+/// What the main window is given at the start.
+#[derive(Debug)]
+pub struct Setup {
+    /// The languages that can be chosen; English is among them.
+    pub languages: Languages,
+    /// The default theme and the others that can be chosen.
+    pub themes: (InstalledTheme, Vec<InstalledTheme>),
+    /// The first workspace and the others of this build.
+    pub workspaces: (Workspace, Vec<Workspace>),
+    /// What the user chose.
+    pub preferences: Preferences,
+    /// What the program runs without, in sentences for the user.
+    pub notices: Vec<String>,
+    /// Keeps what the user changes.
+    pub store: Box<dyn PreferenceStore>,
+    /// Holds the open Project.
+    pub desk: Box<dyn ProjectDesk>,
+    /// Asks the user for files.
+    pub chooser: Box<dyn FileChooser>,
+    /// The menu bar of the platform, where it takes the place of the one in the window.
+    pub menu_bar: Option<Box<dyn NativeMenuBar>>,
+    /// Opens the user guide.
+    pub guide: Box<dyn Guide>,
+    /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.
+    pub has_x11: fn() -> bool,
+}

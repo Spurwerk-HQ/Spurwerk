@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+[palette]
+grey-1 = "#121315"
+grey-2 = "#141518"
+grey-3 = "#17181A"
+grey-4 = "#1D1F22"
+grey-5 = "#1E2023"
+grey-6 = "#26292D"
+grey-7 = "#2E3136"
+grey-8 = "#2F3237"
+grey-9 = "#373A40"
+grey-10 = "#3A3E44"
+grey-11 = "#6A6F76"
+grey-12 = "#767B83"
+grey-13 = "#A8ACB2"
+grey-14 = "#B0B5BC"
+grey-15 = "#E8E9EB"
+white = "#FFFFFF"
+violet-deep = "#3C1F66"
+violet = "#8E63DB"
+red-strong = "#DA1A32"
+red = "#E5484D"
+red-light = "#FF9592"
+yellow = "#D6A11F"
+yellow-light = "#F2C94C"
+green = "#3DA35D"
+green-light = "#7BD88F"
+orange = "#E8833A"
+turquoise = "#2BB3C0"
+
+[surface]
+# The frame of the window, around the docked panels.
+window = "palette.grey-3"
+# Docked panels, dialogs and pages.
+panel = "palette.grey-4"
+# Menus, popovers and tooltips, which lie above the rest.
+raised = "palette.grey-6"
+# The inside of input fields and wells.
+sunken = "palette.grey-1"
+# The fill of a control or row under the pointer.
+hover = "palette.grey-7"
+# The fill of a control or row while it is pressed.
+pressed = "palette.grey-9"
+
+[border]
+# Separators between panels and rows, which carry no meaning.
+hairline = "palette.grey-8"
+# The outline of a control and of a menu or popover.
+control = "palette.grey-12"
+
+[text]
+# Content and labels.
+primary = "palette.grey-15"
+# Supporting text, such as hints and the status bar.
+secondary = "palette.grey-13"
+# Labels of controls that are not available; never information that is needed.
+disabled = "palette.grey-11"
+# Links, which are always underlined.
+link = "text.primary"
+
+[accent]
+# The fill of the primary action, the active tool and what the user switched on.
+fill = "palette.violet-deep"
+# Text and symbols on `accent.fill`.
+on-fill = "palette.white"
+# Lines in the accent colour: the edge of the primary button, the marker of the active tool.
+edge = "palette.violet"
+
+[selection]
+# The background of selected rows and items.
+fill = "palette.violet-deep"
+# Text and symbols on `selection.fill`.
+on-fill = "palette.white"
+# The bar at the leading edge of a selected row and the outline of a selected object.
+indicator = "palette.violet"
+
+[focus]
+# The outer tone of the focus indicator.
+ring = "palette.violet"
+# The inner tone of the focus indicator, between the ring and the element.
+inner = "palette.white"
+
+[status]
+# Symbols, borders and bars of an error.
+error = "palette.red"
+# Words of an error.
+error-text = "palette.red-light"
+# Symbols, borders and bars of a warning.
+warning = "palette.yellow"
+# Words of a warning.
+warning-text = "palette.yellow-light"
+# Symbols, borders and bars of a success.
+success = "palette.green"
+# Words of a success.
+success-text = "palette.green-light"
+
+[safety]
+# The fill of the emergency-stop control.
+stop-fill = "palette.red-strong"
+# The label and symbol of the emergency-stop control.
+stop-on-fill = "palette.white"
+
+[canvas]
+# The ground of the plan canvas and the control panel.
+background = "palette.grey-2"
+# The fine lines of the grid.
+grid-minor = "palette.grey-8"
+# The coarse lines of the grid.
+grid-major = "palette.grey-10"
+# The first polarity of the electrical overlay, drawn solid.
+polarity-a = "palette.orange"
+# The second polarity of the electrical overlay, drawn dashed.
+polarity-b = "palette.turquoise"
+
+[control-panel]
+# Free track.
+track-free = "palette.grey-11"
+# A set route, solid for trains and dashed for shunting.
+route = "palette.grey-14"
+# Occupied track, drawn wider than the rest.
+occupied = "palette.white"
+# Track whose state is not known, drawn dotted with a question mark.
+unknown = "palette.yellow"
+# Track with a short circuit, drawn with an exclamation mark.
+short-circuit = "palette.red"
+# The lamp of a signal at stop.
+signal-stop = "palette.red"
+# The lamp of a signal at proceed.
+signal-proceed = "palette.green"
+# The lamp of a signal at caution.
+signal-caution = "palette.yellow"
+
+[scene]
+# The background of the 3D view.
+background = "canvas.background"
+# The ground plane of the 3D view.
+ground = "palette.grey-5"
+# The grid on the ground of the 3D view.
+grid = "canvas.grid-major"
+
+[component.button]
+# The fill of a button at rest.
+fill-rest = "surface.raised"
+# The fill of a button under the pointer.
+fill-hover = "surface.hover"
+# The fill of a button while it is pressed.
+fill-pressed = "surface.pressed"
+# The outline of a button.
+border-rest = "border.control"
+# The outline of a button that is not available.
+border-disabled = "border.hairline"
+# The label and icon of a button.
+label-rest = "text.primary"
+# The label and icon of a button that is not available.
+label-disabled = "text.disabled"
+# The fill of the primary button, at most one per context.
+primary-fill-rest = "accent.fill"
+# The label and icon of the primary button.
+primary-label-rest = "accent.on-fill"
+# The outline of the primary button.
+primary-border-rest = "accent.edge"
+# The outline of the primary button under the pointer and while it is pressed.
+primary-border-hover = "accent.on-fill"
+# The label of a button that destroys something.
+destructive-label-rest = "status.error-text"
+# The outline of a button that destroys something.
+destructive-border-rest = "status.error"
+
+[component.menu]
+# The ground of a menu and of the list of a drop-down.
+fill = "surface.raised"
+# The outline of a menu.
+border = "border.control"
+# The fill of a menu item under the pointer or with the focus.
+item-fill-hover = "surface.hover"
+# The shortcut beside a menu item.
+shortcut = "text.secondary"
+
+[component.field]
+# The inside of a field.
+fill-rest = "surface.sunken"
+# The outline of a field.
+border-rest = "border.control"
+# The outline of a field under the pointer.
+border-hover = "text.secondary"
+# The outline of a field with a wrong value.
+border-error = "status.error"
+# The value in a field.
+text = "text.primary"
+# The hint below a field.
+hint = "text.secondary"
+
+[component.check]
+# The outline of a check box.
+box-rest = "border.control"
+# The inside of a check box that is on.
+fill-checked = "accent.fill"
+# The mark in a check box that is on.
+mark = "accent.on-fill"
+
+[component.tab]
+# The label of a tab that is not selected.
+label-rest = "text.secondary"
+# The label of the selected tab.
+label-selected = "text.primary"
+# The bar between the selected tab and its panel.
+bar-selected = "selection.indicator"
+
+[component.dialog]
+# The ground of a dialog.
+fill = "surface.raised"
+# The outline of a dialog.
+border = "border.control"
+
+[component.panel]
+# The ground of a docked panel.
+fill = "surface.panel"
+# The header of a docked panel, with its title and its menu.
+header-fill = "surface.window"
+# The line between two docked panels.
+separator = "border.hairline"

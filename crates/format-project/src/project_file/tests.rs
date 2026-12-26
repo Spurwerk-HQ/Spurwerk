@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use proptest::prelude::*;
+use spwk_testkit::api::check_storage;
+
+use super::*;
+use crate::sample;
+
+const VERSION: &str = "0.1.0";
+
+fn storage() -> ProjectFile {
+    ProjectFile::new(VERSION)
+}
+
+fn sample_file() -> Vec<u8> {
+    let [_, (_, project)] = sample::all();
+    storage().write(&project).unwrap()
+}
+
+/// The entries of a file with their names, for a test to change.
+type Entries = Vec<(String, Vec<u8>)>;
+
+fn entries(file: &[u8]) -> Entries {
+    let entries = archive::read(file).unwrap().into_iter();
+    entries
+        .map(|entry| (entry.name.to_owned(), entry.content.to_vec()))
+        .collect()
+}
+
+fn archived(entries: &Entries) -> Vec<u8> {
+    let entries: Vec<_> = entries
+        .iter()
+        .map(|(name, content)| Entry {
+            name,
+            content,
+            is_intact: true,
+        })
+        .collect();
+    archive::write(&entries).unwrap()
+}
+
+/// The sample file after `change` was made to its entries.
+fn changed(change: impl FnOnce(&mut Entries)) -> Vec<u8> {
+    let mut entries = entries(&sample_file());
+    change(&mut entries);
+    archived(&entries)
+}
+
+fn edit_manifest(entries: &mut Entries, change: impl FnOnce(&mut Manifest)) {
+    let mut manifest: Manifest = serde_json::from_slice(&entries[0].1).unwrap();
+    change(&mut manifest);
+    entries[0].1 = serde_json::to_vec(&manifest).unwrap();
+}
+
+fn read(file: &[u8]) -> Result<Opened<Project>, ReadError> {
+    storage().read(file)
+}
+
+#[test]
+fn keeps_the_rules_of_the_storage_port() {
+    check_storage(storage, &sample::all().map(|(_, project)| project)).unwrap();
+}
+
+#[test]
+fn a_platform_finds_the_format_at_a_fixed_place() {
+    let file = sample_file();
+    assert_eq!(&file[30..43], b"manifest.json");
+    assert!(file[43..].starts_with(br#"{"format":"org.spurwerk.project""#));
+}
+
+#[test]
+fn a_damaged_part_leaves_the_others() {
+    let [_, (_, project)] = sample::all();
+    for (place, name) in CORE.into_iter().enumerate() {
+        let mut file = sample_file();
+        let content = entries(&file).swap_remove(place + 1).1;
+        let at = file
+            .windows(content.len())
+            .position(|bytes| bytes == content)
+            .unwrap();
+        file[at + content.len() - 1] ^= 1;
+        let opened = read(&file).unwrap();
+        let report = PartReport {
+            part: name,
+            problem: PartProblem::Damaged,
+        };
+        assert_eq!(opened.access, Access::ReadOnly(vec![report]));
+        let kept = &opened.scope;
+        let has_settings = kept.settings() == project.settings();
+        assert_eq!(has_settings, name != PROJECT);
+        let count = if name == TRACK { 0 } else { 8 };
+        assert_eq!(kept.track().pieces().len(), count);
+
+        let copy = storage().write(kept).unwrap();
+        let reopened = read(&copy).unwrap();
+        assert_eq!(reopened.access, Access::Editable);
+    }
+}
+
+#[test]
+fn articles_of_a_damaged_part_are_lost_but_their_pieces_stay() {
+    let file = changed(|entries| entries[2].1 = frame::compress(b"{}").unwrap());
+    let opened = read(&file).unwrap();
+    let mut used = opened.scope.used_articles();
+    assert!(used.all(|article| matches!(article, ArticleUse::Lost(_))));
+    let with_shape = opened.scope.track().pieces();
+    assert_eq!(
+        with_shape.filter(|piece| piece.geometry.is_some()).count(),
+        3
+    );
+}
+
+#[test]
+fn a_newer_part_is_read_as_far_as_it_is_known() {
+    let newer = |entries: &mut Entries| {
+        edit_manifest(entries, |manifest| manifest.parts[2].schema_version = 2);
+    };
+    let known = read(&changed(newer)).unwrap();
+    assert_eq!(known.access, Access::ReadOnly(Vec::new()));
+    assert_eq!(known.scope.track().pieces().len(), 8);
+
+    let unknown = read(&changed(|entries| {
+        newer(entries);
+        entries[3].1 = frame::compress(br#"{"tunnels":[]}"#).unwrap();
+    }));
+    let report = PartReport {
+        part: TRACK,
+        problem: PartProblem::Newer,
+    };
+    assert_eq!(unknown.unwrap().access, Access::ReadOnly(vec![report]));
+}
+
+#[test]
+fn parts_of_extensions_stay_as_they_are() {
+    let frame = frame::compress(b"anything").unwrap();
+    let file = changed(|entries| {
+        let part = Part {
+            name: "ext/org.example.trees".to_owned(),
+            schema_version: 7,
+            owner: Owner::Extension {
+                package: "org.example.trees".to_owned(),
+                version: "2.1.0".to_owned(),
+            },
+        };
+        entries.push((part.entry_name(), frame.clone()));
+        edit_manifest(entries, |manifest| manifest.parts.push(part));
+    });
+    let mut storage = storage();
+    let opened = storage.read(&file).unwrap();
+    assert_eq!(opened.access, Access::Editable);
+    assert_eq!(storage.write(&opened.scope), Ok(file));
+}
+
+#[test]
+fn refuses_files_that_break_the_format() {
+    let unnamed = changed(|entries| entries.push(("notes.txt".to_owned(), Vec::new())));
+    let missing = changed(|entries| {
+        entries.pop();
+        edit_manifest(entries, |manifest| {
+            manifest.parts.pop();
+        });
+    });
+    let twice = changed(|entries| {
+        let part = entries[1].clone();
+        entries.push(part);
+        edit_manifest(entries, |manifest| {
+            manifest.parts.push(manifest.parts[0].clone());
+        });
+    });
+    let unpacked = changed(|entries| entries[1].1 = br#"{"title":""}"#.to_vec());
+    let stolen = changed(|entries| {
+        edit_manifest(entries, |manifest| {
+            manifest.parts[0].owner = Owner::Extension {
+                package: "project".to_owned(),
+                version: "1".to_owned(),
+            };
+        });
+    });
+    for file in [unnamed, missing, twice, unpacked, stolen] {
+        assert!(matches!(read(&file), Err(ReadError::Refused(_))));
+    }
+    let other = changed(|entries| entries.remove(0).0.clear());
+    assert_eq!(read(&other), Err(ReadError::NotThisKind));
+    assert_eq!(read(b"PK"), Err(ReadError::NotThisKind));
+}
+
+#[test]
+fn a_file_of_another_pre_release_is_refused() {
+    let refused = ProjectFile::new("0.2.0").read(&sample_file());
+    assert_eq!(refused, Err(ReadError::OtherPreRelease(VERSION.to_owned())));
+}
+
+#[test]
+fn contents_beyond_the_limits_are_refused_before_they_are_unpacked() {
+    let half = vec![b' '; limits::ALL_PARTS / 2];
+    let frame = frame::compress(&half).unwrap();
+    let file = changed(|entries| {
+        for (_, content) in entries.iter_mut().skip(1) {
+            content.clone_from(&frame);
+        }
+    });
+    assert_eq!(read(&file), Err(ReadError::TooLarge));
+}
+
+#[test]
+fn references_that_lead_nowhere_are_damage() {
+    let plan = |json: &str| {
+        let json = json.to_owned().into_bytes();
+        changed(|entries| entries[3].1 = frame::compress(&json).unwrap())
+    };
+    let layer = r#"{"id":1,"name":"","visible":true,"locked":false,"module":false}"#;
+    let piece = r#"{"id":ID,"layer":LAYER,"article":"00000000-0000-4000-8000-000000000000","placement":{"at":[0,0],"rotation":0,"mirrored":false},"locked":false}"#;
+    let with = |id: &str, on: &str| {
+        let piece = piece.replace("ID", id).replace("LAYER", on);
+        format!(r#"{{"layers":[{layer}],"pieces":[{piece}],"connections":[]}}"#)
+    };
+    let none = r#"{"layers":[],"pieces":[],"connections":[]}"#.to_owned();
+    let twice = format!(r#"{{"layers":[{layer},{layer}],"pieces":[],"connections":[]}}"#);
+    for json in [
+        with("2", "1"),
+        with("1", "1"),
+        with("2", "3"),
+        with("0", "1"),
+        none,
+        twice,
+    ] {
+        let opened = read(&plan(&json)).unwrap();
+        assert!(matches!(opened.access, Access::ReadOnly(_)), "{json}");
+    }
+}
+
+proptest! {
+    /// Changed bytes give an error or a Project, and what is opened can be written.
+    #[test]
+    fn a_changed_file_never_panics(
+        changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..4),
+        part in 0_usize..4,
+    ) {
+        let mut entries = entries(&sample_file());
+        let mut json = if part == 0 {
+            entries[0].1.clone()
+        } else {
+            frame::decompress(&entries[part].1).unwrap()
+        };
+        for (place, byte) in changes {
+            let place = place.index(json.len());
+            json[place] = byte;
+        }
+        entries[part].1 = if part == 0 { json } else { frame::compress(&json).unwrap() };
+        if let Ok(opened) = read(&archived(&entries)) {
+            let written = storage().write(&opened.scope).unwrap();
+            let again = read(&written).unwrap().scope;
+            prop_assert_eq!(again.settings(), opened.scope.settings());
+            prop_assert_eq!(again.track(), opened.scope.track());
+            prop_assert!(again.used_articles().eq(opened.scope.used_articles()));
+        }
+    }
+}

@@ -1,8 +1,8 @@
 # Contributing to Spurwerk
 
-Thank you for your interest. Spurwerk is in its planning phase: the documents under
-[`docs/`](docs/README.md) are the product for now, and contributions to them are as welcome as
-code will be later.
+Thank you for your interest. Spurwerk is in early development: the plan under
+[`docs/`](docs/README.md) is written, its first milestone is being built, and contributions to the
+documents are as welcome as code.
 
 ## Table of Contents
 
@@ -224,7 +224,8 @@ tool is reviewed by you before you submit it, and its commit names the tool in a
 Every commit carries a `Signed-off-by:` trailer matching the commit author, certifying the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/). Create it with
 `git commit -s`; never type it by hand. A check in CI verifies the trailer on every commit of a
-pull request.
+pull request, merge commits included; `cargo xtask contributions origin/main..HEAD` runs the same
+check, and the comparison with the CLA roster, before you push.
 
 ## Commit messages
 

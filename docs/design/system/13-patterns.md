@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -23,6 +23,9 @@ view code never asks for the operating system:
 | Entry | Windows | macOS | Linux |
 |---|---|---|---|
 | Primary modifier | Ctrl | ⌘ | Ctrl |
+| New, open, save, save as | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S | ⌘N, ⌘O, ⌘S, ⇧⌘S | Ctrl+N, Ctrl+O, Ctrl+S, Shift+Ctrl+S |
+| Title of the main window | Project, state and program: "Harbour (changed) – Spurwerk" | Project and state (part 02 §7) | As macOS |
+| Undo | Ctrl+Z | ⌘Z | Ctrl+Z |
 | Redo | Ctrl+Y and Ctrl+Shift+Z | ⇧⌘Z | Shift+Ctrl+Z |
 | Quit | Alt+F4 | ⌘Q | Ctrl+Q |
 | Settings | "Settings", no shortcut | "Settings…", ⌘-comma | "Preferences", Ctrl+comma |
@@ -30,7 +33,20 @@ view code never asks for the operating system:
 | Access keys | Alt plus a letter | None | Alt plus a letter |
 | Dialog button order | Action buttons first, Cancel last | Cancel first, the default last | Cancel first, the action last |
 | Modifier for nudging and placing without snapping | Alt | Option | Alt |
+| Workspaces, in their order | Ctrl+1 to Ctrl+5 | ⌘1 to ⌘5 | Ctrl+1 to Ctrl+5 |
+| Full screen | F11 | None yet | F11 |
+| User guide, last in the menu bar under "Help" | F1 | None yet | F1 |
 | Notation of shortcuts | Ctrl+Shift+S | ⇧⌘S | Shift+Ctrl+S |
+
+Full screen, checked on 2026-12-23: Microsoft lists F11 for the size of the active window, and
+GNOME's guidelines name no key, so F11 on Linux is our own choice. Apple lists Control-Command-F,
+which the key map cannot hold, as it knows one primary modifier; until it knows Control as well,
+macOS has the menu item and a shortcut the user sets.
+
+User guide, checked on 2026-12-23: GNOME's guidelines and Microsoft's Win32 guide give F1 to help.
+Apple's list of shortcuts has Shift-Command-? for the Help menu, which waits until the
+key map knows that key.
+F1 works in an open dialog too and opens the chapter for what is on the screen (ADR-0063).
 
 Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 02 §9 item 9).
 
@@ -76,6 +92,14 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
   or No, and the safe action is the default (part 03 §3.4).
 - Commands in operation, such as switching a turnout or setting a route, are never confirmed;
   they can only be countered. The emergency stop needs no confirmation (R-SAFE-8).
+
+- A Project with unsaved changes is put away only after a question: at "New", "Open…" and "Quit",
+  and when the desktop closes the window. The dialog "Save changes?" names the Project and offers
+  "Save", the default, "Discard changes", which is destructive (§7), and "Cancel". After "Save" the
+  wish follows only once the file is written; if that fails, the Project stays open and a dialog says
+  why.
+- The title of the main window says in words that a Project is changed or read-only, never with a
+  symbol alone, so that a screen reader reads it with the name of the window.
 
 ## 7. Destructive actions
 

@@ -1,0 +1,39 @@
+[package]
+name = "spwk-format-project"
+description = "The Project format: a ZIP archive of JSON parts."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 3
+kind = "storage"
+
+[lints]
+workspace = true
+
+[features]
+# Files made of parts that no Project gives, for the fuzz target.
+fuzzing = []
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+spwk-catalogue.workspace = true
+spwk-geometry.workspace = true
+spwk-ports-storage.workspace = true
+spwk-project.workspace = true
+spwk-shared-kernel.workspace = true
+spwk-track.workspace = true
+thiserror.workspace = true
+zstd.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true
+proptest.workspace = true
+schemars.workspace = true
+spwk-testkit.workspace = true

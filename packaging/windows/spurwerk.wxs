@@ -1,0 +1,123 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: The Spurwerk contributors -->
+<!-- The installer for Windows (ADR-0035, ADR-0043). `cargo xtask package msi` sets the variables. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Id="$(ProductId)"
+      Name="$(ProductName)"
+      Version="$(ProductVersion)"
+      ProductCode="$(ProductCode)"
+      Manufacturer="The Spurwerk contributors"
+      Language="1033"
+      Codepage="1252"
+      Scope="perUser">
+    <SummaryInformation Manufacturer="The Spurwerk contributors" Description="$(ProductName)" />
+    <MajorUpgrade
+        Schedule="afterInstallInitialize"
+        DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://spurwerk.org/" />
+
+    <?if $(sys.BUILDARCH) = x64?>
+    <!-- Windows Installer installs an x64 package on arm64 as well. -->
+    <Launch
+        Condition="Installed OR NOT (%PROCESSOR_ARCHITECTURE = &quot;ARM64&quot; OR %PROCESSOR_ARCHITEW6432 = &quot;ARM64&quot;)"
+        Message="This installer is for computers with an x64 processor. Use the installer for arm64." />
+    <?endif?>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="APPLICATIONFOLDER" Name="$(ProductName)" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="$(ProductName)" Level="1">
+      <ComponentGroupRef Id="Files" />
+      <Component Id="Folders" Directory="APPLICATIONFOLDER" Guid="*">
+        <RegistryValue
+            Root="HKCU"
+            Key="Software\$(InstallerId)"
+            Name="Folders"
+            Type="integer"
+            Value="1"
+            KeyPath="yes" />
+        <CreateFolder Directory="UserPrograms" />
+        <CreateFolder Directory="APPLICATIONFOLDER" />
+        <RemoveFolder Id="RemoveApplicationFolder" Property="EmptyApplicationFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveUserPrograms" Property="EmptyUserPrograms" On="uninstall" />
+      </Component>
+      <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="*">
+        <RegistryValue
+            Root="HKCU"
+            Key="Software\$(InstallerId)"
+            Name="StartMenu"
+            Type="integer"
+            Value="1"
+            KeyPath="yes" />
+        <Shortcut
+            Id="StartMenuShortcut"
+            Name="$(ProductName)"
+            Description="Plan, build and operate a model railway"
+            Target="[APPLICATIONFOLDER]spurwerk.exe"
+            WorkingDirectory="APPLICATIONFOLDER" />
+      </Component>
+    </Feature>
+
+    <!-- The folders go with the last uninstall, also when they were there before. An update keeps
+         them with their permissions, so their names are set for an uninstall only. -->
+    <CustomAction Id="NameApplicationFolder" Property="EmptyApplicationFolder" Value="[APPLICATIONFOLDER]" />
+    <CustomAction Id="NameUserPrograms" Property="EmptyUserPrograms" Value="[UserPrograms]" />
+    <?ifdef Failing?>
+    <CustomAction Id="Fail" Error="This copy fails on purpose." />
+    <?endif?>
+    <InstallExecuteSequence>
+      <CreateFolders Condition="NOT WIX_UPGRADE_DETECTED" />
+      <Custom
+          Action="NameApplicationFolder"
+          Before="RemoveFiles"
+          Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom
+          Action="NameUserPrograms"
+          After="NameApplicationFolder"
+          Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <RemoveFolders Condition="NOT UPGRADINGPRODUCTCODE" />
+      <?ifdef Failing?>
+      <!-- Only a copy for the check of the way back: the changes run, and then it fails. -->
+      <InstallExecute Before="InstallFinalize" />
+      <Custom Action="Fail" After="InstallExecute" Condition="NOT UPGRADINGPRODUCTCODE" />
+      <?endif?>
+    </InstallExecuteSequence>
+
+    <?define PathGuardComponent = "Folders"?>
+    <?define PathGuardDialogs = "yes"?>
+    <?include $(PathGuardInclude)?>
+
+    <!-- The standard dialogs of WiX without its pages for the licence and the folder. -->
+    <UI Id="Dialogs">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Condition="Installed" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Package>
+</Wix>

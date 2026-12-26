@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Opening the user guide.
+
+use super::*;
+use crate::help::GuideFailure;
+use crate::help::GuideState;
+use crate::help::GuideTopic;
+
+fn opened(window: &Window) -> Vec<(GuideTopic, String)> {
+    window.opened.borrow().clone()
+}
+
+#[test]
+fn f1_opens_the_chapter_for_what_is_on_the_screen() {
+    let mut window = Start {
+        preferences: in_language("de-DE"),
+        notices: vec!["A problem".to_owned()],
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::NONE, Key::F1);
+    window.press(Modifiers::NONE, Key::Escape);
+    window.press(Modifiers::NONE, Key::F1);
+    window.go_to_item("Datei", "Einstellungen");
+    window.press(Modifiers::NONE, Key::Enter);
+    assert!(window.has_dialog());
+    window.press(Modifiers::NONE, Key::F1);
+    let topics = [
+        GuideTopic::Data,
+        GuideTopic::Workbench,
+        GuideTopic::Settings,
+    ];
+    assert_eq!(
+        opened(&window),
+        topics.map(|topic| (topic, "de-DE".to_owned()))
+    );
+    assert!(window.has_dialog());
+}
+
+#[test]
+fn macos_leaves_f1_to_the_user() {
+    let mut window = Start {
+        platform: Platform::MacOs,
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::NONE, Key::F1);
+    assert_eq!(opened(&window), []);
+}
+
+#[test]
+fn the_help_menu_opens_the_guide() {
+    let mut window = Start::default().open();
+    window.press(Modifiers::NONE, Key::F10);
+    window.press(Modifiers::NONE, Key::ArrowLeft);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    window.press(Modifiers::NONE, Key::Enter);
+    let expected = (GuideTopic::Workbench, "en-GB".to_owned());
+    assert_eq!(opened(&window), [expected]);
+}
+
+#[test]
+fn a_field_that_waits_for_keys_gets_f1_first() {
+    let mut window = Start::default().open();
+    window.harness.state_mut().settings = Some(SettingsDialog::default());
+    window.harness.run();
+    let general = window.text("settings-general");
+    window.tab_to(&general);
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    let plan = window
+        .harness
+        .get_all_by_label_contains("Plan")
+        .find(|node| node.accesskit_node().role() == Role::Button)
+        .and_then(|node| node.accesskit_node().label())
+        .unwrap();
+    window.tab_to(&plan);
+    window.press(Modifiers::NONE, Key::Enter);
+    window.press(Modifiers::NONE, Key::F1);
+    assert_eq!(opened(&window), []);
+}
+
+#[test]
+fn a_failure_says_what_the_user_can_do() {
+    let place = "C:\\Spurwerk\\guide\\en-GB\\help-settings.html";
+    for (failure, expected) in [
+        (GuideFailure::Missing, "missing"),
+        (GuideFailure::NotOpened(place.to_owned()), place),
+    ] {
+        let mut window = Start {
+            platform: Platform::Linux,
+            guide: GuideState::Failed(failure),
+            ..Start::default()
+        }
+        .open();
+        window.press(Modifiers::COMMAND, Key::Comma);
+        window.press(Modifiers::NONE, Key::F1);
+        let dialogs = window.harness.query_all_by_role(Role::Dialog);
+        assert_eq!(dialogs.count(), 2);
+        let texts = window.harness.query_all_by_role(Role::Label);
+        let texts: Vec<_> = texts
+            .filter_map(|node| node.accesskit_node().value())
+            .collect();
+        assert!(
+            texts.iter().any(|text| text.contains(expected)),
+            "{texts:?}"
+        );
+        window.press(Modifiers::NONE, Key::Escape);
+        let title = window.text("command-guide");
+        let failed = window.harness.query_by_role_and_label(Role::Dialog, &title);
+        assert!(failed.is_none());
+        assert!(window.has_dialog());
+    }
+}

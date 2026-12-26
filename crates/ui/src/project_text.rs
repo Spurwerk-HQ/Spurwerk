@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What the user reads about the open Project and its file.
+
+use spwk_l10n::api::Arguments;
+use spwk_l10n::api::Number;
+use spwk_l10n::api::Translator;
+use spwk_project::api::EditKind;
+use spwk_project::api::EditSummary;
+use spwk_shared_kernel::api::MessageId;
+use spwk_ui_kit::api::Platform;
+
+use crate::command;
+use crate::project_desk::Changes;
+use crate::project_desk::MissingPart;
+use crate::project_desk::MissingReason;
+use crate::project_desk::OpenFailure;
+use crate::project_desk::ProjectAccess;
+use crate::project_desk::ProjectMessage;
+use crate::project_desk::ProjectPart;
+use crate::project_desk::ProjectState;
+use crate::project_desk::SaveProblem;
+
+/// The content of a dialog that only tells something.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct NoticeText {
+    pub(crate) title: String,
+    pub(crate) paragraphs: Vec<String>,
+}
+
+/// The name of the Project: that of its file, or what an unsaved one is called.
+pub(crate) fn name(state: &ProjectState, translator: &Translator) -> String {
+    let stem = state
+        .file
+        .as_ref()
+        .and_then(|file| file.as_path().file_stem());
+    stem.map_or_else(
+        || {
+            let untitled = MessageId::new("project-untitled");
+            translator.text(untitled).into_owned()
+        },
+        |stem| stem.to_string_lossy().into_owned(),
+    )
+}
+
+/// The title of the main window.
+pub(crate) fn window_title(
+    state: &ProjectState,
+    translator: &Translator,
+    platform: Platform,
+) -> String {
+    let name = name(state, translator);
+    let is_editable = state.access == ProjectAccess::Editable;
+    let status = match state.changes {
+        Changes::Unsaved => "changed",
+        Changes::None if is_editable => "saved",
+        Changes::None => "read-only",
+    };
+    let arguments = Arguments::new()
+        .text("name", &name)
+        .text("state", status)
+        .text("platform", command::platform_name(platform));
+    translator.text_with(MessageId::new("window-title"), &arguments)
+}
+
+/// Says that the Project has changes that no file holds.
+pub(crate) fn unsaved(state: &ProjectState, translator: &Translator) -> String {
+    let name = name(state, translator);
+    let arguments = Arguments::new().text("name", &name);
+    translator.text_with(MessageId::new("project-unsaved"), &arguments)
+}
+
+/// The label of the command that undoes `edit`, or of the command as such.
+pub(crate) fn undo_label(edit: Option<EditSummary>, translator: &Translator) -> String {
+    edit_label(MessageId::new("command-undo"), edit, translator)
+}
+
+/// The label of the command that does `edit` again, or of the command as such.
+pub(crate) fn redo_label(edit: Option<EditSummary>, translator: &Translator) -> String {
+    edit_label(MessageId::new("command-redo"), edit, translator)
+}
+
+fn edit_label(id: MessageId, edit: Option<EditSummary>, translator: &Translator) -> String {
+    let count = edit.map_or(0, |edit| edit.pieces);
+    let arguments = Arguments::new()
+        .text("edit", edit.map_or("none", |edit| edit_name(edit.kind)))
+        .number("count", Number::whole(count));
+    translator.text_with(id, &arguments)
+}
+
+/// The edit as messages select by it.
+const fn edit_name(kind: EditKind) -> &'static str {
+    match kind {
+        EditKind::Settings => "settings",
+        EditKind::Place => "place",
+        EditKind::Remove => "remove",
+        EditKind::Move => "move",
+        EditKind::Connect => "connect",
+        EditKind::Disconnect => "disconnect",
+        EditKind::Bridge => "bridge",
+        EditKind::Split => "split",
+        EditKind::Merge => "merge",
+        EditKind::Lock => "lock",
+        EditKind::Unlock => "unlock",
+        EditKind::MoveToLayer => "move-to-layer",
+        EditKind::AddLayer => "add-layer",
+        EditKind::ChangeLayer => "change-layer",
+        EditKind::RemoveLayer => "remove-layer",
+        _ => "none",
+    }
+}
+
+/// Says that the platform shows no dialog for files.
+pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
+    let text = |id| translator.text(id).into_owned();
+    NoticeText {
+        title: text(MessageId::new("file-chooser-title")),
+        paragraphs: vec![text(MessageId::new("file-chooser-failed"))],
+    }
+}
+
+/// What the user reads about `message`.
+pub(crate) fn message(
+    message: &ProjectMessage,
+    state: &ProjectState,
+    translator: &Translator,
+) -> NoticeText {
+    let (title, paragraphs) = match message {
+        ProjectMessage::OpenedReadOnly => (
+            MessageId::new("project-read-only-title"),
+            read_only(&state.access, translator),
+        ),
+        ProjectMessage::NotOpened(file, failure) => (
+            MessageId::new("project-not-opened-title"),
+            vec![not_opened(file, failure, translator)],
+        ),
+        ProjectMessage::NotSaved(file, problem) => {
+            let arguments = Arguments::new().text("file", file);
+            let text = translator.text_with(not_saved_id(*problem), &arguments);
+            (MessageId::new("project-not-saved-title"), vec![text])
+        }
+    };
+    NoticeText {
+        title: translator.text(title).into_owned(),
+        paragraphs,
+    }
+}
+
+fn read_only(access: &ProjectAccess, translator: &Translator) -> Vec<String> {
+    let missing = match access {
+        ProjectAccess::Editable => &[],
+        ProjectAccess::ReadOnly(missing) => missing.as_slice(),
+    };
+    let parts = missing.iter().map(|part| {
+        let arguments = Arguments::new().text("part", part_name(*part));
+        let id = match part.reason {
+            MissingReason::Damaged => MessageId::new("project-part-damaged"),
+            MissingReason::Newer => MessageId::new("project-part-newer"),
+        };
+        translator.text_with(id, &arguments)
+    });
+    let advice = if access.allows_copy() {
+        MessageId::new("project-read-only-damaged")
+    } else {
+        MessageId::new("project-read-only-newer")
+    };
+    let advice = translator.text(advice).into_owned();
+    parts.chain([advice]).collect()
+}
+
+/// The part as messages select by it.
+const fn part_name(missing: MissingPart) -> &'static str {
+    match missing.part {
+        ProjectPart::Settings => "settings",
+        ProjectPart::Articles => "articles",
+        ProjectPart::Track => "track",
+    }
+}
+
+fn not_opened(file: &str, failure: &OpenFailure, translator: &Translator) -> String {
+    let arguments = Arguments::new().text("file", file);
+    let (id, arguments) = match failure {
+        OpenFailure::Missing => (MessageId::new("project-open-missing"), arguments),
+        OpenFailure::Denied => (MessageId::new("project-open-denied"), arguments),
+        OpenFailure::TooLarge => (MessageId::new("project-open-too-large"), arguments),
+        OpenFailure::NoProject => (MessageId::new("project-open-no-project"), arguments),
+        OpenFailure::Broken => (MessageId::new("project-open-broken"), arguments),
+        OpenFailure::OtherPreRelease(version) => (
+            MessageId::new("project-open-other-pre-release"),
+            arguments.text("version", version),
+        ),
+        OpenFailure::Newer => (MessageId::new("project-open-newer"), arguments),
+        OpenFailure::Unreadable => (MessageId::new("project-open-unreadable"), arguments),
+    };
+    translator.text_with(id, &arguments)
+}
+
+const fn not_saved_id(problem: SaveProblem) -> MessageId {
+    match problem {
+        SaveProblem::NoFolder => MessageId::new("project-save-no-folder"),
+        SaveProblem::Denied => MessageId::new("project-save-denied"),
+        SaveProblem::NoSpace => MessageId::new("project-save-no-space"),
+        SaveProblem::TooLarge => MessageId::new("project-save-too-large"),
+        SaveProblem::DamagedOriginal => MessageId::new("project-save-damaged-original"),
+        SaveProblem::NotWritten => MessageId::new("project-save-not-written"),
+    }
+}

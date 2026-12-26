@@ -1,0 +1,37 @@
+[book]
+title = "Spurwerk user guide"
+authors = ["The Spurwerk contributors"]
+language = "en-GB"
+src = "src"
+
+[build]
+create-missing = false
+use-default-preprocessors = false
+
+[preprocessor.links]
+
+[preprocessor.gettext]
+after = ["links"]
+po-dir = "po"
+
+[output.html]
+theme = "theme"
+hash-files = false
+smart-punctuation = false
+no-section-label = true
+input-404 = ""
+
+[output.html.print]
+enable = false
+
+[output.html.playground]
+copyable = false
+copy-js = false
+
+[output.html.code]
+
+[output.html.redirect]
+"help-workbench.html" = "workbench.html#workspaces"
+"help-settings.html" = "languages.html#choose"
+"help-data.html" = "data.html#where"
+"help-project.html" = "projects.html#files"

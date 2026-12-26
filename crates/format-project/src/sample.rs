@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Projects that use everything the format can hold. Their articles are invented.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use glam::DVec2;
+use spwk_catalogue::api::Article;
+use spwk_catalogue::api::ArticleId;
+use spwk_catalogue::api::ArticleNumber;
+use spwk_catalogue::api::EndpointIndex;
+use spwk_catalogue::api::Evidence;
+use spwk_catalogue::api::EvidenceStatus;
+use spwk_catalogue::api::Measures;
+use spwk_catalogue::api::NumberStatus;
+use spwk_catalogue::api::Origin;
+use spwk_catalogue::api::ThirdPartySource;
+use spwk_catalogue::api::TrackArticle;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_catalogue::api::Value;
+use spwk_geometry::api::Bezier;
+use spwk_geometry::api::Curvature;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
+use spwk_geometry::api::Pose;
+use spwk_geometry::api::Side;
+use spwk_project::api::ArticleReference;
+use spwk_project::api::ArticleUse;
+use spwk_project::api::Project;
+use spwk_project::api::ProjectSettings;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Colour;
+use spwk_track::api::Connection;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Layer;
+use spwk_track::api::Piece;
+use spwk_track::api::Source;
+use spwk_track::api::TrackPlan;
+
+const LENGTH: f64 = 119.5;
+
+/// The Projects by name, the smallest first.
+pub(crate) fn all() -> [(&'static str, Project); 2] {
+    [
+        ("empty", Project::default()),
+        ("small-layout", small_layout()),
+    ]
+}
+
+fn mm(value: f64) -> Length {
+    Length::from_millimetres(value)
+}
+
+fn number(number: &str, status: NumberStatus) -> ArticleNumber {
+    ArticleNumber {
+        brand: "Example".to_owned(),
+        number: number.to_owned(),
+        status,
+    }
+}
+
+fn id(number: u8) -> ArticleId {
+    ArticleId::from_random([number; 16])
+}
+
+fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measures) -> ArticleUse {
+    let names = [("de", "Beispielgleis"), ("en", "Example track")];
+    ArticleUse::Embedded(Arc::new(Article {
+        id,
+        numbers: vec![number],
+        names: names
+            .map(|(language, name)| (language.to_owned(), name.to_owned()))
+            .into_iter()
+            .collect::<BTreeMap<_, _>>(),
+        origin,
+        track: TrackArticle {
+            scale: Scale::new(87.0).unwrap(),
+            gauge: mm(16.5),
+            geometry: measures.geometry().unwrap(),
+            measures,
+        },
+    }))
+}
+
+fn articles() -> Vec<ArticleUse> {
+    let evidence = Evidence {
+        source: "Example catalogue 2026, page 12".to_owned(),
+        checked: "2026-12-01".to_owned(),
+        status: EvidenceStatus::Provisional,
+    };
+    let straight = Measures::Straight {
+        length: Value::Known {
+            value: mm(LENGTH),
+            evidence: Some(evidence),
+        },
+    };
+    let turnout = Measures::Turnout {
+        length: Value::plain(mm(230.0)),
+        lead: Value::plain(mm(10.0)),
+        radius: Value::plain(mm(900.0)),
+        angle: Value::plain(Angle::from_degrees(12.0)),
+        side: Side::Right,
+    };
+    let licence = "CC0-1.0".to_owned();
+    vec![
+        article(
+            number("G119", NumberStatus::Current),
+            id(1),
+            Origin::Bundled { licence },
+            straight,
+        ),
+        article(
+            number("WR15", NumberStatus::Former),
+            id(2),
+            Origin::Own,
+            turnout,
+        ),
+        ArticleUse::Referenced(ArticleReference {
+            id: id(3),
+            number: Some(number("F940", NumberStatus::Current)),
+            source: ThirdPartySource {
+                tool: "Example tool".to_owned(),
+                collection: "Example H0".to_owned(),
+                licence: Some("GPL-2.0-only".to_owned()),
+                version: "0".repeat(64),
+            },
+        }),
+        ArticleUse::Lost(id(4)),
+    ]
+}
+
+fn shape(articles: &[ArticleUse], article: ArticleId) -> Option<Arc<TrackGeometry>> {
+    articles.iter().find_map(|found| match found {
+        ArticleUse::Embedded(found) if found.id == article => {
+            Some(Arc::new(found.track.geometry.clone()))
+        }
+        ArticleUse::Embedded(_) | ArticleUse::Referenced(_) | ArticleUse::Lost(_) => None,
+    })
+}
+
+fn free(curve: Curve) -> Arc<TrackGeometry> {
+    Arc::new(TrackGeometry::of_curve(curve))
+}
+
+fn layers(ground: ObjectId, hidden: ObjectId) -> Vec<Layer> {
+    vec![
+        Layer {
+            id: ground,
+            name: "Ground level".to_owned(),
+            is_visible: true,
+            is_locked: false,
+            is_module: true,
+            colour: Some(Colour([0, 90, 181])),
+        },
+        Layer {
+            id: hidden,
+            name: "Hidden yard".to_owned(),
+            is_visible: false,
+            is_locked: true,
+            is_module: false,
+            colour: None,
+        },
+    ]
+}
+
+fn small_layout() -> Project {
+    let articles = articles();
+    let [
+        ground,
+        hidden,
+        one,
+        two,
+        turnout,
+        flex,
+        third_party,
+        lost,
+        curve,
+        whole,
+    ] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(|id| ObjectId::new(id).unwrap());
+    let layers = layers(ground, hidden);
+    let at = |x: f64, y: f64| Placement::new(DVec2::new(x, y), Angle::ZERO);
+    let piece = |id, source, geometry, placement| Piece {
+        id,
+        source,
+        geometry,
+        placement,
+        layer: ground,
+        is_locked: false,
+    };
+    let of = |id, article, placement| {
+        let geometry = shape(&articles, article);
+        piece(id, Source::Article(article), geometry, placement)
+    };
+    let easement = Curve::clothoid(
+        Pose::default(),
+        mm(150.0),
+        Curvature::STRAIGHT,
+        Curvature::per_millimetre(1.0 / 437.5),
+    )
+    .unwrap();
+    let handles = [[0.0, 0.0], [80.0, 0.0], [120.0, 40.0], [200.0, 40.0]].map(DVec2::from);
+    let turned = Placement::new(DVec2::new(400.0, 0.0), Angle::from_degrees(30.0));
+    let circle = Curve::arc(
+        Pose::default(),
+        mm(360.0),
+        Side::Left,
+        Angle::from_degrees(360.0),
+    );
+    let pieces = vec![
+        of(one, id(1), at(0.0, 0.0)),
+        of(two, id(1), at(LENGTH, 0.0)),
+        of(turnout, id(2), turned.mirrored()),
+        piece(
+            flex,
+            Source::Flex(id(1)),
+            Some(free(easement)),
+            at(0.0, 200.0),
+        ),
+        of(third_party, id(3), at(0.0, 300.0)),
+        of(lost, id(4), at(0.0, 400.0)),
+        Piece {
+            is_locked: true,
+            layer: hidden,
+            ..piece(
+                curve,
+                Source::Free,
+                Some(free(Curve::bezier(Bezier(handles)).unwrap())),
+                at(0.1, 0.2),
+            )
+        },
+        piece(
+            whole,
+            Source::Free,
+            Some(free(circle.unwrap())),
+            at(-500.0, 0.0),
+        ),
+    ];
+    let end = |piece, index| EndpointRef {
+        piece,
+        index: EndpointIndex(index),
+    };
+    let connections = vec![Connection::new(end(one, 1), end(two, 0))];
+    let track = TrackPlan::from_parts(layers, pieces, connections).unwrap();
+    let settings = ProjectSettings::default()
+        .with_scale(Scale::new(87.0))
+        .with_title("Beispielanlage „Süd“".to_owned())
+        .unwrap()
+        .with_gauge(Some(mm(16.5)))
+        .unwrap()
+        .with_minimum_radius(Some(mm(437.5)))
+        .unwrap();
+    Project::from_parts(settings, articles, track).unwrap()
+}

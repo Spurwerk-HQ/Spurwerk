@@ -1,7 +1,12 @@
 /target/
+/fuzz/target/
+/fuzz/artifacts/
 /out/
 .idea/
 *.iml
 .vscode/
 .claude/settings.local.json
 local-data/
+**/tests/snapshots/**/*.diff.png
+**/tests/snapshots/**/*.new.png
+**/tests/snapshots/**/*.old.png

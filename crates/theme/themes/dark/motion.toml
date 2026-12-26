@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# Durations and delays are in milliseconds; a curve is given by its inner control points.
+
+[motion]
+# Everything without a motion of its own.
+instant = 0
+# Small feedback: a disclosure opening, a tooltip appearing.
+fast = 100
+# A panel or popover opening or closing, a message sliding in.
+normal = 200
+# A canvas view moving to a new position, such as "zoom to fit".
+slow = 300
+
+[easing]
+# Elements arriving: a fast start and a slow end.
+enter = [0, 0, 0.58, 1]
+# Elements leaving: a slow start and a fast end.
+exit = [0.42, 0, 1, 1]
+# Elements moving from one place to another.
+move = [0.42, 0, 0.58, 1]
+
+[delay]
+# Before a tooltip shows on hover.
+tooltip = 500
+# How long a toast stays where the platform reports no message duration.
+toast = 6000

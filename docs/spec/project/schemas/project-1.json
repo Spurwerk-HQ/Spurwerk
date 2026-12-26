@@ -1,0 +1,63 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
+  "$defs": {
+    "Number": {
+      "description": "A finite number; JSON has no others.",
+      "format": "double",
+      "type": "number"
+    },
+    "Text": {
+      "description": "A text of at most 10,000 characters.",
+      "maxLength": 10000,
+      "type": "string"
+    }
+  },
+  "$id": "https://spurwerk.org/schemas/project/project-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What the user decided for the whole Project.",
+  "properties": {
+    "gauge": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The gauge of new track in millimetres."
+    },
+    "minimumRadius": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The smallest radius allowed, in millimetres."
+    },
+    "scale": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The number behind the colon of the scale, 87 for 1:87; without it no scale is chosen."
+    },
+    "title": {
+      "$ref": "#/$defs/Text",
+      "description": "The title of the layout, which may be empty."
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "ProjectPart",
+  "type": "object"
+}

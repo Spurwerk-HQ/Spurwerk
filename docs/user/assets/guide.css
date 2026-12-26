@@ -1,0 +1,276 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-FileCopyrightText: The Spurwerk contributors */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--surface-window);
+  color: var(--text-primary);
+  color-scheme: dark;
+  font: var(--type-body);
+}
+
+body {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: var(--text-link);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.15em;
+}
+
+:focus-visible {
+  outline: var(--stroke-focus) solid var(--focus-ring);
+  outline-offset: var(--stroke-focus);
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  background: var(--accent-fill);
+  color: var(--accent-on-fill);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  position: absolute;
+  top: var(--space-2);
+}
+
+.skip-link:not(:focus),
+.for-screen-readers {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.bar {
+  align-items: center;
+  border-bottom: var(--stroke-hairline) solid var(--border-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.guide-title {
+  font: var(--type-subtitle);
+  margin-right: auto;
+}
+
+button,
+input {
+  background: var(--component-field-fill-rest);
+  border: var(--stroke-control) solid var(--border-control);
+  border-radius: var(--radius-control);
+  color: inherit;
+  font: inherit;
+  min-height: var(--size-control);
+  padding: 0 var(--space-2);
+}
+
+button {
+  background: var(--component-button-fill-rest);
+}
+
+button:hover {
+  background: var(--component-button-fill-hover);
+}
+
+#guide-search {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+#guide-search-text {
+  max-width: 14rem;
+  width: 100%;
+}
+
+.page {
+  align-items: start;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+}
+
+.page > [hidden] + main {
+  grid-column: 1 / -1;
+}
+
+#guide-contents {
+  padding: var(--space-4);
+}
+
+#guide-contents ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#guide-contents a {
+  border-left: var(--stroke-selection-indicator) solid transparent;
+  display: block;
+  padding: var(--space-1) var(--space-2);
+}
+
+#guide-contents a:hover {
+  background: var(--surface-hover);
+}
+
+#guide-contents a[aria-current] {
+  border-color: var(--selection-indicator);
+  font: var(--type-body-strong);
+}
+
+main {
+  background: var(--surface-panel);
+  min-height: 80vh;
+  padding: var(--space-4) var(--space-6) var(--space-8);
+}
+
+article,
+#guide-search-results,
+.neighbours {
+  max-width: 45rem;
+}
+
+h1 {
+  font: var(--type-title);
+}
+
+h2 {
+  font: var(--type-subtitle);
+  margin-top: var(--space-6);
+}
+
+h1 a,
+h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+li {
+  margin-block: var(--space-1);
+}
+
+code {
+  font: var(--type-number);
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--surface-sunken);
+  border: var(--stroke-hairline) solid var(--border-control);
+  padding: var(--space-3);
+  white-space: pre-wrap;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border: var(--stroke-hairline) solid var(--border-control);
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font: var(--type-body-strong);
+}
+
+.neighbours {
+  border-top: var(--stroke-hairline) solid var(--border-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  justify-content: space-between;
+  margin-top: var(--space-8);
+  padding-top: var(--space-3);
+}
+
+.version {
+  color: var(--text-secondary);
+  margin-top: var(--space-4);
+}
+
+@media (width < 48rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --accent-fill: Highlight;
+    --accent-on-fill: HighlightText;
+    --border-control: ButtonBorder;
+    --border-hairline: CanvasText;
+    --component-button-fill-hover: Canvas;
+    --component-button-fill-rest: Canvas;
+    --component-field-fill-rest: Canvas;
+    --focus-ring: Highlight;
+    --selection-indicator: Highlight;
+    --surface-hover: Canvas;
+    --surface-panel: Canvas;
+    --surface-sunken: Canvas;
+    --surface-window: Canvas;
+    --text-link: LinkText;
+    --text-primary: CanvasText;
+    --text-secondary: CanvasText;
+  }
+
+  #guide-contents a {
+    border-color: Canvas;
+  }
+
+  #guide-contents a[aria-current] {
+    border-color: Highlight;
+  }
+
+  .skip-link:focus {
+    border: var(--stroke-control) solid;
+  }
+}
+
+@media print {
+  .bar,
+  #guide-contents,
+  .neighbours {
+    display: none;
+  }
+
+  .page {
+    display: block;
+  }
+
+  html,
+  main,
+  pre {
+    background: white;
+    color: black;
+  }
+}
