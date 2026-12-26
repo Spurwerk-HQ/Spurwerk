@@ -10,33 +10,45 @@ use spwk_shared_kernel::api::ArticleKey;
 use crate::price::Price;
 use crate::price::PriceEntry;
 
-/// The most prices of a list.
-const MOST_PRICES: usize = 200_000;
-
 /// The prices that the user keeps, by brand and article number.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct PriceList(BTreeMap<ArticleKey, PriceEntry>);
+pub struct PriceList {
+    entries: BTreeMap<ArticleKey, PriceEntry>,
+    /// The bytes of all brands and numbers.
+    text: usize,
+}
 
-/// The list would hold more prices than it can.
+/// The list would hold more prices, or longer brands and numbers, than it can.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("a price list holds at most {MOST_PRICES} prices")]
+#[error(
+    "a price list holds at most {} prices and {} bytes of brands and numbers",
+    PriceList::MOST_PRICES,
+    PriceList::MOST_TEXT
+)]
 pub struct TooManyPrices;
 
 impl PriceList {
+    /// The most prices of a list.
+    pub const MOST_PRICES: usize = 200_000;
+    /// The most bytes of all brands and numbers of a list.
+    pub const MOST_TEXT: usize = 16 * 1024 * 1024;
+
     /// This list with `entries`, which take the place of those for the same articles; of several
     /// for one article, the last counts.
     ///
     /// # Errors
     ///
-    /// Returns an error if the list would hold too many prices.
+    /// Returns an error if the list would hold too many prices or too much text.
     pub fn with(
         mut self,
         entries: impl IntoIterator<Item = PriceEntry>,
     ) -> Result<Self, TooManyPrices> {
         for entry in entries {
             let key = ArticleKey::new(entry.brand(), entry.number());
-            self.0.insert(key, entry);
-            if self.0.len() > MOST_PRICES {
+            self.text += text(&entry);
+            let earlier = self.entries.insert(key, entry);
+            self.text -= earlier.as_ref().map_or(0, text);
+            if self.entries.len() > Self::MOST_PRICES || self.text > Self::MOST_TEXT {
                 return Err(TooManyPrices);
             }
         }
@@ -46,26 +58,27 @@ impl PriceList {
     /// This list without the price of an article.
     #[must_use]
     pub fn without(mut self, article: &ArticleKey) -> Self {
-        self.0.remove(article);
+        let removed = self.entries.remove(article);
+        self.text -= removed.as_ref().map_or(0, text);
         self
     }
 
     /// The prices by brand and number.
     pub fn entries(&self) -> impl ExactSizeIterator<Item = &PriceEntry> {
-        self.0.values()
+        self.entries.values()
     }
 
     /// The price of the article `number` of `brand`.
     #[must_use]
     pub fn price(&self, brand: &str, number: &str) -> Option<Price> {
-        let entry = self.0.get(&ArticleKey::new(brand, number));
+        let entry = self.entries.get(&ArticleKey::new(brand, number));
         entry.map(PriceEntry::price)
     }
 
     /// The price of the article with this key.
     #[must_use]
     pub fn get(&self, article: &ArticleKey) -> Option<Price> {
-        self.0.get(article).map(PriceEntry::price)
+        self.entries.get(article).map(PriceEntry::price)
     }
 
     /// The price of an article with several `names`, each a brand and a number; the first of them
@@ -78,6 +91,11 @@ impl PriceList {
         let mut names = names.into_iter();
         names.find_map(|(brand, number)| self.price(brand, number))
     }
+}
+
+/// The bytes of the brand and the number of `entry`.
+fn text(entry: &PriceEntry) -> usize {
+    entry.brand().len() + entry.number().len()
 }
 
 #[cfg(test)]
@@ -106,6 +124,34 @@ mod tests {
         assert_eq!(list.price_of(names), Some(price("4")));
         let list = list.with([entry("Example", "S1", "5")]).unwrap();
         assert_eq!(list.price_of(names), Some(price("5")));
+    }
+
+    #[test]
+    fn a_list_has_a_limit_of_text() {
+        let name = "\u{1f682}".repeat(200);
+        let entry = |number: usize| {
+            let number = format!("{number:08}{}", "\u{1f682}".repeat(192));
+            entry(&name, &number, "4")
+        };
+        let bytes = 800 + 8 + 4 * 192;
+        let most = PriceList::MOST_TEXT / bytes;
+        let list = PriceList::default().with((0..most).map(entry)).unwrap();
+        assert_eq!(list.clone().with([entry(0)]).as_ref(), Ok(&list));
+        assert_eq!(list.clone().with([entry(most)]), Err(TooManyPrices));
+        let key = ArticleKey::new(&name, entry(0).number());
+        assert!(list.without(&key).with([entry(most)]).is_ok());
+    }
+
+    #[test]
+    fn a_list_has_a_limit_of_prices() {
+        let list = |count: usize| {
+            let entries = (0..count).map(|number| entry("E", &number.to_string(), "4"));
+            PriceList::default()
+                .with(entries)
+                .map(|list| list.entries().len())
+        };
+        assert_eq!(list(PriceList::MOST_PRICES), Ok(PriceList::MOST_PRICES));
+        assert_eq!(list(PriceList::MOST_PRICES + 1), Err(TooManyPrices));
     }
 
     #[test]

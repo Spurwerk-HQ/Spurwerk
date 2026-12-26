@@ -852,6 +852,10 @@ a layout that an importer accepts makes a Project that can be saved unless it is
 A gauge lies between 1 mm and 2 m (`is_gauge` of `catalogue`). An AnyRail part whose ways are still to be
 looked for once the comparisons are spent keeps its ends, and the preview tells it.
 
+The **prices of the user** are up to 200,000 with up to 16 MiB of brands and article numbers of up to
+200 characters each. Their JSON file may have up to 64 MiB, more than the largest list needs, so
+whatever was read can be saved again.
+
 **Images** that the user attaches, or that a Project from elsewhere holds, have up to 50 MiB and
 100,000,000 pixels; `attachment` refuses others without decoding them. `image-decoder` reads a PNG row
 by row, so a small image for the screen takes no memory for the whole one. It refuses a JPEG with more
