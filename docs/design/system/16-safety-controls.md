@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -232,8 +232,8 @@ stop triggered at Z21." (ADR-0032), and a stop by quitting "Quitting triggered t
   title "Stop the layout and quit?" and the buttons "Stop and quit" and "Cancel"; for a disconnect "Disconnecting Z21 stops the whole
   layout: all locomotives stop and track power goes off.", with "Stop and disconnect" and
   "Cancel", keyboard and focus as [13](13-patterns.md) §3 says. The confirmation triggers the
-  emergency stop at once; the window then shows the notice band until every backend has confirmed
-  or counts as lost. The question comes before the one about unsaved changes
+  emergency stop at once, before anything of the frame is drawn (added 2026-12-26); the window then
+  shows the notice band until every backend has confirmed or counts as lost. The question comes before the one about unsaved changes
   ([13](13-patterns.md) §6) and does not wait for a file that is being written; "Cancel" at the
   later question keeps the window open and the layout stopped (added 2026-12-25). While the
   emergency stop is already active, or without track power, no dialog appears. A logoff or

@@ -6,6 +6,9 @@ use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
 
+use eframe::egui::Context;
+use eframe::egui::ViewportState;
+use eframe::egui::accesskit::NodeId;
 use spwk_emergency_stop::api::Heard;
 use spwk_emergency_stop::api::LaneDuty;
 use spwk_emergency_stop::api::LaneStep;
@@ -552,6 +555,70 @@ fn quitting_with_track_power_asks_once_stops_the_layout_and_then_quits() {
     assert!(!window.close().contains(&ViewportCommand::CancelClose));
     assert!(!window.is_asking());
     assert!(window.is_stopped("emergency-stop-cause-quitting"));
+}
+
+/// Notes the elements that the window had drawn when the layout was stopped.
+#[derive(Debug)]
+struct DrawnAtStop {
+    context: Context,
+    drawn: Sender<Vec<NodeId>>,
+}
+
+impl StopTrigger for DrawnAtStop {
+    fn trigger(&self, _input: StopInput) {
+        let layers = |viewport: &ViewportState| {
+            let layers = viewport.this_pass.widgets.layers();
+            let elements = layers.flat_map(|(_, elements)| elements);
+            elements.map(|element| element.id.accesskit_id()).collect()
+        };
+        self.drawn.send(self.context.viewport(layers)).unwrap();
+    }
+}
+
+/// How the user activates a button.
+#[derive(Clone, Copy, Debug)]
+enum Way {
+    Pointer,
+    /// Through assistive technology.
+    Assistance,
+    Keyboard,
+}
+
+#[test]
+fn the_layout_stops_before_the_window_is_drawn() {
+    for way in [Way::Pointer, Way::Assistance, Way::Keyboard] {
+        let mut window = on_linux().open();
+        let (mut operation, stop) = operation::Desk::new(None, &Messages::default());
+        let busy = operation::BusyDesk(operation.snapshot().clone());
+        // The menu bar comes before everything else in the window.
+        let file = window.text("menu-file");
+        let first = window.harness.get_by_label(&file).accesskit_node();
+        let (first, _) = first.locate();
+        let (drawn, at_stop) = mpsc::channel();
+        let trigger = DrawnAtStop {
+            context: window.harness.ctx.clone(),
+            drawn,
+        };
+        window.harness.state_mut().safety =
+            Safety::new(Box::new(busy), Box::new(stop), Arc::new(trigger));
+        window.settle();
+        window.close();
+        assert!(window.is_asking());
+        let stop = window.harness.get_by_label("Stop and quit");
+        match way {
+            Way::Pointer => stop.click(),
+            Way::Assistance => stop.click_accesskit(),
+            Way::Keyboard => {
+                window.tab_to("Stop and quit");
+                window.harness.key_press(Key::Enter);
+            }
+        }
+        window.settle();
+        let drawn = at_stop.try_recv().unwrap();
+        assert!(!drawn.contains(&first), "{way:?}: {} elements", drawn.len());
+        assert!(at_stop.try_recv().is_err(), "{way:?}: one stop is enough");
+        assert!(!window.is_asking());
+    }
 }
 
 #[test]

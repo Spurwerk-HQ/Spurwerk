@@ -168,6 +168,11 @@ impl Safety {
         }
     }
 
+    /// Stops the layout.
+    pub(crate) fn trigger(&self, input: StopInput) {
+        self.trigger.trigger(input);
+    }
+
     /// The keys that trigger the emergency stop in every window.
     pub(crate) fn stop_keys(&self) -> StopKeys {
         let trigger = Arc::<WindowTrigger>::clone(&self.trigger);

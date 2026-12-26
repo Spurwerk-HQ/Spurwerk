@@ -204,6 +204,7 @@ impl Workbench {
     ///
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
+        self.quit.hear(ui, &self.safety);
         self.update_title(ui);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();

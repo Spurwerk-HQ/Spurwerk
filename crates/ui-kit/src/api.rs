@@ -19,6 +19,7 @@ pub use crate::dialog::ActionKind;
 pub use crate::dialog::Dialog;
 pub use crate::dialog::DialogKind;
 pub use crate::dialog::DialogOutcome;
+pub use crate::dialog::activation::is_action_activated;
 pub use crate::drop_down::DropDown;
 pub use crate::emergency_stop_control::EmergencyStopControl;
 pub use crate::emergency_stop_control::StopState;

@@ -3,6 +3,7 @@
 
 //! The modal dialog (design system 12 §3, 13 §3 and §6).
 
+pub(crate) mod activation;
 mod place;
 
 use std::time::Duration;
@@ -348,6 +349,9 @@ impl<'a, A> Dialog<'a, A> {
                 if place == Answer::Cancel && focus == InitialFocus::Pending {
                     let id = button.id(ui);
                     ui.memory_mut(|memory| memory.request_focus(id));
+                }
+                if let Answer::Action(index) = place {
+                    activation::remember(ui, self.id, index, button.id(ui));
                 }
                 if button.show(ui, kit).clicked() {
                     answer = Some(place);
