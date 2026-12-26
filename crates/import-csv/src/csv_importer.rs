@@ -120,9 +120,18 @@ mod tests {
         let read = |file: &[u8]| CsvImporter.read(file, None).err();
         assert_eq!(read(b"\r\n \r\n"), Some(ImportError::OtherKind));
         assert_eq!(read(b"PK\0"), Some(ImportError::OtherKind));
-        let records = "a\n".repeat(MOST_RECORDS + 1);
-        assert_eq!(read(records.as_bytes()), Some(ImportError::TooLarge));
-        let broken = "\"a\"b\n".repeat(MOST_UNREADABLE + 1);
-        assert_eq!(read(broken.as_bytes()), Some(ImportError::Damaged));
+    }
+
+    #[test]
+    fn a_list_has_limits() {
+        let read = |file: &[u8]| CsvImporter.read(file, None).err();
+        let records = |count: usize| read("a\n".repeat(count).as_bytes());
+        assert_eq!(records(MOST_RECORDS), None);
+        assert_eq!(records(MOST_RECORDS + 1), Some(ImportError::TooLarge));
+        let broken = |count: usize| read(format!("a\n{}", "\"a\"b\n".repeat(count)).as_bytes());
+        assert_eq!(broken(MOST_UNREADABLE), None);
+        assert_eq!(broken(MOST_UNREADABLE + 1), Some(ImportError::Damaged));
+        let longer = vec![b' '; usize::try_from(SIZE_LIMIT + 1).unwrap()];
+        assert_eq!(read(&longer), Some(ImportError::TooLarge));
     }
 }

@@ -103,7 +103,8 @@ impl<'a> Records<'a> {
 
     /// Goes on at `rest`, which the present rest ends with.
     fn go_on(&mut self, rest: &'a str) {
-        let taken = self.rest.strip_suffix(rest).unwrap_or(self.rest);
+        let taken = self.rest.len().saturating_sub(rest.len());
+        let taken = self.rest.get(..taken).unwrap_or(self.rest);
         self.line += line_ends(taken);
         self.rest = rest;
     }
@@ -124,6 +125,10 @@ impl Iterator for Records<'_> {
 
     fn next(&mut self) -> Option<Self::Item> {
         while !self.rest.is_empty() {
+            if let Some(rest) = after_line_end(self.rest) {
+                self.go_on(rest);
+                continue;
+            }
             let line = self.line;
             let Some(Taken { fields, rest }) = self.first() else {
                 let end = self.rest.find(['\r', '\n']);
@@ -178,11 +183,26 @@ mod tests {
     }
 
     #[test]
+    fn many_records_and_blank_lines_are_passed_in_one_go() {
+        let text = format!("a{}b{}", "\n".repeat(1_000_000), "\n;".repeat(100_000));
+        assert_eq!(
+            read(&text),
+            [Ok(record(1, &["a"])), Ok(record(1_000_001, &["b"]))]
+        );
+    }
+
+    #[test]
     fn a_record_has_limits() {
-        let many = ";".repeat(MOST_FIELDS);
-        assert_eq!(read(&format!("a{many}")), [Err(Unreadable(1))]);
-        let long = "x".repeat(MOST_BYTES + 1);
-        for text in [long.clone(), format!("\"{long}\"")] {
+        let fields = |count: usize| read(&vec!["a"; count].join(";"));
+        assert_eq!(fields(MOST_FIELDS), [Ok(record(1, &["a"; MOST_FIELDS]))]);
+        assert_eq!(fields(MOST_FIELDS + 1), [Err(Unreadable(1))]);
+
+        let bare = |bytes: usize| "x".repeat(bytes);
+        let quoted = |bytes: usize| format!("\"{}\"", bare(bytes - 2));
+        for text in [bare(MOST_BYTES), quoted(MOST_BYTES)] {
+            assert!(matches!(read(&text)[..], [Ok(_)]));
+        }
+        for text in [bare(MOST_BYTES + 1), quoted(MOST_BYTES + 1)] {
             assert_eq!(read(&text), [Err(Unreadable(1))]);
         }
     }

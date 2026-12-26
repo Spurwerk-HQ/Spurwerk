@@ -847,6 +847,7 @@ a layout that an importer accepts makes a Project that can be saved unless it is
 | WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places | 200 ends |
 | OMRIF | 32 MiB, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of its ways in all positions, 64 positions from choices at several ends |
 | Rocrail plans | 64 MiB, 1,000,000 elements, 64 levels of elements in each other, 20 told kinds of unknown elements | 10 characters of a reference to a character, 100 of the name of an unknown element |
+| CSV lists | 16 MiB, 200,000 records, 1,000 records that cannot be read | 200 fields, 64 KiB |
 
 A gauge lies between 1 mm and 2 m (`is_gauge` of `catalogue`). An AnyRail part whose ways are still to be
 looked for once the comparisons are spent keeps its ends, and the preview tells it.
