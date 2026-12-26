@@ -12,7 +12,6 @@ mod small_stack;
 
 use std::hint;
 use std::sync::Mutex;
-use std::sync::PoisonError;
 
 use libfuzzer_sys::fuzz_target;
 use spwk_data_root::api::DataRoot;
@@ -43,9 +42,7 @@ impl<'a> SameContent<'a> {
     }
 
     fn into_saved(self) -> Option<Vec<u8>> {
-        self.saved
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
+        self.saved.into_inner().expect("no save panics")
     }
 }
 
@@ -61,7 +58,7 @@ impl FileService for SameContent<'_> {
     fn save(&self, _file: &FileLocation, write: &mut WriteContent<'_>) -> Result<(), FileError> {
         let mut content = Vec::new();
         write(&mut content)?;
-        *self.saved.lock().unwrap_or_else(PoisonError::into_inner) = Some(content);
+        *self.saved.lock().expect("no save panics") = Some(content);
         Ok(())
     }
 
