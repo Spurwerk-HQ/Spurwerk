@@ -17,7 +17,7 @@ use crate::program_version::ProgramVersion;
 
 /// The version of the layout that this program writes.
 const SCHEMA: u32 = 1;
-const VERSION_FILE: &str = "data-root.toml";
+pub(crate) const VERSION_FILE: &str = "data-root.toml";
 /// How the temporary files begin that a save of the version file can leave after a crash.
 const VERSION_FILE_REMAINS: &str = "data-root.toml.";
 const VERSION_FILE_LIMIT: ByteLimit = ByteLimit::new(4096);
@@ -183,6 +183,14 @@ pub(crate) fn check_schema(
         Err(fail(Problem::Newer))
     } else {
         Ok(())
+    }
+}
+
+/// Takes the mark of a data root from `folder`, if it has one.
+pub(crate) fn remove_version_file(folder: &FileLocation) -> Result<(), DataRootError> {
+    match fs::remove_file(folder.join(VERSION_FILE).as_path()) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(DataRootError::new(folder, error)),
+        _ => Ok(()),
     }
 }
 
