@@ -84,6 +84,7 @@ impl FuzzWorkspace {
         #[derive(Deserialize)]
         struct Program {
             name: String,
+            kind: Vec<String>,
         }
         #[derive(Deserialize)]
         struct Tables {
@@ -101,6 +102,8 @@ impl FuzzWorkspace {
             programs: package
                 .targets
                 .into_iter()
+                // The library holds what the targets share.
+                .filter(|target| target.kind.iter().any(|kind| kind == "bin"))
                 .map(|program| program.name)
                 .collect(),
             parsers: package.metadata.spwk.parsers,
@@ -216,7 +219,11 @@ mod tests {
 
     const METADATA: &str = r#"{"packages": [{
         "name": "spwk-fuzz",
-        "targets": [{"name": "theme"}, {"name": "zip"}],
+        "targets": [
+            {"name": "spwk_fuzz", "kind": ["lib"]},
+            {"name": "theme", "kind": ["bin"]},
+            {"name": "zip", "kind": ["bin"]}
+        ],
         "metadata": {"cargo-fuzz": true, "spwk": {"parsers": {
             "theme": ["crates/theme/"], "zip": ["crates/store/", "crates/zip/"]
         }}}
