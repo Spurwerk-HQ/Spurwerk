@@ -37,13 +37,16 @@ An unknown key is an error.
 | Key | Value |
 |---|---|
 | `schema` | The version of the token set, 1 |
-| `id` | 1 to 64 lower-case letters, digits and hyphens; not the ID of a bundled theme |
-| `version` | The version of the theme, for people |
+| `id` | 1 to 64 lower-case letters, digits and hyphens; not the ID of a bundled theme, and not a name such as `con` that Windows keeps for devices |
+| `version` | The version of the theme, for people, at most 64 characters |
 | `base` | The ID of the theme that gives every token this one does not set; `dark` if it is missing. At most 8 themes follow one another this way |
 | `mode` | `light`, `dark` or `high-contrast` |
-| `author` | Who made the theme |
-| `licence` | An SPDX licence expression |
+| `author` | Who made the theme, at most 256 characters |
+| `licence` | An SPDX licence expression, at most 256 characters |
 | Table `name` | Names of the theme by BCP 47 language tag, each 1 to 64 characters |
+
+Each text is one line without control characters and marks that change the direction of text. The
+tables and arrays of a file lie at most 64 deep in one another.
 
 ## Token files
 
@@ -70,5 +73,16 @@ A token that was renamed keeps its former name as an alias with the same meaning
 ## What a program does with it
 
 A theme with an error is refused as a whole. A token that neither the theme nor its base themes set
-comes from the theme `dark`. For a safety token whose contrast is below WCAG 2.2 level AA, the first
-base theme gives the value where it is readable; if none does, the theme is refused.
+comes from the theme `dark`. The first base theme where it fits gives the value of
+
+- a safety token whose contrast is below WCAG 2.2 level AA;
+- a colour that is too like the one of an opposite state, such as occupied and free track;
+- a length or a text style outside the limits that keep the safety controls legible and inside the
+  window.
+
+If one of these colours fits with the value of no base theme, the theme is refused. The tokens and
+the limits are in the design system, [02](../../../design/system/02-design-tokens.md) §6,
+[03](../../../design/system/03-colour-and-themes.md) §7 and
+[05](../../../design/system/05-layout-and-density.md) §9.
+
+The check of a theme lists the first 1,000 problems and says when there are more.

@@ -111,7 +111,7 @@
     },
     "title": {
       "$ref": "#/$defs/Text",
-      "description": "The title of the layout, which may be empty."
+      "description": "The title of the layout, one line of at most 200 characters, which may be empty."
     }
   },
   "required": [

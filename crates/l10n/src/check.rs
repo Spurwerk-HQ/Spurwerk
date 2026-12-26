@@ -5,10 +5,13 @@
 
 use std::collections::BTreeMap;
 
+use spwk_shared_kernel::api::BoundedList;
+
 use crate::bundled;
 use crate::error::LanguageError;
 use crate::error::MessagePlace;
 use crate::languages::Languages;
+use crate::limit::MAX_PROBLEMS;
 use crate::pack::Pack;
 use crate::pack::PackSource;
 use crate::pack::PlacedMessage;
@@ -63,6 +66,8 @@ pub enum LanguageFinding {
         /// Where the message begins in the source language.
         source: MessagePlace,
     },
+    /// There is more than is listed.
+    More,
 }
 
 /// Looks for everything that is wrong with the pack in `source`.
@@ -77,16 +82,21 @@ pub fn check(
     languages: &Languages,
 ) -> Result<LanguageCheck, LanguageError> {
     let reading = match Reading::of(source) {
-        Ok(reading) if reading.problems.is_empty() => reading,
+        Ok(reading) if reading.problems.items().is_empty() => reading,
         Ok(reading) => return Ok(refused(reading.problems)),
-        Err(problem) => return Ok(refused(vec![problem])),
+        Err(problem) => {
+            return Ok(LanguageCheck {
+                findings: vec![LanguageFinding::Refused(problem)],
+                pack: None,
+            });
+        }
     };
     let english = bundled::source_messages()?;
     let english: BTreeMap<&str, &PlacedMessage> = english
         .iter()
         .map(|message| (message.id.as_str(), message))
         .collect();
-    let mut findings = Vec::new();
+    let mut findings = BoundedList::new(MAX_PROBLEMS);
     findings.extend(reading.right_to_left.map(LanguageFinding::RightToLeft));
     let mut obsolete = Vec::new();
     for message in &reading.messages {
@@ -98,7 +108,10 @@ pub fn check(
             }),
         }
     }
-    findings.append(&mut obsolete);
+    findings.extend(obsolete);
+    let more = findings.is_cut().then_some(LanguageFinding::More);
+    let mut findings = findings.into_items();
+    findings.extend(more);
     let pack = reading.pack;
     let others = Languages::bundled()?;
     let own = others.find(&pack.manifest().tag);
@@ -121,15 +134,20 @@ pub fn check(
     })
 }
 
-fn refused(problems: Vec<LanguageError>) -> LanguageCheck {
+fn refused(problems: BoundedList<LanguageError>) -> LanguageCheck {
+    let more = problems.is_cut().then_some(LanguageFinding::More);
+    let problems = problems.into_items().into_iter();
     LanguageCheck {
-        findings: problems.into_iter().map(LanguageFinding::Refused).collect(),
+        findings: problems.map(LanguageFinding::Refused).chain(more).collect(),
         pack: None,
     }
 }
 
 /// The variables in which `message` differs from `original`.
-fn variable_findings(message: &PlacedMessage, original: &PlacedMessage) -> Vec<LanguageFinding> {
+fn variable_findings<'a>(
+    message: &'a PlacedMessage,
+    original: &'a PlacedMessage,
+) -> impl Iterator<Item = LanguageFinding> + use<'a> {
     let unknown = message.variables.difference(&original.variables);
     let unknown = unknown.map(|name| LanguageFinding::UnknownVariable {
         name: name.clone(),
@@ -142,7 +160,7 @@ fn variable_findings(message: &PlacedMessage, original: &PlacedMessage) -> Vec<L
         message: message.id.clone(),
         place: message.place.clone(),
     });
-    unknown.chain(missing).collect()
+    unknown.chain(missing)
 }
 
 #[cfg(test)]
@@ -236,9 +254,27 @@ mod tests {
                 | LanguageFinding::UnknownVariable { .. }
                 | LanguageFinding::MissingVariable { .. }
                 | LanguageFinding::Obsolete { .. }
-                | LanguageFinding::Missing { .. } => None,
+                | LanguageFinding::Missing { .. }
+                | LanguageFinding::More => None,
             })
             .collect();
         assert_eq!(lines, [1, 3]);
+    }
+
+    #[test]
+    fn long_lists_of_findings_are_cut_and_say_so() {
+        let more = LanguageFinding::More;
+        for wrong in ["a = b\n", "a b\n"] {
+            let findings = checked("de-DE", &[], &wrong.repeat(MAX_PROBLEMS + 2));
+            assert_eq!(findings.len(), MAX_PROBLEMS + 1, "{wrong}");
+            assert_eq!(findings.last(), Some(&more), "{wrong}");
+        }
+        let line = |number| format!("unknown-{number} = b\n");
+        let unknown = (0..=MAX_PROBLEMS).map(line).collect::<Vec<_>>().concat();
+        let findings = checked("de-DE", &[], &unknown);
+        let missing = |one: &&LanguageFinding| matches!(one, LanguageFinding::Missing { .. });
+        let missing = findings.iter().filter(missing).count();
+        assert_eq!(findings.len() - missing, MAX_PROBLEMS + 1);
+        assert!(findings.contains(&more));
     }
 }

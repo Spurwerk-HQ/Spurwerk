@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: The Spurwerk contributors
 
+schema = 1
 tag = "de-DE"
 native-name = "Deutsch (Deutschland)"
 english-name = "German (Germany)"

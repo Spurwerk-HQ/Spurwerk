@@ -11,6 +11,7 @@ use toml::de::DeInteger;
 use toml::de::DeValue;
 
 use crate::colour::Colour;
+use crate::error;
 use crate::error::ThemeError;
 use crate::error::ThemeProblem;
 use crate::limit::MAX_DURATION;
@@ -119,7 +120,7 @@ pub(crate) fn reference_or<T: Token, V>(
     match value.as_str() {
         Some(name) if !name.starts_with('#') => T::from_name(name)
             .map(Setting::Token)
-            .ok_or_else(|| ThemeProblem::UnknownReference(name.to_owned())),
+            .ok_or_else(|| ThemeProblem::UnknownReference(error::quoted_name(name))),
         _ => read(value).map(Setting::Value),
     }
 }

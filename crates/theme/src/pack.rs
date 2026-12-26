@@ -5,13 +5,17 @@
 
 use std::collections::BTreeMap;
 
+use spwk_shared_kernel::api::BoundedList;
+
 use crate::alias;
 use crate::alias::ALIASES;
 use crate::alias::Alias;
 use crate::alias::FormerName;
 use crate::alias::Present;
+use crate::error;
 use crate::error::ThemeError;
 use crate::error::ThemeProblem;
+use crate::limit::MAX_PROBLEMS;
 use crate::limit::MAX_TOKEN_FILES;
 use crate::limit::MAX_VALUES;
 use crate::manifest;
@@ -50,7 +54,7 @@ impl Pack {
     /// Returns [`ThemeError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, ThemeError> {
         let reading = Reading::of(source)?;
-        match reading.problems.into_iter().next() {
+        match reading.problems.into_items().into_iter().next() {
             Some(problem) => Err(problem),
             None => Ok(reading.pack),
         }
@@ -71,7 +75,7 @@ impl Pack {
 pub(crate) struct Reading {
     pub(crate) pack: Pack,
     /// What is wrong with it, by file and line.
-    pub(crate) problems: Vec<ThemeError>,
+    pub(crate) problems: BoundedList<ThemeError>,
     /// Where each token of the pack is set.
     pub(crate) places: BTreeMap<String, ThemePlace>,
     /// The former names of tokens that it uses.
@@ -94,7 +98,7 @@ impl Reading {
         if source.token_files.len() > MAX_TOKEN_FILES {
             return Err(ThemeError::TooManyFiles);
         }
-        let mut problems = Vec::new();
+        let mut problems = BoundedList::new(MAX_PROBLEMS);
         let mut documents = Vec::new();
         for file in source.token_files {
             match Document::parse(file) {
@@ -116,7 +120,7 @@ impl Reading {
         let mut former_names = Vec::new();
         for entry in entries.iter().filter(|entry| entry.group != PALETTE) {
             let Present { name, value } = alias::present(entry, aliases, &mut former_names);
-            match settings.set(name.clone(), &value, &palette) {
+            match settings.set(&name, &value, &palette) {
                 Ok(()) => {
                     places.insert(name, entry.place());
                 }
@@ -138,17 +142,19 @@ fn place_of(problem: &ThemeError, files: &[TokenFile<'_>]) -> Option<(usize, usi
     let ThemeError::At { file, line, .. } = problem else {
         return None;
     };
-    let index = files.iter().position(|one| one.name == file)?;
+    let index = files
+        .iter()
+        .position(|one| error::quoted_name(one.name) == *file)?;
     Some((index, *line))
 }
 
-fn read_palette(entries: &[Entry<'_>], problems: &mut Vec<ThemeError>) -> Palette {
+fn read_palette(entries: &[Entry<'_>], problems: &mut BoundedList<ThemeError>) -> Palette {
     let mut palette = Palette::new();
     for entry in entries.iter().filter(|entry| entry.group == PALETTE) {
         match setting::raw_colour(entry.value) {
             Ok(colour) => {
                 if palette.insert(entry.key.to_owned(), colour).is_some() {
-                    let name = format!("{PALETTE}.{}", entry.key);
+                    let name = error::quoted_name(&entry.name());
                     problems.push(entry.error(ThemeProblem::Duplicate(name)));
                 }
             }
@@ -161,6 +167,9 @@ fn read_palette(entries: &[Entry<'_>], problems: &mut Vec<ThemeError>) -> Palett
 #[cfg(test)]
 mod tests {
     use std::fmt::Write;
+
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
+    use spwk_shared_kernel::api::is_plain_line;
 
     use super::*;
     use crate::colour::Colour;
@@ -216,7 +225,7 @@ mod tests {
             Reading::with_aliases(&source, RENAMED).unwrap()
         };
         let reading = read("[text]\nlink = \"text.normal\"\nnormal = \"#010203\"\n");
-        assert_eq!(reading.problems, []);
+        assert_eq!(reading.problems.items(), []);
         let link = reading.pack.settings.colours.resolve(ColourToken::TextLink);
         assert_eq!(link, Ok(Colour::opaque(1, 2, 3)));
         let name = |line| FormerName {
@@ -231,7 +240,7 @@ mod tests {
         assert_eq!(reading.places["text.primary"].line, 3);
 
         let both = read("[text]\nnormal = \"#010203\"\nprimary = \"#010203\"\n");
-        assert_eq!(both.problems.len(), 1, "the token is set twice");
+        assert_eq!(both.problems.items().len(), 1, "the token is set twice");
     }
 
     #[test]
@@ -240,7 +249,7 @@ mod tests {
             let set = |name: &str| {
                 let mut settings = TokenSettings::default();
                 let value = toml::de::DeValue::Boolean(true);
-                settings.set(name.to_owned(), &value, &Palette::new())
+                settings.set(name, &value, &Palette::new())
             };
             let is_unknown = |name| matches!(set(name), Err(ThemeProblem::UnknownToken(_)));
             assert!(is_unknown(alias.former), "{alias:?}");
@@ -323,6 +332,21 @@ mod tests {
     }
 
     #[test]
+    fn a_message_quotes_a_name_with_escapes_and_cut() {
+        let long = "x".repeat(MAX_FILE_BYTES / 2);
+        for name in ["\\u001b[2J\\u202e", &long] {
+            for text in [
+                format!("[surface]\n\"{name}\" = 1"),
+                format!("[text]\nlink = \"{name}\""),
+                format!("[palette]\n\"{name}\" = \"#000000\"\n\"{name}\" = \"#000000\""),
+            ] {
+                let error = parse(&text).unwrap_err().to_string();
+                assert!(is_plain_line(&error, 300), "{}", error.escape_debug());
+            }
+        }
+    }
+
+    #[test]
     fn refuses_values_of_the_wrong_form() {
         let wrong = [
             "[text]\nlink = 5",
@@ -387,7 +411,9 @@ mod tests {
         assert_eq!(problem(&entries).1, ThemeProblem::TooManyValues);
 
         let deep = format!("[text]\nlink = {}", "[".repeat(1000));
-        assert!(matches!(problem(&deep), (2, ThemeProblem::Syntax(_))));
+        assert_eq!(problem(&deep), (2, ThemeProblem::TooDeep));
+        let dotted = format!("[text]\n{}link = 1", "a.".repeat(MAX_TOML_DEPTH));
+        assert_eq!(problem(&dotted), (2, ThemeProblem::TooDeep));
 
         let files = [TokenFile {
             name: "a",

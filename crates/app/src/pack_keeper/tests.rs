@@ -25,7 +25,7 @@ const THEME: &str = "schema = 1\nid = \"night\"\nversion = \"1.0.0\"\nmode = \"d
 const LANGUAGE: &str = "tag = \"de-AT\"\nnative-name = \"Österreichisch\"\n\
                         english-name = \"Austrian German\"\nfallback = [\"de-DE\"]\n\
                         version = \"2.0.0\"\nlicence = \"GPL-3.0-or-later\"\n[formats]\n\
-                        decimal-separator = \",\"\ngroup-separator = \" \"\ndate = \"{ $day }.\"\n";
+                        decimal-separator = \",\"\ngroup-separator = \" \"\ndate = \"dd.MM.yyyy\"\n";
 
 const FONTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../theme/fonts");
 

@@ -86,8 +86,9 @@ pack-note = Note
 # In the column "Place". $file is the name of a file, such as colours.toml.
 pack-place = { $file }, line { $line }
 
-# Finding about a theme. $token is the technical name of a colour, such as safety.stop-fill.
-pack-colour-replaced = { $token } is too hard to see, so the colour of the base theme is used.
+# Finding about a theme. $token is the technical name of a colour, a size or a text style, such as
+# safety.stop-fill or size.safety-min. Its value would hide a safety control or a safety state.
+pack-value-replaced = { $token } would hide a safety control or a safety state, so the value of the base theme is used.
 # Finding about a theme. $former is the technical name of a token that is out of use, $token its name now.
 pack-renamed-token = { $former } is called { $token } now. It still works.
 # Finding about a theme. $foreground and $background are technical names of colours; $ratio is the contrast between them, such as 3.21, and $minimum the smallest one that can be read well.
@@ -104,6 +105,8 @@ pack-missing-variable = The message { $message } leaves out { $variable }.
 pack-obsolete-message = Spurwerk has no message { $message } any more.
 # Finding about a language. $message is the ID of a message. The place is that in the English files.
 pack-missing-message = The message { $message } is not translated and shows in English.
+# The last row of a list of findings that is too long to show them all.
+pack-more-findings = There are more findings than this list shows. Correct these first and check again.
 
 # Title of the question before a theme or language is removed.
 pack-remove-title = Remove it?

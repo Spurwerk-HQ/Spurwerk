@@ -193,6 +193,7 @@ mod tests {
     use super::*;
     use crate::bundled::bundled_themes;
     use crate::installed::default_theme;
+    use crate::opposites;
 
     fn colour(hex: &str) -> Colour {
         Colour::from_hex(hex).unwrap()
@@ -309,6 +310,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn states_with_different_meanings_look_different_on_every_ground() {
+        let hues = [
+            [1, 1, 1],
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+            [1, 1, 0],
+            [0, 1, 1],
+            [1, 0, 1],
+        ];
+        for tone in (0..=u8::MAX).step_by(15) {
+            for hue in hues {
+                let [red, green, blue] = hue.map(|part| part * tone);
+                let mut colours = colours("#000000", "#FFFFFF");
+                colours.window = Colour::opaque(red, green, blue);
+                let theme = theme(&colours);
+                for token in STATES {
+                    let is_distinct = opposites::is_distinct(&theme, token, theme.colour(token));
+                    assert!(is_distinct, "{} on {:?}", token.name(), colours.window);
+                }
+            }
+        }
+    }
     #[test]
     fn a_safety_colour_from_the_other_theme_is_told() {
         let built = built(&colours("#7F7F7F", "#FFFFFF"));

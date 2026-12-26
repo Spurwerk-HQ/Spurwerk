@@ -19,15 +19,17 @@ backup = ["crates/backup/", "crates/ports-storage/", "crates/zip-reader/"]
 catalogue = ["crates/format-article/", "crates/store-catalogue/"]
 collection = ["crates/collection/", "crates/format-container/", "crates/rolling-stock/", "crates/store-collection/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
+data-root = ["crates/data-root/", "crates/shared-kernel/"]
 font = ["crates/user-packs/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
-language = ["crates/l10n/"]
+language = ["crates/l10n/", "crates/shared-kernel/"]
 omrif = ["crates/interchange-omrif/", "crates/layout-import/"]
 pack = ["crates/l10n/", "crates/ports-storage/", "crates/theme/", "crates/user-packs/", "crates/zip-reader/"]
 prices = ["crates/prices/", "crates/store-prices/"]
 project = ["crates/attachment/", "crates/format-article/", "crates/format-container/", "crates/format-project/"]
 rocrail-plan = ["crates/import-rocrail/"]
-theme = ["crates/theme/"]
+settings = ["crates/shared-kernel/", "crates/store-settings/"]
+theme = ["crates/shared-kernel/", "crates/theme/"]
 wintrack = ["crates/import-wintrack/", "crates/layout-import/"]
 xtrackcad = ["crates/import-xtrackcad/"]
 xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/", "crates/zip-reader/"]
@@ -37,6 +39,7 @@ libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
 spwk-backup = { path = "../crates/backup", features = ["fuzzing"] }
 spwk-catalogue = { path = "../crates/catalogue" }
+spwk-data-root = { path = "../crates/data-root" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
 spwk-import-anyrail = { path = "../crates/import-anyrail" }
@@ -57,6 +60,8 @@ spwk-shared-kernel = { path = "../crates/shared-kernel" }
 spwk-store-catalogue = { path = "../crates/store-catalogue", features = ["fuzzing"] }
 spwk-store-collection = { path = "../crates/store-collection", features = ["fuzzing"] }
 spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
+spwk-store-settings = { path = "../crates/store-settings" }
+spwk-testkit = { path = "../crates/testkit" }
 spwk-theme = { path = "../crates/theme" }
 spwk-user-packs = { path = "../crates/user-packs" }
 
@@ -104,6 +109,13 @@ bench = false
 [[bin]]
 name = "csv"
 path = "fuzz_targets/csv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "data-root"
+path = "fuzz_targets/data_root.rs"
 test = false
 doc = false
 bench = false
@@ -160,6 +172,13 @@ bench = false
 [[bin]]
 name = "rocrail-plan"
 path = "fuzz_targets/rocrail_plan.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "settings"
+path = "fuzz_targets/settings.rs"
 test = false
 doc = false
 bench = false

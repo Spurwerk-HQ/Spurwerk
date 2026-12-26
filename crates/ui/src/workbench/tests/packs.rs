@@ -107,7 +107,7 @@ fn austrian() -> Pack {
     let manifest = "tag = \"de-AT\"\nnative-name = \"Österreichisch\"\n\
                     english-name = \"Austrian\"\nfallback = [\"de-DE\"]\nversion = \"1\"\n\
                     licence = \"MIT\"\n[formats]\ndecimal-separator = \",\"\n\
-                    group-separator = \" \"\ndate = \"{ $day }.\"\n";
+                    group-separator = \" \"\ndate = \"dd.MM.yyyy\"\n";
     let catalogue = CatalogueFile {
         name: "a.ftl",
         text: "command-quit = Aus\n",
@@ -391,7 +391,7 @@ fn language_with_font(tag: &str, fallback: &str) -> Pack {
     let manifest = format!(
         "tag = \"{tag}\"\nnative-name = \"{tag}\"\nenglish-name = \"{tag}\"\n\
          fallback = [{fallback}]\nversion = \"1\"\nlicence = \"MIT\"\n[formats]\n\
-         decimal-separator = \",\"\ngroup-separator = \" \"\ndate = \"{{ $day }}.\"\n\
+         decimal-separator = \",\"\ngroup-separator = \" \"\ndate = \"dd.MM.yyyy\"\n\
          [font]\nsystem = \"Any\"\n"
     );
     let source = PackSource {

@@ -20,6 +20,7 @@ use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::is_blank;
 
 const SEPARATOR: &str = "---\n";
 const MANIFEST: &str = include_str!("../../crates/l10n/languages/de-DE/language.toml");
@@ -82,5 +83,11 @@ fn show(pack: Pack) {
         hint::black_box(translator.text_with(id, &arguments));
     }
     let close = translator.text(MessageId::new("dialog-close"));
-    assert!(!close.trim().is_empty(), "a control lost its text");
+    assert!(!is_blank(&close), "a control lost its text");
+    let conventions = translator.conventions();
+    let shown = conventions.format_number(count);
+    let digits: String = shown.chars().filter(char::is_ascii_digit).collect();
+    assert_eq!(digits, "12345", "a number changed its digits");
+    let read = conventions.read_number(&shown);
+    assert_eq!(read, Some(count.value), "a number is read as another one");
 }

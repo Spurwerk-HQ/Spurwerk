@@ -37,13 +37,27 @@ An unknown key is an error.
 
 | Key | Value |
 |---|---|
-| `tag` | The BCP 47 tag, such as `de-AT` |
+| `schema` | The version of this format, 1; may be missing |
+| `tag` | The BCP 47 tag, such as `de-AT`, of at most 64 characters |
 | `native-name`, `english-name` | The name of the language in itself and in English, 1 to 64 characters each |
 | `fallback` | The tags of at most 8 languages that give the texts this one lacks, the nearest first; may be missing. `en-GB` ends every chain by itself |
-| `version` | The version of the translation, for people |
-| `licence` | An SPDX licence expression, which names the licence of a font in the pack too |
-| Table `formats` | `decimal-separator`; `group-separator` between groups of three digits, empty for none; `date`, in which `yyyy`, `MM` and `dd` stand for year, month and day |
+| `version` | The version of the translation, for people, at most 64 characters |
+| `licence` | An SPDX licence expression of at most 256 characters, which names the licence of a font in the pack too |
+| Table `formats` | How the language writes numbers and dates, see below |
 | Table `font` | May be missing, see below |
+
+Each text is one line without control characters and marks that change the direction of text. The
+tables and arrays lie at most 64 deep in one another.
+
+## Numbers and dates
+
+Every number and date has to be read as it was written, so the table `formats` allows only these:
+
+| Key | Value |
+|---|---|
+| `decimal-separator` | A full stop, a comma or U+066B |
+| `group-separator` | Between groups of three digits: a full stop, a comma, an apostrophe, U+2019, U+066C, a space, U+00A0, U+2009 or U+202F, but not the decimal separator; empty for none |
+| `date` | At most 32 characters with `yyyy`, `MM` and `dd` once each for year, month and day, and no other digit |
 
 ## The font
 
@@ -62,10 +76,15 @@ outlines as they are and runs none of the programs in the font that change them 
 ## The texts
 
 The IDs of the messages, what each is for and which variables it has are in the template that
-Spurwerk writes. A pack may hold any part of them. All files together hold at most 20,000 messages,
-each of at most 8 KiB, whose placeables and calls lie at most 16 levels deep.
+Spurwerk writes. A pack may hold any part of them. All files together hold at most 20,000 messages and
+terms, repeated ones included, each of at most 8 KiB, whose placeables and calls lie at most 16 levels
+deep.
 
 For each message, Spurwerk looks into the user's pack, the bundled pack with the same tag, the
 fallback languages and `en-GB`, in this order. A pack with an error is refused as a whole. One with
 text that runs from right to left is accepted with a warning, because Spurwerk cannot show it in the
-right order yet.
+right order yet. A message whose text shows nothing, is longer than 64 KiB or cannot be put together
+counts as missing.
+
+The check of a language lists the first 1,000 errors or the first 1,000 notes and says when there are
+more.

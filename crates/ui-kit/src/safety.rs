@@ -4,8 +4,7 @@
 //! The controls that act on the whole layout: the emergency stop and track power (design system
 //! 16 §3 and §4).
 //!
-//! They take their colours from the roles of safety and status themselves, because no theme gives
-//! them a look of their own.
+//! Their colours are safety tokens, which no theme makes hard to see.
 
 use eframe::egui::AsIdSalt;
 use eframe::egui::Event;
@@ -188,11 +187,11 @@ impl TrackPower {
 
     /// The symbols before the label; everything but a steady "on" carries a warning.
     const fn marks(self) -> &'static [(Mark, ColourToken)] {
-        const POWER: (Mark, ColourToken) = (Mark::Power, ColourToken::TextPrimary);
-        const WARNING: (Mark, ColourToken) = (Mark::Warning, ColourToken::StatusWarning);
+        const POWER: (Mark, ColourToken) = (Mark::Power, ColourToken::TrackPowerSymbolOn);
+        const WARNING: (Mark, ColourToken) = (Mark::Warning, ColourToken::TrackPowerSymbolOff);
         match self {
             Self::On | Self::SwitchingOn => &[POWER],
-            Self::Off => &[(Mark::Power, ColourToken::StatusWarning), WARNING],
+            Self::Off => &[(Mark::Power, ColourToken::TrackPowerSymbolOff), WARNING],
             Self::PartlyOn | Self::Unknown => &[POWER, WARNING],
         }
     }
@@ -251,17 +250,20 @@ impl<'a> TrackPowerControl<'a> {
         self.expose(ui, id, &response);
 
         let fill = if kit.shows_press(&response) {
-            ColourToken::SurfacePressed
+            ColourToken::TrackPowerFillPressed
         } else if kit.shows_hover(&response) {
-            ColourToken::SurfaceHover
+            ColourToken::TrackPowerFillHover
         } else {
-            ColourToken::SurfaceSunken
+            ColourToken::TrackPowerFillRest
         };
         ui.painter().rect(
             rect,
             kit.radius(LengthToken::RadiusControl),
             kit.colour(fill),
-            kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl),
+            kit.stroke(
+                LengthToken::StrokeControl,
+                ColourToken::TrackPowerBorderRest,
+            ),
             StrokeKind::Inside,
         );
         let mut place = Rect::from_min_size(rect.min, vec2(icon, rect.height()));
@@ -278,7 +280,7 @@ impl<'a> TrackPowerControl<'a> {
             );
             place = place.translate(vec2(icon + gap, 0.0));
         }
-        let colour = kit.colour(ColourToken::TextPrimary);
+        let colour = kit.colour(ColourToken::TrackPowerLabelRest);
         let line = label(ui, self.state);
         text::paint_line(ui, rect.with_min_x(place.left()), line, colour);
         if kit.shows_focus(ui, &response) {

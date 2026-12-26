@@ -14,7 +14,6 @@ use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::PlatformMotion;
 use spwk_ports_platform::api::PlatformScheme;
 use spwk_shared_kernel::api::MessageId;
-use spwk_theme::api::ColourToken;
 use spwk_theme::api::InstalledTheme;
 use spwk_theme::api::LIGHT;
 use spwk_ui_kit::api::DropDown;
@@ -95,7 +94,8 @@ fn following_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Following> {
         .map(|note| view.translator.text(note).into_owned())
         .collect();
     if !view.replaced.is_empty() {
-        let tokens = token_names(&view.replaced);
+        let tokens: Vec<_> = view.replaced.iter().map(|token| token.name()).collect();
+        let tokens = tokens.join(", ");
         let arguments = Arguments::new().text("tokens", &tokens);
         let id = MessageId::new("settings-system-safety-colours");
         hints.push(view.translator.text_with(id, &arguments));
@@ -205,18 +205,14 @@ fn theme_choice(ui: &mut Ui, view: &SettingsView<'_>, slot: &Slot<'_>) -> Option
     let chosen = field.show(ui, view.kit, current)?;
     Some(themes.get(chosen)?.id().to_owned())
 }
-/// The technical names of `tokens` as a list.
-fn token_names(tokens: &[ColourToken]) -> String {
-    let names: Vec<_> = tokens.iter().map(|token| token.name()).collect();
-    names.join(", ")
-}
 
-/// Says which colours of a theme are hard to see, once some are.
+/// Says which values of a theme are replaced for safety, or else how many colours are hard to see.
 fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
     if !theme.replaced().is_empty() {
-        let tokens = token_names(theme.replaced());
+        let tokens: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
+        let tokens = tokens.join(", ");
         let arguments = Arguments::new().text("tokens", &tokens);
-        let id = MessageId::new("settings-theme-safety-colours");
+        let id = MessageId::new("settings-theme-safety-values");
         return Some(translator.text_with(id, &arguments));
     }
     let count = u32::try_from(theme.contrast_problems().len()).unwrap_or(u32::MAX);

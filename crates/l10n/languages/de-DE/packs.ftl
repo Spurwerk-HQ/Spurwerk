@@ -47,7 +47,7 @@ pack-warning = Warnung
 pack-note = Hinweis
 pack-place = { $file }, Zeile { $line }
 
-pack-colour-replaced = { $token } ist zu schlecht zu sehen, deshalb gilt die Farbe des Basis-Themes.
+pack-value-replaced = { $token } würde ein Sicherheitselement oder einen Sicherheitszustand verbergen, deshalb gilt der Wert des Basis-Themes.
 pack-renamed-token = { $former } heißt jetzt { $token }. Es funktioniert weiterhin.
 pack-low-contrast = { $foreground } auf { $background } hat einen Kontrast von { $ratio } zu 1; nötig sind { $minimum } zu 1.
 pack-no-font = Auf diesem Computer gibt es keine Schrift namens { $family }. Zeichen, die den Schriften von Spurwerk fehlen, erscheinen als Kästchen.
@@ -56,6 +56,7 @@ pack-unknown-variable = Die Meldung { $message } benutzt { $variable }, was Spur
 pack-missing-variable = Die Meldung { $message } lässt { $variable } weg.
 pack-obsolete-message = Die Meldung { $message } gibt es in Spurwerk nicht mehr.
 pack-missing-message = Die Meldung { $message } ist nicht übersetzt und erscheint auf Englisch.
+pack-more-findings = Es gibt mehr Befunde, als diese Liste zeigt. Behebe zuerst diese und prüfe dann erneut.
 
 pack-remove-title = Entfernen?
 pack-remove-text = { $name } wird aus dem Datenordner gelöscht. Falls du es gerade benutzt, kehrt Spurwerk zu etwas Mitgeliefertem zurück.

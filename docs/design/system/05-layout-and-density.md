@@ -1,6 +1,6 @@
 # Layout and density
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
 
 Base unit, spacing, sizes, shape, lines and the rules for small windows. Sources: the
 [synthesis](../research/05-synthesis.md) §2.6 and §2.7.
@@ -96,3 +96,18 @@ data tables and toolbars may scroll in both directions (WCAG 2.2 SC 1.4.10, synt
 
 Every window and dialog names its purpose and, where it belongs to one, the Project (WCAG 2.2
 SC 2.4.2, synthesis §2.6).
+
+## 9. Limits for themes
+
+A theme may change the lengths and text styles, but not so far that a safety control shrinks, or
+grows or is pushed out of the smallest window. The limits are multiples of the value in Dark, the
+default theme. A value outside them falls back as [02](02-design-tokens.md) §6 says.
+
+| Tokens | Smallest | Largest |
+|---|---|---|
+| What the safety controls are laid out with: `space.1` to `space.4`, `size.safety-min`, `size.icon`, `size.icon-large`, and the font size and line height of `type.safety` | 1 | 1.5 |
+| The lines they are drawn with: `stroke.hairline`, `stroke.control`, `stroke.focus`, `stroke.selection-indicator`, `stroke.icon` | 1 | 2 |
+| Every other length and text style | 0; a font size at least 12 dip | 2 |
+| `radius.control`, `radius.none`, which take up no room | none | none |
+
+`stroke.hover` is 0 in Dark, so its limits are multiples of `stroke.contrast-border`.

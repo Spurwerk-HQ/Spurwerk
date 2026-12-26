@@ -10,6 +10,8 @@ use std::fmt::Formatter;
 
 use fluent_bundle::FluentResource;
 use fluent_bundle::concurrent::FluentBundle;
+use spwk_shared_kernel::api::BoundedList;
+use spwk_shared_kernel::api::LineStarts;
 
 use crate::direction;
 use crate::error;
@@ -19,6 +21,7 @@ use crate::error::MessagePlace;
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGES;
+use crate::limit::MAX_PROBLEMS;
 use crate::manifest;
 use crate::manifest::Manifest;
 use crate::number_mark;
@@ -59,7 +62,7 @@ impl Pack {
     /// Returns [`LanguageError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, LanguageError> {
         let reading = Reading::of(source)?;
-        match reading.problems.into_iter().next() {
+        match reading.problems.into_items().into_iter().next() {
             Some(problem) => Err(problem),
             None => Ok(reading.pack),
         }
@@ -113,13 +116,15 @@ pub(crate) struct PlacedMessage {
 pub(crate) struct Reading {
     pub(crate) pack: Pack,
     /// What is wrong with it, by file and line.
-    pub(crate) problems: Vec<LanguageError>,
+    pub(crate) problems: BoundedList<LanguageError>,
     /// The messages without the terms.
     pub(crate) messages: Vec<PlacedMessage>,
     /// The first line whose text runs from right to left.
     pub(crate) right_to_left: Option<MessagePlace>,
     /// The names of the messages and terms so far.
     names: BTreeSet<String>,
+    /// How many messages and terms there were, repeated ones included.
+    count: usize,
 }
 
 impl Reading {
@@ -151,16 +156,14 @@ impl Reading {
                 bundle,
                 ids: Vec::new(),
             },
-            problems: Vec::new(),
+            problems: BoundedList::new(MAX_PROBLEMS),
             messages: Vec::new(),
             right_to_left: None,
             names: BTreeSet::new(),
+            count: 0,
         };
         for file in source.catalogue {
-            reading.add(file);
-            if reading.names.len() > MAX_MESSAGES {
-                return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
-            }
+            reading.add(file)?;
         }
         reading.pack.has_right_to_left_text |= reading.right_to_left.is_some();
         let ids = reading.messages.iter().map(|message| message.id.clone());
@@ -168,59 +171,71 @@ impl Reading {
         Ok(reading)
     }
 
-    fn add(&mut self, file: &CatalogueFile<'_>) {
+    /// Adds the messages of `file`, or refuses the pack for having too many.
+    fn add(&mut self, file: &CatalogueFile<'_>) -> Result<(), LanguageError> {
         if file.text.len() > MAX_FILE_BYTES {
             let problem = error::at(file, 0, LanguageProblem::FileTooLarge);
             self.problems.push(problem);
-            return;
+            return Ok(());
         }
         let entries = match outline::read(file.text) {
             Ok(entries) => entries,
             Err((offset, problem)) => {
                 self.problems.push(error::at(file, offset, problem));
-                return;
+                return Ok(());
             }
         };
+        self.count += entries.len();
+        if self.count > MAX_MESSAGES {
+            return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
+        }
+        let lines = LineStarts::of(file.text);
         for entry in entries {
             // The bundle keeps messages and terms under one name.
             let name = entry.id.strip_prefix('-').unwrap_or(entry.id);
             if !self.names.insert(name.to_owned()) {
                 let problem = LanguageProblem::Duplicate(entry.id.to_owned());
-                self.problems.push(error::at(file, entry.start, problem));
+                let line = lines.line_at(entry.start);
+                self.problems.push(error::at_line(file.name, line, problem));
             } else if !entry.id.starts_with('-') {
                 self.messages.push(PlacedMessage {
                     id: entry.id.to_owned(),
-                    place: MessagePlace::of(file, entry.start),
+                    place: MessagePlace {
+                        file: file.name.to_owned(),
+                        line: lines.line_at(entry.start),
+                    },
                     variables: entry.variables.into_iter().map(str::to_owned).collect(),
                 });
             }
         }
-        self.add_to_bundle(file);
+        self.add_to_bundle(file, &lines);
         if self.right_to_left.is_none() {
             self.right_to_left = right_to_left(file);
         }
+        Ok(())
     }
 
     /// Hands the texts to the bundle, which a file with problems does not reach.
-    fn add_to_bundle(&mut self, file: &CatalogueFile<'_>) {
+    fn add_to_bundle(&mut self, file: &CatalogueFile<'_>, lines: &LineStarts) {
         let resource = match FluentResource::try_new(file.text.to_owned()) {
             Ok(resource) => resource,
             Err((_, errors)) => {
                 self.problems.extend(errors.into_iter().map(|one| {
-                    let problem = LanguageProblem::Syntax(one.to_string());
-                    error::at(file, one.pos.start, problem)
+                    let line = lines.line_at(one.pos.start);
+                    error::at_line(file.name, line, error::syntax(&one.to_string()))
                 }));
                 return;
             }
         };
         // The bundle refuses only what stands in the pack twice, which is known with its line.
         if let Err(errors) = self.pack.bundle.add_resource(resource)
-            && self.problems.is_empty()
+            && self.problems.items().is_empty()
         {
-            self.problems.extend(errors.into_iter().map(|one| {
-                let problem = LanguageProblem::Syntax(one.to_string());
-                error::at(file, 0, problem)
-            }));
+            self.problems.extend(
+                errors
+                    .into_iter()
+                    .map(|one| error::at(file, 0, error::syntax(&one.to_string()))),
+            );
         }
     }
 }
@@ -237,8 +252,12 @@ fn right_to_left(file: &CatalogueFile<'_>) -> Option<MessagePlace> {
 
 #[cfg(test)]
 mod tests {
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
+    use spwk_shared_kernel::api::is_plain_line;
+
     use super::*;
     use crate::test_pack;
+    use crate::value::Number;
 
     const MANIFEST: &str = "tag = \"de-AT\"\nnative-name = \"Deutsch\"\nenglish-name = \"German\"\n\
                             version = \"1.0.0\"\nlicence = \"MIT\"\n[formats]\n\
@@ -303,6 +322,132 @@ mod tests {
     }
 
     #[test]
+    fn repeated_messages_count_and_are_counted_before_the_file_is_parsed() {
+        let repeated = "a=b\n".repeat(MAX_MESSAGES + 1);
+        let wrong_at_the_end = format!("{repeated}no message\n");
+        for text in [&repeated, &wrong_at_the_end] {
+            let text = refused(MANIFEST, &[text]);
+            assert_eq!(text, "a.ftl:1: the pack has more than 20000 messages");
+        }
+    }
+
+    #[test]
+    fn a_message_quotes_a_name_with_escapes_and_cut() {
+        let long = "x".repeat(MAX_FILE_BYTES / 2);
+        for name in ["\\u001b[2J\\u202e", &long] {
+            let text = refused(&format!("\"{name}\" = 1\n{MANIFEST}"), &[]);
+            assert!(is_plain_line(&text, 400), "{}", text.escape_debug());
+        }
+    }
+
+    #[test]
+    fn a_newer_manifest_is_refused_with_that_reason() {
+        let newer = format!("schema = 2\nnew = true\n{MANIFEST}");
+        let expected = "language.toml:1: expected a language pack of schema 1";
+        assert_eq!(refused(&newer, &[]), expected);
+        for same in ["", "schema = 1\n"] {
+            let source = PackSource {
+                manifest: &format!("{same}{MANIFEST}"),
+                catalogue: &[],
+            };
+            assert_eq!(Pack::parse(&source).unwrap().manifest().tag, "de-AT");
+        }
+    }
+
+    #[test]
+    fn a_manifest_nests_only_so_deep() {
+        let deep = format!("{MANIFEST}{}a = 1\n", "a.".repeat(MAX_TOML_DEPTH));
+        let expected = "language.toml:10: more than 64 tables and arrays";
+        let text = refused(&deep, &[]);
+        assert!(text.starts_with(expected), "{text}");
+    }
+
+    #[test]
+    fn a_number_keeps_its_value_in_every_language() {
+        let number = Number {
+            value: -1_234_567.5,
+            decimals: 1,
+        };
+        for (decimal, group, expected) in [
+            (".", ",", Some("-1,234,567.5")),
+            (",", ".", Some("-1.234.567,5")),
+            (",", "\u{202f}", Some("-1\u{202f}234\u{202f}567,5")),
+            (".", "\u{2019}", Some("-1\u{2019}234\u{2019}567.5")),
+            ("\u{66b}", "\u{66c}", Some("-1\u{66c}234\u{66c}567\u{66b}5")),
+            (",", "", Some("-1234567,5")),
+            ("0", " ", None),
+            (",", "0", None),
+            (",", "-", None),
+            (",", ",", None),
+            (",", "\u{202e}", None),
+            (",", "  ", None),
+            (" ", ".", None),
+            ("", ".", None),
+        ] {
+            let manifest = MANIFEST
+                .replace(
+                    "group-separator = \" \"",
+                    &format!("group-separator = \"{group}\""),
+                )
+                .replace(
+                    "decimal-separator = \",\"",
+                    &format!("decimal-separator = \"{decimal}\""),
+                );
+            let source = PackSource {
+                manifest: &manifest,
+                catalogue: &[],
+            };
+            let pack = Pack::parse(&source).ok();
+            let text = pack.map(|pack| pack.manifest().formats.format_number(number));
+            assert_eq!(text.as_deref(), expected, "{decimal:?} {group:?}");
+        }
+    }
+
+    #[test]
+    fn a_date_shows_year_month_and_day_once_each() {
+        for date in [
+            "dd.MM",
+            "dd.MM.yyyy yyyy",
+            "dd.dd.MM.yyyy",
+            "1dd.MM.yyyy",
+            "dd.MM.yyyy\u{202e}",
+        ] {
+            let text = refused(&MANIFEST.replace("dd.MM.yyyy", date), &[]);
+            assert!(
+                text.starts_with("language.toml:1: expected a date"),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_text_of_the_manifest_is_checked() {
+        let long = |count| "x".repeat(count);
+        for (old, new) in [
+            ("version = \"1.0.0\"", "version = \"\\u001b[2J\"".to_owned()),
+            ("version = \"1.0.0\"", format!("version = \"{}\"", long(65))),
+            ("licence = \"MIT\"", "licence = \"\\u202e\"".to_owned()),
+            ("licence = \"MIT\"", format!("licence = \"{}\"", long(257))),
+            (
+                "licence = \"MIT\"",
+                "licence = \"MIT\"\nfallback = [\"../de\"]".to_owned(),
+            ),
+            (
+                "licence = \"MIT\"",
+                format!("licence = \"MIT\"\nfallback = [\"{}\"]", long(65)),
+            ),
+            ("\"Deutsch\"", "\"Deut\\u202esch\"".to_owned()),
+            ("\"Deutsch\"", "\"\\u200b\"".to_owned()),
+            ("\"de-AT\"", "\"con\"".to_owned()),
+        ] {
+            let manifest = MANIFEST.replace(old, &new);
+            assert_ne!(manifest, MANIFEST, "{old}");
+            let text = refused(&manifest, &[]);
+            assert!(text.starts_with("language.toml:1: expected"), "{text}");
+        }
+    }
+
+    #[test]
     fn a_wrong_manifest_is_refused_with_its_line() {
         let long = format!("\"{}\"", "x".repeat(65));
         for (old, new, expected) in [
@@ -318,11 +463,7 @@ mod tests {
             ),
             ("\"Deutsch\"", "\"\"", "language.toml:1: expected names"),
             ("\"Deutsch\"", &long, "language.toml:1: expected names"),
-            (
-                "\"dd.MM.yyyy\"",
-                &long,
-                "language.toml:1: expected separators",
-            ),
+            ("\"dd.MM.yyyy\"", &long, "language.toml:1: expected a date"),
             ("[formats]", "", "language.toml:"),
         ] {
             let text = refused(&MANIFEST.replace(old, new), &[]);

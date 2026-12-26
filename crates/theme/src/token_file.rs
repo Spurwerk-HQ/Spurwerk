@@ -5,6 +5,8 @@
 
 use std::ops::Range;
 
+use spwk_shared_kernel::api::BoundedList;
+use spwk_shared_kernel::api::LineStarts;
 use toml::de::DeTable;
 use toml::de::DeValue;
 
@@ -26,12 +28,13 @@ pub struct TokenFile<'a> {
 /// A token file whose TOML is sound.
 pub(crate) struct Document<'a> {
     file: &'a TokenFile<'a>,
+    lines: LineStarts,
     table: DeTable<'a>,
 }
 
 /// One line that sets a value.
 pub(crate) struct Entry<'a> {
-    file: &'a TokenFile<'a>,
+    document: &'a Document<'a>,
     pub(crate) group: &'a str,
     /// The component whose part the value is for, in the group of component tokens.
     component: Option<&'a str>,
@@ -51,24 +54,28 @@ pub struct ThemePlace {
 
 impl<'a> Document<'a> {
     pub(crate) fn parse(file: &'a TokenFile<'a>) -> Result<Self, ThemeError> {
-        error::check_size(file.name, file.text)?;
+        error::check_limits(file.name, file.text)?;
         let table = DeTable::parse(file.text)
             .map_err(|error| error::syntax(file.name, file.text, &error))?
             .into_inner();
-        Ok(Self { file, table })
+        Ok(Self {
+            file,
+            lines: LineStarts::of(file.text),
+            table,
+        })
+    }
+
+    /// The refusal of a pack for a problem at `offset`, in bytes, of this file.
+    fn error(&self, offset: usize, problem: ThemeProblem) -> ThemeError {
+        error::at_line(self.file.name, self.lines.line_at(offset), problem)
     }
 
     /// Every value of the file with its group; a value outside a group is a problem.
-    pub(crate) fn entries(&'a self, problems: &mut Vec<ThemeError>) -> Vec<Entry<'a>> {
+    pub(crate) fn entries(&'a self, problems: &mut BoundedList<ThemeError>) -> Vec<Entry<'a>> {
         let mut entries = Vec::new();
         let mut refuse = |span: Range<usize>, expected| {
             let problem = ThemeProblem::Value(expected);
-            problems.push(error::at(
-                self.file.name,
-                self.file.text,
-                span.start,
-                problem,
-            ));
+            problems.push(self.error(span.start, problem));
         };
         for (group, content) in &self.table {
             let Some(roles) = content.get_ref().as_table() else {
@@ -99,7 +106,7 @@ impl<'a> Document<'a> {
         values: &'a DeTable<'a>,
     ) -> impl Iterator<Item = Entry<'a>> {
         values.iter().map(move |(key, value)| Entry {
-            file: self.file,
+            document: self,
             group,
             component,
             key: key.get_ref(),
@@ -120,12 +127,12 @@ impl Entry<'_> {
 
     pub(crate) fn place(&self) -> ThemePlace {
         ThemePlace {
-            file: self.file.name.to_owned(),
-            line: error::line(self.file.text, self.span.start),
+            file: self.document.file.name.to_owned(),
+            line: self.document.lines.line_at(self.span.start),
         }
     }
 
     pub(crate) fn error(&self, problem: ThemeProblem) -> ThemeError {
-        error::at(self.file.name, self.file.text, self.span.start, problem)
+        self.document.error(self.span.start, problem)
     }
 }

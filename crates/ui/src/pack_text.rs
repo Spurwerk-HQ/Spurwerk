@@ -33,6 +33,9 @@ pub(crate) const fn weight(finding: &PackFinding) -> MessageId {
         PackFinding::Unreadable(_)
         | PackFinding::Theme(ThemeFinding::Refused(_))
         | PackFinding::Language(LanguageFinding::Refused(_)) => MessageId::new("pack-error"),
+        PackFinding::Theme(ThemeFinding::More) | PackFinding::Language(LanguageFinding::More) => {
+            MessageId::new("pack-note")
+        }
         PackFinding::NoFont(_)
         | PackFinding::Theme(ThemeFinding::Replaced { .. } | ThemeFinding::Contrast { .. })
         | PackFinding::Language(
@@ -63,7 +66,7 @@ pub(crate) fn place(finding: &PackFinding, translator: &Translator) -> Option<St
 fn theme_place(finding: &ThemeFinding) -> Option<(&str, usize)> {
     match finding {
         ThemeFinding::Refused(ThemeError::At { file, line, .. }) => Some((file, *line)),
-        ThemeFinding::Refused(_) => None,
+        ThemeFinding::Refused(_) | ThemeFinding::More => None,
         ThemeFinding::Renamed(name) => Some((&name.place.file, name.place.line)),
         ThemeFinding::Replaced { place, .. } | ThemeFinding::Contrast { place, .. } => {
             let ThemePlace { file, line } = place.as_ref()?;
@@ -77,7 +80,7 @@ fn language_place(finding: &LanguageFinding) -> Option<(&str, usize)> {
         LanguageFinding::Refused(LanguageError::At { file, line, .. }) => {
             return Some((file, *line));
         }
-        LanguageFinding::Refused(_) => return None,
+        LanguageFinding::Refused(_) | LanguageFinding::More => return None,
         LanguageFinding::RightToLeft(place)
         | LanguageFinding::UnknownVariable { place, .. }
         | LanguageFinding::MissingVariable { place, .. }
@@ -100,6 +103,12 @@ pub(crate) fn finding(finding: &PackFinding, translator: &Translator) -> String 
     }
 }
 
+fn more(translator: &Translator) -> String {
+    translator
+        .text(MessageId::new("pack-more-findings"))
+        .into_owned()
+}
+
 fn theme_finding(finding: &ThemeFinding, translator: &Translator) -> String {
     match finding {
         ThemeFinding::Refused(ThemeError::At { problem, .. }) => problem.to_string(),
@@ -112,8 +121,9 @@ fn theme_finding(finding: &ThemeFinding, translator: &Translator) -> String {
         }
         ThemeFinding::Replaced { token, .. } => {
             let arguments = Arguments::new().text("token", token.name());
-            translator.text_with(MessageId::new("pack-colour-replaced"), &arguments)
+            translator.text_with(MessageId::new("pack-value-replaced"), &arguments)
         }
+        ThemeFinding::More => more(translator),
         ThemeFinding::Contrast { problem, .. } => {
             let foreground: Vec<_> = problem.foreground.iter().map(|one| one.name()).collect();
             let foreground = foreground.join(", ");
@@ -156,5 +166,6 @@ fn language_finding(finding: &LanguageFinding, translator: &Translator) -> Strin
         LanguageFinding::Missing { message, .. } => {
             about(MessageId::new("pack-missing-message"), message, "")
         }
+        LanguageFinding::More => more(translator),
     }
 }

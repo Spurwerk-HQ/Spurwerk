@@ -17,6 +17,7 @@ pub use crate::contrast::check_contrast;
 pub use crate::dark::dark;
 pub use crate::error::ThemeError;
 pub use crate::error::ThemeProblem;
+pub use crate::fallback::GuardedToken;
 pub use crate::font::font_file;
 pub use crate::installed::InstalledTheme;
 pub use crate::installed::RefusedTheme;

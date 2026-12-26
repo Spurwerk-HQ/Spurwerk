@@ -5,13 +5,15 @@
 
 use std::collections::BTreeMap;
 
+use spwk_shared_kernel::api::BoundedList;
+
 use crate::alias::FormerName;
 use crate::contrast::ContrastProblem;
 use crate::error::ThemeError;
+use crate::fallback::GuardedToken;
 use crate::installed::InstalledTheme;
 use crate::pack::PackSource;
 use crate::pack::Reading;
-use crate::token::ColourToken;
 use crate::token_file::ThemePlace;
 
 /// What the look at a theme pack found.
@@ -28,15 +30,18 @@ pub struct ThemeCheck {
 pub enum ThemeFinding {
     /// The theme cannot be used.
     Refused(ThemeError),
-    /// A base theme gives this safety colour, because that of the theme is unreadable.
+    /// A base theme gives this token its value, because that of the theme would hide a safety control
+    /// or a safety state.
     Replaced {
-        /// The safety colour.
-        token: ColourToken,
+        /// The token.
+        token: GuardedToken,
         /// Where the theme sets it.
         place: Option<ThemePlace>,
     },
     /// A token has another name now; the theme works all the same.
     Renamed(FormerName),
+    /// There is more than is listed.
+    More,
     /// Two colours are too hard to tell apart.
     Contrast {
         /// The pair with its ratio.
@@ -56,10 +61,6 @@ pub fn check(
     bundled: &[InstalledTheme],
     users: &[InstalledTheme],
 ) -> ThemeCheck {
-    let refused = |problems: Vec<ThemeError>| ThemeCheck {
-        findings: problems.into_iter().map(ThemeFinding::Refused).collect(),
-        theme: None,
-    };
     let Reading {
         pack,
         mut problems,
@@ -67,7 +68,12 @@ pub fn check(
         former_names,
     } = match Reading::of(source) {
         Ok(reading) => reading,
-        Err(problem) => return refused(vec![problem]),
+        Err(problem) => {
+            return ThemeCheck {
+                findings: vec![ThemeFinding::Refused(problem)],
+                theme: None,
+            };
+        }
     };
     let manifest = pack.manifest();
     let mut own = std::iter::once(default).chain(bundled);
@@ -81,7 +87,7 @@ pub fn check(
         return refused(problems);
     };
     match InstalledTheme::based_on(base, pack) {
-        Ok(theme) if problems.is_empty() => ThemeCheck {
+        Ok(theme) if problems.items().is_empty() => ThemeCheck {
             findings: warnings(&theme, &places)
                 .into_iter()
                 .chain(former_names.into_iter().map(ThemeFinding::Renamed))
@@ -96,17 +102,26 @@ pub fn check(
     }
 }
 
+fn refused(problems: BoundedList<ThemeError>) -> ThemeCheck {
+    let more = problems.is_cut().then_some(ThemeFinding::More);
+    let problems = problems.into_items().into_iter();
+    ThemeCheck {
+        findings: problems.map(ThemeFinding::Refused).chain(more).collect(),
+        theme: None,
+    }
+}
+
 fn warnings(theme: &InstalledTheme, places: &BTreeMap<String, ThemePlace>) -> Vec<ThemeFinding> {
-    let place = |token: ColourToken| places.get(token.name()).cloned();
+    let place = |token: &str| places.get(token).cloned();
     let replaced = theme.replaced().iter().map(|token| ThemeFinding::Replaced {
         token: *token,
-        place: place(*token),
+        place: place(token.name()),
     });
     let contrast = theme.contrast_problems().into_iter().map(|problem| {
         let foreground = problem.foreground.iter().copied();
         let mut tokens = foreground.chain([problem.background]);
         ThemeFinding::Contrast {
-            place: tokens.find_map(place),
+            place: tokens.find_map(|token| place(token.name())),
             problem,
         }
     });
@@ -119,7 +134,9 @@ mod tests {
     use crate::bundled::bundled_themes;
     use crate::error::ThemeProblem;
     use crate::installed::default_theme;
+    use crate::limit::MAX_PROBLEMS;
     use crate::test_pack::MANIFEST;
+    use crate::token::ColourToken;
     use crate::token_file::TokenFile;
 
     fn checked(manifest: &str, tokens: &str) -> ThemeCheck {
@@ -154,11 +171,24 @@ mod tests {
                 ThemeFinding::Refused(_)
                 | ThemeFinding::Replaced { .. }
                 | ThemeFinding::Renamed(_)
+                | ThemeFinding::More
                 | ThemeFinding::Contrast { .. } => None,
             })
             .collect();
         assert_eq!(lines, [2, 3, 5]);
         assert_eq!(check.theme, None);
+    }
+
+    #[test]
+    fn a_long_list_of_problems_is_cut_and_says_so() {
+        let line = |number| format!("a{number} = 1\n");
+        let lines = |count: usize| (0..count).map(line).collect::<Vec<_>>().concat();
+        let all = checked(MANIFEST, &lines(MAX_PROBLEMS)).findings;
+        assert_eq!(all.len(), MAX_PROBLEMS);
+        assert!(!all.contains(&ThemeFinding::More));
+        let cut = checked(MANIFEST, &lines(MAX_PROBLEMS + 1)).findings;
+        assert_eq!(cut.len(), MAX_PROBLEMS + 1);
+        assert_eq!(cut.last(), Some(&ThemeFinding::More));
     }
 
     #[test]
@@ -186,7 +216,7 @@ mod tests {
         );
         assert!(check.theme.is_some());
         let replaced = ThemeFinding::Replaced {
-            token: ColourToken::StatusError,
+            token: GuardedToken::Colour(ColourToken::StatusError),
             place: Some(place(2)),
         };
         assert_eq!(check.findings[0], replaced);

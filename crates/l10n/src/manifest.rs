@@ -4,6 +4,12 @@
 //! What a language pack says about itself.
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use spwk_ports_storage::api::is_portable;
+use spwk_shared_kernel::api::TomlTooDeep;
+use spwk_shared_kernel::api::check_toml_depth;
+use spwk_shared_kernel::api::is_blank;
+use spwk_shared_kernel::api::is_plain_line;
 
 use crate::convention::Conventions;
 use crate::error;
@@ -11,7 +17,7 @@ use crate::error::LanguageError;
 use crate::error::LanguageProblem;
 use crate::limit::MAX_FALLBACKS;
 use crate::limit::MAX_FILE_BYTES;
-use crate::limit::MAX_FORMAT_CHARS;
+use crate::limit::MAX_LICENCE_CHARS;
 use crate::limit::MAX_NAME_CHARS;
 use crate::pack::CatalogueFile;
 
@@ -25,6 +31,9 @@ pub const PACK_SCHEMA: u32 = 1;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Manifest {
+    /// The version of the format, 1 when the manifest names none.
+    #[serde(default = "first_schema")]
+    pub schema: u32,
     /// The BCP 47 tag.
     pub tag: String,
     /// The language's name in itself.
@@ -73,12 +82,26 @@ impl TryFrom<FontTable> for FontChoice {
 
     fn try_from(table: FontTable) -> Result<Self, Self::Error> {
         let choice = match (table.system, table.file, table.licence_file) {
-            (Some(name), None, None) if is_text(&name, MAX_NAME_CHARS) => Self::System(name),
-            (None, Some(name), Some(licence)) => Self::File { name, licence },
+            (Some(name), None, None) if is_shown(&name) => Self::System(name),
+            (None, Some(name), Some(licence)) if is_shown(&name) && is_shown(&licence) => {
+                Self::File { name, licence }
+            }
             _ => return Err("expected either `system` or `file` with `licence-file`"),
         };
         Ok(choice)
     }
+}
+
+/// The part of a manifest that every version of the format has.
+#[derive(Deserialize)]
+struct Format {
+    #[serde(default = "first_schema")]
+    schema: u32,
+}
+
+/// The version of a manifest that names none.
+const fn first_schema() -> u32 {
+    1
 }
 
 /// Reads the manifest and checks what the program shows of it.
@@ -86,40 +109,70 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, LanguageError> {
     if text.len() > MAX_FILE_BYTES {
         return Err(at(text, 0, LanguageProblem::FileTooLarge));
     }
-    let manifest: Manifest = toml::from_str(text).map_err(|error| {
-        let offset = error.span().map_or(0, |span| span.start);
-        let problem = LanguageProblem::Syntax(error.message().to_owned());
-        at(text, offset, problem)
+    check_toml_depth(text.as_bytes()).map_err(|TomlTooDeep { line }| {
+        error::at_line(MANIFEST_NAME, line, LanguageProblem::ManifestTooDeep)
     })?;
-    let names = [&manifest.native_name, &manifest.english_name];
-    if !names.iter().all(|name| is_text(name, MAX_NAME_CHARS)) {
+    let format: Format = read(text)?;
+    if format.schema != PACK_SCHEMA {
+        return Err(wrong(text, "a language pack of schema 1"));
+    }
+    let manifest: Manifest = read(text)?;
+    if !is_tag(&manifest.tag) {
+        return Err(wrong_tag(text));
+    }
+    if manifest.fallback.len() > MAX_FALLBACKS || !manifest.fallback.iter().all(|tag| is_tag(tag)) {
+        return Err(wrong(text, "at most 8 tags of fallback languages"));
+    }
+    if ![&manifest.native_name, &manifest.english_name]
+        .into_iter()
+        .all(|name| is_shown(name))
+    {
         return Err(wrong(text, "names of 1 to 64 characters in one line"));
     }
-    let formats = &manifest.formats;
-    let has_formats = is_text(&formats.decimal_separator, MAX_FORMAT_CHARS)
-        && (formats.group_separator.is_empty()
-            || is_text(&formats.group_separator, MAX_FORMAT_CHARS))
-        && is_text(&formats.date, MAX_FORMAT_CHARS);
-    if !has_formats {
-        return Err(wrong(text, "separators and a date of 1 to 32 characters"));
+    if !is_plain_line(&manifest.version, MAX_NAME_CHARS) {
+        return Err(wrong(
+            text,
+            "a version of at most 64 characters in one line",
+        ));
     }
-    if manifest.fallback.len() > MAX_FALLBACKS {
-        return Err(wrong(text, "at most 8 fallback languages"));
+    if !is_plain_line(&manifest.licence, MAX_LICENCE_CHARS) {
+        return Err(wrong(
+            text,
+            "a licence of at most 256 characters in one line",
+        ));
     }
+    manifest
+        .formats
+        .check()
+        .map_err(|expected| wrong(text, expected))?;
     Ok(manifest)
+}
+
+fn read<T: DeserializeOwned>(text: &str) -> Result<T, LanguageError> {
+    toml::from_str(text).map_err(|error| {
+        let offset = error.span().map_or(0, |span| span.start);
+        at(text, offset, error::syntax(error.message()))
+    })
+}
+
+/// Whether `name` shows something and can be shown as it is.
+fn is_shown(name: &str) -> bool {
+    !is_blank(name) && is_plain_line(name, MAX_NAME_CHARS)
+}
+
+/// Whether `tag` has the characters of a language tag and can name a folder on every platform.
+fn is_tag(tag: &str) -> bool {
+    let is_part = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-';
+    tag.len() <= MAX_NAME_CHARS && tag.bytes().all(is_part) && is_portable(tag)
 }
 
 /// The refusal of a manifest whose tag is none.
 pub(crate) fn wrong_tag(text: &str) -> LanguageError {
     wrong(
         text,
-        "a BCP 47 language tag as it is usually written, such as `de-AT`",
+        "a BCP 47 language tag as it is usually written, such as `de-AT`, that every platform allows as \
+         the name of a folder",
     )
-}
-
-fn is_text(value: &str, most_chars: usize) -> bool {
-    let count = value.chars().count();
-    (1..=most_chars).contains(&count) && !value.chars().any(char::is_control)
 }
 
 fn wrong(text: &str, expected: &'static str) -> LanguageError {
@@ -161,6 +214,9 @@ mod tests {
             "system = \"\"",
             "system = \"A\"\nfile = \"a.ttf\"\nlicence-file = \"OFL.txt\"",
             "colour = 1",
+            "system = \"Noto\\nSans\"",
+            "file = \"a\\u202E.ttf\"\nlicence-file = \"OFL.txt\"",
+            "file = \"a.ttf\"\nlicence-file = \"OFL\\u0007.txt\"",
         ] {
             assert!(font(wrong).is_err(), "{wrong}");
         }

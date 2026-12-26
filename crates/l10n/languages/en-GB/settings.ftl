@@ -65,8 +65,8 @@ settings-reduce-motion-unreported = This system does not report whether you want
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
 
-# Below the list of themes, for a theme that the user added. Its colours for the emergency stop, errors or occupied track are too hard to see, so those of the theme it is based on are used. $tokens lists the technical names, such as safety.stop-fill.
-settings-theme-safety-colours = Some safety colours of this theme are too hard to see. Spurwerk uses those of its base theme instead: { $tokens }
+# Below the list of themes, for a theme that the user added. With some of its colours or sizes the emergency stop, track power, errors, occupied track or signals would be hard to see or to tell apart, so those of the theme it is based on are used. $tokens lists the technical names, such as safety.stop-fill or size.icon.
+settings-theme-safety-values = Some colours or sizes of this theme would hide safety controls or safety states. Spurwerk uses those of its base theme instead: { $tokens }
 
 # Below the list of themes, for a theme that the user added. $count is the number of combinations of a colour and its background that are hard to tell apart.
 settings-theme-low-contrast = { $count ->

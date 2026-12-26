@@ -7,6 +7,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::is_blank;
 
 use crate::convention::Conventions;
 use crate::error::LanguageError;
@@ -90,14 +91,10 @@ fn format<'a>(
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
     let mut errors = Vec::new();
     let text = bundle.format_pattern(pattern, arguments.as_ref(), &mut errors);
-    if !errors.is_empty() || text.trim().is_empty() || text.len() > MAX_TEXT_BYTES {
+    if !errors.is_empty() || is_blank(&text) || text.len() > MAX_TEXT_BYTES {
         return None;
     }
-    if arguments.is_some() {
-        Some(Cow::Owned(number_mark::resolve(&text, conventions)))
-    } else {
-        Some(text)
-    }
+    Some(number_mark::resolve(text, conventions))
 }
 
 #[cfg(test)]
@@ -203,6 +200,18 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_number_in_the_message_itself_is_written_as_the_language_does() {
+        let packs = [
+            pack("en-GB", &[], "a = English\n"),
+            pack_with("de-DE", &[], [",", "."], "a = { 1234.5 } m\n"),
+        ];
+        let german = Translator::new(&Languages::new(packs), "de-DE").unwrap();
+        let id = MessageId::new("a");
+        assert_eq!(german.text(id), german.text_with(id, &Arguments::new()));
+        assert!(!german.text(id).contains('\u{e000}'), "a mark is left");
+    }
+
     /// A pack cannot take away the text of a control.
     #[test]
     fn a_message_without_a_usable_text_falls_back() {
@@ -213,6 +222,9 @@ mod tests {
             "a = { $unknown }\n",
             "a = { NUMBER(1) }\n",
             "a = { a }\n",
+            "a = \u{200b}\u{2060}\n",
+            "a = \u{2800}\n",
+            "a = { \"\\u3164\" }\n",
             grown.as_str(),
         ] {
             let packs = [pack("en-GB", &[], "a = Stop\n"), pack("fr-FR", &[], text)];

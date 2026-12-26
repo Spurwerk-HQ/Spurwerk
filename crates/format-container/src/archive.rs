@@ -37,18 +37,31 @@ pub struct Entry<'a> {
     pub name: &'a str,
     /// The content.
     pub content: &'a [u8],
-    /// Whether the content has the checksum that the archive names. The writer ignores it.
+    /// The CRC-32 that the archive names for the content.
+    pub(crate) checksum: u32,
+    /// Whether the content has that checksum.
     pub is_intact: bool,
 }
 
 impl<'a> Entry<'a> {
-    /// An entry to write.
+    /// An entry with the checksum of its content.
     #[must_use]
-    pub const fn new(name: &'a str, content: &'a [u8]) -> Self {
+    pub fn new(name: &'a str, content: &'a [u8]) -> Self {
         Self {
             name,
             content,
+            checksum: crc32(content),
             is_intact: true,
+        }
+    }
+
+    /// An entry as an archive holds it, whose content may be damaged.
+    pub(crate) fn stored(name: &'a str, content: &'a [u8], checksum: u32) -> Self {
+        Self {
+            name,
+            content,
+            checksum,
+            is_intact: crc32(content) == checksum,
         }
     }
 }
@@ -56,19 +69,14 @@ impl<'a> Entry<'a> {
 /// The archive of `entries`, or `None` if it would break a bound.
 #[must_use]
 pub fn write(entries: &[Entry<'_>]) -> Option<Vec<u8>> {
-    let checksums: Vec<u32> = entries.iter().map(|entry| crc32(entry.content)).collect();
-    assemble(entries, &checksums)
-}
-
-fn assemble(entries: &[Entry<'_>], checksums: &[u32]) -> Option<Vec<u8>> {
     if entries.len() > MAX_ARCHIVE_ENTRIES {
         return None;
     }
     let mut archive = Vec::new();
     let mut directory = Vec::new();
-    for (entry, checksum) in entries.iter().zip(checksums) {
+    for entry in entries {
         let offset = u32::try_from(archive.len()).ok()?;
-        let common = common_fields(entry, *checksum)?;
+        let common = common_fields(entry)?;
         archive.extend(LOCAL_HEADER);
         archive.extend(&common);
         archive.extend(entry.name.as_bytes());
@@ -102,14 +110,14 @@ fn assemble(entries: &[Entry<'_>], checksums: &[u32]) -> Option<Vec<u8>> {
 }
 
 /// The fields that the local and the central header share.
-fn common_fields(entry: &Entry<'_>, checksum: u32) -> Option<Vec<u8>> {
+fn common_fields(entry: &Entry<'_>) -> Option<Vec<u8>> {
     let size = u32::try_from(entry.content.len()).ok()?.to_le_bytes();
     let name = u16::try_from(entry.name.len()).ok()?.to_le_bytes();
     let mut fields = Vec::with_capacity(COMMON_FIELDS);
     for field in [VERSION, FLAGS, STORED, TIME, DATE] {
         fields.extend(field.to_le_bytes());
     }
-    fields.extend(checksum.to_le_bytes());
+    fields.extend(entry.checksum.to_le_bytes());
     // The compressed and the uncompressed size of a stored entry are the same.
     fields.extend(size);
     fields.extend(size);
@@ -134,28 +142,26 @@ pub fn read(archive: &[u8]) -> Result<Vec<Entry<'_>>, ReadError> {
         return Err(ReadError::NotThisKind);
     }
     let mut entries = Vec::new();
-    let mut checksums = Vec::new();
     let mut rest = archive;
     while let Some(entry) = rest.strip_prefix(&LOCAL_HEADER) {
         if entries.len() == MAX_ARCHIVE_ENTRIES {
             return Err(ReadError::TooLarge);
         }
-        let (entry, checksum, after) = first_entry(entry)?;
+        let (entry, after) = first_entry(entry)?;
         entries.push(entry);
-        checksums.push(checksum);
         rest = after;
     }
     let mut names = BTreeSet::new();
     if !entries.iter().all(|entry| names.insert(entry.name)) {
         return Err(ReadError::Refused("two entries have the same name"));
     }
-    if assemble(&entries, &checksums).as_deref() != Some(archive) {
+    if write(&entries).as_deref() != Some(archive) {
         return Err(ReadError::Refused("the archive breaks its profile"));
     }
     Ok(entries)
 }
 
-fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
+fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, &[u8]), ReadError> {
     let (fields, rest) = bytes
         .split_first_chunk::<COMMON_FIELDS>()
         .ok_or(ReadError::NotThisKind)?;
@@ -203,12 +209,7 @@ fn first_entry(bytes: &[u8]) -> Result<(Entry<'_>, u32, &[u8]), ReadError> {
         .ok()
         .filter(|name| is_entry_name(name))
         .ok_or(ReadError::Refused("an entry has a forbidden name"))?;
-    let entry = Entry {
-        name,
-        content,
-        is_intact: crc32(content) == checksum,
-    };
-    Ok((entry, checksum, rest))
+    Ok((Entry::stored(name, content, checksum), rest))
 }
 
 #[cfg(test)]
@@ -279,7 +280,7 @@ mod tests {
         assert!(write(&entries[1..]).is_some());
         let local = |entry: &Entry<'_>| {
             let mut bytes = LOCAL_HEADER.to_vec();
-            bytes.extend(common_fields(entry, 0).unwrap());
+            bytes.extend(common_fields(entry).unwrap());
             bytes.extend(entry.name.as_bytes());
             bytes
         };

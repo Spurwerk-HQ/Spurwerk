@@ -29,8 +29,8 @@ A change takes effect at once and is kept for the next start.
 5. Choose the theme or the language in the settings.
 
 Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout
-safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see,
-Spurwerk uses those of the theme it is based on and says so.
+safe. If the emergency stop, track power, errors, occupied track or signals would be hard to see or to
+tell apart with its colours and sizes, Spurwerk uses those of the theme it is based on and says so.
 
 Languages that are written from right to left are not shown in the right order yet.
 

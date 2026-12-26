@@ -3,11 +3,17 @@
 
 //! Why a language cannot be used.
 
+use spwk_shared_kernel::api::LineStarts;
+use spwk_shared_kernel::api::MAX_TOML_DEPTH;
+use spwk_shared_kernel::api::quoted;
+
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_DEPTH;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGE_BYTES;
 use crate::limit::MAX_MESSAGES;
+use crate::limit::MAX_NAME_CHARS;
+use crate::limit::MAX_QUOTED_CHARS;
 use crate::pack::CatalogueFile;
 
 /// Why a language pack or a language cannot be used.
@@ -51,6 +57,9 @@ pub enum LanguageProblem {
     /// Placeables and calls lie deeper in each other than allowed.
     #[error("placeables are nested deeper than {MAX_DEPTH} levels")]
     TooDeep,
+    /// Tables and arrays of the manifest lie too deep in one another.
+    #[error("more than {MAX_TOML_DEPTH} tables and arrays lie in one another")]
+    ManifestTooDeep,
     /// The braces, brackets or quotes of a message do not match.
     #[error("a brace, a bracket or a quote is missing or stands in the wrong place")]
     Unbalanced,
@@ -76,27 +85,29 @@ pub struct MessagePlace {
     pub line: usize,
 }
 
-impl MessagePlace {
-    /// The place at `offset`, in bytes, of `file`.
-    pub(crate) fn of(file: &CatalogueFile<'_>, offset: usize) -> Self {
-        let before = file.text.bytes().take(offset);
-        Self {
-            file: file.name.to_owned(),
-            line: 1 + before.filter(|byte| *byte == b'\n').count(),
-        }
-    }
-}
-
 /// The refusal of a pack for a problem at `offset`, in bytes, of `file`.
 pub(crate) fn at(
     file: &CatalogueFile<'_>,
     offset: usize,
     problem: LanguageProblem,
 ) -> LanguageError {
-    let MessagePlace { file, line } = MessagePlace::of(file, offset);
+    at_line(
+        file.name,
+        LineStarts::of(file.text).line_at(offset),
+        problem,
+    )
+}
+
+/// The refusal of a pack for a problem in the line `line` of `file`.
+pub(crate) fn at_line(file: &str, line: usize, problem: LanguageProblem) -> LanguageError {
     LanguageError::At {
-        file,
+        file: quoted(file, MAX_NAME_CHARS),
         line,
         problem,
     }
+}
+
+/// What a parser says about a file, which may repeat names from it.
+pub(crate) fn syntax(message: &str) -> LanguageProblem {
+    LanguageProblem::Syntax(quoted(message, MAX_QUOTED_CHARS))
 }

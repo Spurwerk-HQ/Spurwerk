@@ -56,6 +56,7 @@ mod tests {
     use super::*;
     use crate::colour::Colour;
     use crate::installed::default_theme;
+    use crate::opposites::PAIRS;
     use crate::token::ColourToken;
 
     /// The values of the design system, which has one column per theme.
@@ -127,26 +128,55 @@ mod tests {
         );
     }
 
+    /// The tokens that a cell names, with `word` between them.
+    fn tokens(cell: &str, word: &str) -> Vec<ColourToken> {
+        let token = |name: &str| {
+            let name = name.trim_matches('`');
+            *ColourToken::ALL
+                .iter()
+                .find(|one| one.name() == name)
+                .unwrap()
+        };
+        cell.split(word).map(token).collect()
+    }
+
+    /// The better one of the colours joined by "or" counts and the worse one of those joined by
+    /// "and".
     #[test]
     fn the_design_system_lists_the_measured_contrast() {
         let themes = all();
         for row in table("## 11. Measured contrast") {
-            let tokens = |cell: &str| -> Vec<ColourToken> {
-                let names = cell.split(" or ").map(|name| name.trim_matches('`'));
-                let known = ColourToken::ALL.iter();
-                names
-                    .map(|name| *known.clone().find(|one| one.name() == name).unwrap())
-                    .collect()
-            };
-            let [ground] = tokens(row[1])[..] else {
+            let [ground] = tokens(row[1], " ")[..] else {
                 panic!("{row:?}");
             };
             for (cell, theme) in row[3..].iter().zip(&themes) {
                 let colour = |token| theme.theme().colour(token);
-                let ratios = tokens(row[0]).into_iter();
-                let ratios = ratios.map(|token| colour(token).contrast_on(colour(ground)));
-                let ratio = (ratios.fold(0.0, f64::max) * 10.0).floor() / 10.0;
+                let ratio = |token: &ColourToken| colour(*token).contrast_on(colour(ground));
+                let ratio = if row[0].contains(" and ") {
+                    let all = tokens(row[0], " and ");
+                    all.iter().map(ratio).fold(f64::INFINITY, f64::min)
+                } else {
+                    let all = tokens(row[0], " or ");
+                    all.iter().map(ratio).fold(0.0, f64::max)
+                };
+                let ratio = (ratio * 10.0).floor() / 10.0;
                 assert_eq!(format!("{ratio:.1}"), *cell, "{row:?} in {}", theme.id());
+            }
+        }
+    }
+
+    #[test]
+    fn the_design_system_lists_the_measured_distances() {
+        let themes = all();
+        let rows = table("## 7. Safety colours");
+        assert_eq!(rows.len(), PAIRS.len());
+        for row in rows {
+            let states = tokens(row[0], " and ");
+            let pair = PAIRS.iter().find(|pair| states == pair.states).unwrap();
+            assert_eq!(pair.least.to_string(), row[1], "{row:?}");
+            for (cell, theme) in row[2..].iter().zip(&themes) {
+                let distance = (pair.distance_in(theme.theme()) * 100.0).floor() / 100.0;
+                assert_eq!(format!("{distance:.2}"), *cell, "{row:?} in {}", theme.id());
             }
         }
     }
