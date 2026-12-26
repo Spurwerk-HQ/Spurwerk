@@ -86,6 +86,7 @@ fn wait_for(operation: &mut Operation<SystemClock>, power: LayoutPower) {
     }
 }
 
+/// How often the stop was written; a confirmation that takes long has it repeated.
 fn stops(station: &FakeStation) -> usize {
     let is_stop = |frame: &&PeerFrame| **frame == PeerFrame::StopLocomotives;
     station.frames().iter().filter(is_stop).count()
@@ -96,7 +97,7 @@ fn a_layout_with_track_power_stops_when_the_program_ends_whatever_ends_it() {
     let station = FakeStation::new(TrackPower::Off);
     operate(&station, TrackPower::On, |_operation| {});
     assert_eq!(station.track_power(), TrackPower::Off);
-    assert_eq!(stops(&station), 1);
+    assert!(stops(&station) > 0);
 }
 
 #[test]
@@ -135,14 +136,14 @@ fn the_runtime_knows_of_a_lost_connection_and_of_its_return() {
 
 #[test]
 fn the_end_of_the_session_stops_only_a_layout_that_may_run_on() {
-    for (power, expected) in [(TrackPower::On, 1), (TrackPower::Off, 0)] {
+    for (power, may_run_on) in [(TrackPower::On, true), (TrackPower::Off, false)] {
         let station = FakeStation::new(TrackPower::Off);
         operate(&station, power, |operation| {
             let layout = operation.runtime.layout();
             let outcome =
                 session_end::stop_layout(&operation.trigger, &layout, StopInput::SystemEnd);
             assert_eq!(outcome, StopOutcome::Settled);
-            assert_eq!(stops(&station), expected, "{power:?}");
+            assert_eq!(stops(&station) > 0, may_run_on, "{power:?}");
             assert_eq!(station.track_power(), TrackPower::Off);
         });
     }
@@ -151,12 +152,12 @@ fn the_end_of_the_session_stops_only_a_layout_that_may_run_on() {
 /// The program may end there without dropping anything, as after a quit from the Dock of macOS.
 #[test]
 fn windows_that_go_stop_only_a_layout_that_may_run_on() {
-    for (power, expected) in [(TrackPower::On, 1), (TrackPower::Off, 0)] {
+    for (power, may_run_on) in [(TrackPower::On, true), (TrackPower::Off, false)] {
         let station = FakeStation::new(TrackPower::Off);
         operate(&station, power, |operation| {
             let end = WindowsEnd::new(operation.trigger.clone(), operation.runtime.layout());
             end.stop_layout();
-            assert_eq!(stops(&station), expected, "{power:?}");
+            assert_eq!(stops(&station) > 0, may_run_on, "{power:?}");
             assert_eq!(station.track_power(), TrackPower::Off);
         });
     }

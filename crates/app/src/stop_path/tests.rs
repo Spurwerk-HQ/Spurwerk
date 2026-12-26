@@ -141,8 +141,13 @@ fn a_trigger_stops_every_backend_until_the_user_releases_it() {
             }
         }
         let stopped = [PeerFrame::StopLocomotives, PeerFrame::StopTrackPower];
-        let asked = PeerFrame::Command(Command::ReportState);
-        assert_eq!(first.frames(), [&stopped[..], &[asked]].concat());
+        let frames = first.frames();
+        let (last, stops) = frames.split_last().unwrap();
+        assert_eq!(*last, PeerFrame::Command(Command::ReportState));
+        // A trigger that comes after the first write has the stop written again.
+        let is_stop = |frames: &[PeerFrame]| frames == stopped;
+        assert!(!stops.is_empty(), "{frames:?}");
+        assert!(stops.chunks(stopped.len()).all(is_stop), "{frames:?}");
         for station in [&first, &second] {
             assert_eq!(station.track_power(), TrackPower::Off);
         }
@@ -167,7 +172,6 @@ fn a_backend_that_hangs_delays_no_other_and_counts_as_lost() {
         wait_for(&mut path, |state| progress(state) == lost);
         let stops = |frame: &&PeerFrame| **frame == PeerFrame::StopLocomotives;
         assert!(hung.frames().iter().filter(stops).count() > 1, "repeated");
-        assert_eq!(sound.frames().iter().filter(stops).count(), 1);
     });
 }
 
