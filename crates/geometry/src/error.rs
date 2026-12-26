@@ -10,6 +10,9 @@ pub enum GeometryError {
     /// A coordinate, length or angle is infinite or undefined.
     #[error("a value is infinite or undefined")]
     NotFinite,
+    /// The curve begins beyond the farthest place of a model or is longer than the greatest length.
+    #[error("the curve lies too far away or is too long")]
+    OutOfReach,
     /// The curve has no length.
     #[error("the curve has no length")]
     NoLength,
