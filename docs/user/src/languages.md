@@ -39,5 +39,13 @@ Languages that are written from right to left are not shown in the right order y
 Choose *File > Themes and languages*, the row and *Remove*. If you use it at that moment, Spurwerk goes
 on with one of its own.
 
+If you cannot find your way with a theme, close Spurwerk and start it with the option `--default-theme`:
+
+```text
+spurwerk --default-theme
+```
+
+It then uses its own themes in place of those you chose, and keeps your other settings.
+
 You can also make a theme or a language yourself: [Create a theme](themes.md),
 [Add a language](translations.md).

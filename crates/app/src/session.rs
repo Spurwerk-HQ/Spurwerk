@@ -18,6 +18,7 @@ use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsStore;
 
 use crate::command_line::CommandLine;
+use crate::command_line::StartThemes;
 use crate::log::event::Event;
 use crate::log::logger::Logger;
 use crate::start_error;
@@ -56,6 +57,7 @@ pub(crate) struct Started {
     pub(crate) notices: Vec<String>,
     /// The file of the Project to open.
     pub(crate) project: Option<FileLocation>,
+    pub(crate) themes: StartThemes,
 }
 
 impl Session {
@@ -67,6 +69,7 @@ impl Session {
             .map_err(StartError::Locate)?;
         let (session, mut started) = Self::open_place(&place)?;
         started.project = options.project.map(FileLocation::new);
+        started.themes = options.themes;
         Ok((session, started))
     }
 
@@ -119,6 +122,7 @@ impl Session {
             store,
             notices: notices.collect(),
             project: None,
+            themes: StartThemes::default(),
         };
         Ok((session, started))
     }

@@ -2676,6 +2676,14 @@ msgid "Choose _File > Themes and languages_, the row and _Remove_. If you use it
 msgstr "Wähle _Datei > Themes und Sprachen_, die Zeile und _Entfernen_. Benutzt du es gerade, macht Spurwerk mit einem eigenen weiter."
 
 #: src/languages.md
+msgid "If you cannot find your way with a theme, close Spurwerk and start it with the option `--default-theme`:"
+msgstr "Wenn du mit einem Theme nicht mehr zurechtkommst, schließe Spurwerk und starte es mit der Option `--default-theme`:"
+
+#: src/languages.md
+msgid "It then uses its own themes in place of those you chose, and keeps your other settings."
+msgstr "Es verwendet dann seine eigenen Themes statt der von dir gewählten und behält deine übrigen Einstellungen."
+
+#: src/languages.md
 msgid "You can also make a theme or a language yourself: [Create a theme](themes.md), [Add a language](translations.md)."
 msgstr "Du kannst ein Theme oder eine Sprache auch selbst machen: [Ein Theme erstellen](themes.md), [Eine Sprache hinzufügen](translations.md)."
 

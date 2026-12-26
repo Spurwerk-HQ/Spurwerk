@@ -16,6 +16,7 @@ use spwk_platform_native::api::NativeLook;
 use spwk_platform_native::api::NativeOpener;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::Ending;
+use spwk_ui::api::LookPreferences;
 use spwk_ui::api::ProjectDesk;
 use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::Setup;
@@ -23,6 +24,7 @@ use spwk_ui::api::Setup;
 use crate::backup_keeper::BackupKeeper;
 use crate::backup_work::BackupPlaces;
 use crate::collection_keeper::CollectionFolders;
+use crate::command_line::StartThemes;
 use crate::disk_places::DiskPlaces;
 use crate::exporters::Exporters;
 use crate::file_chooser_thread::FileChooserThread;
@@ -56,11 +58,15 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<Ending>
         store,
         mut notices,
         project,
+        themes: start_themes,
     } = started;
     let mut looks = LookFollower::start(&NativeLook)?;
     let theme = spwk_theme::api::default_theme()?;
     let mut other_themes = spwk_theme::api::bundled_themes(&theme)?;
-    let (preferences, wrong_values) = preference_map::to_preferences(store.settings());
+    let (mut preferences, wrong_values) = preference_map::to_preferences(store.settings());
+    if start_themes == StartThemes::Default {
+        forget_themes(&mut preferences.look);
+    }
     let mut problems: Vec<_> = wrong_values.into_iter().map(StartError::Settings).collect();
     let user_themes = user_packs::themes(&session.data_root, &theme, &other_themes, &mut problems);
     let bundled = Arc::new((theme.clone(), other_themes.clone()));
@@ -157,6 +163,14 @@ const fn has_x11() -> bool {
     false
 }
 
+/// Puts the bundled themes in the place of the chosen ones and keeps how the look follows the
+/// platform.
+fn forget_themes(look: &mut LookPreferences) {
+    look.theme = None;
+    look.light_theme = None;
+    look.dark_theme = None;
+}
+
 /// The themes of the settings that are missing, so that others take their place.
 fn unknown_themes<'a>(
     chosen: [&Option<String>; 3],
@@ -175,10 +189,29 @@ mod tests {
     use spwk_data_root::api::DataRoot;
     use spwk_data_root::api::ProgramVersion;
     use spwk_testkit::api::TestFolder;
+    use spwk_ui::api::Motion;
 
     use super::*;
     use crate::session;
     use crate::start_error;
+
+    #[test]
+    fn a_start_without_the_chosen_themes_keeps_the_rest_of_the_look() {
+        let id = Some("neon".to_owned());
+        let mut look = LookPreferences {
+            theme: id.clone(),
+            light_theme: id.clone(),
+            dark_theme: id,
+            motion: Motion::Reduced,
+            ..LookPreferences::default()
+        };
+        forget_themes(&mut look);
+        let expected = LookPreferences {
+            motion: Motion::Reduced,
+            ..LookPreferences::default()
+        };
+        assert_eq!(look, expected);
+    }
 
     #[test]
     fn a_theme_that_is_not_there_is_reported() {

@@ -9,6 +9,7 @@ use std::path::PathBuf;
 pub(crate) const DATA_ROOT: &str = "--data-root";
 pub(crate) const REMOVE_DATA: &str = "--remove-data";
 const REMOVE_DATA_UNATTENDED: &str = "--remove-data-unattended";
+const DEFAULT_THEME: &str = "--default-theme";
 
 /// What the program does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -22,6 +23,16 @@ pub(crate) enum Task {
     RemoveDataUnattended,
 }
 
+/// Which themes the program starts with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum StartThemes {
+    /// Those that the user chose.
+    #[default]
+    Chosen,
+    /// Those of a program without settings, for a theme that nobody can work with (ADR-0010).
+    Default,
+}
+
 /// The options given at the start.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct CommandLine {
@@ -30,6 +41,7 @@ pub(crate) struct CommandLine {
     /// The file of the Project to open.
     pub(crate) project: Option<PathBuf>,
     pub(crate) task: Task,
+    pub(crate) themes: StartThemes,
 }
 
 /// Why the options cannot be followed.
@@ -60,6 +72,8 @@ impl CommandLine {
                 options.task = Task::RemoveData;
             } else if argument == REMOVE_DATA_UNATTENDED {
                 options.task = Task::RemoveDataUnattended;
+            } else if argument == DEFAULT_THEME {
+                options.themes = StartThemes::Default;
             } else if argument.as_encoded_bytes().starts_with(b"-") {
                 let argument = argument.to_string_lossy().into_owned();
                 return Err(UsageError::Unknown(argument));
@@ -76,6 +90,8 @@ impl CommandLine {
             Err(UsageError::TooManyFiles)
         } else if self.task == Task::RemoveData {
             Err(UsageError::Unknown(REMOVE_DATA.to_owned()))
+        } else if self.themes == StartThemes::Default {
+            Err(UsageError::Unknown(DEFAULT_THEME.to_owned()))
         } else {
             Ok(self)
         }
@@ -103,6 +119,14 @@ mod tests {
         assert_eq!(options.project, Some("My layout.spwk".into()));
         assert_eq!(options.without_window(), Err(UsageError::TooManyFiles));
         assert_eq!(parse(&["a", "b"]), Err(UsageError::TooManyFiles));
+    }
+
+    #[test]
+    fn a_window_can_open_with_the_default_theme() {
+        let options = parse(&["--default-theme"]).unwrap();
+        assert_eq!(options.themes, StartThemes::Default);
+        let error = UsageError::Unknown(DEFAULT_THEME.to_owned());
+        assert_eq!(options.without_window(), Err(error));
     }
 
     #[test]

@@ -1078,6 +1078,8 @@ themes/
   token file of the default theme with its comments and without values. The check lists every finding
   at once in the order of file and line: errors, unknown tokens, pairs with too little contrast and
   safety tokens that a base theme gives.
+- **Way out:** the option `--default-theme` starts the program with the bundled themes in the place of
+  the chosen ones, for a theme that nobody can work with.
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in
   a Project are Project data; extensions reference tokens and set no colours of their own.
 
