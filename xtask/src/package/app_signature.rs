@@ -16,6 +16,9 @@ use crate::package::tree::Tree;
 
 /// The identity that signs without a certificate.
 const AD_HOC: &str = "-";
+/// The bytes that each hash in the signature of a program covers: a page of memory on Apple Silicon.
+/// Without it the version of macOS decides, and two builds differ.
+const PAGE_SIZE: &str = "16384";
 /// Comes before the name of a program that has no identifier of its own.
 const IDENTIFIER_PREFIX: &str = "org.spurwerk.";
 /// Where `codesign` writes the hashes of the files in a bundle.
@@ -36,6 +39,7 @@ pub(super) fn sign(
     run(
         Command::new("codesign")
             .args(["--force", "--timestamp=none", "--sign", AD_HOC])
+            .args(["--pagesize", PAGE_SIZE])
             .args(["--prefix", IDENTIFIER_PREFIX])
             .args([nested.as_path(), bundle]),
         "codesign",
@@ -55,18 +59,18 @@ pub(super) fn sign(
 mod tests {
     use std::env;
     use std::fs;
+    use std::io;
 
     use spwk_testkit::api::TestFolder;
 
     use super::*;
 
-    fn verify(tree: &Tree) -> bool {
-        Command::new("codesign")
+    fn verify(tree: &Tree) -> io::Result<bool> {
+        let status = Command::new("codesign")
             .args(["--verify", "--deep", "--strict"])
             .arg(tree.root())
-            .status()
-            .unwrap()
-            .success()
+            .status()?;
+        Ok(status.success())
     }
 
     #[test]
@@ -91,11 +95,11 @@ mod tests {
         }
 
         let signed = sign(&tree, files).unwrap();
-        assert!(verify(&tree));
+        assert!(verify(&tree).unwrap());
         assert!(signed.iter().all(|file| !file.content.is_empty()));
         assert_eq!(signed.last().unwrap().path, SEAL);
 
         fs::write(tree.root().join(guide), "other").unwrap();
-        assert!(!verify(&tree));
+        assert!(!verify(&tree).unwrap());
     }
 }

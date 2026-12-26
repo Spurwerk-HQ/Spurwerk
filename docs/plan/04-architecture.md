@@ -1730,10 +1730,11 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   exists, and `.spwk` waits for IANA (ADR-0038). The dialogs are in English. `cargo xtask package
   macos-app` draws the app icon from its master, lets `iconutil` pack it, lets `codesign` sign the
   app bundle and writes it into a ZIP archive. Both builds use Xcode 26.3, the newest version that
-  the images `macos-26` and `macos-15` share (read on 2026-12-25). The release workflow checks the
-  signature and starts the app where it was unpacked and from the Applications folder. What the
-  packages hold besides the programs lies in
-  `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
+  the images `macos-26` and `macos-15` share (read on 2026-12-25). `codesign` belongs to macOS and
+  not to Xcode; its default page size is 16 KiB on macOS 26 and 4 KiB on macOS 15, so the command
+  names 16 KiB (added 2026-12-26). The release workflow checks the signature and starts the app
+  where it was unpacked and from the Applications folder. What the packages hold besides the
+  programs lies in `packaging/`. The programs carry no symbols, so that every Linux package ships the same bytes
   (ADR-0037 rule 2).
 - CI uses Actions pinned by full commit SHA; release builds only from signed tags `v<version>`,
   which only @greluc creates (O-70). Every package carries a CycloneDX 1.7 SBOM of its own in JSON,
