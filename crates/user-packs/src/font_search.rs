@@ -135,6 +135,7 @@ impl FontName {
         })
     }
 }
+
 /// The names of the fonts in a file, for which only a small part of it is read.
 fn names(path: &Path) -> io::Result<Vec<FontName>> {
     let mut file = File::open(path)?;

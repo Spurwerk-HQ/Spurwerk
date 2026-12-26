@@ -54,6 +54,7 @@ pub(crate) const LANGUAGES: PackShape = PackShape {
         ("md", NOTE_SIZE),
     ],
     files: spwk_l10n::api::MAX_CATALOGUE_FILES + 1 + NOTES,
+    size: ByteLimit::new(48 << 20),
 };
 
 #[cfg(feature = "desktop")]
@@ -68,6 +69,7 @@ pub(crate) const THEMES: PackShape = PackShape {
         ("md", NOTE_SIZE),
     ],
     files: spwk_theme::api::MAX_TOKEN_FILES + 1 + NOTES,
+    size: ByteLimit::new(8 << 20),
 };
 
 /// Why a pack of the user is not used.

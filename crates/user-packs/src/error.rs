@@ -7,6 +7,7 @@ use std::io;
 use std::str::Utf8Error;
 
 use spwk_ports_platform::api::FileError;
+use spwk_zip_reader::api::ZipProblem;
 use zip::result::ZipError;
 
 use crate::pack_folder::MAX_PACKS;
@@ -65,5 +66,16 @@ impl From<ZipError> for PackProblem {
     /// The archive lies in memory, so its content is to blame for every error.
     fn from(_: ZipError) -> Self {
         Self::NoArchive
+    }
+}
+
+impl From<ZipProblem> for PackProblem {
+    fn from(problem: ZipProblem) -> Self {
+        match problem {
+            ZipProblem::Io(_) | ZipProblem::Damaged => Self::NoArchive,
+            ZipProblem::SameName => Self::ForbiddenName,
+            ZipProblem::TooManyFiles => Self::TooManyFiles,
+            ZipProblem::TooLarge => FileError::TooLarge.into(),
+        }
     }
 }

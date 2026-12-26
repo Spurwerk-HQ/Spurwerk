@@ -10,20 +10,18 @@ use std::io::Seek;
 
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
-use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
 use spwk_ports_storage::api::MAX_ARCHIVE_ENTRIES;
 use spwk_ports_storage::api::is_entry_name;
-use zip::CompressionMethod;
+use spwk_zip_reader::api::content;
 use zip::ZipArchive;
-use zip::read::ZipFile;
 
 use crate::error::PackProblem;
 use crate::pack::PackContent;
 use crate::pack::PackFile;
 use crate::pack::PackShape;
 
-/// The largest archive that is read.
-pub const MAX_ARCHIVE_SIZE: ByteLimit = ByteLimit::new(MAX_ARCHIVE_BYTES as u64);
+/// The largest archive with a pack that is read.
+pub const MAX_ARCHIVE_SIZE: ByteLimit = ByteLimit::new(64 << 20);
 
 /// Reads the pack in `archive`, whose files lie in it directly or in its only folder. What lies
 /// deeper or beside that folder is left alone.
@@ -33,16 +31,14 @@ pub const MAX_ARCHIVE_SIZE: ByteLimit = ByteLimit::new(MAX_ARCHIVE_BYTES as u64)
 /// Returns [`PackProblem`] when the archive cannot be read, breaks a rule for names or a limit, or
 /// holds no pack.
 pub fn unpack(archive: &[u8], shape: &PackShape) -> Result<PackContent, PackProblem> {
-    if archive.len() > MAX_ARCHIVE_BYTES {
+    if archive.len() as u64 > MAX_ARCHIVE_SIZE.get() {
         return Err(FileError::TooLarge.into());
     }
-    let mut archive = ZipArchive::new(Cursor::new(archive))?;
-    if archive.len() > MAX_ARCHIVE_ENTRIES {
-        return Err(PackProblem::TooManyFiles);
-    }
+    let mut archive = spwk_zip_reader::api::open(Cursor::new(archive), MAX_ARCHIVE_ENTRIES)?;
     let names = names(&mut archive)?;
     let folder = folder_of_pack(&names, shape)?;
     let mut files = Vec::new();
+    let mut left = shape.size.get();
     for (index, name) in names.iter().enumerate() {
         let name = name
             .strip_prefix(&folder)
@@ -53,9 +49,11 @@ pub fn unpack(archive: &[u8], shape: &PackShape) -> Result<PackContent, PackProb
         if files.len() == shape.files {
             return Err(PackProblem::TooManyFiles);
         }
+        let content = content(archive.by_index(index)?, size.get().min(left))?;
+        left = left.saturating_sub(content.len() as u64);
         files.push(PackFile {
             name: name.to_owned(),
-            content: content(archive.by_index(index)?, size)?,
+            content,
         });
     }
     files.sort_unstable_by(|one, other| one.name.cmp(&other.name));
@@ -99,31 +97,11 @@ fn folder_of_pack(names: &[String], shape: &PackShape) -> Result<String, PackPro
     }
 }
 
-/// What `file` holds if that is no larger than `size`, whatever the archive says about it.
-fn content(file: ZipFile<'_, impl Read>, size: ByteLimit) -> Result<Vec<u8>, PackProblem> {
-    let method = file.compression();
-    let is_readable = matches!(
-        method,
-        CompressionMethod::Stored | CompressionMethod::Deflated
-    );
-    if file.encrypted() || !is_readable {
-        return Err(PackProblem::NoArchive);
-    }
-    let mut content = Vec::new();
-    let mut file = file.take(size.get().saturating_add(1));
-    file.read_to_end(&mut content)
-        .or(Err(PackProblem::NoArchive))?;
-    if u64::try_from(content.len()).is_ok_and(|length| length <= size.get()) {
-        Ok(content)
-    } else {
-        Err(FileError::TooLarge.into())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::io::Write;
 
+    use zip::CompressionMethod;
     use zip::ZipWriter;
     use zip::write::SimpleFileOptions;
 
@@ -133,6 +111,7 @@ mod tests {
         manifest: "theme.toml",
         endings: &[("toml", ByteLimit::new(100)), ("txt", ByteLimit::new(1000))],
         files: 3,
+        size: ByteLimit::new(1500),
     };
 
     /// An archive of files with their names and contents; a name ending with a slash is a folder.
@@ -215,12 +194,29 @@ mod tests {
         }
     }
 
+    /// Another program could show the user the first of them.
+    #[test]
+    fn one_name_cannot_stand_twice() {
+        let mut archive = archive(&[("theme.toml", b""), ("a.toml", b"1"), ("b.toml", b"2")]);
+        while let Some(place) = archive.windows(6).position(|part| part == b"b.toml") {
+            archive[place] = b'a';
+        }
+        assert_eq!(unpack(&archive, &SHAPE), Err(PackProblem::ForbiddenName));
+    }
+
     /// The sizes that an archive states are not trusted, since the content is counted.
     #[test]
     fn limits_hold_for_what_comes_out() {
         let bomb = vec![b' '; 100_000];
         let large = Err(PackProblem::File(FileError::TooLarge));
         assert_eq!(read(&[("theme.toml", &bomb)]), large);
+        let note = [b' '; 800];
+        let notes = [
+            ("theme.toml", b"".as_slice()),
+            ("a.txt", &note),
+            ("b.txt", &note),
+        ];
+        assert_eq!(read(&notes), large);
         let many: Vec<_> = ["theme.toml", "a.toml", "b.toml", "c.toml"]
             .map(|name| (name, b"".as_slice()))
             .into();

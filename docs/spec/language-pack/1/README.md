@@ -1,6 +1,6 @@
 # Language packs
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -25,9 +25,9 @@ other endings than these are left alone:
 | `.ttf` and `.otf` | The font that the manifest names, at most 32 MiB |
 | `.txt` and `.md`, at most 1 MiB each | Licences and notes for people |
 
-In a ZIP file, entries are stored or compressed with Deflate, not encrypted, and hold plain relative
-names that differ in more than their capitals. The folder of an installed language has the name of its
-tag.
+All files together have at most 48 MiB. A ZIP file has at most 64 MiB and 1,024 entries, which are
+stored or compressed with Deflate, not encrypted, and hold plain relative names that differ in more
+than their capitals. The folder of an installed language has the name of its tag.
 
 ## The manifest
 
@@ -50,9 +50,12 @@ The table `font` is for characters that Noto Sans lacks. It has one of two forms
 - `system` names a font family of the computer. Where the computer does not have it, the check says so
   and the missing characters show as boxes.
 - `file` names a font in the pack, and `licence-file` the file with its licence, which has to allow
-  passing the font on. A font that cannot be drawn with, or a missing file, refuses the pack.
+  passing the font on. A font that cannot be drawn with, or a missing file, refuses the pack. So does
+  a font whose glyphs reach more than 16 font sizes from their origin or take longer than 5 seconds
+  to look through.
 
-Spurwerk draws with this font only what its own fonts lack, and only on the screen.
+Spurwerk draws with this font only what its own fonts lack, and only on the screen. It draws the
+outlines as they are and runs none of the programs in the font that change them for small sizes.
 
 ## The texts
 

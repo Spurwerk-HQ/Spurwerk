@@ -10,6 +10,7 @@ use eframe::egui::FontData;
 use eframe::egui::FontDefinitions;
 use eframe::egui::FontFamily;
 use eframe::egui::FontId;
+use eframe::egui::FontTweak;
 use spwk_theme::api::PrintText;
 use spwk_theme::api::TextStyle;
 use spwk_theme::api::Typeface;
@@ -26,12 +27,17 @@ pub struct FallbackFont(Arc<FontData>);
 impl FallbackFont {
     /// The font number `index` in the file `content`.
     ///
-    /// egui panics when it cannot read a font, so whoever hands one over has checked it.
+    /// egui panics when it cannot read a font or an outline is too large, so whoever hands one over
+    /// has checked its outlines. The programs that change outlines for small sizes do not run.
     #[must_use]
     pub fn new(content: Vec<u8>, index: u32) -> Self {
+        let tweak = FontTweak {
+            hinting: Some(false),
+            ..FontTweak::default()
+        };
         Self(Arc::new(FontData {
             index,
-            ..FontData::from_owned(content)
+            ..FontData::from_owned(content).tweak(tweak)
         }))
     }
 }
@@ -86,6 +92,8 @@ mod tests {
     use std::collections::BTreeSet;
 
     use eframe::egui::Color32;
+    use spwk_testkit::api::GROWING_LETTER;
+    use spwk_testkit::api::growing_font;
 
     use super::*;
 
@@ -142,6 +150,17 @@ mod tests {
         assert!(has_letter(&with_fallback));
         let look = |context| drawing(context, FontFamily::Proportional, 'a');
         assert_eq!(look(&bundled), look(&with_fallback));
+    }
+
+    /// A program for small sizes can move the points of a glyph as far as it likes.
+    #[test]
+    fn a_fallback_runs_no_program_of_its_glyphs() {
+        let context = Context::default();
+        install_fonts(&context, &[FallbackFont::new(growing_font(), 0)]);
+        let (width, height, _) = drawing(&context, FontFamily::Proportional, GROWING_LETTER);
+        // The square is half as large as the font.
+        let drawn = 1..32;
+        assert!(drawn.contains(&width) && drawn.contains(&height));
     }
 
     #[test]

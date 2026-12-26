@@ -19,6 +19,7 @@ workspace = true
 skrifa.workspace = true
 spwk-ports-platform.workspace = true
 spwk-ports-storage.workspace = true
+spwk-zip-reader.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 

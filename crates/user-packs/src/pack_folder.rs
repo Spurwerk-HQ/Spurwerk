@@ -7,6 +7,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
@@ -21,8 +22,9 @@ use crate::pack::PackShape;
 /// The largest number of packs that are read from one folder.
 pub(crate) const MAX_PACKS: usize = 256;
 
-/// Reads the packs in `folder` in the order of their names. Links, hidden folders and files beside
-/// the packs are left alone.
+/// Reads the packs in `folder` in the order of their names, and behind them those whose replacement
+/// was interrupted and cannot be undone. Links, hidden folders and files beside the packs are left
+/// alone.
 ///
 /// # Errors
 ///
@@ -33,7 +35,7 @@ pub fn read_packs(
     folder: &FileLocation,
     shape: &PackShape,
 ) -> Result<Vec<Result<PackContent, PackError>>, FileError> {
-    library::recover(folder)?;
+    let stuck = library::recover(folder)?;
     let mut names = entries(folder.as_path(), Kind::Folder)?;
     // The first pack too many stands for all that follow.
     names.truncate(MAX_PACKS + 1);
@@ -45,7 +47,8 @@ pub fn read_packs(
         };
         read.map_err(|problem| PackError { name, problem })
     };
-    Ok(names.into_iter().enumerate().map(read).collect())
+    let packs = names.into_iter().enumerate().map(read);
+    Ok(packs.chain(stuck.into_iter().map(Err)).collect())
 }
 
 /// Reads the pack in `folder`, which may lack its manifest.
@@ -64,8 +67,11 @@ pub fn read_folder(
     if known.len() > shape.files {
         return Err(PackProblem::TooManyFiles);
     }
-    let read = |(size, name): (_, String)| {
+    let mut left = shape.size.get();
+    let read = |(size, name): (ByteLimit, String)| {
+        let size = ByteLimit::new(size.get().min(left));
         let content = files.read(&folder.join(&name), size)?;
+        left = left.saturating_sub(content.len() as u64);
         Ok(PackFile { name, content })
     };
     let files: Result<_, PackProblem> = known.into_iter().map(read).collect();
@@ -74,6 +80,7 @@ pub fn read_folder(
         files: files?,
     })
 }
+
 /// What an entry of a folder is, without following a link.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -105,7 +112,6 @@ fn entries(folder: &Path, wanted: Kind) -> io::Result<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
-    use spwk_ports_platform::api::ByteLimit;
     use spwk_testkit::api::DiskFileService;
     use spwk_testkit::api::TestFolder;
 
@@ -115,7 +121,9 @@ mod tests {
         manifest: "a.toml",
         endings: &[("toml", ByteLimit::new(8)), ("ftl", ByteLimit::new(8))],
         files: 2,
+        size: ByteLimit::new(12),
     };
+
     fn write(folder: &TestFolder, path: &str, content: &[u8]) {
         let place = folder.location(path);
         fs::create_dir_all(place.as_path().parent().unwrap()).unwrap();
@@ -160,6 +168,8 @@ mod tests {
         write(&folder, "many/a.ftl", b"");
         write(&folder, "many/b.ftl", b"");
         write(&folder, "many/c.ftl", b"");
+        write(&folder, "much/a.ftl", b"1234567");
+        write(&folder, "much/b.ftl", b"1234567");
         write(&folder, "whole/a.ftl", b"");
         let problems: Vec<_> = read(&folder)
             .into_iter()
@@ -168,6 +178,7 @@ mod tests {
         let expected = [
             Some(PackProblem::File(FileError::TooLarge)),
             Some(PackProblem::TooManyFiles),
+            Some(PackProblem::File(FileError::TooLarge)),
             None,
         ];
         assert_eq!(problems, expected);

@@ -11,6 +11,7 @@ use std::io::Write;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 
+use crate::error::PackError;
 use crate::error::PackProblem;
 use crate::pack::PackFile;
 
@@ -87,6 +88,8 @@ pub fn create(
 pub fn remove(folder: &FileLocation, name: &str) -> Result<(), PackProblem> {
     check_name(name)?;
     let old = folder.join(&[OLD, name].concat());
+    // A new version beside an old one means a replacement to undo, which this is not.
+    delete(&folder.join(&[NEW, name].concat()))?;
     delete(&old)?;
     // Under its new name the pack is gone at once, even if deleting its files takes long or fails.
     rename(&folder.join(name), &old)?;
@@ -133,25 +136,30 @@ fn is_there(done: io::Result<()>) -> io::Result<bool> {
     }
 }
 
-/// Gives a pack back whose replacement was interrupted between taking the old version away and
-/// putting the new one there.
-pub(crate) fn recover(folder: &FileLocation) -> io::Result<()> {
+/// Gives each pack back whose replacement was interrupted between taking the old version away and
+/// putting the new one there, and tells those for which that fails.
+pub(crate) fn recover(folder: &FileLocation) -> io::Result<Vec<PackError>> {
+    let mut stuck = Vec::new();
     for entry in fs::read_dir(folder.as_path())? {
         let old = entry?.file_name();
         let Some(name) = old.to_str().and_then(|old| old.strip_prefix(OLD)) else {
             continue;
         };
         let place = folder.join(name);
-        if check_name(name).is_ok() && !place.as_path().exists() {
-            let new = folder.join(&[NEW, name].concat());
-            if new.as_path().exists() {
-                fs::rename(folder.as_path().join(&old), place.as_path())?;
-            }
+        let new = folder.join(&[NEW, name].concat());
+        let is_interrupted = !place.as_path().exists() && new.as_path().exists();
+        if check_name(name).is_ok()
+            && is_interrupted
+            && let Err(error) = fs::rename(folder.as_path().join(&old), place.as_path())
+        {
+            stuck.push(PackError {
+                name: name.to_owned(),
+                problem: error.into(),
+            });
         }
     }
-    Ok(())
+    Ok(stuck)
 }
-
 #[cfg(test)]
 mod tests {
     use spwk_testkit::api::DiskFileService;
@@ -245,8 +253,39 @@ mod tests {
         fs::create_dir(place(".new-night")).unwrap();
         // One that was being removed stays gone.
         fs::create_dir(place(".old-day")).unwrap();
-        recover(&folder.location("")).unwrap();
+        assert_eq!(recover(&folder.location("")).unwrap(), []);
         assert_eq!(content(&folder, "night/theme.toml").as_deref(), Some("1"));
         assert!(!place("day").exists());
+    }
+
+    /// A folder with an open file cannot be renamed on Windows.
+    #[cfg(windows)]
+    #[test]
+    fn a_pack_that_cannot_be_given_back_is_told() {
+        let folder = TestFolder::new();
+        for name in ["night", "day"] {
+            put(&folder, name, &[file("theme.toml", "1")]).unwrap();
+            let place = |mark: &str| folder.path().join([mark, name].concat());
+            fs::rename(place(""), place(OLD)).unwrap();
+            fs::create_dir(place(NEW)).unwrap();
+        }
+        let _open = fs::File::open(folder.path().join(".old-night/theme.toml")).unwrap();
+        let stuck = recover(&folder.location("")).unwrap();
+        let stuck: Vec<_> = stuck.iter().map(|one| one.name.as_str()).collect();
+        assert_eq!(stuck, ["night"]);
+        assert_eq!(content(&folder, "day/theme.toml").as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn a_removed_pack_stays_gone() {
+        let folder = TestFolder::new();
+        put(&folder, "night", &[file("theme.toml", "1")]).unwrap();
+        let place = |name: &str| folder.path().join(name);
+        fs::create_dir(place(".new-night")).unwrap();
+        remove(&folder.location(""), "night").unwrap();
+        // Deleting its files was interrupted.
+        fs::create_dir(place(".old-night")).unwrap();
+        assert_eq!(recover(&folder.location("")).unwrap(), []);
+        assert!(!place("night").exists());
     }
 }

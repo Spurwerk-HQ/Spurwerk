@@ -4432,6 +4432,7 @@ dependencies = [
  "spwk-ports-platform",
  "spwk-ports-storage",
  "spwk-testkit",
+ "spwk-zip-reader",
  "thiserror 2.0.21",
  "zip",
 ]

@@ -19,6 +19,8 @@ pub use crate::list_importer_contract::ListSample;
 pub use crate::list_importer_contract::check_list_importer;
 pub use crate::published_set::sample_published_parts;
 pub use crate::sample_drawings::sample_drawings;
+pub use crate::sample_font::GROWING_LETTER;
+pub use crate::sample_font::growing_font;
 pub use crate::sample_jpeg::sample_jpeg;
 pub use crate::sample_layers::sample_layers;
 pub use crate::sample_photo::sample_photo;

@@ -1,6 +1,6 @@
 # Theme packs
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -24,8 +24,9 @@ at most 256 KiB of UTF-8 text in TOML 1.0, and files with other endings than the
 | Every other `.toml` file, at most 16 | Token files |
 | `.txt` and `.md`, at most 1 MiB each | Licences and notes for people |
 
-In a ZIP file, entries are stored or compressed with Deflate, not encrypted, and hold plain relative
-names that differ in more than their capitals. The folder of an installed theme has the name of its ID.
+All files together have at most 8 MiB. A ZIP file has at most 64 MiB and 1,024 entries, which are
+stored or compressed with Deflate, not encrypted, and hold plain relative names that differ in more
+than their capitals. The folder of an installed theme has the name of its ID.
 
 ## The manifest
 

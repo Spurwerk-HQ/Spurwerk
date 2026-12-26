@@ -20,6 +20,8 @@ pub struct PackShape {
     pub endings: &'static [(&'static str, ByteLimit)],
     /// The largest number of files.
     pub files: usize,
+    /// The largest size of all files together.
+    pub size: ByteLimit,
 }
 
 impl PackShape {
