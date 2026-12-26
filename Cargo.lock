@@ -3543,6 +3543,7 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "spwk-ports-platform",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",
@@ -3661,6 +3662,7 @@ name = "spwk-store-settings"
 version = "0.0.0"
 dependencies = [
  "spwk-ports-platform",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "thiserror 2.0.21",
  "toml",

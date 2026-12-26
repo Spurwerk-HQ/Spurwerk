@@ -16,6 +16,7 @@ use crate::error::DataRootError;
 use crate::error::Problem;
 use crate::layout;
 use crate::program_version::ProgramVersion;
+use crate::toml_file;
 
 const FILE: &str = "overrides.toml";
 const LIMIT: ByteLimit = ByteLimit::new(1024 * 1024);
@@ -78,17 +79,18 @@ pub fn record_override(
 }
 
 fn parse(content: &[u8]) -> Result<Vec<PathBuf>, Problem> {
-    match toml::from_slice::<OverrideList>(content) {
-        Ok(list) if list.schema > SCHEMA => Err(Problem::Newer),
-        Ok(list) => Ok(list.folders),
-        Err(_) => Err(Problem::Damaged),
+    let list: OverrideList = toml_file::parse(content)?;
+    if list.schema > SCHEMA {
+        return Err(Problem::Newer);
     }
+    Ok(list.folders)
 }
 
 #[cfg(test)]
 mod tests {
     use std::fs;
 
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
     use spwk_testkit::api::DiskFileService;
     use spwk_testkit::api::TestFolder;
 
@@ -138,5 +140,29 @@ mod tests {
         fs::write(file.as_path(), "folders = 1").unwrap();
         assert_eq!(record(&folder, "a").unwrap_err().problem, Problem::Damaged);
         assert_eq!(fs::read_to_string(file.as_path()).unwrap(), "folders = 1");
+    }
+
+    #[test]
+    fn a_list_beyond_its_limits_is_not_read() {
+        let folder = TestFolder::new();
+        drop(DataRoot::open(&DiskFileService, &folder.location("home"), RELEASE).unwrap());
+        let file = folder.location("home/overrides.toml");
+        let list = "schema = 1\nfolders = []\n";
+        let largest = usize::try_from(LIMIT.get()).unwrap();
+        let padding = |size: usize| format!("{list}#{}", "x".repeat(size - list.len() - 1));
+        let nested =
+            |depth: usize| format!("{list}more = {}{}", "[".repeat(depth), "]".repeat(depth));
+        for (text, expected) in [
+            (padding(largest), None),
+            (padding(largest + 1), Some(FileError::TooLarge.into())),
+            (nested(MAX_TOML_DEPTH), None),
+            (nested(MAX_TOML_DEPTH + 1), Some(Problem::Damaged)),
+        ] {
+            fs::write(file.as_path(), text).unwrap();
+            assert_eq!(
+                record(&folder, "a").err().map(|error| error.problem),
+                expected
+            );
+        }
     }
 }

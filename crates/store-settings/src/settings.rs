@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
+use spwk_shared_kernel::api::is_plain_line;
 use toml::Table;
 use toml::Value;
 
@@ -26,6 +27,8 @@ const FLOATING_NOTICE: &str = "floating-notice";
 const XWAYLAND: &str = "xwayland";
 /// Stands for a command that no keys start.
 const NO_SHORTCUT: &str = "";
+/// The longest tag of a language and the longest ID of a theme, in characters.
+const MAX_NAME_CHARS: usize = 64;
 
 /// What the user set; `None` leaves the choice to the program.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -56,8 +59,8 @@ impl Settings {
     pub(crate) fn read(table: &Table, problems: &mut Vec<SettingsProblem>) -> Self {
         let mut reader = Reader { table, problems };
         Self {
-            language: reader.value(LANGUAGE, text),
-            theme: reader.value(THEME, text),
+            language: reader.value(LANGUAGE, name),
+            theme: reader.value(THEME, name),
             scale: reader.value(SCALE, |value| u16::try_from(value.as_integer()?).ok()),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
             window: reader.value(WINDOW, StoredPlace::read),
@@ -144,8 +147,10 @@ impl Reader<'_> {
     }
 }
 
-fn text(value: &Value) -> Option<String> {
-    value.as_str().map(str::to_owned)
+/// The name of a pack, which a notice shows when there is no such pack.
+fn name(value: &Value) -> Option<String> {
+    let name = value.as_str()?;
+    is_plain_line(name, MAX_NAME_CHARS).then(|| name.to_owned())
 }
 
 fn shortcut(value: &Value) -> Result<Option<Shortcut>, ShortcutError> {

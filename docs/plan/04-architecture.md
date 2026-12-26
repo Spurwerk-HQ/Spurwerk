@@ -1284,6 +1284,11 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   list `overrides.toml`, and the subfolders `settings` and `logs`; every further subfolder comes
   with the part that writes it. A folder that holds nothing but the lock file, the remains of an
   interrupted save of the version file or empty folders of pre-releases counts as empty.
+  `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
+  bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
+  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  settings file that nests too deep counts as damaged: the program starts with its defaults and the
+  next save keeps the old file beside the new one. A larger one stays as it is and is not read.
 - **One instance:** a running app holds an operating-system lock on a file in its data root,
   released when the process ends; a second start with the same data root says that Spurwerk is
   already running with it and exits without changing anything (R-NF-23, ADR-0015 rule 10).
