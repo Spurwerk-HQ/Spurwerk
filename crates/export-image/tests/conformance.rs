@@ -63,7 +63,7 @@ fn plan_of(project: &Project, request: &DocumentRequest) -> Document {
     };
     let scales = plan_scales(project, request.page, style);
     let scale = scales.iter().find(|one| one.pages == 1).unwrap().scale;
-    track_plan(project, request, PlanOptions { scale, style })
+    track_plan(project, request, PlanOptions { scale, style }).unwrap()
 }
 
 /// What the file of `document` says about itself, with its pixels.

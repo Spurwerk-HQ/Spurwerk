@@ -56,6 +56,20 @@ pub(super) struct PrintJob {
     pub(super) descriptions: Descriptions,
 }
 
+impl PrintJob {
+    /// `document` with what the user chose for every kind of content.
+    fn finish(&self, mut document: Document) -> Document {
+        document.density = self.density;
+        if let Some(title) = &self.title {
+            document.title.clone_from(title);
+        }
+        if self.style.notes == PlanNotes::WithPictures {
+            self.descriptions.describe(&mut document, &self.project);
+        }
+        document
+    }
+}
+
 impl PartialEq for PrintJob {
     /// The same state of the Project, of the prices and of the opened list is the same object.
     fn eq(&self, other: &Self) -> bool {
@@ -78,7 +92,8 @@ impl PartialEq for PrintJob {
 #[derive(Debug)]
 pub(super) struct Printed {
     pub(super) job: PrintJob,
-    pub(super) document: Arc<Document>,
+    /// The document, or `None` if the plan is larger than its paper.
+    pub(super) document: Option<Arc<Document>>,
     /// The scales in which the plan can be drawn on its paper.
     pub(super) scales: Vec<PlanScale>,
     /// The pages, or `None` if the plan is larger than its paper.
@@ -95,13 +110,15 @@ impl Printed {
         };
         let mut scales = Vec::new();
         let listed = job.listed.clone().unwrap_or_default();
-        let mut document = match job.content {
+        let document = match job.content {
             ExportedContent::PartsList => {
-                parts_list(&job.project, (context.catalogue, &job.prices), &request)
+                let known = (context.catalogue, job.prices.as_ref());
+                Some(parts_list(&job.project, known, &request))
             }
-            ExportedContent::ListedParts => listed_parts(&job.project, &listed, &request),
+            ExportedContent::ListedParts => Some(listed_parts(&job.project, &listed, &request)),
             ExportedContent::PartsComparison => {
-                parts_comparison(&job.project, (context.catalogue, &listed), &request)
+                let known = (context.catalogue, listed.as_ref());
+                Some(parts_comparison(&job.project, known, &request))
             }
             ExportedContent::TrackPlan => {
                 scales = plan_scales(&job.project, job.page, job.style);
@@ -112,22 +129,17 @@ impl Printed {
                     scale: scale_of(&scales, job.scale),
                     style: job.style,
                 };
-                track_plan(&job.project, &request, options)
+                let plan = track_plan(&job.project, &request, options);
+                plan.filter(|plan| plan.scale.is_none() || !scales.is_empty())
             }
         };
-        document.density = job.density;
-        if let Some(title) = &job.title {
-            document.title.clone_from(title);
-        }
-        if job.style.notes == PlanNotes::WithPictures {
-            job.descriptions.describe(&mut document, &job.project);
-        }
-        let fits = document.scale.is_none() || !scales.is_empty();
-        let layout = fits.then(|| lay_out_in_own_language(&document, context.languages));
+        let document = document.map(|document| job.finish(document));
+        let layout = document.as_ref();
+        let layout = layout.map(|one| lay_out_in_own_language(one, context.languages));
         let layout = layout.and_then(Result::ok);
         Self {
             job,
-            document: Arc::new(document),
+            document: document.map(Arc::new),
             scales,
             layout,
         }
