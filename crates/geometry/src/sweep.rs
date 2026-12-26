@@ -12,6 +12,8 @@ use crate::error::GeometryError;
 use crate::placement::Placement;
 use crate::pose::Pose;
 use crate::quadrature::integral;
+use crate::reach::curve_length;
+use crate::reach::curve_point;
 
 /// Far more than a helix needs; it bounds the work for one curve.
 const MOST_TURNS: f64 = 32.0;
@@ -39,19 +41,19 @@ impl Sweep {
         start_curvature: f64,
         end_curvature: f64,
     ) -> Result<Self, GeometryError> {
-        let is_finite = start.is_finite()
-            && length.is_finite()
-            && start_curvature.is_finite()
-            && end_curvature.is_finite();
+        let has_radius = |curvature: f64| curvature == 0.0 || curvature.recip().is_finite();
+        let curvatures = [start_curvature, end_curvature];
+        let is_finite = start.direction.is_finite()
+            && curvatures
+                .iter()
+                .all(|one| one.is_finite() && has_radius(*one));
         if !is_finite {
             return Err(GeometryError::NotFinite);
         }
-        if length <= 0.0 {
-            return Err(GeometryError::NoLength);
-        }
+        curve_point(start.position)?;
         let sweep = Self {
             start,
-            length,
+            length: curve_length(length)?,
             start_curvature,
             end_curvature,
         };

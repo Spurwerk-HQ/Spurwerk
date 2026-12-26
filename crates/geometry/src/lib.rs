@@ -21,5 +21,6 @@ mod parallel;
 mod placement;
 mod pose;
 mod quadrature;
+mod reach;
 mod root;
 mod sweep;

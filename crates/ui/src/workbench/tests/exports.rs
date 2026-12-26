@@ -148,10 +148,16 @@ fn titled(project: &ProjectState) -> ProjectState {
 
 /// A Project with one straight of `length` millimetres.
 fn long_track(length: f64) -> ProjectState {
+    straights(&[(0.0, 0.0), (length, 0.0)])
+}
+
+/// Free track from each corner to the next one.
+fn straights(corners: &[(f64, f64)]) -> ProjectState {
     let mut editor = Editor::new(Project::default());
-    let curve = Curve::between((0.0, 0.0).into(), (length, 0.0).into()).unwrap();
+    let ends = corners.iter().zip(corners.iter().skip(1));
+    let curves = ends.map(|(from, to)| Curve::between((*from).into(), (*to).into()).unwrap());
     let place = Edit::PlaceFree {
-        curves: vec![curve],
+        curves: curves.collect(),
         layer: ObjectId::FIRST,
     };
     editor.execute(place).unwrap();
@@ -381,7 +387,8 @@ fn the_size_of_a_picture_is_chosen_in_pixels() {
 
 #[test]
 fn a_plan_larger_than_the_paper_is_not_written() {
-    let mut window = open_with(titled(&long_track(1e8)), "en-GB", smallest(1.0));
+    let corners = [(-6e6, -6e6), (0.0, 0.0), (6e6, 6e6)];
+    let mut window = open_with(titled(&straights(&corners)), "en-GB", smallest(1.0));
     let text = window.text("export-no-fit");
     window.harness.get_by_value(&text);
     window.choose_file();
