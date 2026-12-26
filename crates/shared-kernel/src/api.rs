@@ -7,6 +7,7 @@ pub use crate::angle::Angle;
 pub use crate::length::Length;
 pub use crate::message_id::MessageId;
 pub use crate::object_id::ObjectId;
+pub use crate::plain_line::is_blank;
 pub use crate::plain_line::is_plain_line;
 pub use crate::plain_line::quoted;
 pub use crate::scale::Scale;

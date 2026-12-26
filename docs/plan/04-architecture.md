@@ -962,7 +962,9 @@ languages/
   of 512 KiB each, 20,000 messages of 8 KiB each, placeables and calls 16 levels deep, a formatted
   text of 64 KiB. Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
-  whose text is blank, too long or cannot be formatted falls back like a missing one.
+  whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
+  shows nothing when it holds only blanks, control characters, characters with the Unicode property
+  `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
 - **Message IDs** are typed constants checked against `en-GB` by `cargo xtask check`; a changed
   meaning gets a new ID, so no pack shows a stale translation.
 - **Translator tools:** template export, pack check with file and line, reload on request
