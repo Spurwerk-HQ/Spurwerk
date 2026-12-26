@@ -5,7 +5,7 @@
 
 use serde::Deserialize;
 use serde::Serialize;
-use spwk_format_article::api::Number;
+use spwk_format_article::api::Millimetres;
 use spwk_track::api::Laid;
 use spwk_track::api::Profile;
 use spwk_track::api::Purpose;
@@ -45,7 +45,7 @@ pub(crate) struct TimberValue {
     /// The form of its cross-section.
     profile: ProfileValue,
     /// The nominal width and height of the cross-section, both above 0.
-    size_mm: [Number; 2],
+    size_mm: [Millimetres; 2],
     /// The side that it lies on.
     laid: LaidValue,
 }
@@ -112,7 +112,7 @@ impl From<Timber> for TimberValue {
                 Profile::LGirder => ProfileValue::LGirder,
                 Profile::TGirder => ProfileValue::TGirder,
             },
-            size_mm: [timber.width, timber.height].map(Number::from),
+            size_mm: [timber.width, timber.height].map(Millimetres::from),
             laid: match timber.laid {
                 Laid::OnEdge => LaidValue::OnEdge,
                 Laid::Flat => LaidValue::Flat,

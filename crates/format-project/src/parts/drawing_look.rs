@@ -5,7 +5,7 @@
 
 use serde::Deserialize;
 use serde::Serialize;
-use spwk_format_article::api::Number;
+use spwk_format_article::api::Millimetres;
 use spwk_track::api::Colour;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::LineType;
@@ -45,7 +45,7 @@ enum WidthValue {
     /// A width on the layout.
     Real {
         /// The width, above 0.
-        width_mm: Number,
+        width_mm: Millimetres,
     },
 }
 

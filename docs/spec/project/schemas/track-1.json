@@ -75,7 +75,7 @@
             "atMm": {
               "description": "The point about the origin of the piece, before its placement.",
               "items": {
-                "$ref": "#/$defs/Number"
+                "$ref": "#/$defs/Millimetres"
               },
               "maxItems": 2,
               "minItems": 2,
@@ -176,7 +176,7 @@
               "type": "string"
             },
             "lengthMm": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "The length."
             },
             "start": {
@@ -204,7 +204,7 @@
               "description": "The start, the two handles and the end.",
               "items": {
                 "items": {
-                  "$ref": "#/$defs/Number"
+                  "$ref": "#/$defs/Millimetres"
                 },
                 "maxItems": 2,
                 "minItems": 2,
@@ -373,7 +373,7 @@
           "type": "integer"
         },
         "heightMm": {
-          "$ref": "#/$defs/Number",
+          "$ref": "#/$defs/Millimetres",
           "description": "The height of the track above the zero level of the plan, at most 10 m above or below it."
         }
       },
@@ -558,6 +558,13 @@
       },
       "type": "object"
     },
+    "Millimetres": {
+      "description": "A coordinate or a length in millimetres, at most 10,000,000 from zero.",
+      "format": "double",
+      "maximum": 10000000.0,
+      "minimum": -10000000.0,
+      "type": "number"
+    },
     "Number": {
       "description": "A finite number; JSON has no others.",
       "format": "double",
@@ -654,7 +661,7 @@
         "atMm": {
           "description": "Where the origin of the shape goes.",
           "items": {
-            "$ref": "#/$defs/Number"
+            "$ref": "#/$defs/Millimetres"
           },
           "maxItems": 2,
           "minItems": 2,
@@ -683,7 +690,7 @@
         "atMm": {
           "description": "The place, x to the right and y up.",
           "items": {
-            "$ref": "#/$defs/Number"
+            "$ref": "#/$defs/Millimetres"
           },
           "maxItems": 2,
           "minItems": 2,
@@ -828,7 +835,7 @@
               "description": "The two ends, which lie apart.",
               "items": {
                 "items": {
-                  "$ref": "#/$defs/Number"
+                  "$ref": "#/$defs/Millimetres"
                 },
                 "maxItems": 2,
                 "minItems": 2,
@@ -873,7 +880,7 @@
               "description": "The points, which lie apart.",
               "items": {
                 "items": {
-                  "$ref": "#/$defs/Number"
+                  "$ref": "#/$defs/Millimetres"
                 },
                 "maxItems": 2,
                 "minItems": 2,
@@ -888,11 +895,11 @@
               "type": "string"
             },
             "offsetMm": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "How far the line runs to the left of the points, seen from the first to the second."
             },
             "textSizeMm": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "The font size of the figures, above 0."
             }
           },
@@ -919,7 +926,7 @@
             "sizeMm": {
               "description": "The width and the height, both above 0.",
               "items": {
-                "$ref": "#/$defs/Number"
+                "$ref": "#/$defs/Millimetres"
               },
               "maxItems": 2,
               "minItems": 2,
@@ -948,7 +955,7 @@
             "sizeMm": {
               "description": "The width and the height, both above 0.",
               "items": {
-                "$ref": "#/$defs/Number"
+                "$ref": "#/$defs/Millimetres"
               },
               "maxItems": 2,
               "minItems": 2,
@@ -1001,7 +1008,7 @@
               "description": "The text, which is not blank. A line feed begins another line."
             },
             "textSizeMm": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "The font size, above 0."
             }
           },
@@ -1020,7 +1027,7 @@
             "atMm": {
               "description": "The point that the note is about.",
               "items": {
-                "$ref": "#/$defs/Number"
+                "$ref": "#/$defs/Millimetres"
               },
               "maxItems": 2,
               "minItems": 2,
@@ -1067,7 +1074,7 @@
             "atMm": {
               "description": "The place.",
               "items": {
-                "$ref": "#/$defs/Number"
+                "$ref": "#/$defs/Millimetres"
               },
               "maxItems": 2,
               "minItems": 2,
@@ -1152,7 +1159,7 @@
         "sizeMm": {
           "description": "The nominal width and height of the cross-section, both above 0.",
           "items": {
-            "$ref": "#/$defs/Number"
+            "$ref": "#/$defs/Millimetres"
           },
           "maxItems": 2,
           "minItems": 2,
@@ -1197,7 +1204,7 @@
               "type": "string"
             },
             "widthMm": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "The width, above 0."
             }
           },

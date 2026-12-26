@@ -12,6 +12,9 @@ use serde::ser;
 use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::DataSetId;
 use spwk_catalogue::api::TrackSystemId;
+#[cfg(feature = "schema")]
+use spwk_geometry::api::FARTHEST;
+use spwk_geometry::api::is_distance;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -19,6 +22,7 @@ use crate::invalid::Invalid;
 
 /// The longest text in characters.
 pub const LONGEST_TEXT: usize = 10_000;
+const TOO_FAR: &str = "a coordinate or length is beyond 10,000,000 mm";
 
 /// A finite number; JSON has no others.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -35,17 +39,52 @@ impl Serialize for Number {
     }
 }
 
-impl From<Length> for Number {
-    fn from(length: Length) -> Self {
-        Self(length.millimetres())
+/// A coordinate or a length in millimetres, at most 10,000,000 from zero.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schema", schemars(transparent))]
+pub struct Millimetres(
+    #[cfg_attr(
+        feature = "schema",
+        schemars(
+            with = "f64",
+            range(min = "-FARTHEST.millimetres()", max = "FARTHEST.millimetres()")
+        )
+    )]
+    Length,
+);
+
+impl Serialize for Millimetres {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if !is_distance(self.0) {
+            return Err(ser::Error::custom(TOO_FAR));
+        }
+        serializer.serialize_f64(self.0.millimetres())
     }
 }
 
-impl Number {
-    /// The length of so many millimetres.
+impl<'de> Deserialize<'de> for Millimetres {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let length = Length::from_millimetres(f64::deserialize(deserializer)?);
+        if is_distance(length) {
+            Ok(Self(length))
+        } else {
+            Err(de::Error::custom(TOO_FAR))
+        }
+    }
+}
+
+impl From<Length> for Millimetres {
+    fn from(length: Length) -> Self {
+        Self(length)
+    }
+}
+
+impl Millimetres {
+    /// The length.
     #[must_use]
     pub const fn length(self) -> Length {
-        Length::from_millimetres(self.0)
+        self.0
     }
 }
 
@@ -204,6 +243,23 @@ mod tests {
                 Degrees::from(Angle::from_degrees(degrees)),
                 Degrees(Number(degrees))
             );
+        }
+    }
+
+    #[test]
+    fn a_length_stays_within_reach() {
+        for (json, is_read) in [
+            ("1e7", true),
+            ("-10000000", true),
+            ("10000000.1", false),
+            ("-1e160", false),
+        ] {
+            let read = serde_json::from_str::<Millimetres>(json);
+            assert_eq!(read.is_ok(), is_read, "{json}");
+        }
+        for length in [1.1e7, f64::NAN] {
+            let length = Millimetres::from(Length::from_millimetres(length));
+            assert!(serde_json::to_string(&length).is_err());
         }
     }
 

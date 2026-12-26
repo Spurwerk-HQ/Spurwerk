@@ -145,7 +145,7 @@ impl TrackPlan {
             if layer.is_locked {
                 return Err(Refusal::Locked);
             }
-            if !piece.placement.is_finite() {
+            if !piece.placement.is_within_reach() {
                 return Err(Refusal::OutOfRange);
             }
             let id = next.ok_or(Refusal::Full)?;

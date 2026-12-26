@@ -3,6 +3,7 @@
 
 //! The scales that parameter files name.
 
+use spwk_catalogue::api::is_gauge;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
@@ -109,7 +110,7 @@ impl OwnScale {
         let name = fields.next().filter(|name| !name.is_empty())?;
         let mut number = || Words::new(fields.next()?).number();
         let (ratio, gauge) = (number()?, number()?);
-        let gauge = (gauge > 0.0).then(|| Length::from_inches(gauge))?;
+        let gauge = Some(Length::from_inches(gauge)).filter(|gauge| is_gauge(*gauge))?;
         Some(Self {
             name: name.to_owned(),
             scale: Scale::new(ratio)?,

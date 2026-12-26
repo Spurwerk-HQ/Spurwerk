@@ -6,6 +6,7 @@
 use glam::DVec2;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_geometry::api::Pose;
+use spwk_geometry::api::is_place;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 
@@ -44,6 +45,16 @@ pub enum AnchorPlace {
     End(EndpointIndex),
     /// At a point on one of its curves, in millimetres about the origin of the piece.
     Within(DVec2),
+}
+
+impl Anchor {
+    /// Whether the place lies within reach.
+    pub(crate) fn is_valid(&self) -> bool {
+        match self.place {
+            AnchorPlace::End(_) => true,
+            AnchorPlace::Within(at) => is_place(at),
+        }
+    }
 }
 
 impl Dimension {

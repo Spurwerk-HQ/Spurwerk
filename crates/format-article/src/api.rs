@@ -17,6 +17,7 @@ pub use crate::source::SourceValue;
 pub use crate::track_system::TrackSystemValue;
 pub use crate::values::Degrees;
 pub use crate::values::LONGEST_TEXT;
+pub use crate::values::Millimetres;
 pub use crate::values::Number;
 pub use crate::values::Text;
 pub use crate::values::Uuid;

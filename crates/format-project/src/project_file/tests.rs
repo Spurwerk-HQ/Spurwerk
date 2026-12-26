@@ -37,6 +37,8 @@ use crate::parts::PROJECT;
 use crate::parts::TRACK;
 use crate::sample;
 
+mod limits;
+
 const VERSION: &str = "0.1.0";
 
 fn storage() -> ProjectFile {

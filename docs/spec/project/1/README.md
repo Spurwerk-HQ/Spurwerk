@@ -1,6 +1,6 @@
 # The Project format
 
-> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -178,6 +178,14 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The files of a note | 100 |
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
+| A coordinate or a length in a part | 10,000,000 mm from zero |
+| The length of a curve, and of a way | above 0.0000001 mm and at most 10,000,000 mm |
+| A gauge | 1 mm to 2,000 mm |
+| The distance of the dots of the grid | 1 mm to 1,000 mm |
+
+The limit of a coordinate holds for the numbers in the file: the points of a shape about its own origin,
+and `atMm` of the placement that lays it. A curve whose points lie within it but whose length does not is
+refused too.
 
 ## Damaged and newer files
 

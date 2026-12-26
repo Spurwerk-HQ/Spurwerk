@@ -8,6 +8,8 @@ use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
+use spwk_geometry::api::is_distance;
+use spwk_geometry::api::is_place;
 use spwk_shared_kernel::api::Length;
 
 /// The number of an endpoint within its article, from 0.
@@ -68,9 +70,9 @@ pub enum TrackGeometryError {
     /// The curves of a way do not join.
     #[error("the curves of a way do not join")]
     Gap,
-    /// An endpoint is infinite or undefined.
-    #[error("an endpoint is infinite or undefined")]
-    NotFinite,
+    /// An endpoint lies too far away, or a way is too long.
+    #[error("an endpoint lies too far away, or a way is too long")]
+    OutOfReach,
 }
 
 /// The endpoints of a track article and the ways between them, in millimetres about its origin.
@@ -95,9 +97,6 @@ impl TrackGeometry {
         endpoints: Vec<Pose>,
         positions: impl IntoIterator<Item = (String, Vec<Vec<Curve>>)>,
     ) -> Result<Self, TrackGeometryError> {
-        if !endpoints.iter().all(|endpoint| endpoint.is_finite()) {
-            return Err(TrackGeometryError::NotFinite);
-        }
         let positions = positions
             .into_iter()
             .map(|(name, ways)| {
@@ -111,10 +110,15 @@ impl TrackGeometry {
         if positions.iter().all(|position| position.routes.is_empty()) {
             return Err(TrackGeometryError::NoRoute);
         }
-        Ok(Self {
+        let geometry = Self {
             endpoints,
             positions,
-        })
+        };
+        if geometry.is_within_reach() {
+            Ok(geometry)
+        } else {
+            Err(TrackGeometryError::OutOfReach)
+        }
     }
 
     /// The shape of one curve with an endpoint at either end.
@@ -175,7 +179,7 @@ impl TrackGeometry {
         curves
     }
 
-    /// The shape after a movement.
+    /// The shape after a movement. It may lie beyond reach.
     #[must_use]
     pub fn placed(&self, placement: Placement) -> Self {
         let route = |route: &Route| Route {
@@ -201,6 +205,16 @@ impl TrackGeometry {
                 })
                 .collect(),
         }
+    }
+
+    /// Whether every endpoint, curve and way lies within reach, also after the shape was placed.
+    #[must_use]
+    pub fn is_within_reach(&self) -> bool {
+        let is_end = |end: &Pose| is_place(end.position) && end.direction.is_finite();
+        let is_way = |way: &Route| {
+            is_distance(way.length()) && way.curves.iter().all(Curve::is_within_reach)
+        };
+        self.endpoints.iter().all(is_end) && self.routes().all(is_way)
     }
 
     /// The rectangle around all curves.
@@ -246,6 +260,7 @@ fn is_near(left: DVec2, right: DVec2) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use spwk_geometry::api::FARTHEST;
     use spwk_geometry::api::Side;
     use spwk_shared_kernel::api::Angle;
 
@@ -301,6 +316,24 @@ mod tests {
         assert_eq!(gap, Err(TrackGeometryError::Gap));
         let empty = TrackGeometry::new(Vec::new(), Vec::new());
         assert_eq!(empty, Err(TrackGeometryError::NoRoute));
+    }
+
+    #[test]
+    fn a_shape_stays_within_reach() {
+        let far = FARTHEST.millimetres();
+        let half = straight(0.0, far / 2.0);
+        let end = |x: f64| vec![Pose::new(DVec2::new(x, 0.0), Angle::ZERO)];
+        let near = TrackGeometry::new(end(far), one_way(vec![half])).unwrap();
+        let moved = near.placed(Placement::new(DVec2::X, Angle::ZERO));
+        assert!(near.is_within_reach() && !moved.is_within_reach());
+        for x in [far + 1.0, 1e300, f64::NAN] {
+            let beyond = TrackGeometry::new(end(x), one_way(vec![half]));
+            assert_eq!(beyond, Err(TrackGeometryError::OutOfReach), "{x}");
+        }
+        let there_and_back = [half, half.reversed()];
+        let long = there_and_back.iter().cycle().take(3).copied().collect();
+        let long = TrackGeometry::new(Vec::new(), one_way(long));
+        assert_eq!(long, Err(TrackGeometryError::OutOfReach));
     }
 
     #[test]

@@ -12,11 +12,16 @@ use spwk_catalogue::api::ArticleId;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::Evidence;
+#[cfg(feature = "schema")]
+use spwk_catalogue::api::GREATEST_GAUGE;
 use spwk_catalogue::api::GeometryOrigin;
+#[cfg(feature = "schema")]
+use spwk_catalogue::api::LEAST_GAUGE;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::TrackSystemId;
+use spwk_catalogue::api::is_gauge;
 use spwk_shared_kernel::api::Scale;
 
 use crate::geometry::GeometryValue;
@@ -24,6 +29,7 @@ use crate::invalid::Invalid;
 use crate::measure_value::EvidenceValue;
 use crate::measures::MeasuresValue;
 use crate::names::NamesValue;
+use crate::values::Millimetres;
 use crate::values::Number;
 use crate::values::Text;
 use crate::values::Uuid;
@@ -54,7 +60,11 @@ struct TrackValue {
     /// The number behind the colon of the scale, 87 for 1:87.
     scale: Number,
     /// The distance between the rails.
-    gauge_mm: Number,
+    #[cfg_attr(feature = "schema", schemars(extend(
+        "minimum" = LEAST_GAUGE.millimetres(),
+        "maximum" = GREATEST_GAUGE.millimetres()
+    )))]
+    gauge_mm: Millimetres,
     /// The IDs of the track systems that it fits; the articles of other programs name none.
     track_systems: Vec<Uuid>,
     /// The maker's measures.
@@ -162,7 +172,9 @@ impl ArticleValue {
             sources: Vec::new(),
             track: TrackArticle {
                 scale: Scale::new(track.scale.0).ok_or(Invalid)?,
-                gauge: track.gauge_mm.length(),
+                gauge: Some(track.gauge_mm.length())
+                    .filter(|gauge| is_gauge(*gauge))
+                    .ok_or(Invalid)?,
                 systems: systems.collect::<Result<_, _>>()?,
                 measures: track.measures.into(),
                 geometry: track.geometry.try_into()?,

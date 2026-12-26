@@ -14,7 +14,7 @@ use spwk_geometry::api::Side;
 use crate::geometry::GeometryValue;
 use crate::measure_value::MeasureValue;
 use crate::values::Degrees;
-use crate::values::Number;
+use crate::values::Millimetres;
 
 /// The measures of an article by its kind.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -29,23 +29,23 @@ pub(crate) enum MeasuresValue {
     /// A straight.
     Straight {
         /// The length along the centre line.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
     },
     /// A curve.
     Curve {
         /// The radius of the centre line.
-        radius_mm: MeasureValue<Number>,
+        radius_mm: MeasureValue<Millimetres>,
         /// The turn from end to end.
         angle_deg: MeasureValue<Degrees>,
     },
     /// A turnout with a straight main track.
     Turnout {
         /// The length of the main track.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
         /// The way along the main track to the start of the curve.
-        lead_mm: MeasureValue<Number>,
+        lead_mm: MeasureValue<Millimetres>,
         /// The radius of the diverging track.
-        radius_mm: MeasureValue<Number>,
+        radius_mm: MeasureValue<Millimetres>,
         /// The turn of the diverging track.
         angle_deg: MeasureValue<Degrees>,
         /// The side to which the track diverges.
@@ -54,13 +54,13 @@ pub(crate) enum MeasuresValue {
     /// A turnout whose tracks both curve to one side.
     CurvedTurnout {
         /// The radius of the inner track, which curves from the points on.
-        inner_radius_mm: MeasureValue<Number>,
+        inner_radius_mm: MeasureValue<Millimetres>,
         /// The turn of the inner track.
         inner_angle_deg: MeasureValue<Degrees>,
         /// The straight between the points and the curve of the outer track.
-        lead_mm: MeasureValue<Number>,
+        lead_mm: MeasureValue<Millimetres>,
         /// The radius of the outer track.
-        outer_radius_mm: MeasureValue<Number>,
+        outer_radius_mm: MeasureValue<Millimetres>,
         /// The turn of the outer track.
         outer_angle_deg: MeasureValue<Degrees>,
         /// The side to which both tracks curve.
@@ -69,9 +69,9 @@ pub(crate) enum MeasuresValue {
     /// Two straights that cross at their middles.
     Crossing {
         /// The length of the main track.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
         /// The length of the track that crosses it.
-        crossing_length_mm: MeasureValue<Number>,
+        crossing_length_mm: MeasureValue<Millimetres>,
         /// The angle between the tracks.
         angle_deg: MeasureValue<Degrees>,
         /// The side to which the crossing track runs.
@@ -80,41 +80,41 @@ pub(crate) enum MeasuresValue {
     /// Two straights of one length that cross at their middles, with a curve on one side.
     SingleSlip {
         /// The length of each straight.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
         /// The angle between the straights.
         angle_deg: MeasureValue<Degrees>,
         /// The radius of the curve.
-        radius_mm: MeasureValue<Number>,
+        radius_mm: MeasureValue<Millimetres>,
     },
     /// Two straights of one length that cross at their middles, with a curve on each side.
     DoubleSlip {
         /// The length of each straight.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
         /// The angle between the straights.
         angle_deg: MeasureValue<Degrees>,
         /// The radius of the curves.
-        radius_mm: MeasureValue<Number>,
+        radius_mm: MeasureValue<Millimetres>,
     },
     /// A bridge that turns about its middle.
     Turntable {
         /// The distance between two exits that face each other.
-        diameter_mm: MeasureValue<Number>,
+        diameter_mm: MeasureValue<Millimetres>,
         /// The smallest angle between two exits.
         division_deg: MeasureValue<Degrees>,
     },
     /// A bridge that moves sideways between parallel tracks.
     TransferTable {
         /// The distance between two exits that face each other.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
         /// The distance between neighbouring tracks.
-        spacing_mm: MeasureValue<Number>,
+        spacing_mm: MeasureValue<Millimetres>,
         /// The number of tracks on each side.
         tracks: MeasureValue<u16>,
     },
     /// Track that is bent and cut on the layout.
     Flex {
         /// The length as sold.
-        length_mm: MeasureValue<Number>,
+        length_mm: MeasureValue<Millimetres>,
     },
     /// Any other track.
     Other,
@@ -256,13 +256,13 @@ impl From<MeasuresValue> for Measures {
     fn from(value: MeasuresValue) -> Self {
         match value {
             MeasuresValue::Straight { length_mm } => Self::Straight {
-                length: length_mm.read(Number::length),
+                length: length_mm.read(Millimetres::length),
             },
             MeasuresValue::Curve {
                 radius_mm,
                 angle_deg,
             } => Self::Curve {
-                radius: radius_mm.read(Number::length),
+                radius: radius_mm.read(Millimetres::length),
                 angle: angle_deg.read(Degrees::angle),
             },
             MeasuresValue::Turnout {
@@ -272,9 +272,9 @@ impl From<MeasuresValue> for Measures {
                 angle_deg,
                 side,
             } => Self::Turnout {
-                length: length_mm.read(Number::length),
-                lead: lead_mm.read(Number::length),
-                radius: radius_mm.read(Number::length),
+                length: length_mm.read(Millimetres::length),
+                lead: lead_mm.read(Millimetres::length),
+                radius: radius_mm.read(Millimetres::length),
                 angle: angle_deg.read(Degrees::angle),
                 side: side.into(),
             },
@@ -286,10 +286,10 @@ impl From<MeasuresValue> for Measures {
                 outer_angle_deg,
                 side,
             } => Self::CurvedTurnout {
-                inner_radius: inner_radius_mm.read(Number::length),
+                inner_radius: inner_radius_mm.read(Millimetres::length),
                 inner_angle: inner_angle_deg.read(Degrees::angle),
-                lead: lead_mm.read(Number::length),
-                outer_radius: outer_radius_mm.read(Number::length),
+                lead: lead_mm.read(Millimetres::length),
+                outer_radius: outer_radius_mm.read(Millimetres::length),
                 outer_angle: outer_angle_deg.read(Degrees::angle),
                 side: side.into(),
             },
@@ -299,8 +299,8 @@ impl From<MeasuresValue> for Measures {
                 angle_deg,
                 side,
             } => Self::Crossing {
-                length: length_mm.read(Number::length),
-                crossing_length: crossing_length_mm.read(Number::length),
+                length: length_mm.read(Millimetres::length),
+                crossing_length: crossing_length_mm.read(Millimetres::length),
                 angle: angle_deg.read(Degrees::angle),
                 side: side.into(),
             },
@@ -318,7 +318,7 @@ impl From<MeasuresValue> for Measures {
                 diameter_mm,
                 division_deg,
             } => Self::Turntable {
-                diameter: diameter_mm.read(Number::length),
+                diameter: diameter_mm.read(Millimetres::length),
                 division: division_deg.read(Degrees::angle),
             },
             MeasuresValue::TransferTable {
@@ -326,12 +326,12 @@ impl From<MeasuresValue> for Measures {
                 spacing_mm,
                 tracks,
             } => Self::TransferTable {
-                length: length_mm.read(Number::length),
-                spacing: spacing_mm.read(Number::length),
+                length: length_mm.read(Millimetres::length),
+                spacing: spacing_mm.read(Millimetres::length),
                 tracks: tracks.read(|count| count),
             },
             MeasuresValue::Flex { length_mm } => Self::Flex {
-                length: length_mm.read(Number::length),
+                length: length_mm.read(Millimetres::length),
             },
             MeasuresValue::Other => Self::Other,
         }
@@ -340,14 +340,14 @@ impl From<MeasuresValue> for Measures {
 
 fn slip(
     kind: SlipKind,
-    length: MeasureValue<Number>,
+    length: MeasureValue<Millimetres>,
     angle: MeasureValue<Degrees>,
-    radius: MeasureValue<Number>,
+    radius: MeasureValue<Millimetres>,
 ) -> Measures {
     Measures::Slip {
         kind,
-        length: length.read(Number::length),
+        length: length.read(Millimetres::length),
         angle: angle.read(Degrees::angle),
-        radius: radius.read(Number::length),
+        radius: radius.read(Millimetres::length),
     }
 }

@@ -7,6 +7,8 @@ use glam::DVec2;
 use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Side;
+use spwk_geometry::api::is_distance;
+use spwk_geometry::api::is_place;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::is_height;
@@ -14,8 +16,6 @@ use spwk_track::api::is_height;
 use crate::file::Segment;
 use crate::file::Units;
 
-/// Places further than this from the corner of the layout are no part of a model railway.
-const FARTHEST: f64 = 1.0e7;
 /// Places nearer than this, in millimetres, are one.
 const SAME_PLACE: f64 = 1.0e-6;
 
@@ -32,7 +32,7 @@ impl Sheet {
     pub(crate) fn new(units: Units, width: f64) -> Option<Self> {
         let scale = units.millimetres();
         let top = width * scale;
-        (top.is_finite() && top.abs() <= FARTHEST).then_some(Self { scale, top })
+        is_distance(Length::from_millimetres(top)).then_some(Self { scale, top })
     }
 
     /// The most by which places that belong together lie apart: files round to two decimals.
@@ -44,8 +44,7 @@ impl Sheet {
 
     pub(crate) fn place(self, [x, y]: [f64; 2]) -> Option<DVec2> {
         let place = DVec2::new(x * self.scale, self.top - y * self.scale);
-        let is_near = place.is_finite() && place.abs().max_element() <= FARTHEST;
-        is_near.then_some(place)
+        is_place(place).then_some(place)
     }
 
     pub(crate) fn height(self, z: f64) -> Option<Length> {

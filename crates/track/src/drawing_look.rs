@@ -3,6 +3,7 @@
 
 //! How a drawing object looks beside its shape.
 
+use spwk_geometry::api::is_size;
 use spwk_shared_kernel::api::Length;
 
 use crate::drawing_object::DrawingShape;
@@ -60,7 +61,7 @@ impl DrawingLook {
     pub fn is_valid(&self) -> bool {
         match self.width {
             LineWidth::Usual | LineWidth::Heavy => true,
-            LineWidth::Real(width) => width.is_finite() && width > Length::ZERO,
+            LineWidth::Real(width) => is_size(width),
         }
     }
 }

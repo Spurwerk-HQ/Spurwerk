@@ -154,6 +154,13 @@ impl Piece {
         matches!(way, Some((Some(_), Some(_))))
     }
 
+    /// Whether a file can hold the piece: its placement and a shape of its own lie within reach.
+    pub(crate) fn is_within_reach(&self) -> bool {
+        let shape = self.geometry.as_deref();
+        let own = shape.filter(|_| !matches!(self.source, Source::Article(_)));
+        self.placement.is_within_reach() && own.is_none_or(TrackGeometry::is_within_reach)
+    }
+
     /// Every curve of the piece on the layout.
     #[must_use]
     pub fn curves(&self) -> Vec<Curve> {

@@ -10,7 +10,7 @@ use serde::Serialize;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_format_article::api::CurveValue;
 use spwk_format_article::api::Invalid;
-use spwk_format_article::api::Number;
+use spwk_format_article::api::Millimetres;
 use spwk_format_article::api::Point;
 use spwk_format_article::api::PoseValue;
 use spwk_format_article::api::Text;
@@ -99,23 +99,23 @@ enum ShapeValue {
         #[serde(default, skip_serializing_if = "follows_nothing")]
         anchors: [Option<AnchorValue>; 2],
         /// How far the line runs to the left of the points, seen from the first to the second.
-        offset_mm: Number,
+        offset_mm: Millimetres,
         /// The font size of the figures, above 0.
-        text_size_mm: Number,
+        text_size_mm: Millimetres,
     },
     /// A rectangle.
     Rectangle {
         /// The centre, looking along the width.
         centre: PoseValue,
         /// The width and the height, both above 0.
-        size_mm: [Number; 2],
+        size_mm: [Millimetres; 2],
     },
     /// An ellipse, which is a circle if it is as wide as it is high.
     Ellipse {
         /// The centre, looking along the width.
         centre: PoseValue,
         /// The width and the height, both above 0.
-        size_mm: [Number; 2],
+        size_mm: [Millimetres; 2],
     },
     /// A line of straight and curved parts, or the area within it.
     Path {
@@ -127,7 +127,7 @@ enum ShapeValue {
         /// The start of the first line on its baseline, looking along the line.
         start: PoseValue,
         /// The font size, above 0.
-        text_size_mm: Number,
+        text_size_mm: Millimetres,
         /// The text, which is not blank. A line feed begins another line.
         text: Text,
     },
@@ -240,7 +240,7 @@ impl From<&NewDrawing> for FigureValue {
 
 impl From<&DrawingShape> for ShapeValue {
     fn from(shape: &DrawingShape) -> Self {
-        let size = |frame: &Frame| [frame.width, frame.height].map(Number::from);
+        let size = |frame: &Frame| [frame.width, frame.height].map(Millimetres::from);
         match shape {
             DrawingShape::Line(ends) => Self::Line {
                 ends_mm: ends.map(point),
@@ -318,7 +318,7 @@ impl TryFrom<ShapeValue> for DrawingShape {
     type Error = Invalid;
 
     fn try_from(shape: ShapeValue) -> Result<Self, Invalid> {
-        let frame = |centre: PoseValue, [width, height]: [Number; 2]| Frame {
+        let frame = |centre: PoseValue, [width, height]: [Millimetres; 2]| Frame {
             centre: centre.into(),
             width: width.length(),
             height: height.length(),

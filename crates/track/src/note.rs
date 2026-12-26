@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 
 use glam::DVec2;
+use spwk_geometry::api::is_place;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::WebAddress;
@@ -81,7 +82,7 @@ impl NoteFile {
 
 impl Note {
     pub(crate) fn is_valid(&self) -> bool {
-        self.at.is_finite()
+        is_place(self.at)
             && self.text.chars().count() <= LONGEST_TEXT
             && self.files.len() <= MOST_FILES
             && self.files.iter().all(NoteFile::is_valid)

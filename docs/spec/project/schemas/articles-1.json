@@ -65,7 +65,7 @@
               "type": "string"
             },
             "lengthMm": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "The length."
             },
             "start": {
@@ -93,7 +93,7 @@
               "description": "The start, the two handles and the end.",
               "items": {
                 "items": {
-                  "$ref": "#/$defs/Number"
+                  "$ref": "#/$defs/Millimetres"
                 },
                 "maxItems": 2,
                 "minItems": 2,
@@ -247,7 +247,7 @@
             "tolerance": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Number"
+                  "$ref": "#/$defs/Millimetres"
                 },
                 {
                   "type": "null"
@@ -256,7 +256,7 @@
               "description": "How far the article may differ from it, if a source states that."
             },
             "value": {
-              "$ref": "#/$defs/Number",
+              "$ref": "#/$defs/Millimetres",
               "description": "The measure."
             }
           },
@@ -755,6 +755,13 @@
         }
       ]
     },
+    "Millimetres": {
+      "description": "A coordinate or a length in millimetres, at most 10,000,000 from zero.",
+      "format": "double",
+      "maximum": 10000000.0,
+      "minimum": -10000000.0,
+      "type": "number"
+    },
     "NameValue": {
       "additionalProperties": false,
       "description": "A name in one language.",
@@ -831,7 +838,7 @@
         "atMm": {
           "description": "The place, x to the right and y up.",
           "items": {
-            "$ref": "#/$defs/Number"
+            "$ref": "#/$defs/Millimetres"
           },
           "maxItems": 2,
           "minItems": 2,
@@ -987,8 +994,10 @@
       "description": "The track of an article.",
       "properties": {
         "gaugeMm": {
-          "$ref": "#/$defs/Number",
-          "description": "The distance between the rails."
+          "$ref": "#/$defs/Millimetres",
+          "description": "The distance between the rails.",
+          "maximum": 2000.0,
+          "minimum": 1.0
         },
         "geometry": {
           "$ref": "#/$defs/GeometryValue",
