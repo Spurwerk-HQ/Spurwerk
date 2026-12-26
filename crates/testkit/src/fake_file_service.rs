@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
-use std::sync::PoisonError;
 
 use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_platform::api::Place;
 use spwk_ports_platform::api::WriteContent;
 
 /// One folder whose files exist only in memory.
@@ -34,8 +34,12 @@ impl FakeFileService {
         self.files().len()
     }
 
+    #[expect(
+        clippy::expect_used,
+        reason = "a folder that broke has to fail the test"
+    )]
     fn files(&self) -> MutexGuard<'_, BTreeMap<FileLocation, Vec<u8>>> {
-        self.files.lock().unwrap_or_else(PoisonError::into_inner)
+        self.files.lock().expect("no thread panics with it")
     }
 }
 
@@ -51,8 +55,7 @@ impl FileService for FakeFileService {
     }
 
     fn save(&self, file: &FileLocation, write: &mut WriteContent<'_>) -> Result<(), FileError> {
-        let folder = file.as_path().parent();
-        if folder.is_none_or(|folder| folder.components().next().is_some()) {
+        if is_in_a_missing_folder(file) {
             return Err(FileError::NotFound);
         }
         let mut content = Vec::new();
@@ -64,6 +67,25 @@ impl FileService for FakeFileService {
     fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
         one == other && self.files().contains_key(one)
     }
+
+    fn find(&self, place: &FileLocation) -> Result<Place, FileError> {
+        let path = place.as_path();
+        if self.files().contains_key(place) {
+            Ok(Place::File)
+        } else if path.components().next().is_none() {
+            Ok(Place::Folder)
+        } else if is_in_a_missing_folder(place) {
+            Err(FileError::NotFound)
+        } else {
+            Ok(Place::Free)
+        }
+    }
+}
+
+/// Whether `file` is not in the one folder that there is.
+fn is_in_a_missing_folder(file: &FileLocation) -> bool {
+    let folder = file.as_path().parent();
+    folder.is_none_or(|folder| folder.components().next().is_some())
 }
 
 #[cfg(test)]
@@ -109,6 +131,10 @@ mod tests {
 
         fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
             self.0.is_same_file(one, other)
+        }
+
+        fn find(&self, place: &FileLocation) -> Result<Place, FileError> {
+            self.0.find(place)
         }
     }
 

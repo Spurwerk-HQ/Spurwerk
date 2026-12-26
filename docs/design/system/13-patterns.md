@@ -167,3 +167,22 @@ the rest of the app stays operable.
 
 An empty view says in one sentence what belongs there and offers the one action that starts it,
 such as "No locomotives yet." with "Add locomotive".
+
+## 13. Asking for a file
+
+The platform's own dialog asks for a file to open or to save. Where the platform shows none, a dialog
+of ours takes its place, so that no command ends in a dead end. While a command station is connected
+ours is always the one, because a dialog of the platform would keep the user from the emergency stop
+([16](16-safety-controls.md) §1).
+
+- It has the title that the platform's dialog would have and one field, "Path of the file". The field
+  begins with the folder of the open Project, else of the last file, else the user's documents,
+  followed by the suggested name when a file is written. Characters that one of the platforms refuses
+  in names become hyphens in the suggestion.
+- The default button is "Open" or "Save". Quotation marks around a pasted path do not count, and a file
+  that is written gets its extension.
+- What is wrong with a path stands at the field: not whole, no such file, no such folder, a folder
+  instead of a file, no access, out of reach.
+- A file that exists is replaced only after a confirmation with the destructive button "Replace";
+  "Cancel" there leads back to the path.
+- The window never waits for the disk; a place that does not answer leaves the dialog usable.

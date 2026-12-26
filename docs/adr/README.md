@@ -78,6 +78,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) | The import of WinTrack plans comes in M1a, without the legal review | Accepted; supersedes ADR-0060 rule 3 in part | O-21, O-96 (plans of 9.0 and later) |
 | [0063](0063-help-opens-the-guide-through-pages-that-lead-on.md) | The help command opens the guide through pages that lead on | Proposed; completes ADR-0019 rule 4 | O-74 (check on a Mac) |
 | [0065](0065-the-appstream-file-under-mit.md) | The AppStream file of the Linux packages is licensed under MIT | Accepted; supersedes ADR-0004 rule 12 in part | O-41 (a screenshot for Flathub) |
+| [0066](0066-the-end-of-the-session-stops-the-layout.md) | The end of the session stops the layout, on Windows through session-end-guard | Accepted | O-74 (check on a Mac) |
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 

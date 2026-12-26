@@ -122,7 +122,7 @@ fn each_variant_has_a_look_of_its_own() {
     .map(|variant| {
         Button::new("key", "Label")
             .variant(variant)
-            .colours(Condition::Rest)
+            .face(Condition::Rest)
     });
     assert_ne!(looks[0], looks[1]);
     assert_ne!(looks[0], looks[2]);

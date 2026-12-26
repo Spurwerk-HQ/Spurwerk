@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -87,8 +87,8 @@ All input components share these rules:
 | Anatomy | Group label, options each with a circle and a label |
 | Variants | Vertical; horizontal for two or three short options |
 | Sizes | Circle `size.icon-small` inside a target of `size.target-min` |
-| States | Selected (a filled dot in `accent.fill` inside the circle), unselected, hover, focused, disabled |
-| Component tokens | `component.radio.circle-rest` → `border.control`; `component.radio.dot` → `accent.fill` |
+| States | Selected (a filled dot in `accent.edge` inside the circle), unselected, hover, focused, disabled |
+| Component tokens | `component.radio.circle-rest` → `border.control`; `component.radio.dot` → `accent.edge` |
 | Keyboard | Tab enters at the selected option; arrow keys move and select |
 | Pointer and touch | A click on the circle or the label selects on release |
 | Accessibility | Role `RadioGroup` named by the group label, `RadioButton` per option with the selected state |
@@ -96,9 +96,12 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Options are parallel phrases |
 | Motion | None |
-| egui | A styled egui radio button in a group of our own |
+| egui | A widget of our own in `ui-kit`, whose arrow keys move and select as egui's radio buttons do not |
 | Tests | Standard |
 | Sources | Part 02 §7; [05](05-layout-and-density.md) §3 (round only where the shape means something) |
+
+*Corrected 2026-12-24: the dot was `accent.fill`, which reaches only 1.2:1 on `surface.panel` in
+Dark, below the 3:1 of [02](02-design-tokens.md) §4.*
 
 ## 5. Drop-down list
 
@@ -132,13 +135,13 @@ All input components share these rules:
 | States | Rest, hover, dragging, focused, disabled |
 | Component tokens | `component.slider.track` → `surface.sunken`; `component.slider.fill` → `accent.edge`; `component.slider.thumb` → `text.primary`; `component.slider.border` → `border.control` |
 | Keyboard | Arrows one step; Page Up and Page Down a tenth; Home and End to the ends |
-| Pointer and touch | Drag the thumb; a click on the track moves one tenth towards it |
+| Pointer and touch | Drag the thumb; a click on the track moves one tenth towards it, and a drag that begins on the track moves nothing |
 | Accessibility | Role `Slider` with value, minimum, maximum and value text; actions `Increment`, `Decrement`, `SetValue` |
 | Announcements | None; the platform reads value changes of the focused slider |
 | Platform profile | None |
 | Text | Value text with its unit |
 | Motion | None |
-| egui | A styled egui slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so `ui-kit` sets the value text with the unit on the slider and hides that field. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
+| egui | A widget of our own in `ui-kit`; egui 0.38.0's slider jumps to a click, has no value text, and its value field is a second focusable `SpinButton` of the same name. `ui-kit` sets the value text with the unit on the slider. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
 | Tests | Standard |
 | Sources | Part 03 §3.1 |
 

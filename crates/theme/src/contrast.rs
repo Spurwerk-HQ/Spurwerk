@@ -158,11 +158,31 @@ const PAIRS: &[Pairs] = &[
     non_text(&[C::FieldBorderError], PANEL_OR_DIALOG),
     non_text(&[C::CheckBoxRest], PANEL_OR_DIALOG),
     non_text(&[C::CheckMark], &[C::CheckFillChecked]),
+    text(&[C::ToggleLabelOn], &[C::ToggleFillOn]),
+    non_text(&[C::ToggleBorderOn], PANEL_OR_DIALOG),
+    non_text(&[C::RadioCircleRest], PANEL_OR_DIALOG),
+    non_text(&[C::RadioDot], PANEL_OR_DIALOG),
+    non_text(&[C::SliderFill], &[C::SliderTrack]),
+    non_text(
+        &[C::SliderThumb],
+        &[C::SliderTrack, C::SurfacePanel, C::DialogFill],
+    ),
+    non_text(&[C::SliderBorder], PANEL_OR_DIALOG),
+    non_text(&[C::ThrottleValueRest], &[C::ThrottleTrackRest]),
+    non_text(
+        &[C::ThrottleThumbRest],
+        &[C::ThrottleTrackRest, C::SurfacePanel],
+    ),
+    text(&[C::ThrottleReadout], PANEL),
     text(&[C::TabLabelRest], PANEL_OR_DIALOG),
     text(&[C::TabLabelSelected], PANEL_OR_DIALOG),
     non_text(&[C::TabBarSelected], PANEL_OR_DIALOG),
     text(&[C::TextPrimary], &[C::DialogFill]),
     non_text(&[C::DialogBorder], PANEL),
+    text(&[C::TextPrimary], &[C::TableRowHover]),
+    text(&[C::TableTextSelected], &[C::TableRowSelected]),
+    text(&[C::TableHeader], PANEL_OR_DIALOG),
+    non_text(&[C::TableIndicator], PANEL),
 ];
 
 /// The colours of the emergency stop, track power, errors, occupied track, short circuits and

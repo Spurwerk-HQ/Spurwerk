@@ -14,14 +14,17 @@ publish = false
 [workspace.dependencies]
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-data-root = { path = "crates/data-root" }
+spwk-emergency-stop = { path = "crates/emergency-stop" }
 spwk-format-project = { path = "crates/format-project" }
 spwk-geometry = { path = "crates/geometry" }
+spwk-hal = { path = "crates/hal" }
 spwk-l10n = { path = "crates/l10n" }
 spwk-platform-native = { path = "crates/platform-native" }
 spwk-ports-component = { path = "crates/ports-component" }
 spwk-ports-platform = { path = "crates/ports-platform" }
 spwk-ports-storage = { path = "crates/ports-storage" }
 spwk-project = { path = "crates/project" }
+spwk-runtime = { path = "crates/runtime" }
 spwk-shared-kernel = { path = "crates/shared-kernel" }
 spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
@@ -39,6 +42,7 @@ eframe = { version = "0.38.1", default-features = false, features = [
     "x11",
 ] }
 egui_kittest = { version = "0.38.1", default-features = false, features = [
+    "eframe",
     "snapshot",
     "wgpu",
 ] }
@@ -55,10 +59,14 @@ proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 raw-window-handle = { version = "0.6.2", default-features = false }
 resvg = { version = "0.51.0", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
+rustix = { version = "1.1.7", default-features = false, features = ["std", "time"] }
 rfd = { version = "0.18.0", default-features = false }
 schemars = "1.2.3"
+session-end-guard = "0.1.0"
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 thiserror = "2.0.21"
+thread-priority = "3.1.1"
+tokio = { version = "1.55.0", default-features = false }
 toml = "1.2.3"
 windows = { version = "0.62.2", features = [
     "Storage",

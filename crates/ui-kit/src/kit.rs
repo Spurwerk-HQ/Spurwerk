@@ -7,7 +7,9 @@ use eframe::egui::Color32;
 use eframe::egui::Context;
 use eframe::egui::CornerRadius;
 use eframe::egui::FontId;
+use eframe::egui::Response;
 use eframe::egui::Stroke;
+use eframe::egui::Ui;
 use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
@@ -91,6 +93,24 @@ impl Kit {
             Mode::Light | Mode::Dark => LengthToken::StrokeControl,
         };
         self.stroke(width, colour)
+    }
+
+    /// Whether an element looks as if the pointer is over it.
+    #[expect(clippy::unused_self, reason = "the kit decides how a state shows")]
+    pub(crate) fn shows_hover(&self, response: &Response) -> bool {
+        response.hovered()
+    }
+
+    /// Whether an element looks as if the pointer presses it.
+    #[expect(clippy::unused_self, reason = "the kit decides how a state shows")]
+    pub(crate) fn shows_press(&self, response: &Response) -> bool {
+        response.is_pointer_button_down_on() && response.contains_pointer()
+    }
+
+    /// Whether an element shows the focus indicator.
+    #[expect(clippy::unused_self, reason = "the kit decides how a state shows")]
+    pub(crate) fn shows_focus(&self, ui: &Ui, response: &Response) -> bool {
+        response.has_focus() && focus::is_visible(ui)
     }
 
     pub(crate) fn radius(&self, token: LengthToken) -> CornerRadius {

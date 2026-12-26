@@ -10,7 +10,6 @@ use eframe::egui::Context;
 use eframe::egui::HighlightState;
 use eframe::egui::Id;
 use eframe::egui::Pos2;
-use eframe::egui::ScrollArea;
 use eframe::egui::Stroke;
 use eframe::egui::Style;
 use eframe::egui::Ui;
@@ -34,7 +33,6 @@ use spwk_ui_kit::api::PanelGroup;
 use spwk_ui_kit::api::PanelInput;
 use spwk_ui_kit::api::PanelState;
 use spwk_ui_kit::api::PanelTab;
-use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Separator;
 use spwk_ui_kit::api::SeparatorLine;
 
@@ -47,6 +45,9 @@ use crate::docking::full_screen::ScreenState;
 use crate::docking::panel::Panel;
 use crate::docking::panel_menu;
 use crate::docking::panel_menu::PanelCommand;
+
+/// Fills a panel with what it holds.
+pub(crate) type PanelContent<'a> = dyn FnMut(&mut Ui, Panel) + 'a;
 
 /// The panels of a window.
 #[derive(Clone, Copy)]
@@ -77,8 +78,9 @@ pub(crate) struct DockInput {
 }
 
 /// Draws the groups in the tiles and gathers what the user does with them.
-struct Panes<'a> {
+struct Panes<'a, 'c> {
     view: DockView<'a>,
+    content: &'a mut PanelContent<'c>,
     /// The ID that a drag of each panel has in egui.
     drag_ids: Vec<(Panel, Id)>,
     is_pointer_outside: bool,
@@ -89,7 +91,7 @@ struct Panes<'a> {
 
 impl DockView<'_> {
     /// Fills the space of `ui` with the panels.
-    pub(crate) fn show(self, ui: &mut Ui) -> DockInput {
+    pub(crate) fn show(self, ui: &mut Ui, content: &mut PanelContent<'_>) -> DockInput {
         let mut tree = DockTree::new(self.id, self.area);
         let dragged = tree.dragged(ui);
         let outside = pointer_outside(ui);
@@ -99,6 +101,7 @@ impl DockView<'_> {
         let shown = self.area.panels().into_iter();
         let mut panes = Panes {
             view: self,
+            content,
             drag_ids: shown
                 .filter_map(|panel| Some((panel, tree.drag_id(panel)?)))
                 .collect(),
@@ -158,7 +161,13 @@ impl DockView<'_> {
     }
 
     /// Fills `ui` with the header of `group` and its active panel.
-    fn show_group(&self, ui: &mut Ui, group: &Group, active: Panel) -> PanelInput {
+    fn show_group(
+        &self,
+        ui: &mut Ui,
+        group: &Group,
+        active: Panel,
+        content: &mut PanelContent<'_>,
+    ) -> PanelInput {
         let translator = self.translator;
         let titles: Vec<Cow<'_, str>> = group
             .panels()
@@ -179,12 +188,7 @@ impl DockView<'_> {
             PanelState::Other
         };
         let group = PanelGroup::new(&label, &tabs, group.active_index(), &menu).state(state);
-        group.show(ui, self.kit, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
-                let text = translator.text(active.description());
-                Paragraph::new("empty", &text).show(ui, self.kit);
-            });
-        })
+        group.show(ui, self.kit, |ui| content(ui, active))
     }
 }
 
@@ -194,13 +198,13 @@ fn pointer_outside(context: &Context) -> Option<Pos2> {
     (!context.content_rect().contains(position)).then_some(position)
 }
 
-impl Behavior<Panel> for Panes<'_> {
+impl Behavior<Panel> for Panes<'_, '_> {
     fn pane_ui(&mut self, ui: &mut Ui, _tile_id: TileId, pane: &mut Panel) -> UiResponse {
         let active = *pane;
         let Some(group) = self.view.area.group_of(active) else {
             return UiResponse::None;
         };
-        let input = self.view.show_group(ui, group, active);
+        let input = self.view.show_group(ui, group, active, self.content);
         let panel_at = |index: usize| group.panels().get(index).copied();
         if input.entered {
             self.entered = Some(active);

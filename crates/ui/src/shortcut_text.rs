@@ -39,6 +39,20 @@ pub(crate) fn text(shortcut: Shortcut, platform: Platform, translator: &Translat
     parts.join(JOINT)
 }
 
+/// Writes the keys of the emergency stop, one shortcut after the other.
+pub(crate) fn stop_keys(platform: Platform, translator: &Translator) -> String {
+    let escape = key_name(Key::Escape, platform, translator);
+    let pause = key_name(Key::Pause, platform, translator);
+    let shifted_escape = if platform == Platform::MacOs {
+        ["⇧", &escape].concat()
+    } else {
+        [&name(translator, MessageId::new("key-shift")), &escape]
+            .map(String::as_str)
+            .join(JOINT)
+    };
+    [shifted_escape, pause].join(" ")
+}
+
 /// The name of the main modifier.
 pub(crate) fn primary_name(platform: Platform, translator: &Translator) -> String {
     match platform {

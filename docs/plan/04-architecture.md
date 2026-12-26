@@ -527,12 +527,28 @@ flowchart LR
   the latch and the lanes end last. A connection counts as lost when its peer has not answered
   for 3 s (O-45); the backend's stop-report reader recognises the loss and puts it on its own
   channel to the latch, and the lost backend receives the stop when its link returns, also after
-  a release in between. Nothing resumes driving on its own.
+  a release in between. Nothing resumes driving on its own. An end that asked nothing, such as a quit
+  from the Dock, stops the layout before the program ends. So does a sign-out or shutdown of the
+  operating system, recognised by the session-end thread (§5.4, ADR-0066).
+- **Order of the end** (added 2026-12-25): the stop question comes before any question about the
+  Project, and a file that is still being written holds up neither the question nor the stop. Then
+  `app` ends in this order: the windows; the runtime, after a last trigger for a layout that may
+  run on; the watch over both, so that their silence counts no more; the threads that write files,
+  however long the disk takes; and last the latch and the lanes, which still bring the stop to a
+  command station that answers again meanwhile.
 - **Confirmation by feedback:** automation treats a command as done only when feedback confirms
   it, or after a timeout as a fault (R-SAFE-4).
 - **Timing from feedback:** a `hal` event carries the time from `Clock` at which its backend
   received it, and automation times brake and stop commands from that time, not from the moment
   the runtime handles the event, so a reaction within R-NF-20 still stops within R-NF-19 (O-52).
+- **Order of commands and reports** (added 2026-12-26): a time does not tell whether a report
+  answers a command, because the two can carry the same one, or an older report can arrive after a
+  newer command. Every command that a backend takes therefore gets a number, and every event names
+  the last command that it covers: each one up to it has taken effect, or never will. The runtime
+  confirms and voids only what an event covers. A stop covers every command before it except the
+  one whose frame was still being written, so a track that was told to switch on counts as powered
+  until an event that covers this command says otherwise. A backend that cannot tell names an
+  earlier command.
 - **Headless:** the same model thread, runtime and latch run without a window as the server
   variant (for example on a Raspberry Pi next to the layout) with `server` and its protocols as
   the interface (R-NF-9, R-NF-12, §8, after 1.0). The headless build before 1.0 has no backend
@@ -596,12 +612,14 @@ connections of ADR-0058 rule 5.
 
 | Thread or pool | Runs | Receives | Sends |
 |---|---|---|---|
-| UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
+| UI thread (eframe) | `ui` crates; reads the emergency-stop shortcut first in every frame, and a confirmed quit right after it, before anything is drawn | Snapshots of the model thread, the runtime and the latch (latest value); worker results | Commands to the model thread and the runtime; stop triggers (control, shortcut, a confirmed quit or disconnect, the operating system's logoff or shutdown) on its own channel; heartbeat |
 | Model thread | The `project`, `collection` and `catalogue` aggregates (§5.1) | Commands from the UI, Depot workflow, console endpoint, workers, `extension-host`, `server` and `session-log` | Immutable snapshots (latest value) and change events |
 | Project file thread | Reading and writing Project files through `format-project` and the file service, one job after another | Jobs of the model thread, with an immutable snapshot to write | What was read or written, to the model thread |
 | Worker pool, bounded | Derived data, imports, exports, the planning calls of extensions with a share each (08 §6) | Jobs, cancelled when overtaken | Results by channel |
 | Dialog thread | The dialogs for files, one after another; it may outlive the window, as a dialog may | Questions from the UI, once the window exists | The chosen file, by channel |
 | Settings writer | Writing the settings file through `store-settings` | Changed settings from the UI; it writes the newest one waiting | Saved or not, by channel |
+| File place thread, one per path the user enters, ended by the disk's answer | `FileService::find`: whether a path names a file, a folder or nothing, for the dialog of design system 13 §13; a network folder may take its time | The path | What is there, by channel |
+| Record writer | Writing the record of the protocol monitor into the file that the user chose (R-HW-20) | The record from the UI | Written or not, by channel |
 | Runtime thread | `runtime`, `interlocking`, `automation`, `rules` | `hal` events, commands (rate-limited per extension and client), latch state, model snapshots | `hal` commands, state snapshots (latest value), event log, heartbeat |
 | I/O runtime (async) | The protocol work of the backends, `transport`, the `server` protocols, the index client of `packages` | Frames, client messages, `hal` commands | `hal` events, client replies |
 | Depot background task, when enabled | Bounded, cancellable HTTPS requests outside the UI and operation runtime: at start, every 5 minutes, before each send and on the user's command (ADR-0029 rule 11) | Authorised queries and approved changes from saved state | Validated results and conflicts for the desktop or headless workflow |
@@ -610,8 +628,10 @@ connections of ADR-0058 rule 5.
 | Stop-report reader, one per backend | Reading the connection and recognising a stop the hardware holds (ADR-0032) and the loss of the connection after 3 s without an answer (R-SAFE-13) | Frames from the connection; for Spurwerk Link its stop lane | Stop triggers to the latch; everything else to the protocol on the I/O runtime |
 | Latch thread, above normal priority | `emergency-stop` | One channel per input; heartbeats; lane outcomes; its deadlines from a high-resolution timer | The stop into each lane's slot; the latch state (latest value); the heartbeat for command-station connection watchdogs |
 | Latch timer thread, where the platform's timed wait ends only at a tick of the system timer | Waking the latch at its next deadline with a high-resolution sleep | The latch's next deadline | A wake-up to the latch |
+| Window pulse thread, while a command station is connected | Waking the windows every 500 ms, because on Windows moving or resizing a window lets only messages through, no timer of the program | The windows, once they are open | A repaint request to the UI thread; it may wait for egui's lock, so it is no part of the stop path |
 | Listener thread, one per `server` protocol | Accepting clients, recognising stop messages | Client bytes | Stop messages to the latch; everything else to the protocol on the I/O runtime |
 | Stop-device thread | `input-stop-devices` | Device events | Triggers to the latch |
+| Session-end thread | Waiting for the end of the session: on Windows the thread of `session-end-guard` with its hidden window, on Linux and macOS a thread of `platform-native` that takes in `SIGTERM`, `SIGHUP` and `SIGINT` (ADR-0066) | The operating system's announcement; the runtime's last word on track power | A stop trigger to the latch; it then holds the end up until the lanes have settled, 4 s at most |
 | Virtual-layout thread | `virtual-layout`: the fixed step and its simulation models with their deadline | `hal` commands | `hal` events; its lane is separate |
 | Extension operation worker, one per extension | Operation calls of that extension, handed to its process (08 §9.1) | Runtime events (the latest state when it falls behind); the answers of the process | Calls to the process; commands to the runtime (rate-limited) |
 | Extension stop reader, one per process of an extension in operation | Reading the stop requests of that process on their own channel, and nothing else (ADR-0057 rule 4) | Stop requests | Stop triggers to the latch |
@@ -621,6 +641,63 @@ connections of ADR-0058 rule 5.
 - A channel into a consumer that can hang holds the latest value or is bounded with a stated drop
   rule; a producer on the UI thread, the runtime thread or the safety path never waits on a full
   channel: the send is refused and reported.
+- The runtime takes requests and events from one bounded inbox. A request that finds it full is
+  refused, and the window says so. An event that finds it full is dropped; once the inbox is empty,
+  so that the answers find room, the runtime forgets what was reported and asks every backend for
+  its state.
+- A backend hands its messages to the protocol monitor (R-HW-20) through a bounded channel into the
+  window, and only while the monitor is open. A message that finds it full is dropped and counted,
+  and the monitor shows the gap with the number. A priority lane never writes into this channel, so
+  the monitor does not show the frames of the emergency stop, only what the peer reports of it.
+- Neither the runtime nor the latch wakes the UI thread, because egui guards its context with a
+  lock. While a command station is connected or the layout is stopped, the windows look for a new
+  state every 50 ms.
+- A stop voids everything that was asked for before it, also what still waits somewhere: every
+  request carries the turn in which it was asked for, and every command to a backend a ticket. A
+  trigger ends the turn before the latch wakes, the lane voids the tickets when it takes the
+  connection, and a connection that is lost or returns ends the turn and voids the tickets too,
+  also where the loss stops nothing. Turns and tickets are numbers in atomics, and the release of a
+  stop ends only the turn that it has seen, so a trigger beside it wins.
+- A stop input of the user during a stop makes every lane write the stop again, under the number of
+  the stop that stands. So does a command station that had confirmed the stop and then reports track
+  power, or a driving locomotive where it reports no power: the band takes the confirmation back
+  until the station confirms anew (added 2026-12-25). A command station that only reports its own
+  stop again changes nothing, because the stop stands there already. Whatever repeats before the
+  first write does not put that write off: one stop answers every input until then (added
+  2026-12-26).
+- A queue writer that does not finish its frame holds the stop up for 20 ms at most. The lane then
+  writes the stop beside the unfinished frame and, once that frame has ended, writes it again, and
+  only an answer to that second stop counts as the confirmation. A backend therefore keeps the bytes
+  of the stop apart from those of the frame, or gives the unfinished frame up with its connection and
+  writes the stop on a new one; which of them its transport allows is settled with the backend (M5)
+  (added 2026-12-25). A frame that a stop or a lost connection overtakes is void: its writer asks
+  right before the step after which the peer acts on it, and gives it up. The second stop is only for
+  a frame that was too far on for that (added 2026-12-26).
+- A backend calls none of its sinks while it holds a lock or the mark of a frame. A sink that is
+  slow or hangs then holds up neither the queue writer nor the lane.
+- The latch, a lane and the inputs hand each other numbers and flags through atomics and wake each
+  other by unparking the thread, so nothing on the path waits for a lock or for room in a channel.
+- A command that a backend has not confirmed within 3 s leaves the state unknown, and the runtime
+  asks the backend for it (R-SAFE-4).
+- The runtime and the windows are watched from their first heartbeat and only while a command station
+  is connected. The runtime gives one at least every 250 ms, the windows in every frame and, while
+  they are hidden, with every pulse. A heartbeat that comes after its limit does not hide that the
+  limit was missed: the slot of a watched thread keeps the miss until the latch has seen it. A late
+  latch excuses nobody, so a computer that was asleep while a command station was connected wakes to
+  a stopped layout. While it sleeps, only the watchdog of the command station can stop the layout.
+  Corrected 2026-12-25: a late latch used to start every limit anew.
+- A runtime that notices with its next heartbeat that it was late ends the turn itself before it
+  handles anything, so what waited while the computer slept is void also before the latch has woken.
+  The clock of the program counts the time asleep: the performance counter on Windows,
+  `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on macOS. The `Instant` of the standard library
+  does not on Linux and macOS (added 2026-12-25; read that day in the documentation of the standard
+  library 1.101.0, the kernel's timekeeping documentation and Microsoft's "Acquiring high-resolution
+  time stamps"; a real suspend has not been tried).
+- A dialog of the platform never blocks the UI thread for longer than a frame, so an open file
+  dialog stops nothing. The system menu of a window on Windows does block it: kept open for 3 s, it
+  stops the layout. That errs on the safe side and is accepted as a limit. Measured on 2026-12-25 on
+  Windows 11 with egui 0.38.1: with the pulse, no gap over 0.7 s while a window was moved or resized
+  for 5 s, and a gap of 5 s with the system menu open for 5 s.
 - Nothing on the emergency-stop path (inputs, latch, lane writers) shares a thread, lock, queue or
   rate limit with other work (R-SAFE-9); this table is the evidence the fault-injection suite
   checks (R-SAFE-11).
@@ -772,7 +849,7 @@ writes (ADR-0024) are listed as well.
 | ZIP | PKWARE APPNOTE.TXT | 6.3.11 (revised 2026-11-06), the current edition, marked "PRELIMINARY" by PKWARE and adopted by @greluc on 2026-12-20; the Project file uses the profile of ADR-0005 rule 5 | – | Project file (ADR-0005), the Collection (ADR-0023), packages (`.spwkpkg`, ADR-0024), theme and language packs, backups (R-NF-17) |
 | minisign signature | minisign's signature format, published by its author; with ADR-0045, Minisign 2's SLH-DSA-SHA2-128s format (Minisign 2.0.0, 2026-12-05; no specification beyond its release notes and source found on 2026-12-21) | Verified when built (M8b) | `minisign-verify` in tests | The signature of a package index, written by the build of the index (ADR-0024, ADR-0045) |
 | Zstandard | RFC 8878, updated by RFC 9659 | RFC 8878 with RFC 9659 (2024-09), checked again on 2026-12-20; the frames follow the profile of ADR-0005 rule 6 | – | Project parts (ADR-0005), Collection parts (ADR-0023) |
-| CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10), checked 2026-12-20, with UTF-8 as its character set (§3) in the profile of ADR-0013 rule 11 | – | Lists, the Collection (R-IO-7), data embedded in PDF/A-4f |
+| CSV | RFC 4180 (Informational), updated by RFC 7111 | RFC 4180 (2005-10), checked 2026-12-20, with UTF-8 as its character set (§3) in the profile of ADR-0013 rule 11 | – | Lists, the Collection (R-IO-7), the record of the protocol monitor (R-HW-20), data embedded in PDF/A-4f |
 | SVG | W3C SVG | SVG 2 is a Candidate Recommendation (snapshot of 2026-10-06); until it is a Recommendation, only features of SVG 1.1, the W3C Recommendation | – | Plans, control panel fronts (R-IO-5, R-BLD-12), with title, language and alternative texts (ADR-0013 rule 12) |
 | PNG | W3C PNG | Third Edition, Recommendation of 2025-06-24, checked 2026-12-20 | – | Plan images (R-IO-5) with `iTXt` title and description (ADR-0013 rule 12), image sequences (R-SCN-6), photos after the removal of their metadata (ADR-0041), camera snapshots with no metadata but colour information (ADR-0048) |
 | JPEG | ISO/IEC 10918 (JPEG) with the JFIF and Exif file formats | Verified when built (M6) | – | Photos after the removal of their metadata, keeping orientation and colour profile (ADR-0041) |
@@ -1456,6 +1533,9 @@ workspace with the features this table names and no others.
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`; `default_fonts` left out by @greluc on 2026-12-21, so egui's Hack and Ubuntu Light are not bundled and the app loads only the fonts of ADR-0022 rule 2 (Noto Sans, Noto Sans Mono); corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named, or libwayland is linked at build time; `winit`'s `wayland-csd-adwaita` is kept, chosen by @greluc on 2026-12-21, so GNOME, which offers no server-side decorations, draws a frame with the title: it resolves to `sctk-adwaita` 0.10.1 (MIT, pure Rust), embeds the font Cantarell Regular (OFL-1.1), which takes a row in 06 §7 and the third-party notices under ADR-0022 rule 2 when it is pinned in M0b, and runs `gsettings`, `fc-match` and `dbus-send` as child processes; without it the frame is a plain bar without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
 | Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
 | Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide in the browser (ADR-0063), and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
+| End of the session on Windows | `session-end-guard` | 0.1.0 | Only with a window, in `platform-native` (ADR-0066); `MIT OR Apache-2.0`, a native-code row in §11; it starts a thread of its own (§5.4); read on 2026-12-25 |
+| Priority of the stop threads | `thread-priority` | 3.1.1 | Only with a window, in `app`, for the latch and the lanes; the choice that ADR-0011 rule 3 leaves to the milestone that builds the path. It sets `THREAD_PRIORITY_HIGHEST` on Windows, without privileges. On Linux `app` asks for one niceness after another, from -20 up to -1, and keeps the first that the kernel grants: with a raised `RLIMIT_NICE` the lowest that the limit permits, with `CAP_SYS_NICE` -20. Most systems permit no negative niceness, so there the threads keep the normal priority; the program asks for no privilege, and the fault-injection suite also runs that way (§12). On macOS it asks for the highest priority of the policy the thread has; the call succeeds, but the priority that then takes effect has not been measured on a native Mac yet (O-74). A refusal goes into the log as a warning and changes nothing else. A higher priority only shortens the wait for a processor: it replaces neither the separate path nor the 50 ms measurement on the reference hardware (O-52). Read at source on 2026-12-25: MIT, `rust-version` 1.85, no `build.rs`, no threads or connections of its own; `unsafe` only around the calls of the platform, covered by the system-bindings row of §11; every crate it depends on was in the tree already. @greluc verified the licence, the registry checksum and the platform code and kept the crate on 2026-12-25 |
+| Clock that counts sleep | `rustix` | 1.1.7 | Only with a window and only on Linux and macOS, in `app`, without default features, with `std` and `time`; chosen by @greluc on 2026-12-25. `clock_gettime` reads `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on macOS, both of which go on while the computer sleeps, so the watchdogs of §5.4 see the whole gap; the standard library offers neither. Windows needs nothing, because its `Instant` counts sleep. Read at source on 2026-12-25: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT, `rust-version` 1.65, no compiled C, a `build.rs` that only asks the compiler what it supports, no threads or connections of its own; already in the tree through the windowing crates, covered by the system-bindings row of §11 |
 | Dialogs for files on Windows and macOS | `rfd` | 0.18.0 | Only on Windows and macOS, without default features, in `platform-native`; chosen by @greluc on 2026-12-25. Read on 2026-12-25: MIT, `rust-version` 1.92, no compiled native code; its `build.rs` only links AppKit. On Windows the blocking call runs on the dialog thread of `app` (§5.4), because the asynchronous one starts a thread of its own; on macOS that thread waits while the sheet runs on the main thread, which `rfd` supports once a window runs, although it recommends to start from the main thread; not yet seen on a Mac (O-74). New in the tree is `objc2-uniform-type-identifiers` 0.3.2. Not used on Linux, where it loads `libdbus` or starts `zenity`; covered by the system-bindings row of §11 |
 | Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.0, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
 | Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
@@ -1473,7 +1553,7 @@ workspace with the features this table names and no others.
 | Container | `zip` | 9.10.1 | Without default features: stored entries need no codec, and the defaults pull in several compression back ends. `xtask` adds `deflate-flate2-zlib-rs`, Deflate in Rust, to write the portable ZIP. Updated 2026-12-23: 9.10.1. Corrected 2026-12-24: `format-project` does not use it. The crate sets the language encoding flag only for names beyond ASCII and does not show a reader every field that the archive profile of ADR-0005 rule 5 fixes, so the crate writes and compares the few stored records itself; `zip` stays for the archives of `xtask` and those that may use Deflate |
 | Compression | `zstd` (C `libzstd`) | 0.14.5 | O-24; BSD-3-Clause per crates.io; native-code exception (§11); without default features, so the `legacy` decoders (BSD-2-Clause) are not compiled, and without the `rust-backend` feature, which depends on a pre-release crate |
 | Errors | `thiserror` (libraries), `anyhow` (binary) | 2.0.21 | |
-| Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`; the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |
+| Async I/O | `tokio` | 1.55.0 | Only in adapters and `app`, in `platform-native` for the signals of Linux and macOS (ADR-0066); the latest line, not the LTS line 1.53.x (@greluc, 2026-12-21) |
 | WebSocket | `tokio-tungstenite` | 0.30.0 | JMRI backend in M5 (ADR-0031, ADR-0067); verified at source before it; without default features, with `connect`, no TLS feature; TLS where JMRI offers it uses the provider and verifier of ADR-0046, and how the stream reaches this crate is read at source before that backend |
 | USB | `nusb` | 0.2.9 | Spurwerk Link devices (ADR-0026, ADR-0042); Apache-2.0 OR MIT, pure Rust; in the Flatpak it opens devices through `--device=all`, without the USB portal, and M5 checks enumeration and hot-plugging there; read on 2026-12-21: no C and no `build.rs`, raw system calls on Linux, `windows-sys` 0.61 on Windows, IOKit and CoreFoundation on macOS, covered by the system-bindings row of §11; it starts threads of its own (§5.4); it cannot read HID devices |
 | Noise primitives | `x25519-dalek`, `chacha20poly1305`, `sha2` | 3.0.0, 0.11.0, 0.11.3 | The Noise handshake in `spwk-link` (ADR-0026 rule 9); BSD-3-Clause, Apache-2.0 OR MIT, MIT OR Apache-2.0; without an allocator, so `chacha20poly1305` goes without default features (they enable `alloc` and `getrandom`); `Cargo.lock` holds `curve25519-dalek` 5.1.0 or later, as RUSTSEC-2026-0620 (its AVX-512 backend) affects 1.1.0 to 5.0.0 (read 2026-12-21); verified at source again in M4 |
@@ -1539,6 +1619,7 @@ The dependency set, its features and the native-code rows below are decided with
 | `alloca` 0.4.0, a dependency of `criterion` 0.8.2, in benchmarks only | `alloca.c`, compiled with a C compiler by `cc` in its `build.rs`; never shipped | Read when it is pinned in M0b (crates.io: MIT) | `criterion` 0.8 depends on it unconditionally; benchmarks of the performance targets (04 §12, O-52) | @greluc, 2026-12-21 | With every update of `criterion` or `alloca` |
 | The AppImage type 2 runtime ([AppImage/type2-runtime](https://github.com/AppImage/type2-runtime)): the signed `continuous` release, pinned by its SHA-256 for x86-64 and arm64 (decided 2026-12-19, ADR-0014 rule 3); checked 2026-12-19: commit `fedfad5`, 944,632 bytes for x86-64 and 936,456 for arm64 (O-25) | Statically linked C code at the head of every AppImage that mounts the payload through FUSE; not compiled into the app, but shipped inside a release artefact | Read in its own files when it is verified. Checked 2026-12-08: MIT, statically linking libfuse 3.15.0 (LGPL-2.1), squashfuse 0.5.2 (BSD-2-Clause), musl, libzstd and zlib (O-25) | Starts the Linux desktop AppImage (§8, O-58) | Verified in M0 on 2026-12-19 (O-25); needs @greluc's approval before M0b builds it | M0, and with every runtime release a build takes in |
 | The shared `PATH` helper of the Windows MSI (ADR-0035 rule 2, ADR-0036): `msi-path-guard` 0.2.0 from crates.io (published 2026-12-25, `rust-version` 1.100.1; its WiX files work with dialogs, O-99), with `windows-sys` 0.61.2, `winreg` 0.56.0 and `getrandom` 0.4.4 on Windows; built into the helper binaries of a support crate of ours (ADR-0043 rule 1) | Bindings to Windows system libraries, and `unsafe` calls (`EnumWindows`, `SendMessageTimeoutW`) in one adapter file that sends `WM_SETTINGCHANGE`, pinned by SHA-256 in the crate's own checks; the rest of the crate allows no `unsafe`. Embedded in the MSI as a custom action, not linked into the app | `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE` and the SPDX lines of its files at tag `v0.2.0`, read 2026-12-25 | Adds the installation folder to the user's `PATH` and removes it again, keeping the rest of `PATH` exactly as it was | @greluc, 2026-12-20 (ADR-0043) | With every release of the helper that a build takes in |
+| The end of the session on Windows (ADR-0066): `session-end-guard` 0.1.0 from crates.io (published 2026-12-25, `rust-version` 1.100), with `windows-sys` 0.61.2 | Bindings to Windows system libraries, and `unsafe` calls that register a window class and run a hidden window with its message loop; no C code and no `build.rs` | `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE` and the SPDX lines of its files at tag `v0.1.0`, read 2026-12-25 | Calls back when Windows signs the user out, restarts or shuts down | @greluc, 2026-12-25 (O-100, ADR-0066) | With every release of the crate that a build takes in |
 | `libfuzzer-sys` 0.4.13, used by `cargo-fuzz` 0.13.2, in the fuzz workspace only | The libFuzzer C++ sources, built with a C++ compiler by `cc` and linked only into the fuzz targets | `(MIT OR Apache-2.0) AND NCSA`; `cargo-fuzz`: MIT OR Apache-2.0 (crates.io, 2026-12-08). Corrected 2026-12-21: the vendored libFuzzer files carry `SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`, which crates.io and the README do not name | Coverage-guided fuzzing of every parser of untrusted input (R-SEC-2) in CI and for developers; never shipped (ADR-0018) | @greluc, 2026-12-09 (O-15) | Verified at source in M0; again with every update of `libfuzzer-sys` |
 | `wasmtime` 48.0.12 for the extension sandbox (ADR-0057) | `helpers.c`, one small file compiled by `cc` in its `build.rs` on Linux and macOS; no C on Windows while its feature `async` stays off. `debug-builtins` and `profiling` stay off too, as they add C | Apache-2.0 WITH LLVM-exception (read 2026-12-23) | The sandbox of extensions and user scripts (08 §6) | @greluc, 2026-12-23 | Its third-party crates when it is pinned; with every release a build takes in |
 | `psm`, a dependency of Monty through `stacker`, in the script interpreter the app ships (ADR-0058 rule 1); 0.1.32 in the sandbox spike | The prebuilt object `src/arch/wasm32.o`, linked into the interpreter's component; it runs only in the sandbox | MIT OR Apache-2.0 | Monty checks the depth of its stack with it | @greluc, 2026-12-23 (ADR-0058) | When Monty is pinned, and with every release of it a build takes in |
@@ -1618,6 +1699,33 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   backends (R-SAFE-11, ADR-0011, ADR-0031, ADR-0067), including a simulation model that misses its
   deadline (§5.3). On hosted runners it checks a CI-specific bound with repeated runs and a
   percentile, both fixed with the suite.
+  Built so far against the backend in memory of `testkit`: the module `fault_injection` in the
+  tests of `spwk-app` starts the operation as the program does, with two peers and a locomotive
+  that drives, and stops it 40 times under each of these faults: blocked windows, a runtime that
+  hangs in a call to the backend, a full inbox and a full command queue, two busy threads per
+  processor, a peer that takes 5 ms per command, and a queue writer that stands still inside the
+  frame that switches the power on; each fault has to be in force within 5 s, or the run fails. The
+  causes are the control on the screen, the shortcut, a stop key, a lost connection and the end of
+  the program or of the session. Quitting goes through the main window itself, which `ui` gives
+  without a desktop, and the question that it asks: whoever agrees stops tracks with power and
+  tracks that no peer has told about, also beside a runtime that hangs and under load, and the
+  window closes only afterwards; whoever does not agree, or quits without track power, stops
+  nothing. At least 95 % of the stops have to reach every peer that can be reached, and to take the
+  power from its track, within 50 ms of the input, the budget itself; each peer notes both times; a peer that returns after the release gets
+  the stop within the same bound. On the hosted runners with macOS the bound is 500 ms: these
+  virtual machines woke a waiting thread up to 200 ms late, so there the suite only shows that
+  nothing holds the stop up. A silent runtime, silent windows and one silent peer beside another
+  that answers are measured six times each from their limit, the peer from its last answer, and all
+  six have to keep the bound. A peer that answers again within 20 ms of its limit either leaves the
+  layout alone or stops all of it. No command may reach a peer between a stop and its release,
+  not even one whose frame had begun before the stop. When a connection breaks and returns, neither
+  a request in a hanging call, nor one whose frame had begun, nor one that waited behind them may
+  ever arrive. After the release and a reconnection, commands to
+  drive and to switch the power on that waited since before the stop must not arrive either. A lock
+  shared with the backend, a stop that waits in the command queue, a backend that sends voided
+  commands and one that finishes a void frame have to make the suite fail. A backend joins by
+  implementing `BackendFixture` for its emulated peer, the interface of the contract suite. On hosted Linux runners the threads of the path get no higher priority, so there
+  the load test runs at ordinary priority.
   The latency budget itself, an upper bound of 50 ms set by @greluc (O-45), is checked on the
   reference hardware (O-52) before every release.
 - UI tests check the accessibility tree of every view: names, roles, states and focus order

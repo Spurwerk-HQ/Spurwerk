@@ -27,6 +27,14 @@ msgstr "Spurwerk installieren"
 msgid "The workbench"
 msgstr "Die Arbeitsumgebung"
 
+#: src/SUMMARY.md src/driving.md
+msgid "Drive trains"
+msgstr "Züge fahren"
+
+#: src/SUMMARY.md src/safety.md
+msgid "Safety"
+msgstr "Sicherheit"
+
 #: src/SUMMARY.md src/projects.md
 msgid "Projects"
 msgstr "Projekte"
@@ -44,8 +52,8 @@ msgid "Spurwerk is a desktop application for model railways. It is made to plan,
 msgstr "Spurwerk ist ein Programm für Modellbahnen am PC. Mit ihm sollst du eine Anlage in einem Werkzeug planen, simulieren, bauen, verwalten und betreiben können."
 
 #: src/index.md
-msgid "This version is an early one. It shows the window with its workspaces and panels, and it keeps your settings. The panels are still empty: you cannot draw a track plan or control a layout yet."
-msgstr "Dies ist eine frühe Version. Sie zeigt das Fenster mit seinen Arbeitsbereichen und Panels und behält deine Einstellungen. Die Panels sind noch leer: Du kannst noch keinen Gleisplan zeichnen und keine Anlage steuern."
+msgid "This version is an early one. It shows the window with its workspaces and panels, and it keeps your settings. You cannot draw a track plan yet, and Spurwerk cannot connect to a command station yet."
+msgstr "Diese Version ist eine frühe. Sie zeigt das Fenster mit seinen Arbeitsbereichen und Panels und merkt sich deine Einstellungen. Einen Gleisplan kannst du noch nicht zeichnen, und mit einer Zentrale kann sich Spurwerk noch nicht verbinden."
 
 #: src/index.md
 msgid "This guide comes with the program and works without an internet connection. Spurwerk sends nothing over the network, and neither does the guide."
@@ -74,6 +82,22 @@ msgstr "dich im Fenster zurechtfinden und es einrichten"
 #: src/index.md
 msgid "[The workbench](workbench.md)"
 msgstr "[Die Arbeitsumgebung](workbench.md)"
+
+#: src/index.md
+msgid "drive trains and switch turnouts, once Spurwerk can connect to a command station"
+msgstr "Züge fahren und Weichen schalten, sobald sich Spurwerk mit einer Zentrale verbinden kann"
+
+#: src/index.md
+msgid "[Drive trains](driving.md)"
+msgstr "[Züge fahren](driving.md)"
+
+#: src/index.md
+msgid "know what the emergency stop cannot do"
+msgstr "wissen, was der Nothalt nicht kann"
+
+#: src/index.md
+msgid "[Safety](safety.md)"
+msgstr "[Sicherheit](safety.md)"
 
 #: src/index.md
 msgid "begin, open or save a Project"
@@ -512,6 +536,98 @@ msgid "Choose a workspace by its tab, in the menu _View_ or with its keys. On ma
 msgstr "Wähle einen Arbeitsbereich über seinen Tab, im Menü _Ansicht_ oder mit seinen Tasten. Unter macOS hältst du ⌘ statt Strg."
 
 #: src/workbench.md
+msgid "Stop the layout"
+msgstr "Die Anlage anhalten"
+
+#: src/workbench.md
+msgid "The red control _Emergency stop_ is at the top right of every window. It stops all locomotives and switches the track power off on every connected command station. There are three ways to trigger it:"
+msgstr "Das rote Bedienelement _Nothalt_ ist in jedem Fenster oben rechts. Es hält alle Lokomotiven an und schaltet an jeder verbundenen Zentrale die Gleisspannung aus. Du kannst den Nothalt auf drei Arten auslösen:"
+
+#: src/workbench.md
+msgid "press the red control"
+msgstr "auf das rote Bedienelement drücken"
+
+#: src/workbench.md
+msgid "press Shift+Esc"
+msgstr "Umschalt+Esc drücken"
+
+#: src/workbench.md
+msgid "press Pause, if your keyboard has the key"
+msgstr "Pause drücken, wenn deine Tastatur diese Taste hat"
+
+#: src/workbench.md
+msgid "The keys work wherever you are in Spurwerk, also in a dialog or while you type. The dialogs of your system for opening and saving files would take the keys, so they do not open while a command station is connected."
+msgstr "Die Tasten wirken überall in Spurwerk, auch in einem Dialog oder während du tippst. Die Dialoge deines Systems zum Öffnen und Speichern von Dateien würden die Tasten abfangen. Deshalb öffnen sie sich nicht, solange eine Zentrale verbunden ist."
+
+#: src/workbench.md
+msgid "A band below the control then says what triggered the stop and what each command station does. Trains may still run until it says that the stop is confirmed. Use the stop on the device itself if that does not happen at once, or if the band says _lost_ for a command station."
+msgstr "Ein Balken unter dem Bedienelement sagt dann, was den Nothalt ausgelöst hat und was jede Zentrale macht. Es können noch Züge fahren, bis er sagt, dass der Nothalt bestätigt ist. Nutze den Halt am Gerät selbst, wenn das nicht sofort geschieht oder wenn der Balken für eine Zentrale _verloren_ sagt."
+
+#: src/workbench.md
+msgid "Choose _Release emergency stop_ in the band when the layout is safe again. The track power stays off and no train moves until you switch the power on and drive. If a command station has not confirmed the stop, a warning stays after the release. It goes when the command station answers again and confirms the stop. You can also choose _Close warning_. The command station still gets the stop when it answers again."
+msgstr "Wähle im Balken _Nothalt aufheben_, wenn die Anlage wieder sicher ist. Die Gleisspannung bleibt aus, und kein Zug fährt, bis du die Spannung einschaltest und fährst. Hat eine Zentrale den Nothalt nicht bestätigt, bleibt nach dem Aufheben eine Warnung stehen. Sie verschwindet, wenn die Zentrale wieder antwortet und den Nothalt bestätigt. Du kannst auch _Warnung schließen_ wählen. Die Zentrale bekommt den Nothalt trotzdem, sobald sie wieder antwortet."
+
+#: src/workbench.md
+msgid "If Spurwerk stops responding"
+msgstr "Wenn Spurwerk nicht mehr reagiert"
+
+#: src/workbench.md
+msgid "While a command station is connected, Spurwerk watches over itself. It triggers the emergency stop when its windows do not respond for three seconds, or when the operation of the layout does not respond for one second. On Windows, a system menu that stays open for three seconds has the same effect."
+msgstr "Solange eine Zentrale verbunden ist, überwacht sich Spurwerk selbst. Es löst den Nothalt aus, wenn seine Fenster drei Sekunden lang nicht reagieren oder der Betrieb der Anlage eine Sekunde lang nicht reagiert. Unter Windows wirkt ein Systemmenü, das drei Sekunden offen bleibt, genauso."
+
+#: src/workbench.md
+msgid "Some command stations also stop the layout by themselves when Spurwerk is gone. The bar at the bottom of the window says for each of them:"
+msgstr "Manche Zentralen halten die Anlage auch selbst an, wenn Spurwerk weg ist. Die Leiste am unteren Rand des Fensters sagt es für jede:"
+
+#: src/workbench.md
+msgid "_connection watchdog on_: it stops the layout by itself."
+msgstr "_Verbindungsüberwachung an_: Sie hält die Anlage selbst an."
+
+#: src/workbench.md
+msgid "_connection watchdog not on_: it could, but does not say that it will."
+msgstr "_Verbindungsüberwachung nicht an_: Sie könnte es, meldet aber nicht, dass sie es tut."
+
+#: src/workbench.md
+msgid "_no connection watchdog_: the trains go on when Spurwerk or the connection fails."
+msgstr "_ohne Verbindungsüberwachung_: Die Züge fahren weiter, wenn Spurwerk oder die Verbindung ausfällt."
+
+#: src/workbench.md
+msgid "The bar also warns _No emergency-stop input outside the app is enabled_ while a track has power and no stop key of a command station is known to be within your reach. Then only Spurwerk itself can stop the layout, so keep the plug of the command station's power supply within reach."
+msgstr "Die Leiste warnt außerdem _Kein Nothalt außerhalb der App ist eingerichtet_, solange ein Gleis Spannung hat und von keiner Stopptaste einer Zentrale bekannt ist, dass du sie erreichst. Dann kann nur Spurwerk selbst die Anlage anhalten. Halte deshalb den Stecker des Netzteils der Zentrale in Reichweite."
+
+#: src/workbench.md
+msgid "Spurwerk also triggers the emergency stop when"
+msgstr "Spurwerk löst den Nothalt auch aus, wenn"
+
+#: src/workbench.md
+msgid "the connection to a command station is lost while its tracks have power or may have it. The command station that no longer answers cannot be told, so use the stop on the device itself. It gets the stop as soon as it answers again."
+msgstr "die Verbindung zu einer Zentrale abbricht, während ihre Gleise Spannung haben oder haben könnten. Eine Zentrale, die nicht mehr antwortet, erreicht der Nothalt nicht. Nutze deshalb den Halt am Gerät selbst. Sie bekommt den Nothalt, sobald sie wieder antwortet."
+
+#: src/workbench.md
+msgid "someone stops the layout with the stop key of a command station"
+msgstr "jemand die Anlage mit der Stopptaste einer Zentrale anhält"
+
+#: src/workbench.md
+msgid "you quit Spurwerk while the track power is on. Spurwerk asks you first, and only after that whether to save your changes. If you quit it from the Dock of macOS, it does not ask."
+msgstr "du Spurwerk beendest, während die Gleisspannung eingeschaltet ist. Spurwerk fragt dich vorher und erst danach, ob es deine Änderungen speichern soll. Beendest du es unter macOS über das Dock, fragt es nicht."
+
+#: src/workbench.md
+msgid "you sign out or shut the computer down while the track power is on. Spurwerk does not ask then, and the computer waits only a few seconds. Better stop the layout yourself before that."
+msgstr "du dich abmeldest oder den Computer herunterfährst, während die Gleisspannung an ist. Spurwerk fragt dann nicht, und der Computer wartet nur wenige Sekunden. Halte die Anlage besser vorher selbst an."
+
+#: src/workbench.md
+msgid "A computer that goes to sleep watches over nothing. Stop the layout before that."
+msgstr "Ein Computer im Ruhezustand überwacht nichts. Halte die Anlage vorher an."
+
+#: src/workbench.md
+msgid "On macOS, the first press or click may only close a menu that is open in the menu bar. Press Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach."
+msgstr "Unter macOS schließt der erste Tastendruck oder Klick vielleicht nur ein Menü, das in der Menüleiste offen ist. Drücke Umschalt+Esc noch einmal, bis Spurwerk den Nothalt anzeigt, und halte eine weitere Möglichkeit bereit, die Anlage anzuhalten."
+
+#: src/workbench.md
+msgid "The emergency stop works only while your computer, Spurwerk and the connection to the command station work. Keep the stop key of the command station within reach. What else it cannot do is on the page [Safety](safety.md)."
+msgstr "Der Nothalt wirkt nur, solange dein Computer, Spurwerk und die Verbindung zur Zentrale funktionieren. Halte die Stopptaste der Zentrale in Reichweite. Was er sonst noch nicht kann, steht auf der Seite [Sicherheit](safety.md)."
+
+#: src/workbench.md
 msgid "Arrange the panels"
 msgstr "Die Panels anordnen"
 
@@ -580,8 +696,244 @@ msgid "Choose a command and press its new keys. Delete removes a shortcut, Esc k
 msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
 
 #: src/workbench.md
-msgid "Spurwerk refuses keys that another command, the system or the emergency stop needs. _Restore all shortcuts_ brings the original ones back."
-msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl, das System oder der Nothalt braucht. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
+msgid "Spurwerk refuses keys that another command or the system needs. The keys of the emergency stop stop the layout here too. _Restore all shortcuts_ brings the original ones back."
+msgstr "Spurwerk lehnt Tasten ab, die ein anderer Befehl oder das System braucht. Die Tasten des Nothalts halten die Anlage auch hier an. _Alle Tastenkürzel zurücksetzen_ stellt die ursprünglichen wieder her."
+
+#: src/driving.md
+msgid "The panels _Throttles_, _Accessories_, _Feedback_ and _Protocol monitor_ in the workspace _Operate_ work through a command station. Choose one by its title. This version of Spurwerk cannot connect to a command station yet, so the panels are still without a function. Before you drive real trains, read [Safety](safety.md)."
+msgstr "Die Panels _Fahrregler_, _Zubehör_, _Rückmeldungen_ und _Protokollmonitor_ im Arbeitsbereich _Betreiben_ arbeiten über eine Zentrale. Wähle eines über seinen Titel. Diese Version von Spurwerk kann sich noch nicht mit einer Zentrale verbinden, die Panels sind deshalb noch ohne Funktion. Lies die Seite [Sicherheit](safety.md), bevor du echte Züge fährst."
+
+#: src/driving.md
+msgid "Add a throttle"
+msgstr "Einen Fahrregler hinzufügen"
+
+#: src/driving.md
+msgid "Enter the address of a locomotive in the field _Locomotive address_ and press Enter or choose _Drive_. Add a throttle for every locomotive that you want to drive. All of them work at the same time."
+msgstr "Gib die Adresse einer Lokomotive in das Feld _Lokadresse_ ein und drücke die Eingabetaste oder wähle _Fahren_. Füge für jede Lokomotive, die du fahren willst, einen Fahrregler hinzu. Alle arbeiten gleichzeitig."
+
+#: src/driving.md
+msgid "Drive a locomotive"
+msgstr "Eine Lokomotive fahren"
+
+#: src/driving.md
+msgid "Click the speed control or go into the throttle with Tab. Then the keys below work."
+msgstr "Klicke auf den Geschwindigkeitsregler oder gehe mit der Tabulatortaste in den Fahrregler. Dann wirken diese Tasten."
+
+#: src/driving.md
+msgid "Keys"
+msgstr "Tasten"
+
+#: src/driving.md
+msgid "What they do"
+msgstr "Was sie tun"
+
+#: src/driving.md
+msgid "↑ and ↓"
+msgstr "↑ und ↓"
+
+#: src/driving.md
+msgid "Go one speed step faster or slower"
+msgstr "Eine Fahrstufe schneller oder langsamer"
+
+#: src/driving.md
+msgid "Page Up and Page Down"
+msgstr "Bild auf und Bild ab"
+
+#: src/driving.md
+msgid "Go a tenth of the full speed faster or slower"
+msgstr "Ein Zehntel der Höchstgeschwindigkeit schneller oder langsamer"
+
+#: src/driving.md
+msgid "Home"
+msgstr "Pos1"
+
+#: src/driving.md
+msgid "Let the locomotive slow down and stop"
+msgstr "Die Lokomotive bremst ab und hält"
+
+#: src/driving.md
+msgid "← and →"
+msgstr "← und →"
+
+#: src/driving.md
+msgid "Choose _Reverse_ or _Forward_"
+msgstr "_Rückwärts_ oder _Vorwärts_ wählen"
+
+#: src/driving.md
+msgid "Space"
+msgstr "Leertaste"
+
+#: src/driving.md
+msgid "Stop this locomotive at once"
+msgstr "Diese Lokomotive sofort anhalten"
+
+#: src/driving.md
+msgid "0 to 9"
+msgstr "0 bis 9"
+
+#: src/driving.md
+msgid "Switch the functions F0 to F9 on or off"
+msgstr "Die Funktionen F0 bis F9 ein- oder ausschalten"
+
+#: src/driving.md
+msgid "You can also drag the speed control, or turn the mouse wheel over it. If you change the direction while the locomotive moves, it first slows down and stops. Set the speed again to drive on."
+msgstr "Du kannst den Geschwindigkeitsregler auch ziehen oder das Mausrad über ihm drehen. Wenn du die Fahrtrichtung änderst, während die Lokomotive fährt, bremst sie zuerst ab und hält. Stelle die Geschwindigkeit neu ein, um weiterzufahren."
+
+#: src/driving.md
+msgid "The large number is the speed that the command station has reported. If someone changes the speed, the direction or a function with another controller, the throttle shows that too."
+msgstr "Die große Zahl ist die Geschwindigkeit, die die Zentrale gemeldet hat. Wenn jemand Geschwindigkeit, Fahrtrichtung oder eine Funktion mit einem anderen Regler ändert, zeigt der Fahrregler auch das."
+
+#: src/driving.md
+msgid "_Stop_ stops only this locomotive. To stop the whole layout, use [the emergency stop](workbench.md#emergency-stop)."
+msgstr "_Halt_ hält nur diese Lokomotive an. Um die ganze Anlage anzuhalten, benutze [den Nothalt](workbench.md#emergency-stop)."
+
+#: src/driving.md
+msgid "If the locomotive does not drive"
+msgstr "Wenn die Lokomotive nicht fährt"
+
+#: src/driving.md
+msgid "The throttle says why:"
+msgstr "Der Fahrregler sagt, warum:"
+
+#: src/driving.md
+msgid "**The emergency stop is active:** choose _Release emergency stop_ in the red band, then switch the track power on."
+msgstr "**Der Nothalt ist aktiv:** Wähle _Nothalt aufheben_ im roten Balken und schalte dann die Gleisspannung ein."
+
+#: src/driving.md
+msgid "**The command station has not reported the locomotive yet:** wait a moment. Until then only _Stop_ works."
+msgstr "**Die Zentrale hat die Lokomotive noch nicht gemeldet:** Warte einen Moment. Bis dahin wirkt nur _Halt_."
+
+#: src/driving.md
+msgid "**The track power is off:** switch it on at the top of the window."
+msgstr "**Die Gleisspannung ist aus:** Schalte sie oben im Fenster ein."
+
+#: src/driving.md
+msgid "**The connection is lost:** the locomotive may still be moving. Use the stop on the command station itself."
+msgstr "**Die Verbindung ist verloren:** Die Lokomotive fährt vielleicht noch. Benutze den Halt an der Zentrale selbst."
+
+#: src/driving.md
+msgid "Let a locomotive go"
+msgstr "Eine Lokomotive abgeben"
+
+#: src/driving.md
+msgid "Bring the locomotive to a stop and choose _Let go_ at the bottom of its throttle."
+msgstr "Halte die Lokomotive an und wähle _Abgeben_ unten in ihrem Fahrregler."
+
+#: src/driving.md
+msgid "Switch turnouts and other accessories"
+msgstr "Weichen und anderes Zubehör schalten"
+
+#: src/driving.md
+msgid "Open the panel _Accessories_. Enter the address of a turnout, a signal or another accessory in the field _Accessory address_ and press Enter or choose _Add_. Then choose _Straight_ or _Diverging_. For a signal, _Straight_ means proceed and _Diverging_ means stop."
+msgstr "Öffne das Panel _Zubehör_. Gib die Adresse einer Weiche, eines Signals oder eines anderen Zubehörs in das Feld _Zubehöradresse_ ein und drücke die Eingabetaste oder wähle _Hinzufügen_. Wähle dann _Gerade_ oder _Abzweig_. Bei einem Signal bedeutet _Gerade_ Fahrt und _Abzweig_ Halt."
+
+#: src/driving.md
+msgid "The line above the buttons shows the position that the command station has reported, not the one that you chose. Until the command station answers, it shows both. If no answer comes within three seconds, the position is unknown."
+msgstr "Die Zeile über den Tasten zeigt die Stellung, die die Zentrale gemeldet hat, nicht die, die du gewählt hast. Bis die Zentrale antwortet, zeigt sie beide. Kommt innerhalb von drei Sekunden keine Antwort, ist die Stellung unbekannt."
+
+#: src/driving.md
+msgid "Many turnouts do not report their real position. The command station then reports only what it sent. Look at the turnout itself before you run a train over it."
+msgstr "Viele Weichen melden ihre wirkliche Stellung nicht. Die Zentrale meldet dann nur, was sie gesendet hat. Sieh dir die Weiche selbst an, bevor du einen Zug darüberfahren lässt."
+
+#: src/driving.md
+msgid "_Remove_ takes the accessory out of the panel and does not switch it."
+msgstr "_Entfernen_ nimmt das Zubehör aus dem Panel und schaltet es nicht."
+
+#: src/driving.md
+msgid "See what the track reports"
+msgstr "Sehen, was das Gleis meldet"
+
+#: src/driving.md
+msgid "The panel _Feedback_ lists every feedback input of the command station and every locomotive that RailCom has detected. _Input 1.3_ is the third input of the first feedback module."
+msgstr "Das Panel _Rückmeldungen_ listet jeden Rückmeldeeingang der Zentrale auf und jede Lokomotive, die RailCom erkannt hat. _Eingang 1.3_ ist der dritte Eingang des ersten Rückmeldemoduls."
+
+#: src/driving.md
+msgid "An input is _Occupied_, _Free_ or _Unknown_. It is unknown until the command station has reported it, and again after the connection was lost. An unknown track can be occupied."
+msgstr "Ein Eingang ist _Besetzt_, _Frei_ oder _Unbekannt_. Er ist unbekannt, bis die Zentrale ihn gemeldet hat, und wieder, nachdem die Verbindung verloren ging. Ein unbekanntes Gleis kann besetzt sein."
+
+#: src/driving.md
+msgid "Type in the field _Filter feedback_ to see only some of the rows, for example _occupied_ or _1.3_. Click the title of a column to sort by it. Click it again to reverse the order."
+msgstr "Tippe in das Feld _Rückmeldungen filtern_, um nur einige Zeilen zu sehen, zum Beispiel _besetzt_ oder _1.3_. Klicke auf den Titel einer Spalte, um danach zu sortieren. Klicke noch einmal darauf, um die Reihenfolge umzukehren."
+
+#: src/driving.md
+msgid "See the messages on a connection"
+msgstr "Die Nachrichten einer Verbindung sehen"
+
+#: src/driving.md
+msgid "The panel _Protocol monitor_ lists what Spurwerk sends to the command station and what it answers, the newest message first. This helps when something does not work and you want to report it. The time is counted in seconds since Spurwerk started. Choose a message to read it in full below the list."
+msgstr "Das Panel _Protokollmonitor_ listet auf, was Spurwerk an die Zentrale sendet und was sie antwortet, die neueste Nachricht zuerst. Das hilft, wenn etwas nicht funktioniert und du es melden willst. Die Zeit zählt in Sekunden seit dem Start von Spurwerk. Wähle eine Nachricht, um sie unter der Liste ganz zu lesen."
+
+#: src/driving.md
+msgid "Spurwerk records messages only while the panel is in view and _Record_ is on, and keeps the last 5,000. If messages come too fast, a row says how many are missing. The commands of the emergency stop do not appear, because they take a path of their own."
+msgstr "Spurwerk zeichnet Nachrichten nur auf, solange das Panel zu sehen und _Aufzeichnen_ an ist, und behält die letzten 5.000. Kommen Nachrichten zu schnell, sagt eine Zeile, wie viele fehlen. Die Befehle des Nothalts erscheinen nicht, weil sie einen eigenen Weg nehmen."
+
+#: src/driving.md
+msgid "_Save…_ writes all recorded messages into a CSV file that you choose, also those that the filter hides. The file holds the names of your connections and what you switched and drove, but no passwords and no keys."
+msgstr "_Speichern …_ schreibt alle aufgezeichneten Nachrichten in eine CSV-Datei, die du wählst, auch die, die der Filter ausblendet. Die Datei enthält die Namen deiner Verbindungen und was du geschaltet und gefahren hast, aber keine Passwörter und keine Schlüssel."
+
+#: src/safety.md
+msgid "Read this page before you let Spurwerk drive real trains."
+msgstr "Lies diese Seite, bevor du Spurwerk echte Züge fahren lässt."
+
+#: src/safety.md
+msgid "**Spurwerk is not a safety device.** It is a program on a computer, and a computer can fail at any moment. The protection of the layout itself stays the last line: the short-circuit protection of the command station and the boosters, and a way to cut the power by hand."
+msgstr "**Spurwerk ist keine Sicherheitseinrichtung.** Es ist ein Programm auf einem Computer, und ein Computer kann jederzeit ausfallen. Der Schutz der Anlage selbst bleibt das letzte Mittel: der Kurzschlussschutz der Zentrale und der Booster und eine Möglichkeit, den Strom von Hand abzuschalten."
+
+#: src/safety.md
+msgid "This version of Spurwerk cannot connect to a command station yet. The page already holds for the first version that can."
+msgstr "Diese Version von Spurwerk kann sich noch nicht mit einer Zentrale verbinden. Die Seite gilt schon für die erste Version, die es kann."
+
+#: src/safety.md
+msgid "Keep a physical stop within reach"
+msgstr "Halte einen Stopp am Gerät in Reichweite"
+
+#: src/safety.md
+msgid "Always have something within reach that stops the layout without the computer:"
+msgstr "Halte immer etwas in Reichweite, das die Anlage ohne den Computer anhält:"
+
+#: src/safety.md
+msgid "the stop key of the command station or of a throttle that is plugged into it, or"
+msgstr "die Stopptaste der Zentrale oder eines Fahrreglers, der daran angeschlossen ist, oder"
+
+#: src/safety.md
+msgid "the plug or the switch of the power supply of the tracks."
+msgstr "den Stecker oder den Schalter der Stromversorgung der Gleise."
+
+#: src/safety.md
+msgid "Try it before the first train runs. Never leave a layout alone while the track power is on."
+msgstr "Probiere es aus, bevor der erste Zug fährt. Lass eine Anlage nie allein, solange die Gleisspannung eingeschaltet ist."
+
+#: src/safety.md
+msgid "What the emergency stop cannot do"
+msgstr "Was der Nothalt nicht kann"
+
+#: src/safety.md
+msgid "[The emergency stop](workbench.md#emergency-stop) of Spurwerk takes a path of its own through the program, so that a busy or hanging part of Spurwerk does not hold it up. It still cannot help in these cases:"
+msgstr "[Der Nothalt](workbench.md#emergency-stop) von Spurwerk nimmt einen eigenen Weg durch das Programm, damit ihn kein beschäftigter oder hängender Teil von Spurwerk aufhält. In diesen Fällen hilft er trotzdem nicht:"
+
+#: src/safety.md
+msgid "**The computer hangs, crashes or loses its power.** Then nothing sends the stop. Only a command station with a connection watchdog that is on stops the layout by itself."
+msgstr "**Der Computer hängt, stürzt ab oder verliert den Strom.** Dann sendet niemand den Stopp. Nur eine Zentrale mit eingeschalteter Verbindungsüberwachung hält die Anlage dann von selbst an."
+
+#: src/safety.md
+msgid "**The connection is cut.** The command station cannot be told. It gets the stop only when it answers again."
+msgstr "**Die Verbindung ist unterbrochen.** Die Zentrale ist nicht erreichbar. Sie bekommt den Stopp erst, wenn sie wieder antwortet."
+
+#: src/safety.md
+msgid "**The command station does not obey**, because it is defective or does something else."
+msgstr "**Die Zentrale gehorcht nicht**, weil sie defekt ist oder etwas anderes tut."
+
+#: src/safety.md
+msgid "**A locomotive runs on.** A stop needs its way too. A decoder with an energy store can go on for a moment without track power, and a decoder that did not understand the command goes on until the power is off."
+msgstr "**Eine Lok läuft weiter.** Auch ein Stopp braucht seinen Weg. Ein Decoder mit Energiespeicher kann ohne Gleisspannung noch einen Moment weiterfahren, und ein Decoder, der den Befehl nicht verstanden hat, fährt weiter, bis die Spannung aus ist."
+
+#: src/safety.md
+msgid "**Something else is in danger**, such as a hand under a lifting bridge or a wagon that rolls down a grade without a locomotive."
+msgstr "**Etwas anderes ist in Gefahr**, etwa eine Hand unter einer Hubbrücke oder ein Wagen, der ohne Lok ein Gefälle hinunterrollt."
+
+#: src/safety.md
+msgid "Do not trust a position or an occupied track that Spurwerk shows more than your own eyes. It knows only what the command station reports."
+msgstr "Traue einer Stellung oder einem besetzten Gleis, das Spurwerk anzeigt, nicht mehr als deinen eigenen Augen. Spurwerk weiß nur, was die Zentrale meldet."
 
 #: src/projects.md
 msgid "A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can copy, move and back up like any other file."
@@ -684,8 +1036,12 @@ msgid "You can also open a Project from a terminal: `spurwerk Harbour.spwk`."
 msgstr "Du kannst ein Projekt auch in einem Terminal öffnen: `spurwerk Hafen.spwk`."
 
 #: src/projects.md
-msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_. If Spurwerk says that there is no dialog for files, install the package `xdg-desktop-portal` and the portal for your desktop."
-msgstr "_Öffnen…_ und _Speichern unter…_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn dein Desktop über _XDG Desktop Portal_ bereit. Meldet Spurwerk, dass es keinen Dateidialog gibt, installiere das Paket `xdg-desktop-portal` und das Portal für deinen Desktop."
+msgid "_Open…_ and _Save as…_ show the dialog of your operating system for choosing a file. On Linux, your desktop provides it through _XDG Desktop Portal_: if it is missing, install the package `xdg-desktop-portal` and the portal for your desktop."
+msgstr "_Öffnen …_ und _Speichern unter …_ zeigen den Dialog deines Betriebssystems zum Auswählen einer Datei. Unter Linux stellt ihn deine Desktop-Umgebung über _XDG Desktop Portal_ bereit: Fehlt er, installiere das Paket `xdg-desktop-portal` und das Portal für deine Desktop-Umgebung."
+
+#: src/projects.md
+msgid "Without such a dialog, and always while a command station is connected, Spurwerk asks for the path of the file itself, so that the emergency stop stays within reach. Type the path, or copy it in the file manager and paste it. Spurwerk adds the ending when you save, says when the folder does not exist and asks before it replaces a file."
+msgstr "Ohne einen solchen Dialog, und immer, solange eine Zentrale verbunden ist, fragt Spurwerk selbst nach dem Pfad der Datei, damit der Nothalt in Reichweite bleibt. Tippe den Pfad ein, oder kopiere ihn im Dateimanager und füge ihn ein. Spurwerk ergänzt beim Speichern die Endung, sagt, wenn es den Ordner nicht gibt, und fragt, bevor es eine Datei ersetzt."
 
 #: src/projects.md
 msgid "Undo"

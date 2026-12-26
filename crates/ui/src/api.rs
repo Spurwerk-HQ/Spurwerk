@@ -3,8 +3,10 @@
 
 //! The interface of this crate.
 
+use eframe::App;
 use eframe::NativeOptions;
 use eframe::Renderer;
+use eframe::egui::Context;
 use eframe::egui::Vec2;
 use eframe::egui::ViewportBuilder;
 use spwk_l10n::api::LanguageError;
@@ -37,6 +39,13 @@ pub use crate::help::Guide;
 pub use crate::help::GuideFailure;
 pub use crate::help::GuideState;
 pub use crate::help::GuideTopic;
+pub use crate::message_desk::MessageDesk;
+pub use crate::message_desk::MonitorEntry;
+pub use crate::message_desk::NotedMessage;
+pub use crate::message_desk::Watching;
+pub use crate::operation_desk::OperationBusy;
+pub use crate::operation_desk::OperationDesk;
+pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;
@@ -58,6 +67,11 @@ pub use crate::project_desk::ProjectState;
 pub use crate::project_desk::SaveProblem;
 pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
+pub use crate::stop_desk::LastStop;
+pub use crate::stop_desk::StopDesk;
+pub use crate::stop_desk::StopTrigger;
+pub use crate::supervision::Supervision;
+pub use crate::supervision::WindowWaker;
 pub use crate::workspace::Workspace;
 
 /// Why the main window could not run.
@@ -70,6 +84,18 @@ pub enum WindowError {
     /// No language can be shown.
     #[error("no language can be shown")]
     Language(#[from] LanguageError),
+}
+
+/// Makes the content of the main window with what `setup` gives it, for a program that runs the frames
+/// of `context` itself, such as a test without a desktop.
+///
+/// # Errors
+///
+/// Returns [`WindowError::Language`] when the source language is not among the languages.
+pub fn content(setup: Setup, context: &Context) -> Result<Box<dyn App>, WindowError> {
+    let mut workbench = Workbench::new(setup, Platform::current())?;
+    workbench.install(context);
+    Ok(Box::new(workbench))
 }
 
 /// Opens the main window with what `setup` gives it and runs it until the user closes it.
@@ -162,3 +188,6 @@ const fn prepare_event_loop(
     _has_x11: fn() -> bool,
 ) {
 }
+pub use crate::record_store::MessageRecord;
+pub use crate::record_store::RecordProblem;
+pub use crate::record_store::RecordStore;

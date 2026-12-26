@@ -15,6 +15,7 @@ use spwk_ports_platform::api::Availability;
 use spwk_ports_platform::api::ItemMark;
 use spwk_ports_platform::api::MenuEntry;
 use spwk_ports_platform::api::MenuItem;
+use spwk_theme::api::MIN_PANEL_LENGTH;
 
 use super::*;
 use crate::button::Button;
@@ -169,4 +170,19 @@ fn a_press_on_empty_space_enters_the_panel() {
     let corner = harness.ctx.content_rect().center();
     hold(&mut harness, corner);
     assert!(harness.state().entered);
+}
+
+#[test]
+fn every_title_can_be_clicked_in_the_narrowest_panel() {
+    let mut harness = group(&["Throttles", "Accessories", "Feedback"]);
+    harness.set_size(vec2(MIN_PANEL_LENGTH.get(), 300.0));
+    harness.run();
+    let menu = harness.get_by_role_and_label(Role::Button, "Panel menu");
+    let menu = menu.rect();
+    assert!(tab(&harness, "Feedback").rect().max.x <= menu.min.x + 0.5);
+    for (index, title) in ["Throttles", "Accessories", "Feedback"].iter().enumerate() {
+        tab(&harness, title).click();
+        harness.run();
+        assert_eq!(harness.state().active, index);
+    }
 }

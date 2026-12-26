@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -32,12 +32,21 @@ of the research.
 - The emergency stop is at least three times `size.safety-min` wide and grows with its label;
   track power is as wide as its longest state label.
 - Both are drawn in a layer above every dialog, menu, popover and tooltip (ADR-0011 rule 6). A
-  modal dialog blocks the rest of the window, never these two controls; a menu or popover that
+  modal dialog blocks the rest of the window, never these two controls, and makes way for them and
+  for the band of §6: where it would reach them in the middle of the window, it moves below them and
+  scrolls what it holds. Where fewer than five times `size.safety-min` are left below them, as at a
+  high scale in the smallest window, it takes the whole height, its title and description scroll
+  with the rest, and what it holds begins below them. Its buttons scroll too where their rows would
+  leave less than one `size.control` for the rest. A menu or popover that
   would overlap them opens beside them. The one exception is an open menu of the macOS menu bar,
   which AppKit draws above every window (ADR-0056 rule 5).
+- A dialog of the platform, such as the one for files, takes the keys and may lock the window below it.
+  While a command station is connected none opens: a dialog of ours asks in its place
+  ([13](13-patterns.md) §13).
 - They never scroll away, collapse into an overflow menu or hide. In a narrow window the other
   tools overflow first; below the width both need, track power shows its symbol and the state word
-  only, and the emergency stop keeps its full size.
+  only, and the emergency stop keeps its full size. Where even that does not fit, as at a high scale
+  in the smallest window, the emergency stop goes below track power.
 
 ## 3. Emergency-stop control
 
@@ -50,9 +59,9 @@ of the research.
 | States | Idle: fill `safety.stop-fill`, symbol and label `safety.stop-on-fill`. Hover: a 1 dip inner line in `safety.stop-on-fill`. Focused: the focus ring outside the control. Triggered: label "Emergency stop active" and a 3 dip inner outline in `safety.stop-on-fill`; the control stays red and operable. It is never disabled or busy, also when no command station is connected |
 | Component tokens | `component.stop.fill-rest` → `safety.stop-fill`; `component.stop.label-rest` → `safety.stop-on-fill`; `component.stop.outline-hover` and `component.stop.outline-triggered` → `safety.stop-on-fill` |
 | Keyboard | The shortcut of §5 from anywhere in the app. With focus on the control, Space or Enter triggers on key down |
-| Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing |
+| Pointer and touch | Fires on press: pointer down or touch start, which WCAG 2.2 SC 2.5.2 allows where that is essential (O-80). No drag, long press or second click is needed; a further press triggers again and changes nothing. A press counts also when its release comes in the same frame, and every finger counts on its own |
 | Accessibility | Role `Button`; name "Emergency stop", then "Emergency stop active" while triggered; its shortcuts as the keyboard-shortcut property; action `Click` triggers it |
-| Announcements | Assertive on trigger: "Emergency stop. All locomotives stopped, track power off."; assertive for every backend that does not confirm (§6) |
+| Announcements | Assertive on trigger: the title of the band, which names what triggered it; polite once every backend has confirmed it, "Confirmed: all locomotives stopped, track power off."; assertive for every backend that counts as lost (§6) |
 | Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |
 | Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead, and the language-pack check flags a label wider than the toolbar allows |
 | Motion | None; the triggered state appears at once and never blinks |
@@ -72,9 +81,9 @@ its middle, drawn on the 24-unit grid of [09](09-iconography.md) §2.
 | Anatomy | Container, power symbol, state label, warning symbol |
 | Variants | One; not restyled by themes ([02](02-design-tokens.md) §7) |
 | Sizes | Height at least `size.safety-min`; symbols `size.icon`; label `type.safety` |
-| States | Off, the state after start (R-SAFE-2): "Track power off", power symbol in `status.warning`, warning symbol. On: "Track power on", power symbol in `text.primary`. Switching: "Switching track power on…" until the command stations confirm (R-SAFE-4). Partly on: "Track power partly on" with the warning symbol, when backends differ. Unknown: "Track power unknown" with the warning symbol, when no backend reports it. While the emergency stop is active, activating the control switches nothing and points to the notice band; its label stays readable |
+| States | Off, the state after start (R-SAFE-2): "Track power off", power symbol in `status.warning`, warning symbol. On: "Track power on", power symbol in `text.primary`. Switching: "Switching track power on…" or "Switching track power off…" until the command stations confirm (R-SAFE-4). Partly on: "Track power partly on" with the warning symbol, when backends differ. Unknown: "Track power unknown" with the warning symbol, when a backend does not report it, or does not confirm a switch within 3 s, and none is known to have it on. Disabled, with its label at full contrast, while the connected backends only report the state; the row without the control while none has anything to do with track power (R-HW-1). While the emergency stop is active, activating the control switches nothing and points to the notice band; its label stays readable |
 | Component tokens | `component.track-power.fill-rest` → `surface.sunken`; `component.track-power.border-rest` → `border.control`; `component.track-power.label-rest` → `text.primary`; `component.track-power.symbol-off` → `status.warning`; `component.track-power.symbol-on` → `text.primary`; hover and pressed fills → `surface.hover`, `surface.pressed` |
-| Keyboard | Space or Enter toggles; no default shortcut, so that track power never comes on by a slip |
+| Keyboard | Space or Enter activates it: from "Track power off" it switches on, from every other state off, so that power never comes on from a state that is not known; no default shortcut, so that track power never comes on by a slip |
 | Pointer and touch | Acts on release inside the control; no confirmation, because switching on starts no train after a stop or at start (ADR-0011 rule 5) |
 | Accessibility | Role `Button` with the toggled state (a toggle button or check box to the platform); name "Track power"; the state as toggled and in the label |
 | Announcements | Polite for a change the user asked for; assertive when power goes off without a request |
@@ -95,7 +104,9 @@ lasting warning, "No emergency-stop input outside the app is enabled", with a li
 a Spurwerk Link device that states a stop input a person operates, and a Z21 or a command station
 behind JMRI once the user confirms in its connection settings that its stop key is within reach
 count as such inputs
-([ADR-0032](../../adr/0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) rule 6).
+([ADR-0032](../../adr/0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) rule 6). A command
+station that does not answer does not count while that lasts. The link comes with the connection
+settings of the first backend.
 
 ## 5. Shortcut
 
@@ -135,12 +146,26 @@ When the emergency stop is triggered, every window shows the notice band directl
 toolbar, across the full width, above all content and dialogs but below the two controls:
 
 - a 2 dip border in `status.error` on `surface.panel`, the stop symbol in `status.error`, and the
-  title "Emergency stop triggered at 14:32:05. All locomotives stopped, track power off." in
-  `type.body-strong`;
-- one line per backend with its name and its state from the latch (ADR-0011 rule 4): "sent", with
-  a static busy mark; "confirmed", with the success symbol; "lost", with the error symbol and the
-  text "No confirmation. Use the stop on the device itself.", announced assertively;
+  title with what triggered the stop, such as "Emergency stop triggered by the keyboard shortcut.",
+  in `type.body-strong`;
+- below the title, in `type.body-strong` and outside the lines that scroll, what has become of the
+  stop: "Not every command station has confirmed the stop. Trains may still run. Use the stop on the
+  device itself." with the warning symbol in `status.warning` until every backend has confirmed it,
+  then "Confirmed: all locomotives stopped, track power off." with the success symbol. Without a
+  connected command station the band says neither;
+- one line per backend with its name and its state from the latch (ADR-0011 rule 4): "sending" until
+  the stop is written, then "sent", both with a static busy mark; "confirmed", with the success
+  symbol; "lost", with the error symbol and the text "No confirmation. Use the stop on the device
+  itself.", announced assertively. Without a connected command station one line says so;
 - the button "Release emergency stop" at its trailing end, a standard button.
+
+Changed 2026-12-25: the title no longer gives the time of day, because no source of the local time is
+decided (04 §10); it names the input instead, as ADR-0011 rule 2 asks. The lines scroll when they
+would take more than a quarter of the height of the window, and the button never does.
+
+Corrected 2026-12-25: the title used to say that all locomotives stand and the track power is off
+before any command station had confirmed it. No text claims that any more without the confirmation of
+every connected command station.
 
 Releasing:
 
@@ -152,13 +177,34 @@ Releasing:
 - The band is a region in the F6 order and its button is reachable with Tab. In the accessibility
   tree it is a `Group` named "Emergency stop" whose title is an assertive live node.
 - After the release the band closes and a toast says "Emergency stop released. Track power is
-  off." ([12](12-components-containers.md) §10).
+  off." ([12](12-components-containers.md) §10). The second sentence appears only when every command
+  station has confirmed the stop and says that its track power is off.
+- While a command station has not confirmed the stop, a warning band stays after the release:
+  "Emergency stop released, but not confirmed by every command station. Trains may still
+  run. Use the stop on the device itself.", as an assertive live node, with one line for each such
+  command station. It goes when the last of them has confirmed the stop, which a lost one gets as
+  soon as it answers again, or with the next stop.
+- The standard button "Close warning" at the trailing end of the warning band closes it in every
+  window; the second click of a double click on "Release emergency stop" does not count. Closing
+  changes nothing about the stop: a command station still gets it once it answers again. The next
+  stop shows its band, and after its release the warning, anew. The focus then goes to the
+  emergency-stop control.
 
-The same band, with its cause, reports a stop that the watchdog triggered ("The app stopped
-responding; the watchdog stopped the layout."), a stop after a lost connection ("Connection to
-Z21 lost; the layout was stopped.", R-SAFE-3) and a stop by disconnecting ("Z21 disconnected; the
-layout was stopped.", R-SAFE-13).
+Changed 2026-12-25 by @greluc: the warning after the release can be closed. The band of a stop that
+is not released still cannot.
 
+Added 2026-12-26: the warning band is a region in the F6 order as well, in both directions, and gives
+the focus to its button.
+
+The same band, with its cause, reports a stop that a watchdog triggered ("The app stopped
+responding. The watchdog triggered the emergency stop.", and the same for "The operation of the
+layout"), a stop after a lost connection ("Connection to Z21 lost. This triggered the emergency
+stop.", R-SAFE-3) and a stop by disconnecting ("Disconnecting Z21 triggered the emergency stop.",
+R-SAFE-13).
+
+Added 2026-12-25: a stop that someone triggered at a command station itself has the title "Emergency
+stop triggered at Z21." (ADR-0032), and a stop by quitting "Quitting triggered the emergency stop."
+(R-SAFE-13).
 ## 7. Real hardware or virtual layout
 
 - Every operation view (control panel, throttle, the lists of Operate and Simulate) has a header
@@ -174,17 +220,25 @@ layout was stopped.", R-SAFE-13).
   status bar shows the error with its symbol, and the event is announced assertively with the
   booster's name.
 - **Connection loss:** the emergency stop with the notice band and its cause (§6, R-SAFE-3).
+- **Connection watchdog** (ADR-0011 rule 7): the status bar has a segment for every connected command
+  station. "Z21: connection watchdog on" means that it stops the layout by itself when the app is
+  gone; "Z21: connection watchdog not on", with the warning symbol, that it offers one and does not
+  report it as on; "Z21: no connection watchdog" that it goes on. The state is the reported one, never
+  the requested one. While the command station does not answer, the segment says "Z21: connection
+  lost" with the warning symbol instead (added 2026-12-25).
 - **Quitting and disconnecting** while track power is on or unknown at a command station
   (R-SAFE-13, ADR-0011 rule 11): a modal dialog of [12](12-components-containers.md) asks once,
   "Quitting stops the whole layout: all locomotives stop and track power goes off.", with the
-  buttons "Stop and quit" and "Cancel"; for a disconnect "Disconnecting Z21 stops the whole
+  title "Stop the layout and quit?" and the buttons "Stop and quit" and "Cancel"; for a disconnect "Disconnecting Z21 stops the whole
   layout: all locomotives stop and track power goes off.", with "Stop and disconnect" and
   "Cancel", keyboard and focus as [13](13-patterns.md) §3 says. The confirmation triggers the
-  emergency stop at once; the window then shows the notice band until every backend has confirmed
-  or counts as lost. While the emergency stop is already active, or without track power, no
-  dialog appears. A logoff or shutdown of the operating system stops the layout without asking,
-  and on macOS so does a quit from the Dock, where winit gives the app no chance to ask (ADR-0056
-  rule 6).
+  emergency stop at once, before anything of the frame is drawn (added 2026-12-26); the window then
+  shows the notice band until every backend has confirmed or counts as lost. The question comes before the one about unsaved changes
+  ([13](13-patterns.md) §6) and does not wait for a file that is being written; "Cancel" at the
+  later question keeps the window open and the layout stopped (added 2026-12-25). While the
+  emergency stop is already active, or without track power, no dialog appears. A logoff or
+  shutdown of the operating system stops the layout without asking, and on macOS so does a quit
+  from the Dock, where winit gives the app no chance to ask (ADR-0056 rule 6).
 - Safety events never use system notifications, which focus modes hold back (part 02 §8 item 18).
 
 ## 9. What no theme, pack or setting changes

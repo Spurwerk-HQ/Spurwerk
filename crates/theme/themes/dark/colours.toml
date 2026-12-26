@@ -200,6 +200,40 @@ fill-checked = "accent.fill"
 # The mark in a check box that is on.
 mark = "accent.on-fill"
 
+[component.toggle]
+# The inside of a toggle button that is on.
+fill-on = "accent.fill"
+# The label and icon of a toggle button that is on.
+label-on = "accent.on-fill"
+# The outline of a toggle button that is on, and the bar at its lower edge.
+border-on = "accent.edge"
+
+[component.radio]
+# The circle of an option.
+circle-rest = "border.control"
+# The dot in the circle of the selected option.
+dot = "accent.edge"
+
+[component.slider]
+# The part of a slider that is not filled.
+track = "surface.sunken"
+# The filled part of a slider.
+fill = "accent.edge"
+# The thumb of a slider.
+thumb = "text.primary"
+# The outline of a slider.
+border = "border.control"
+
+[component.throttle]
+# The part of a speed control above the speed.
+track-rest = "surface.sunken"
+# The part of a speed control up to the speed.
+value-rest = "accent.edge"
+# The thumb of a speed control.
+thumb-rest = "text.primary"
+# The speed of a locomotive in numbers.
+readout = "text.primary"
+
 [component.tab]
 # The label of a tab that is not selected.
 label-rest = "text.secondary"
@@ -221,3 +255,15 @@ fill = "surface.panel"
 header-fill = "surface.window"
 # The line between two docked panels.
 separator = "border.hairline"
+
+[component.table]
+# The row below the pointer.
+row-hover = "surface.hover"
+# A selected row.
+row-selected = "selection.fill"
+# Text in a selected row.
+text-selected = "selection.on-fill"
+# The bar at the start of a selected row.
+indicator = "selection.indicator"
+# The titles of the columns.
+header = "text.secondary"

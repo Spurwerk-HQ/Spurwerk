@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use eframe::egui::Event;
 use eframe::egui::Key;
 use eframe::egui::Modifiers;
+use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -16,10 +18,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
+use spwk_hal::api::TrackPowerSupport;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
 use spwk_ports_platform::api::NativeMenuBar;
+use spwk_testkit::api::FakeStation;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
@@ -36,12 +40,22 @@ use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
+/// The frames in which a window has to come to rest, with a scroll bar that fades in.
+const MAX_STEPS: u64 = 8;
+
 mod desktop;
 mod docking;
 mod full_screen;
 mod help;
+mod messages;
+mod operation;
+mod paths;
 mod platform_menus;
 mod project;
+mod protocol_monitor;
+mod stop;
+mod throttles;
+mod track;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -79,11 +93,26 @@ impl Guide for FakeGuide {
     }
 }
 
+#[derive(Debug)]
+struct FakeSupervision(Rc<Cell<u32>>);
+
+impl Supervision for FakeSupervision {
+    fn beat(&self) {
+        self.0.set(self.0.get() + 1);
+    }
+
+    fn keep_awake(&self, _windows: WindowWaker) {}
+}
+
 struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
     opened: Opened,
+    /// How many signs of life the window gave.
+    beats: Rc<Cell<u32>>,
     files: project::Files,
+    messages: messages::Messages,
+    records: messages::Records,
 }
 
 /// What a test starts the window with.
@@ -96,6 +125,7 @@ struct Start {
     save: SaveState,
     guide: GuideState,
     project: ProjectState,
+    station: Option<(FakeStation, TrackPowerSupport)>,
     size: Vec2,
     monitors: Vec<Monitor>,
     menu_bar: Option<Box<dyn NativeMenuBar>>,
@@ -112,6 +142,7 @@ impl Default for Start {
             save: SaveState::Saved,
             guide: GuideState::Opened,
             project: ProjectState::default(),
+            station: None,
             size: smallest(1.0),
             monitors: Vec::new(),
             menu_bar: None,
@@ -139,7 +170,13 @@ impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
+        let beats = Rc::new(Cell::new(0));
         let files = project::Files::new(self.project);
+        let messages = messages::Messages::default();
+        let records = messages::Records::default();
+        let (operation, stop) = operation::Desk::new(self.station, &messages);
+        let stop_trigger = stop.trigger();
+        let last_stop = stop::FakeLastStop(stop.trigger());
         let [first, others @ ..] = Workspace::ALL;
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
@@ -152,7 +189,15 @@ impl Start {
                 state: self.save,
             }),
             desk: files.desk(),
+            operation: Box::new(operation),
+            messages: Box::new(messages.clone()),
+            records: Box::new(records.clone()),
+            stop: Box::new(stop),
+            stop_trigger,
+            last_stop: Box::new(last_stop),
+            supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
             chooser: files.chooser(),
+            places: files.places(),
             menu_bar: self.menu_bar,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
@@ -167,14 +212,17 @@ impl Start {
         };
         let workbench = Workbench::new(setup, self.platform).unwrap();
         let kit = workbench.kit.clone();
+        let stop_keys = workbench.safety.stop_keys();
         let mut is_installed = false;
         let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
+            .with_max_steps(MAX_STEPS)
             .with_os(os)
             .with_context_setup(move |context| {
                 kit.install(context);
                 context.set_embed_viewports(false);
+                context.add_plugin(stop_keys);
                 context.add_plugin(desktop::Screens::default());
             })
             .build_ui_state(
@@ -192,7 +240,10 @@ impl Start {
             harness,
             saved,
             opened,
+            beats,
             files,
+            messages,
+            records,
         }
     }
 }
@@ -514,7 +565,7 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
         ),
         (
             "[selection]\non-fill = \"#808080\"\n",
-            "1 combination of colours in this theme has too little contrast.",
+            "2 combinations of colours in this theme have too little contrast.",
         ),
     ] {
         let mut window = Start {
@@ -598,22 +649,12 @@ fn a_shortcut_can_be_changed_and_works_at_once() {
 }
 
 #[test]
-fn a_conflict_and_the_emergency_stop_are_refused_with_a_reason() {
+fn keys_that_something_else_needs_are_refused_with_a_reason() {
     for (modifiers, key, reason) in [
         (
             Modifiers::COMMAND,
             Key::Num1,
             "These keys already start “Plan”",
-        ),
-        (
-            Modifiers::SHIFT,
-            Key::Escape,
-            "These keys belong to the emergency stop",
-        ),
-        (
-            Modifiers::NONE,
-            Key::Pause,
-            "These keys belong to the emergency stop",
         ),
         (
             Modifiers::NONE,

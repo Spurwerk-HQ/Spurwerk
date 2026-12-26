@@ -22,6 +22,7 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_platform::api::Place;
 use spwk_ports_platform::api::WriteContent;
 use spwk_shared_kernel::api::MessageId;
 
@@ -79,6 +80,20 @@ impl FileService for NativeFileService {
             fs::canonicalize(other.as_path()),
         );
         matches!(places, (Ok(one), Ok(other)) if one == other)
+    }
+
+    fn find(&self, place: &FileLocation) -> Result<Place, FileError> {
+        let path = place.as_path();
+        match fs::metadata(path) {
+            Ok(metadata) if metadata.is_dir() => Ok(Place::Folder),
+            Ok(_) => Ok(Place::File),
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                let folder = path.parent().ok_or(FileError::NotFound)?;
+                fs::metadata(folder)?;
+                Ok(Place::Free)
+            }
+            Err(error) => Err(error.into()),
+        }
     }
 }
 

@@ -355,7 +355,14 @@ fn a_line_moves_with_the_keyboard_and_is_kept() {
 fn an_arrangement_comes_back_with_its_workspace() {
     let (mut window, _) = open(objects_float());
     window.press(Modifiers::COMMAND, Key::Num2);
-    assert_eq!(window.groups(), [[Panel::ControlPanel], [Panel::Throttles]]);
+    let tools = [
+        Panel::Throttles,
+        Panel::Accessories,
+        Panel::Feedback,
+        Panel::ProtocolMonitor,
+    ];
+    let expected = [[Panel::ControlPanel].as_slice(), &tools];
+    assert_eq!(window.groups(), expected);
     window.press(Modifiers::COMMAND, Key::Num1);
     assert_eq!(window.floating(), [[Panel::Objects]]);
 }

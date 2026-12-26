@@ -23,7 +23,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Accessibility | The window is `Window` and each panel a `Group`, each named by its title; the title of a floating window lists its panels. The titles of panels in one place are a `TabList`. A separator is a `Splitter` named after the panel before it, with its orientation and that panel's share in per cent as its value |
 | Announcements | None |
 | Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows, and a header released over another of the app's windows docks there only when the compositor reports the pointer's enter within 250 ms, as Mutter does; otherwise it floats, and "Move to…" moves it (O-89, ADR-0040 rule 2). Every window can go full screen on a monitor the user chooses, as the paragraphs below this table say (R-UI-30) |
-| Text | Panel titles are nouns |
+| Text | Panel titles are nouns. Titles that share a header are cut to the same width when they do not all fit, with the whole title as the tooltip and the accessible name; none is ever covered by the menu button |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
 | egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator without a name, so `ui-kit` gives the window and every panel the role and name above (O-37) and draws separators of its own. eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); until an egui release carries the fix, docking is the accessible way, a row of the register of egui deviations ([08](08-component-format.md) §2) records the gap, and while the main window's AccessKit adapter is active, floating a panel shows a notice in the notice band, announced politely, that the window cannot be read yet and that docking brings the panel back, until the user dismisses it (O-92, ADR-0049) |
 | Tests | Standard, plus the docking check of ADR-0033 on Windows, X11 and Wayland, under XWayland for the setting of ADR-0040 rule 3, and on macOS once a Mac is available (O-74); under Wayland also on KWin for the drop by the pointer's enter; the tree test checks every window's tree, and once egui gives floating windows an adapter, a test asserts one for every open window (O-92) |
@@ -153,9 +153,9 @@ window, and the choice stays until the user goes into or leaves full screen.
 
 | Field | Content |
 |---|---|
-| Purpose | Lasting states of the whole app: the backend label, warnings such as a missing external stop input, the last message, the pointer's coordinates |
-| Anatomy | Segments separated by hairlines |
-| Variants | One per window that has a toolbar |
+| Purpose | Lasting states of the whole app: the backend label, the connection watchdog of every command station ([16](16-safety-controls.md) §8), warnings such as a missing external stop input, the last message, the pointer's coordinates |
+| Anatomy | Segments separated by hairlines; what finds no room goes to a further row |
+| Variants | One per window that has a toolbar; no bar while it has nothing to say |
 | Sizes | Height `size.row-dense`; text `type.caption`, numbers `type.number-caption` |
 | States | A segment with a warning shows the warning symbol and text |
 | Component tokens | `component.status-bar.fill` → `surface.window`; `component.status-bar.text` → `text.secondary`; a warning segment's text → `text.primary` |

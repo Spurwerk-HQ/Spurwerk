@@ -24,6 +24,18 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/en-GB/project.ftl"),
             },
             CatalogueFile {
+                name: "driving.ftl",
+                text: include_str!("../languages/en-GB/driving.ftl"),
+            },
+            CatalogueFile {
+                name: "monitor.ftl",
+                text: include_str!("../languages/en-GB/monitor.ftl"),
+            },
+            CatalogueFile {
+                name: "safety.ftl",
+                text: include_str!("../languages/en-GB/safety.ftl"),
+            },
+            CatalogueFile {
                 name: "settings.ftl",
                 text: include_str!("../languages/en-GB/settings.ftl"),
             },
@@ -34,6 +46,10 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "start.ftl",
                 text: include_str!("../languages/en-GB/start.ftl"),
+            },
+            CatalogueFile {
+                name: "track.ftl",
+                text: include_str!("../languages/en-GB/track.ftl"),
             },
             CatalogueFile {
                 name: "workbench.ftl",
@@ -53,6 +69,18 @@ const SOURCES: [PackSource<'static>; 2] = [
                 text: include_str!("../languages/de-DE/project.ftl"),
             },
             CatalogueFile {
+                name: "driving.ftl",
+                text: include_str!("../languages/de-DE/driving.ftl"),
+            },
+            CatalogueFile {
+                name: "monitor.ftl",
+                text: include_str!("../languages/de-DE/monitor.ftl"),
+            },
+            CatalogueFile {
+                name: "safety.ftl",
+                text: include_str!("../languages/de-DE/safety.ftl"),
+            },
+            CatalogueFile {
                 name: "settings.ftl",
                 text: include_str!("../languages/de-DE/settings.ftl"),
             },
@@ -63,6 +91,10 @@ const SOURCES: [PackSource<'static>; 2] = [
             CatalogueFile {
                 name: "start.ftl",
                 text: include_str!("../languages/de-DE/start.ftl"),
+            },
+            CatalogueFile {
+                name: "track.ftl",
+                text: include_str!("../languages/de-DE/track.ftl"),
             },
             CatalogueFile {
                 name: "workbench.ftl",

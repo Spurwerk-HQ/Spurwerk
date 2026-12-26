@@ -176,7 +176,9 @@ impl TabStrip<'_> {
         let label = text::line(ui, name, font, room.max_label);
         let is_cut = label.elided;
         let height = kit.length(LengthToken::SizeControl);
-        let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));
+        // The mark of a cut label can be wider than the room of the label.
+        let width = label.size().x.min(room.max_label);
+        let (_, rect) = ui.allocate_space(vec2(width + 2.0 * padding, height));
         let sense = match self.pointer {
             TabPointer::Click => Sense::click(),
             TabPointer::ClickAndDrag => Sense::click_and_drag(),
@@ -246,7 +248,7 @@ impl TabRoom {
             for label in &labels {
                 let share = rest / waiting;
                 if *label > share {
-                    room.max_label = share;
+                    room.max_label = share.max(0.0);
                     break;
                 }
                 rest -= label;

@@ -18,6 +18,66 @@ A workspace holds the panels for one kind of work.
 Choose a workspace by its tab, in the menu *View* or with its keys. On macOS, hold ⌘ instead of
 Ctrl.
 
+## Stop the layout {#emergency-stop}
+
+The red control *Emergency stop* is at the top right of every window. It stops all locomotives and
+switches the track power off on every connected command station. There are three ways to trigger it:
+
+- press the red control
+- press Shift+Esc
+- press Pause, if your keyboard has the key
+
+The keys work wherever you are in Spurwerk, also in a dialog or while you type. The dialogs of your
+system for opening and saving files would take the keys, so they do not open while a command station is
+connected.
+
+A band below the control then says what triggered the stop and what each command station does. Trains
+may still run until it says that the stop is confirmed. Use the stop on the device itself if that does
+not happen at once, or if the band says *lost* for a command station.
+
+Choose *Release emergency stop* in the band when the layout is safe again. The track power stays off
+and no train moves until you switch the power on and drive. If a command station has not confirmed the
+stop, a warning stays after the release. It goes when the command station answers again and confirms the
+stop. You can also choose *Close warning*. The command station still gets the stop when it answers
+again.
+
+### If Spurwerk stops responding {#watchdog}
+
+While a command station is connected, Spurwerk watches over itself. It triggers the emergency stop when
+its windows do not respond for three seconds, or when the operation of the layout does not respond for
+one second. On Windows, a system menu that stays open for three seconds has the same effect.
+
+Some command stations also stop the layout by themselves when Spurwerk is gone. The bar at the bottom
+of the window says for each of them:
+
+- *connection watchdog on*: it stops the layout by itself.
+- *connection watchdog not on*: it could, but does not say that it will.
+- *no connection watchdog*: the trains go on when Spurwerk or the connection fails.
+
+The bar also warns *No emergency-stop input outside the app is enabled* while a track has power and no
+stop key of a command station is known to be within your reach. Then only Spurwerk itself can stop the
+layout, so keep the plug of the command station's power supply within reach.
+
+Spurwerk also triggers the emergency stop when
+
+- the connection to a command station is lost while its tracks have power or may have it. The command
+  station that no longer answers cannot be told, so use the stop on the device itself. It gets the
+  stop as soon as it answers again.
+- someone stops the layout with the stop key of a command station
+- you quit Spurwerk while the track power is on. Spurwerk asks you first, and only after that whether to save
+  your changes. If you quit it from the Dock of macOS, it does not ask.
+- you sign out or shut the computer down while the track power is on. Spurwerk does not ask then, and
+  the computer waits only a few seconds. Better stop the layout yourself before that.
+
+A computer that goes to sleep watches over nothing. Stop the layout before that.
+
+On macOS, the first press or click may only close a menu that is open in the menu bar. Press
+Shift+Esc again until Spurwerk shows the stop, and keep another way to stop the layout within reach.
+
+The emergency stop works only while your computer, Spurwerk and the connection to the command station
+work. Keep the stop key of the command station within reach. What else it cannot do is on the page
+[Safety](safety.md).
+
 ## Arrange the panels {#panels}
 
 Every panel has a header with its title and a button for its menu.
@@ -56,5 +116,5 @@ dialog asks which one to use. The same command ends full screen.
 2. Choose the tab *Shortcuts*.
 3. Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it.
 
-Spurwerk refuses keys that another command, the system or the emergency stop needs. *Restore all
-shortcuts* brings the original ones back.
+Spurwerk refuses keys that another command or the system needs. The keys of the emergency stop stop
+the layout here too. *Restore all shortcuts* brings the original ones back.
