@@ -46,6 +46,9 @@ pub enum Problem {
     /// A file of the layout cannot be understood.
     #[error("one of its files is damaged")]
     Damaged,
+    /// An exchange of sections can neither go on nor be taken back; the next start tries again.
+    #[error("an exchange of its data is not finished")]
+    Unfinished,
     /// A file or folder cannot be created, read, written or deleted.
     #[error(transparent)]
     File(#[from] FileError),

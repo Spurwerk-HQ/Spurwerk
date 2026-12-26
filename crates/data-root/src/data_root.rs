@@ -41,7 +41,8 @@ impl DataRoot {
     /// # Errors
     ///
     /// Returns [`DataRootError`] when the folder holds other files, is in use, comes from a newer
-    /// version or cannot be written. Nothing is written into a folder with other files.
+    /// version or cannot be written, or when an exchange of its data has to be finished first.
+    /// Nothing is written into a folder with other files.
     pub fn open(
         files: &dyn FileService,
         root: &FileLocation,
@@ -60,7 +61,7 @@ impl DataRoot {
         } else {
             layout::write_schema(files, &folder)?;
         }
-        let exchanged = exchange::complete(files, &folder);
+        let exchanged = exchange::complete(files, &folder)?;
         Ok(Self {
             folder,
             root: root.clone(),

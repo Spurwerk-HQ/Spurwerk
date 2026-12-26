@@ -146,6 +146,71 @@ fn a_failure_half_way_leaves_everything_as_it_was() {
     assert_eq!(open(&folder).exchanged(), Exchanged::Nothing);
 }
 
+/// Neither the new settings nor the old ones can go where files are in their way.
+#[test]
+fn the_only_copy_of_a_section_is_never_deleted() {
+    let folder = TestFolder::new();
+    let root = present(&folder);
+    schedule(&root);
+    drop(root);
+    write(
+        &folder.location("root/safety-copies/1/settings/file"),
+        "only copy",
+    );
+    let opened = DataRoot::open(&DiskFileService, &folder.location("root"), VERSION);
+    assert_eq!(opened.unwrap_err().problem, Problem::Unfinished);
+    assert_eq!(read(&folder, "safety-copies/1/settings/file"), "only copy");
+    assert_eq!(read(&folder, "settings/file"), "old");
+
+    // The next start goes on where this one ended.
+    fs::remove_dir_all(folder.location("root/settings").as_path()).unwrap();
+    assert_eq!(open(&folder).exchanged(), Exchanged::Done);
+    assert_eq!(contents(&folder), NEW);
+    assert_eq!(read(&folder, "safety-copies/1/settings/file"), "only copy");
+}
+
+/// An order that the disk does not give out may have begun, so it stays.
+#[test]
+fn an_order_that_cannot_be_read_stays() {
+    let folder = TestFolder::new();
+    drop(present(&folder));
+    fs::create_dir(folder.location("root/restore.toml").as_path()).unwrap();
+    let opened = DataRoot::open(&DiskFileService, &folder.location("root"), VERSION);
+    assert!(matches!(opened.unwrap_err().problem, Problem::File(_)));
+    assert!(folder.location("root/restore.toml").as_path().exists());
+}
+
+#[test]
+fn an_order_that_no_program_writes_deletes_no_safety_copy() {
+    for order in [
+        "safety_copy = 1\nnext_safety_copy = 1\nsections = [\"settings\"]\n",
+        "safety_copy = 7\nnext_safety_copy = 8\nsections = [\"settings\"]\n",
+        "next_safety_copy = 1\nsections = [\"elsewhere\"]\n",
+    ] {
+        let folder = TestFolder::new();
+        drop(present(&folder));
+        write(
+            &folder.location("root/safety-copies/1/settings/file"),
+            "kept",
+        );
+        write(&folder.location("root/restore.toml"), order);
+        assert_eq!(open(&folder).exchanged(), Exchanged::Failed, "{order}");
+        assert_eq!(contents(&folder), OLD, "{order}");
+        assert_eq!(read(&folder, "safety-copies/1/settings/file"), "kept");
+        assert!(!open(&folder).exchanges().is_due());
+    }
+}
+
+#[test]
+fn what_is_called_off_leaves_no_files() {
+    let folder = TestFolder::new();
+    let root = present(&folder);
+    schedule(&root);
+    root.exchanges().call_off().unwrap();
+    assert!(!folder.location("root/restore").as_path().exists());
+    assert_eq!(contents(&folder), OLD);
+}
+
 #[test]
 fn a_damaged_order_changes_nothing() {
     let folder = TestFolder::new();

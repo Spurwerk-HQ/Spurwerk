@@ -3148,6 +3148,10 @@ msgid "If the restored data is not what you wanted, choose _File > Restore data�
 msgstr "Sind die wiederhergestellten Daten nicht die, die du wolltest, wähle noch einmal _Datei > Daten wiederherstellen …_ und _Letztes Wiederherstellen rückgängig machen_. Spurwerk behält die ersetzten Daten, bis du etwas anderes wiederherstellst. Projekte gehören nicht dazu: Lösche die wiederhergestellten Dateien selbst."
 
 #: src/data.md
+msgid "If Spurwerk says at the start that it could not finish restoring your data, another program still uses a file in the data folder, such as a virus scanner or a sync program. Close it and start Spurwerk again. Your data is safe until then."
+msgstr "Wenn Spurwerk beim Start sagt, dass es die Wiederherstellung deiner Daten nicht abschließen konnte, verwendet noch ein anderes Programm eine Datei im Datenordner, etwa ein Virenscanner oder ein Programm zum Abgleichen von Ordnern. Schließe es und starte Spurwerk neu. Deine Daten sind bis dahin sicher."
+
+#: src/data.md
 msgid "Update Spurwerk first if it says that a newer version made the backup."
 msgstr "Aktualisiere Spurwerk zuerst, wenn es sagt, dass die Sicherung von einer neueren Version stammt."
 
@@ -3204,8 +3208,8 @@ msgid "Choose _Delete_. Spurwerk then says what it deleted, and what it left and
 msgstr "Wähle _Löschen_. Spurwerk sagt dann, was es gelöscht hat und was aus welchem Grund geblieben ist."
 
 #: src/data.md
-msgid "Project files outside these folders stay. Your Collection and all earlier versions are deleted."
-msgstr "Projektdateien außerhalb dieser Ordner bleiben. Dein Bestand und alle früheren Versionen werden gelöscht."
+msgid "Files that you put into a data folder yourself are deleted with it. Project files outside these folders stay. Your Collection and all earlier versions are deleted."
+msgstr "Dateien, die du selbst in einen Datenordner gelegt hast, werden mit ihm gelöscht. Projektdateien außerhalb dieser Ordner bleiben. Dein Bestand und alle früheren Versionen werden gelöscht."
 
 #: src/data.md
 msgid "What remains is the program itself:"

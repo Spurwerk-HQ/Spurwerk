@@ -738,7 +738,9 @@ connections of ADR-0058 rule 5.
   the data root. The next start exchanges the folders before any store opens them, and migrations then
   run as after an update. The replaced folders stay as the safety copy, and undoing the restore
   exchanges them again; one safety copy of a restore is kept. If a step of the exchange fails, the
-  start puts the former folders back and says so. Restored Projects go at once to a folder the user
+  start puts the former folders back and says so. If they cannot go back either, for example because
+  another program holds a file open, the program deletes nothing, does not start on data that is half
+  exchanged and says which folder it is about; the next start tries again. Restored Projects go at once to a folder the user
   chooses; a Project that is there already is kept, or renamed if the user wants both, and never
   overwritten. (Corrected 2026-12-25: the text said that the current state is saved as a backup. The
   folders themselves are kept, which needs no second copy on the disk and cannot stop half-way in a

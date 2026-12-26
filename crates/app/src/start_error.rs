@@ -141,6 +141,7 @@ fn data_root_id(problem: Problem) -> MessageId {
         Problem::InUse => MessageId::new("start-data-root-in-use"),
         Problem::Newer => MessageId::new("start-data-root-newer"),
         Problem::Damaged => MessageId::new("start-data-root-damaged"),
+        Problem::Unfinished => MessageId::new("start-data-root-unfinished"),
         Problem::File(FileError::NoSpace) => MessageId::new("start-data-root-no-space"),
         Problem::File(_) | _ => MessageId::new("start-data-root-inaccessible"),
     }

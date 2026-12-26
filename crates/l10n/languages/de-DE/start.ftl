@@ -5,6 +5,7 @@ start-data-root-foreign = { $folder } enthält andere Dateien. Wähle einen leer
 start-data-root-in-use = Spurwerk läuft bereits mit dem Datenordner { $folder }.
 start-data-root-newer = Eine neuere Version von Spurwerk hat den Datenordner { $folder } geschrieben. Verwende diese Version oder einen anderen Ordner.
 start-data-root-damaged = Eine Datei im Datenordner { $folder } ist beschädigt. Es wurde nichts geändert.
+start-data-root-unfinished = Spurwerk konnte die Wiederherstellung deiner Daten in { $folder } nicht abschließen. Es ist nichts verloren. Schließe andere Programme, die Dateien in diesem Ordner verwenden, und starte Spurwerk dann neu.
 start-data-root-no-space = Für den Datenordner { $folder } ist kein Platz mehr frei.
 start-data-root-inaccessible = Spurwerk kann den Datenordner { $folder } nicht verwenden. Prüfe, ob du dort schreiben darfst.
 start-data-root-invalid = Der angegebene Pfad für den Datenordner ist ungültig.

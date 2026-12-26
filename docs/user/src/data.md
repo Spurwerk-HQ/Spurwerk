@@ -82,6 +82,10 @@ If the restored data is not what you wanted, choose *File > Restore data…* aga
 restore*. Spurwerk keeps the data that the last restore replaced until you restore something else.
 Projects are not part of that: delete the restored files yourself.
 
+If Spurwerk says at the start that it could not finish restoring your data, another program still uses a
+file in the data folder, such as a virus scanner or a sync program. Close it and start Spurwerk again.
+Your data is safe until then.
+
 Update Spurwerk first if it says that a newer version made the backup.
 
 ## Move to another computer {#move}
@@ -109,7 +113,8 @@ step 2 describes. With every other version, delete your data before you remove t
    own. If a backup fails, nothing is deleted.
 4. Choose *Delete*. Spurwerk then says what it deleted, and what it left and why.
 
-Project files outside these folders stay. Your Collection and all earlier versions are deleted.
+Files that you put into a data folder yourself are deleted with it. Project files outside these folders
+stay. Your Collection and all earlier versions are deleted.
 
 What remains is the program itself:
 

@@ -14,6 +14,7 @@ use std::io::ErrorKind;
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_ports_platform::api::ByteLimit;
+use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 
@@ -87,8 +88,6 @@ impl Exchanges {
     /// Returns [`DataRootError`] when the disk does not take them.
     pub fn begin(&self) -> Result<Incoming, DataRootError> {
         self.call_off()?;
-        let incoming = self.folder.join(INCOMING);
-        remove_folder(&incoming).map_err(|error| DataRootError::new(&incoming, error))?;
         Ok(Incoming {
             folder: self.folder.clone(),
             sections: Vec::new(),
@@ -101,14 +100,16 @@ impl Exchanges {
         self.folder.join(ORDER_FILE).as_path().exists()
     }
 
-    /// Gives up an exchange that is due.
+    /// Gives up an exchange that is due or was begun, with its new sections.
     ///
     /// # Errors
     ///
     /// Returns [`DataRootError`] when the disk does not allow it.
     pub fn call_off(&self) -> Result<(), DataRootError> {
         let order = self.folder.join(ORDER_FILE);
-        remove_order(&self.folder).map_err(|error| DataRootError::new(&order, error))
+        remove_order(&self.folder).map_err(|error| DataRootError::new(&order, error))?;
+        let incoming = self.folder.join(INCOMING);
+        remove_folder(&incoming).map_err(|error| DataRootError::new(&incoming, error))
     }
 
     /// Whether there is a safety copy to go back to.
@@ -156,54 +157,83 @@ impl Incoming {
 }
 
 /// Carries out the exchange that is due in `folder`, or takes back what was done of it.
-pub(crate) fn complete(files: &dyn FileService, folder: &FileLocation) -> Exchanged {
-    let order = folder.join(ORDER_FILE);
-    if !order.as_path().exists() {
-        return Exchanged::Nothing;
-    }
-    let content = files.read(&order, ORDER_LIMIT).ok();
-    let content = content.and_then(|content| toml::from_slice::<Order>(&content).ok());
-    let Some(content) = content else {
-        // Without its order an exchange never began.
+///
+/// # Errors
+///
+/// Returns [`DataRootError`] when neither is possible now. Nothing is lost then, and the next start
+/// tries again, so the program must not use the sections meanwhile.
+pub(crate) fn complete(
+    files: &dyn FileService,
+    folder: &FileLocation,
+) -> Result<Exchanged, DataRootError> {
+    let order = match files.read(&folder.join(ORDER_FILE), ORDER_LIMIT) {
+        Ok(content) => Order::parse(&content, folder),
+        Err(FileError::NotFound) => return Ok(Exchanged::Nothing),
+        Err(FileError::TooLarge) => None,
+        Err(error) => return Err(DataRootError::new(&folder.join(ORDER_FILE), error)),
+    };
+    let Some(order) = order else {
         let _removed = remove_order(folder);
-        return Exchanged::Failed;
+        return Ok(Exchanged::Failed);
     };
-    let from = content.safety_copy.map_or_else(
-        || folder.join(INCOMING),
-        |number| safety_copy(folder, number),
-    );
-    let to = safety_copy(folder, content.next_safety_copy);
-    let is_due = |section: &Section| {
-        let mut names = content.sections.iter();
-        names.any(|name| name == section.folder_name())
-    };
-    let sections: Vec<_> = SECTIONS.into_iter().filter(is_due).collect();
-    let mut moves = sections
-        .iter()
-        .map(|section| Move::new(folder, &from, &to, *section));
-    let is_done = data_root::create(to.as_path()).is_ok() && moves.all(|one| one.run().is_ok());
+    let from = order.source(folder);
+    let to = safety_copy(folder, order.next_safety_copy);
+    let sections = SECTIONS.into_iter().filter(|one| order.names(*one));
+    let moves: Vec<_> = sections
+        .map(|section| Move::new(folder, &from, &to, section))
+        .collect();
+    let is_done =
+        data_root::create(to.as_path()).is_ok() && moves.iter().all(|one| one.run().is_ok());
     if !is_done {
-        for section in &sections {
-            // What cannot be taken back now is taken back by nobody else, so the others go on.
-            let _taken_back = Move::new(folder, &from, &to, *section).take_back();
+        // One that cannot go back does not keep the others from it.
+        let stuck = moves.iter().filter(|one| one.take_back().is_err()).count();
+        if stuck > 0 {
+            return Err(DataRootError::new(folder, Problem::Unfinished));
         }
     }
-    let _removed = remove_order(folder);
-    if is_done {
-        // What stays here is in nobody's way and goes with the next exchange.
+    // Without the order, what is deleted here is in nobody's way if some of it stays.
+    if remove_order(folder).is_ok() {
         let _removed = remove_folder(&folder.join(INCOMING));
-        for number in safety_copies(folder) {
-            if number != content.next_safety_copy {
+        if is_done {
+            let others = safety_copies(folder).into_iter();
+            for number in others.filter(|number| *number != order.next_safety_copy) {
                 let _removed = remove_folder(&safety_copy(folder, number));
             }
+        } else {
+            let _removed = remove_folder(&to);
         }
+    }
+    Ok(if is_done {
         Exchanged::Done
     } else {
-        let _removed = remove_folder(&to);
         Exchanged::Failed
-    }
+    })
 }
 
+impl Order {
+    /// The order in `content`, or none if it is not one that a program wrote for `folder`.
+    fn parse(content: &[u8], folder: &FileLocation) -> Option<Self> {
+        let order: Self = toml::from_slice(content).ok()?;
+        let is_known = |name: &String| SECTIONS.iter().any(|one| one.folder_name() == name);
+        let is_whole = order.sections.iter().all(is_known)
+            && order.safety_copy != Some(order.next_safety_copy)
+            && order.source(folder).as_path().is_dir();
+        is_whole.then_some(order)
+    }
+
+    /// Where the new sections come from.
+    fn source(&self, folder: &FileLocation) -> FileLocation {
+        self.safety_copy.map_or_else(
+            || folder.join(INCOMING),
+            |number| safety_copy(folder, number),
+        )
+    }
+
+    fn names(&self, section: Section) -> bool {
+        let mut names = self.sections.iter();
+        names.any(|name| name == section.folder_name())
+    }
+}
 /// The way of one section; each step can be repeated after a crash.
 struct Move {
     new: FileLocation,

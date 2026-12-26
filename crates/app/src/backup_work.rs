@@ -239,6 +239,20 @@ impl BackupPlaces {
         if wanted.is_empty() {
             return Ok(DataRestore::None);
         }
+        let prepared = self.prepare_exchange(backup, wanted, progress);
+        if prepared.is_err() {
+            // What stays of it is in nobody's way.
+            let _called_off = self.exchanges.call_off();
+        }
+        prepared.map(|()| DataRestore::AtNextStart)
+    }
+
+    fn prepare_exchange(
+        &self,
+        backup: &mut BackupFile,
+        wanted: &[DataPart],
+        progress: &Progress,
+    ) -> Result<(), Failure> {
         let mut incoming = self.exchanges.begin()?;
         for part in wanted {
             let Some((section, _)) = section_of(*part) else {
@@ -248,8 +262,7 @@ impl BackupPlaces {
             let id = section.folder_name();
             backup.unpack_part(&NativeFileService, id, &folder, progress)?;
         }
-        incoming.schedule(&NativeFileService)?;
-        Ok(DataRestore::AtNextStart)
+        Ok(incoming.schedule(&NativeFileService)?)
     }
 
     fn undo(&self) -> Result<BackupAnswer, Failure> {

@@ -15,6 +15,9 @@ start-data-root-newer = A newer version of Spurwerk wrote the data folder { $fol
 # A file that describes the data folder cannot be read. $folder is the path of the folder.
 start-data-root-damaged = A file in the data folder { $folder } is damaged. Nothing was changed.
 
+# Data of a backup is only partly in place, because another program holds files open. $folder is the path of the data folder.
+start-data-root-unfinished = Spurwerk could not finish restoring your data in { $folder }. Nothing is lost. Close other programs that use files in this folder, then start Spurwerk again.
+
 # The disk of the data folder is full. $folder is the path of the folder.
 start-data-root-no-space = There is no space left for the data folder { $folder }.
 
