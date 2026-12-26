@@ -23,6 +23,7 @@ use spwk_project::api::ArticleUse;
 use spwk_project::api::Command;
 use spwk_project::api::Editor;
 use spwk_project::api::Project;
+use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_testkit::api::check_storage;
 use spwk_testkit::api::sample_photo;
@@ -468,6 +469,33 @@ fn a_damaged_attachment_leaves_the_rest() {
     assert_eq!(opened.scope.track().drawings().len(), 10);
     let copy = storage().write(&opened.scope).unwrap();
     assert_eq!(read(&copy).unwrap().access, Access::Editable);
+}
+
+/// A Project of another program that left the metadata of a photo in it.
+#[test]
+fn an_image_with_metadata_counts_as_damaged() {
+    let written = storage().write(&with_photo(Alternative::Missing)).unwrap();
+    let mut entries = entries(&written);
+    let photo = sample_photo(AUTHOR);
+    let [old, new] = [&entries[4].1, &photo].map(|content| ContentHash::of(content).to_string());
+    let track = String::from_utf8(decompress(&entries[3].1).unwrap()).unwrap();
+    entries[3].1 = compress(track.replace(&old, &new).as_bytes()).unwrap();
+    let name = entries[4].0.replace(&old, &new);
+    let manifest = String::from_utf8(entries[0].1.clone()).unwrap();
+    let old_size = format!("\"size\":{}", entries[4].1.len());
+    let new_size = format!("\"size\":{}", photo.len());
+    let manifest = manifest.replace(&old, &new).replace(&old_size, &new_size);
+    entries[0].1 = manifest.into_bytes();
+    entries[4] = (name, photo);
+
+    let opened = read(&archived(&entries)).unwrap();
+    let report = PartReport {
+        part: ATTACHMENTS,
+        problem: PartProblem::Damaged,
+    };
+    assert_eq!(opened.access, Access::ReadOnly(vec![report]));
+    assert_eq!(opened.scope.used_attachments().count(), 0);
+    assert_eq!(opened.scope.track().drawings().len(), 1);
 }
 
 #[test]

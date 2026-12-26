@@ -1,6 +1,6 @@
 # The Project format
 
-> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -179,12 +179,17 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
 
+A writer should not add an attachment beyond 900 of them or 200 MiB together, so that the parts keep
+their room.
+
 ## Damaged and newer files
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong. The other parts stay
   readable. A reader must not write over a file with a damaged part.
 - An attachment is damaged when its CRC-32 or its SHA-256 is wrong, or when it is an image that cannot
-  be read. The rest of the file stays readable.
+  be read, has too many pixels or carries metadata that a writer has to take out. A reader does not
+  take them out itself, because notes name the image by the SHA-256 of its content. The rest of the
+  file stays readable.
 - A part in an earlier `schemaVersion` is converted when it is read, and written in the present one.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.

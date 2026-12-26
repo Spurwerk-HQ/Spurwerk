@@ -38,6 +38,9 @@ pub enum AttachmentError {
     /// The image has more than [`ImageInfo::MAX_PIXELS`].
     #[error("the image has too many pixels")]
     TooManyPixels,
+    /// The stored image tells more than how it looks.
+    #[error("the image carries metadata")]
+    Metadata,
 }
 
 impl Attachment {
@@ -71,12 +74,13 @@ impl Attachment {
     ///
     /// # Errors
     ///
-    /// Returns an error if the file is empty or too large or an image that cannot be read.
+    /// Returns an error if the file is empty or too large or an image that cannot be read or carries
+    /// other metadata than orientation and colour profile.
     pub fn stored(media_type: MediaType, content: Vec<u8>) -> Result<Self, AttachmentError> {
         check_size(&content)?;
-        let image = match media_type {
-            MediaType::Jpeg => Some(jpeg::info(&content)?),
-            MediaType::Png => Some(png::info(&content)?),
+        let head = match media_type {
+            MediaType::Jpeg => Some(jpeg::head(&content)?),
+            MediaType::Png => Some(png::head(&content)?),
             MediaType::Pdf
             | MediaType::Text
             | MediaType::Docx
@@ -85,10 +89,13 @@ impl Attachment {
             | MediaType::Ods
             | MediaType::Other => None,
         };
+        if head.is_some_and(|head| head.has_metadata) {
+            return Err(AttachmentError::Metadata);
+        }
         Ok(Self {
             hash: ContentHash::of(&content),
             media_type,
-            image,
+            image: head.map(|head| head.info),
             content: content.into(),
         })
     }
@@ -171,6 +178,35 @@ mod tests {
             let again = Attachment::new(attachment.content(), "").unwrap();
             assert_eq!(again, attachment, "a clean image stays as it is");
         }
+    }
+
+    #[test]
+    fn a_stored_image_with_metadata_is_refused() {
+        for image in [sample::jpeg(), sample::png()] {
+            let media_type = MediaType::of(&image, "");
+            let refused = Attachment::stored(media_type, image.clone());
+            assert_eq!(refused, Err(AttachmentError::Metadata));
+
+            let clean = Attachment::new(&image, "").unwrap();
+            let stored = Attachment::stored(media_type, clean.content().to_vec());
+            assert_eq!(stored.as_ref(), Ok(&clean));
+            let followed = [clean.content(), sample::SECRET.as_bytes()].concat();
+            let refused = Attachment::stored(media_type, followed);
+            assert_eq!(refused, Err(AttachmentError::Metadata), "{media_type:?}");
+        }
+    }
+
+    #[test]
+    fn an_image_has_a_limit_of_pixels() {
+        let info = |width: u32| {
+            let mut wide = sample::png();
+            // The width and the height in IHDR.
+            wide[16..20].copy_from_slice(&width.to_be_bytes());
+            wide[20..24].copy_from_slice(&1_u32.to_be_bytes());
+            Attachment::new(&wide, "").map(|image| image.image().unwrap().width)
+        };
+        assert_eq!(info(100_000_000), Ok(100_000_000));
+        assert_eq!(info(100_000_001), Err(AttachmentError::TooManyPixels));
     }
 
     #[test]

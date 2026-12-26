@@ -30,6 +30,9 @@ pub enum Orientation {
 const ORIENTATION: u16 = 0x0112;
 /// The type of a value of two bytes.
 const SHORT: u16 = 3;
+/// The length of Exif data with one entry in one directory: the header, the number of entries, the
+/// entry and the end of the directories.
+const ALONE: usize = 8 + 2 + 12 + 4;
 /// What follows the byte order in every header.
 const MAGIC: u16 = 42;
 
@@ -71,6 +74,11 @@ impl Orientation {
             .and_then(|place| Self::ALL.get(usize::from(place)))
             .copied()
             .unwrap_or_default()
+    }
+
+    /// Whether Exif data holds this tag and nothing else.
+    pub(crate) fn is_alone(exif: &[u8]) -> bool {
+        exif.len() == ALONE && read(exif).is_some()
     }
 
     /// Exif data with nothing but this orientation, or `None` for an upright image.
@@ -143,6 +151,7 @@ mod tests {
         for orientation in Orientation::ALL {
             let exif = orientation.exif().unwrap_or_default();
             assert_eq!(Orientation::of_exif(&exif), orientation);
+            assert_eq!(Orientation::is_alone(&exif), !exif.is_empty());
         }
         assert_eq!(Orientation::RightTop.value(), 6);
     }

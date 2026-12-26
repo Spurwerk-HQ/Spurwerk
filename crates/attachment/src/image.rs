@@ -17,6 +17,14 @@ pub struct ImageInfo {
     pub orientation: Orientation,
 }
 
+/// What walking through an image without decoding it tells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ImageHead {
+    pub(crate) info: ImageInfo,
+    /// Whether the file tells more than how the image looks.
+    pub(crate) has_metadata: bool,
+}
+
 impl ImageInfo {
     /// The most pixels of an image, which bounds what decoding it can take.
     pub const MAX_PIXELS: u64 = 100_000_000;

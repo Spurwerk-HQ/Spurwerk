@@ -5,6 +5,7 @@
 
 use crate::attachment::AttachmentError;
 use crate::byte_reader::ByteReader;
+use crate::image::ImageHead;
 use crate::image::ImageInfo;
 use crate::orientation::Orientation;
 
@@ -32,19 +33,44 @@ struct Segment<'a> {
     pixels: &'a [u8],
 }
 
-/// The segments up to the end of the first image, with nothing that follows it.
-fn segments(jpeg: &[u8]) -> Result<Vec<Segment<'_>>, AttachmentError> {
-    let mut rest = ByteReader(jpeg);
-    if rest.array() != Some([0xff, START]) {
-        return Err(AttachmentError::Image);
+/// The segments up to the end of the first image. An error is the last one.
+struct Segments<'a> {
+    /// What follows the segments that were taken.
+    rest: ByteReader<'a>,
+    is_ended: bool,
+}
+
+impl<'a> Segments<'a> {
+    fn new(jpeg: &'a [u8]) -> Result<Self, AttachmentError> {
+        let mut rest = ByteReader(jpeg);
+        let is_jpeg = rest.array() == Some([0xff, START]);
+        is_jpeg
+            .then_some(Self {
+                rest,
+                is_ended: false,
+            })
+            .ok_or(AttachmentError::Image)
     }
-    let mut segments = Vec::new();
-    loop {
-        let segment = segment(&mut rest).ok_or(AttachmentError::Image)?;
-        if segment.marker == END {
-            return Ok(segments);
+}
+
+impl<'a> Iterator for Segments<'a> {
+    type Item = Result<Segment<'a>, AttachmentError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.is_ended {
+            return None;
         }
-        segments.push(segment);
+        match segment(&mut self.rest) {
+            Some(segment) if segment.marker != END => Some(Ok(segment)),
+            Some(_end) => {
+                self.is_ended = true;
+                None
+            }
+            None => {
+                self.is_ended = true;
+                Some(Err(AttachmentError::Image))
+            }
+        }
     }
 }
 
@@ -93,49 +119,67 @@ const fn is_frame(marker: u8) -> bool {
     matches!(marker, 0xc0..=0xcf) && !matches!(marker, 0xc4 | 0xc8 | 0xcc)
 }
 
-/// What the image is like.
-pub(crate) fn info(jpeg: &[u8]) -> Result<ImageInfo, AttachmentError> {
-    info_of(&segments(jpeg)?)
-}
-
-fn info_of(segments: &[Segment<'_>]) -> Result<ImageInfo, AttachmentError> {
-    let frame = segments.iter().find(|segment| is_frame(segment.marker));
-    let has_pixels = segments.iter().any(|segment| segment.marker == SCAN);
-    let Some([_precision, high, low, left, right, ..]) = frame.map(|frame| frame.data) else {
+/// What the image is like and what else it holds.
+pub(crate) fn head(jpeg: &[u8]) -> Result<ImageHead, AttachmentError> {
+    let mut segments = Segments::new(jpeg)?;
+    let mut frame = None;
+    let mut orientation = None;
+    let mut has_pixels = false;
+    let mut has_metadata = false;
+    for segment in &mut segments {
+        let segment = segment?;
+        has_metadata |= !is_look(&segment) && !is_bare(&segment);
+        if is_frame(segment.marker) {
+            frame.get_or_insert(segment.data);
+        } else if let Some(exif) = exif(&segment) {
+            orientation.get_or_insert_with(|| Orientation::of_exif(exif));
+        }
+        has_pixels |= segment.marker == SCAN;
+    }
+    has_metadata |= !segments.rest.0.is_empty();
+    let Some([_precision, high, low, left, right, ..]) = frame.filter(|_| has_pixels) else {
         return Err(AttachmentError::Image);
     };
-    if !has_pixels {
-        return Err(AttachmentError::Image);
-    }
-    let mut exif = segments
-        .iter()
-        .filter(|segment| segment.marker == EXIF)
-        .filter_map(|segment| segment.data.strip_prefix(EXIF_NAME));
-    let orientation = exif.next().map(Orientation::of_exif);
-    ImageInfo::new(
+    let info = ImageInfo::new(
         u16::from_be_bytes([*left, *right]).into(),
         u16::from_be_bytes([*high, *low]).into(),
         orientation.unwrap_or_default(),
-    )
+    )?;
+    Ok(ImageHead { info, has_metadata })
+}
+
+/// The Exif data in a segment.
+fn exif<'a>(segment: &Segment<'a>) -> Option<&'a [u8]> {
+    let data = (segment.marker == EXIF).then_some(segment.data)?;
+    data.strip_prefix(EXIF_NAME)
+}
+
+/// Whether a segment that does not say how the image looks holds nothing but a density without a
+/// thumbnail or the orientation.
+fn is_bare(segment: &Segment<'_>) -> bool {
+    let is_density = segment.marker == JFIF
+        && segment.data.starts_with(JFIF_NAME)
+        && segment.data.len() == JFIF_LENGTH;
+    is_density || exif(segment).is_some_and(Orientation::is_alone)
 }
 
 /// The image without the segments that do not say how it looks.
 pub(crate) fn cleaned(jpeg: &[u8]) -> Result<Vec<u8>, AttachmentError> {
-    let segments = segments(jpeg)?;
-    let orientation = info_of(&segments)?.orientation;
-    let (jfif, others): (Vec<_>, Vec<_>) = segments
-        .iter()
-        .partition(|segment| segment.marker == JFIF && segment.data.starts_with(JFIF_NAME));
+    let orientation = head(jpeg)?.info.orientation;
+    let mut segments = Segments::new(jpeg)?.filter_map(Result::ok);
+    let jfif =
+        segments.find(|segment| segment.marker == JFIF && segment.data.starts_with(JFIF_NAME));
 
     let mut clean = vec![0xff, START];
-    if let Some([head @ .., _, _]) = jfif.first().and_then(|jfif| jfif.data.get(..JFIF_LENGTH)) {
+    if let Some([head @ .., _, _]) = jfif.and_then(|jfif| jfif.data.get(..JFIF_LENGTH)) {
         write(&mut clean, JFIF, &[head, &[0, 0]].concat());
     }
     if let Some(exif) = orientation.exif() {
         write(&mut clean, EXIF, &[EXIF_NAME, &exif].concat());
     }
-    for segment in others {
-        if is_look(segment) {
+    for segment in Segments::new(jpeg)? {
+        let segment = segment?;
+        if is_look(&segment) {
             write(&mut clean, segment.marker, segment.data);
             clean.extend(segment.pixels);
         }
@@ -171,7 +215,8 @@ mod tests {
         let clean = cleaned(&sample::jpeg()).unwrap();
         assert!(clean.ends_with(&[0xff, END]));
         assert!(clean.starts_with(b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01\x02\0\0\x01\0\x01\0\0"));
-        let segments = segments(&clean).unwrap();
+        let segments: Result<Vec<_>, _> = Segments::new(&clean).unwrap().collect();
+        let segments = segments.unwrap();
         let markers: Vec<_> = segments.iter().map(|segment| segment.marker).collect();
         assert_eq!(markers, [JFIF, EXIF, PROFILE, ADOBE, 0xdb, 0xc0, SCAN]);
         let scan = segments.last().unwrap();
