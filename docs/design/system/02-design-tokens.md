@@ -114,9 +114,9 @@ token it does not set resolves along its base chain to the default theme (ADR-00
 bundled themes of [03](03-colour-and-themes.md) §1 set every colour role. A user theme may set any
 token; a safety token below its minimum falls back as ADR-0010 rule 7 says. The safety tokens are
 `safety.stop-fill`, `safety.stop-on-fill`, `status.warning`, `status.error`, `status.error-text`,
-`control-panel.occupied`, `control-panel.short-circuit`, `control-panel.signal-stop` and
-`component.track-power.*`. Two more kinds of value fall back in the same way, to the first theme up
-the chain where they fit:
+`control-panel.occupied`, `control-panel.short-circuit`, `control-panel.signal-stop`,
+`component.stop-band.*` and `component.track-power.*`. Two more kinds of value fall back in the same
+way, to the first theme up the chain where they fit:
 
 - a colour that is too like the one of an opposite state ([03](03-colour-and-themes.md) §7);
 - a length or a text style outside its limits ([05](05-layout-and-density.md) §9).

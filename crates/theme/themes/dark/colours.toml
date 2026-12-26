@@ -268,6 +268,12 @@ indicator = "selection.indicator"
 # The titles of the columns.
 header = "text.secondary"
 
+[component.stop-band]
+# The band that reports an emergency stop and how far it has come.
+fill = "surface.panel"
+# The texts in it.
+text = "text.primary"
+
 [component.track-power]
 # The fill of the track-power control at rest.
 fill-rest = "surface.sunken"

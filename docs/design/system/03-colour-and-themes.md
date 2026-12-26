@@ -257,9 +257,9 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
 meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and `status.error` on
-`surface.raised`, which menus and dialogs use. Added 2026-12-26: the pairs of the track-power control. Its
-yellow symbol has no minimum on the fill that shows only while the control is pressed, because the
-value of Light, 2.8, is below 3.
+`surface.raised`, which menus and dialogs use. Added 2026-12-26: the pairs of the notice band of an
+emergency stop and of the track-power control. The yellow symbol of the control has no minimum on the
+fill that shows only while it is pressed, because the value of Light, 2.8, is below 3.
 
 | Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|---|---|
@@ -319,6 +319,10 @@ value of Light, 2.8, is below 3.
 | `control-panel.signal-stop` | `canvas.background` | 3 | 4.6 | 5.1 | 3.9 | 7.5 | 7.7 |
 | `control-panel.signal-proceed` | `canvas.background` | 3 | 5.7 | 4.3 | 4.5 | 12.7 | 8.0 |
 | `control-panel.signal-caution` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
+| `component.stop-band.text` | `component.stop-band.fill` | 4.5 (HC 7) | 13.5 | 16.0 | 9.7 | 21.0 | 21.0 |
+| `status.error` | `component.stop-band.fill` | 3 | 4.2 | 5.0 | 3.8 | 7.5 | 7.7 |
+| `status.warning` | `component.stop-band.fill` | 3 | 7.0 | 3.4 | 5.9 | 14.5 | 8.4 |
+| `status.success` | `component.stop-band.fill` | 3 | 5.1 | 4.2 | 4.4 | 12.7 | 8.0 |
 | `component.track-power.label-rest` and `component.track-power.symbol-on` | `component.track-power.fill-rest` | 4.5 (HC 7) | 15.3 | 17.0 | 10.3 | 21.0 | 21.0 |
 | `component.track-power.label-rest` and `component.track-power.symbol-on` | `component.track-power.fill-hover` | 4.5 (HC 7) | 10.7 | 14.9 | 8.6 | 18.4 | 17.6 |
 | `component.track-power.label-rest` and `component.track-power.symbol-on` | `component.track-power.fill-pressed` | 4.5 (HC 7) | 9.3 | 13.5 | 8.0 | 16.4 | 15.3 |

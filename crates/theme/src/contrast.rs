@@ -80,6 +80,12 @@ const PLAIN_SURFACES: &[C] = &[
 const PANEL: &[C] = &[C::SurfacePanel];
 const CANVAS: &[C] = &[C::CanvasBackground];
 const PANEL_OR_DIALOG: &[C] = &[C::SurfacePanel, C::DialogFill];
+const STOP_BAND: &[C] = &[C::StopBandFill];
+const TRACK_POWER: &[C] = &[
+    C::TrackPowerFillRest,
+    C::TrackPowerFillHover,
+    C::TrackPowerFillPressed,
+];
 const BUTTON_FILLS: &[C] = &[C::ButtonFillRest, C::ButtonFillHover, C::ButtonFillPressed];
 
 /// Every pair that the UI draws and that has a minimum.
@@ -183,8 +189,12 @@ const PAIRS: &[Pairs] = &[
     text(&[C::TableTextSelected], &[C::TableRowSelected]),
     text(&[C::TableHeader], PANEL_OR_DIALOG),
     non_text(&[C::TableIndicator], PANEL),
-    text(&[C::TrackPowerLabelRest], &TRACK_POWER_FILLS),
-    non_text(&[C::TrackPowerSymbolOn], &TRACK_POWER_FILLS),
+    text(&[C::StopBandText], STOP_BAND),
+    non_text(&[C::StatusError], STOP_BAND),
+    non_text(&[C::StatusWarning], STOP_BAND),
+    non_text(&[C::StatusSuccess], STOP_BAND),
+    text(&[C::TrackPowerLabelRest], TRACK_POWER),
+    non_text(&[C::TrackPowerSymbolOn], TRACK_POWER),
     non_text(
         &[C::TrackPowerSymbolOff],
         &[C::TrackPowerFillRest, C::TrackPowerFillHover],
@@ -195,11 +205,11 @@ const PAIRS: &[Pairs] = &[
     ),
 ];
 
-/// The colours of the emergency stop, track power, errors, occupied track, short circuits and
+/// The colours of the emergency stop and its report, track power, errors, occupied track, short circuits and
 /// signals at stop, which a theme cannot make unreadable (design system 03 §7).
 ///
 /// A colour comes after those that it is drawn on.
-pub(crate) const SAFETY_TOKENS: [ColourToken; 12] = [
+pub(crate) const SAFETY_TOKENS: [ColourToken; 13] = [
     C::SafetyStopFill,
     C::SafetyStopOnFill,
     C::StatusWarning,
@@ -208,14 +218,16 @@ pub(crate) const SAFETY_TOKENS: [ColourToken; 12] = [
     C::ControlPanelOccupied,
     C::ControlPanelShortCircuit,
     C::ControlPanelSignalStop,
+    C::StopBandText,
     C::TrackPowerLabelRest,
     C::TrackPowerSymbolOn,
     C::TrackPowerSymbolOff,
     C::TrackPowerBorderRest,
 ];
 
-/// The fills of the track-power control, which its label and symbols are drawn on.
-pub(crate) const TRACK_POWER_FILLS: [ColourToken; 3] = [
+/// The grounds that only safety controls have, below their labels and symbols.
+pub(crate) const SAFETY_FILLS: [ColourToken; 4] = [
+    C::StopBandFill,
     C::TrackPowerFillRest,
     C::TrackPowerFillHover,
     C::TrackPowerFillPressed,

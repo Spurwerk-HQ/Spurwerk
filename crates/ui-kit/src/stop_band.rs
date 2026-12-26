@@ -157,7 +157,7 @@ impl<'a> StopBand<'a> {
         let gap = kit.length(LengthToken::Space2);
         let border = kit.stroke(LengthToken::StrokeFocus, ColourToken::StatusError);
         let frame = Frame::NONE
-            .fill(kit.colour(ColourToken::SurfacePanel))
+            .fill(kit.colour(ColourToken::StopBandFill))
             .stroke(border)
             .inner_margin(Margin::from(gap));
         let band = Container {
@@ -198,7 +198,7 @@ impl<'a> StopBand<'a> {
 
     fn report(self, ui: &mut Ui, kit: &Kit, id: Id) {
         let title = id.with("title");
-        let style = (TextToken::BodyStrong, ColourToken::TextPrimary);
+        let style = (TextToken::BodyStrong, ColourToken::StopBandText);
         let symbol = |ui: &Ui, place: Rect| {
             let size = LengthToken::SizeIcon;
             let colour = kit.colour(ColourToken::StatusError);
@@ -236,7 +236,7 @@ fn show_outcome(ui: &mut Ui, kit: &Kit, id: Id, outcome: StopOutcome, text: &str
             SafetySymbol::Warning.paint(ui.painter(), kit, place.center(), size, colour);
         }
     };
-    let style = (TextToken::BodyStrong, ColourToken::TextPrimary);
+    let style = (TextToken::BodyStrong, ColourToken::StopBandText);
     with_symbol(ui, kit, symbol, |ui| {
         text::paragraph(ui, kit, id, text, style);
     });
@@ -246,14 +246,14 @@ fn show_outcome(ui: &mut Ui, kit: &Kit, id: Id, outcome: StopOutcome, text: &str
 
 fn show_line(ui: &mut Ui, kit: &Kit, id: Id, line: &StopLine) {
     let (mark, colour, urgency) = match line.progress {
-        StopProgress::Awaited => (Mark::Busy, ColourToken::TextPrimary, Live::Polite),
+        StopProgress::Awaited => (Mark::Busy, ColourToken::StopBandText, Live::Polite),
         StopProgress::Confirmed => (Mark::Check, ColourToken::StatusSuccess, Live::Polite),
         StopProgress::Lost => (Mark::Error, ColourToken::StatusError, Live::Assertive),
     };
     let symbol = |ui: &Ui, place: Rect| {
         mark::paint(ui.painter(), kit, place, mark, kit.colour(colour));
     };
-    let style = (TextToken::Body, ColourToken::TextPrimary);
+    let style = (TextToken::Body, ColourToken::StopBandText);
     with_symbol(ui, kit, symbol, |ui| {
         text::paragraph(ui, kit, id, &line.text, style);
     });

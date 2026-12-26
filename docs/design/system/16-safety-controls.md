@@ -174,6 +174,9 @@ Releasing:
   return only by further actions (ADR-0011 rule 5).
 - The emergency-stop control never releases; there is no shortcut for releasing, so a release
   always needs the band.
+- The band has tokens of its own, `component.stop-band.fill` → `surface.panel` and
+  `component.stop-band.text` → `text.primary`, so that its texts and symbols stay legible when a theme
+  hides the text or the surface they refer to. Its outline is `status.error`.
 - The band is a region in the F6 order and its button is reachable with Tab. In the accessibility
   tree it is a `Group` named "Emergency stop" whose title is an assertive live node.
 - After the release the band closes and a toast says "Emergency stop released. Track power is

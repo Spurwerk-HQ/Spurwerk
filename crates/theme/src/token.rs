@@ -271,6 +271,10 @@ tokens! {
         TableIndicator table_indicator = "component.table.indicator",
         /// The titles of the columns of a table.
         TableHeader table_header = "component.table.header",
+        /// The band that reports an emergency stop.
+        StopBandFill stop_band_fill = "component.stop-band.fill",
+        /// Text in the band that reports an emergency stop.
+        StopBandText stop_band_text = "component.stop-band.text",
         /// The track-power control at rest.
         TrackPowerFillRest track_power_fill_rest = "component.track-power.fill-rest",
         /// The track-power control under the pointer.
