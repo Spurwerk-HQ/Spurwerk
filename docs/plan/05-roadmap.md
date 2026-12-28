@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-28.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -80,6 +80,10 @@ of release. The general integration API (O-33) and distribution of the full oper
   session without the context in which the code was written reviews it as well; the review is
   recorded in `docs/security-reviews/`, and a vulnerability stays a private security advisory until
   it is fixed (O-70); M9 is the final pass.
+- For every UI change, check the [Flieder UI contract](../design/shared-components.md).
+  Implement, test and document each missing capability there first, even for one consumer.
+  A pending release permits preparation only. Before integration, record the reviewed release
+  and the library tests that cover the required behaviour (ADR-0071).
 - Every new UI text is in the `en-GB` catalogue with a translator comment and in `de-DE`; a
   changed meaning gets a new message ID (ADR-0006); every new UI element takes its look from design
   tokens, each new token has a comment in the default theme and a value in every bundled theme that
@@ -280,8 +284,8 @@ keyboard and exposed to screen readers through AccessKit, and saves and opens an
   formatting conventions from the manifest, language switch without restart, the pack loader's
   fuzz target.
 - Themes (ADR-0010): `theme` with typed token IDs, the Dark theme as the commented default
-  theme, the mapping onto egui's style in `ui-kit`, the `xtask` theme checks, theme switch without
-  restart, the theme loader's fuzz target.
+  theme, the Flieder UI style mapping used by `ui-kit`, the `xtask` theme checks, theme switch
+  without restart, the theme loader's fuzz target.
 - Installation and data (ADR-0015, 04 §8.1): the data root on every platform with its override and
   folder layout, an override accepted only as a missing or empty folder or a data root, and the
   list of overrides in the default data root; settings in the data root with their schema version

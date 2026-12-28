@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-28.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -76,6 +76,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0060](0060-analysis-of-the-wintrack-plan-format-before-1-0.md) | Analysis of the WinTrack plan format before 1.0, as a spike on the owner's own plan files | Accepted; its rule 3 superseded in part by ADR-0062 | O-21 |
 | [0061](0061-a-project-embeds-the-geometry-of-an-imported-layout.md) | A Project embeds the geometry of an imported layout where no article matches | Accepted; supersedes ADR-0020 rule 1 in part | O-23 (notices in a Project) |
 | [0062](0062-import-of-wintrack-plans-in-m1a-without-the-legal-review.md) | The import of WinTrack plans comes in M1a, without the legal review | Accepted; supersedes ADR-0060 rule 3 in part | O-21, O-96 (plans of 9.0 and later) |
+| [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

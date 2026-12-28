@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-24.
+> accepted on 2026-12-20). Last reviewed: 2026-12-28.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -269,7 +269,7 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 
 | Crate | Responsibility |
 |---|---|
-| `ui-kit` | The components of the design system (§7.8, R-UI-23) with their accessibility nodes; maps the resolved theme onto egui's style and visuals; widgets, icons; renders the declared views and contributions of `ports-component`; draws the menu bar in the window on Windows and Linux from the same description that `platform-native` turns into the macOS menu bar (ADR-0056), and holds the table and the tree as widgets of its own (§10). |
+| `ui-kit` | Implements the design system (§7.8, R-UI-23) by composing Flieder UI widgets, including the table and tree (§10). Supplies the resolved theme, icons, object identities and accessible names. Renders the declared views and contributions of `ports-component`. Draws the menu bar in the window on Windows and Linux from the same description that `platform-native` turns into the macOS menu bar (ADR-0056). |
 | `ui-translator-tools` | The language selector with each language's completeness, template export, pack check and reload (R-L10N-6 to R-L10N-8), on top of `l10n`. |
 | `ui-theme-tools` | The theme selector, gallery, theme check and theme editor (R-UI-17, R-UI-18), on top of `theme`. |
 | `ui-canvas` | The 2D plan viewport (§7.2): wgpu paint callback, retained tessellation, level of detail, spatial index, tools and overlays. |
@@ -989,17 +989,26 @@ spikes.
   canvas and its overlays, control-panel and throttle patterns, the reserved safety controls, the
   print style, writing style, motion and the brand (logo and app icon, O-77), and the register of
   the deviations that egui forces.
-  `ui-kit` implements its components; the gallery (R-UI-17) shows them; a UI change that needs
-  something new changes the design system first.
+  `ui-kit` implements its components by composition. The gallery (R-UI-17) shows them.
+  A UI change that needs something new changes the design system first.
+- **[Flieder UI](../design/shared-components.md)** (ADR-0071, O-102): `theme`
+  uses the `flieder-design` themes. `l10n` uses the renderer-independent `flieder-i18n`
+  Fluent runtime with the language packs and per-message fallback of §7.6. Only `ui-kit`
+  binds `flieder-egui` widgets to the resolved Spurwerk profile. Keep the four common modes
+  alongside Dimmed and System contrast (§7.7), the local pack formats and the independent
+  safety controls. Implement and test all new or changed widgets, variants, interactions
+  and supporting APIs in Flieder UI before integration, including those for Spurwerk alone.
+  Each release passes the existing dependency review before adoption.
 - **Accessibility layer:** AccessKit (R-UI-4) exposes every `ui-kit` component with name, role,
   state and value. The plan canvas and the control panel expose their objects as accessibility
   nodes, with focusable objects, an object list and the inspector as the accessible alternative
   (R-UI-25); occupancy, signal aspects, findings and the emergency stop are announced (R-UI-24).
   The M0 spike verified that it reaches the screen readers, with NVDA and Narrator on Windows and
-  with Orca on Linux, with gaps in egui's own widgets that `ui-kit` fills; on Linux, AccessKit's
-  AT-SPI adapter does not yet pass a drop-down list's choice and expanded state or a value text,
-  and until it does, `ui-kit` gives Orca the choice as a selected child of the field (O-37). macOS
-  follows once a Mac is available (O-74).
+  with Orca on Linux, with gaps in egui's own widgets that `ui-kit` fills through
+  Flieder UI. On Linux, AccessKit's AT-SPI adapter does not yet pass a drop-down list's
+  choice and expanded state or a value text. Until it does, `ui-kit` uses Flieder UI to give
+  Orca the choice as a selected child of the field (O-37). macOS follows once a Mac is
+  available (O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling between
   the design system's text floor and the platform's maximum, a factor below 1.0 included (O-78,
@@ -1403,7 +1412,7 @@ workspace with the features this table names and no others.
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`; `default_fonts` left out by @greluc on 2026-12-21, so egui's Hack and Ubuntu Light are not bundled and the app loads only the fonts of ADR-0022 rule 2 (Noto Sans, Noto Sans Mono); corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named, or libwayland is linked at build time; `winit`'s `wayland-csd-adwaita` is kept, chosen by @greluc on 2026-12-21, so GNOME, which offers no server-side decorations, draws a frame with the title: it resolves to `sctk-adwaita` 0.10.1 (MIT, pure Rust), embeds the font Cantarell Regular (OFL-1.1), which takes a row in 06 §7 and the third-party notices under ADR-0022 rule 2 when it is pinned in M0b, and runs `gsettings`, `fc-match` and `dbus-send` as child processes; without it the frame is a plain bar without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
 | Docking | `egui_tiles` | 0.19.0 | Chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the item is rebuilt; the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
-| Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
+| Table and list | Custom Flieder UI widget composed in `ui-kit` (§7.8) | – | The custom table chosen by @greluc on 2026-12-23 shares rows, selection and keyboard code with the tree (design system 12 §5, §6). The crates reviewed for egui 0.38 lacked table nodes for AccessKit, keyboard handling, selection or object-based row identities. Under ADR-0071, assess the fallback in Flieder UI if frozen columns or grouped headers become requirements. The candidate is `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows), which @greluc kept on 2026-12-21 as the fallback for machines without Vulkan, DX12 or Metal |
 | Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |

@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -33,7 +33,7 @@ All input components share these rules:
 | Platform profile | Text editing keys come from the platform through egui |
 | Text | Label and hint from Fluent; user text as typed |
 | Motion | None |
-| egui | A styled egui text edit |
+| egui | A Flieder UI text field |
 | Tests | Standard, plus input through an input method in the M0 spike |
 | Sources | Part 01 §7; part 03 §3.4 |
 
@@ -54,7 +54,7 @@ All input components share these rules:
 | Platform profile | Decimal separator from the language pack, never from the operating system alone |
 | Text | The unit symbol from the language pack; the value aligns at the end of the field |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, built on egui's text edit; egui 0.38.0's `DragValue` drops its unit from the value while it is edited, so NVDA reads the bare number. On Linux, accesskit_unix 0.24.2 passes no value text to AT-SPI, so Orca reads the bare number until an AccessKit release carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)) (O-37) |
+| egui | A Flieder UI number field built on egui's text edit; egui 0.38.0's `DragValue` drops its unit from the value while it is edited, so NVDA reads the bare number. On Linux, accesskit_unix 0.24.2 passes no value text to AT-SPI, so Orca reads the bare number until an AccessKit release carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)) (O-37) |
 | Tests | Standard, plus parsing tests for every unit format of R-UI-8 |
 | Sources | R-UI-8; part 03 §3.4 (forgiving formats); [04](04-typography.md) §4 |
 
@@ -75,7 +75,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | The label states the option positively ("Show grid", not "Hide grid") |
 | Motion | None |
-| egui | A styled egui check box |
+| egui | A Flieder UI check box |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -96,7 +96,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Options are parallel phrases |
 | Motion | None |
-| egui | A styled egui radio button in a group of our own |
+| egui | A Flieder UI radio group |
 | Tests | Standard |
 | Sources | Part 02 §7; [05](05-layout-and-density.md) §3 (round only where the shape means something) |
 
@@ -117,7 +117,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Options from Fluent or from data |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | A styled egui combo box. egui 0.38.0 leaves the list unnamed, makes its options toggle buttons and sets no expanded state ([emilk/egui#9339](https://github.com/emilk/egui/issues/9339)), so `ui-kit` sets the list's name, the options' role and selected state and the field's expanded state. egui opens the list on Space or Enter but not on Alt+Down, leaves the focus on the field until Down enters the list at its first option, drops the focus when Escape closes the list, and closes the list on a choice only by pointer; `ui-kit` also opens it on Alt+Down, focuses the current choice in the frame after the list opens, closes it when Enter chooses, and returns the focus to the field. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, `ui-kit` gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. The expanded state reaches Orca only once a release maps it, but with the focus on the current choice Orca 48.1 announces the opened list as "Article List with 3 items, 24611 left" in GNOME on Wayland and on Xorg, reads only each option's name while the selected state follows the focus, and reads "Article combo box" with the choice when the list closes (O-37) |
+| egui | A Flieder UI combo box. egui 0.38.0 leaves the list unnamed, makes its options toggle buttons and sets no expanded state ([emilk/egui#9339](https://github.com/emilk/egui/issues/9339)), so Flieder UI sets the list's name, the options' role and selected state and the field's expanded state. egui opens the list on Space or Enter but not on Alt+Down, leaves the focus on the field until Down enters the list at its first option, drops the focus when Escape closes the list, and closes the list on a choice only by pointer; Flieder UI also opens it on Alt+Down, focuses the current choice in the frame after the list opens, closes it when Enter chooses, and returns the focus to the field. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, Flieder UI gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. The expanded state reaches Orca only once a release maps it, but with the focus on the current choice Orca 48.1 announces the opened list as "Article List with 3 items, 24611 left" in GNOME on Wayland and on Xorg, reads only each option's name while the selected state follows the focus, and reads "Article combo box" with the choice when the list closes (O-37) |
 | Tests | Standard, plus a tree test that on Linux the closed field has exactly one selected child with the current choice, and none while the list is open; and a keyboard test that Space, Enter and Alt+Down open the list with the focus and the selected state on the current choice, that the selected state follows the focus, and that Enter and Escape close the list with the focus on the field, Escape without changing the choice |
 | Sources | Part 02 §7; the [select-only combo box](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) of the WAI-ARIA Authoring Practices (page of 2025-08-12, read 2026-12-20): the highlighted option carries the selected state, and Escape keeps the value |
 
@@ -138,7 +138,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Value text with its unit |
 | Motion | None |
-| egui | A styled egui slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so `ui-kit` sets the value text with the unit on the slider and hides that field. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
+| egui | A Flieder UI slider; egui 0.38.0's slider has no value text, and its value field is a second focusable `SpinButton` of the same name, so Flieder UI sets the value text with the unit on the slider and hides that field. On Linux, that value text reaches Orca only with an AccessKit release that carries `Value.Text` ([AccessKit/accesskit#891](https://github.com/AccessKit/accesskit/pull/891)); until then Orca 48.1 reads the number and a percentage (O-37) |
 | Tests | Standard |
 | Sources | Part 03 §3.1 |
 
@@ -159,6 +159,6 @@ All input components share these rules:
 | Platform profile | The shortcut of find ([13](13-patterns.md) §2) |
 | Text | Hint text inside the empty field is allowed here, because the symbol and the accessible name label it |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | A Flieder UI search field |
 | Tests | Standard |
 | Sources | Part 03 §3.3 |

@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -25,7 +25,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows, and a header released over another of the app's windows docks there only when the compositor reports the pointer's enter within 250 ms, as Mutter does; otherwise it floats, and "Move to…" moves it (O-89, ADR-0040 rule 2). Every window can go full screen on a monitor the user chooses (R-UI-30); how the monitor is chosen is designed here before M0b, knowing that egui 0.38.1 names monitors only by their position in the system's list and gives the app no list of them ([04](../../plan/04-architecture.md) §7.1) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
-| egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` gives the window and every panel the role and name above (O-37). eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); until an egui release carries the fix, docking is the accessible way, a row of the register of egui deviations ([08](08-component-format.md) §2) records the gap, and while the main window's AccessKit adapter is active, floating a panel shows a notice in the notice band, announced politely, that the window cannot be read yet and that docking brings the panel back, until the user dismisses it (O-92, ADR-0049) |
+| egui | Flieder UI panels in eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator with a Tab stop of its own, so `ui-kit` supplies the role and name above through Flieder UI (O-37). eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); until an egui release carries the fix, docking is the accessible way, a row of the register of egui deviations ([08](08-component-format.md) §2) records the gap, and while the main window's AccessKit adapter is active, floating a panel shows a notice in the notice band, announced politely, that the window cannot be read yet and that docking brings the panel back, until the user dismisses it (O-92, ADR-0049) |
 | Tests | Standard, plus the docking check of ADR-0033 on Windows, X11 and Wayland, under XWayland for the setting of ADR-0040 rule 3, and on macOS once a Mac is available (O-74); under Wayland also on KWin for the drop by the pointer's enter; the tree test checks every window's tree, and once egui gives floating windows an adapter, a test asserts one for every open window (O-92) |
 | Sources | R-UI-1, R-UI-2, R-UI-30; part 02 §7 and §8 item 4 |
 
@@ -49,7 +49,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | Short nouns; a long label truncates with an ellipsis and shows in full in the tooltip |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | A custom Flieder UI widget composed in `ui-kit` |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -70,7 +70,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | Button order ([13](13-patterns.md) §2) |
 | Text | The title asks or names the task; buttons name outcomes, never OK, Yes or No ([07](07-writing-style.md)) |
 | Motion | `motion.normal` to open; none under reduced motion |
-| egui | An egui window in a modal layer below the safety controls' layer ([16](16-safety-controls.md) §2); egui 0.38.0's `Modal` is a `Dialog` without a name and without the modal flag ([emilk/egui#9085](https://github.com/emilk/egui/issues/9085)), so `ui-kit` names it from the title and marks it modal (O-37) |
+| egui | A Flieder UI dialog in a modal layer below the safety controls' layer ([16](16-safety-controls.md) §2); egui 0.38.0's `Modal` is a `Dialog` without a name and without the modal flag ([emilk/egui#9085](https://github.com/emilk/egui/issues/9085)), so Flieder UI must name it from the title and mark it modal (O-37) |
 | Tests | Standard, plus focus return and the safety controls staying operable while it is open |
 | Sources | Part 02 §7 and §8 item 5; part 03 §3.4 |
 
@@ -91,7 +91,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | Labels without colon ([07](07-writing-style.md)); units as in the number field |
 | Motion | None |
-| egui | A layout of our own in `ui-kit`; egui 0.38.0's `heading` is a plain label ([emilk/egui#9086](https://github.com/emilk/egui/issues/9086)), so `ui-kit` gives section headings the `Heading` role (O-37) |
+| egui | A Flieder UI layout composed in `ui-kit`. egui 0.38.0's `heading` is a plain label ([emilk/egui#9086](https://github.com/emilk/egui/issues/9086)), so Flieder UI gives section headings the `Heading` role (O-37) |
 | Tests | Standard, plus the multiple-selection states |
 | Sources | Part 03 §3.1; R-UI-25 |
 
@@ -112,7 +112,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | The modifier for adding to the selection |
 | Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, chosen by @greluc on 2026-12-23 (04 §10), which shares rows, selection and keyboard code with the tree (§6). Rows and cells take their ids from the object, not from the index, so focus stays with the object after sorting. The table holds one focus and names the current cell or row as active descendant, because egui drops the focus of a widget it does not draw. Checked with NVDA, Narrator and Orca once built (O-37). No crate fits: egui_extras 0.38.1's table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)) |
+| egui | Implement the custom table chosen by @greluc on 2026-12-23 (04 §10) in Flieder UI. Share rows, selection and keyboard code with the tree (§6). Rows and cells take their ids from the object, not from the index, so focus stays with the object after sorting. The table holds one focus and names the current cell or row as active descendant, because egui drops the focus of a widget it does not draw. Checked with NVDA, Narrator and Orca once built (O-37). The reviewed egui_extras 0.38.1 table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)) |
 | Tests | Standard, plus 100 000 rows for speed and the row count |
 | Sources | [04](04-typography.md) §4; [05](05-layout-and-density.md) §2 |
 
@@ -133,7 +133,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | As the table |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | A custom Flieder UI widget composed in `ui-kit` |
 | Tests | Standard |
 | Sources | Part 02 §6.2 (the Tree role on each platform) |
 
@@ -154,7 +154,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | Short; coordinates in the Project's units |
 | Motion | None |
-| egui | A layout of our own in `ui-kit`; its live node keeps a fixed id ([13](13-patterns.md) §10) |
+| egui | A Flieder UI status bar whose live node keeps a fixed id ([13](13-patterns.md) §10) |
 | Tests | Standard |
 | Sources | [16](16-safety-controls.md) §4 and §7 |
 
@@ -175,7 +175,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | Name, then the shortcut in the platform's notation, sentence case |
 | Motion | `motion.fast` to appear; none under reduced motion |
-| egui | egui's tooltip, styled in `ui-kit` |
+| egui | A Flieder UI tooltip |
 | Tests | Standard, plus WCAG 2.2 SC 1.4.13 (dismissible, hoverable, persistent) |
 | Sources | Part 02 §7 and §8 item 16 |
 
@@ -196,7 +196,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | None |
 | Text | "Exporting… 40 %" |
 | Motion | The busy mark turns with `motion.slow` per step; under reduced motion it is a static mark beside the text "Working" ([06](06-motion.md) §4) |
-| egui | A widget of our own in `ui-kit` |
+| egui | A custom Flieder UI widget composed in `ui-kit` |
 | Tests | Standard, plus the reduced-motion form |
 | Sources | Part 03 §3.5 |
 
@@ -217,6 +217,6 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Platform profile | Stays as long as the platform's message duration where it is reported, otherwise `delay.toast` (part 02 §8 item 18) |
 | Text | One sentence; the action a verb |
 | Motion | `motion.normal` to slide in; none under reduced motion |
-| egui | A widget of our own in `ui-kit`, at the trailing bottom corner of the window |
+| egui | A Flieder UI toast placed by `ui-kit` at the trailing bottom corner of the window |
 | Tests | Standard, plus pausing and the message log entry |
 | Sources | Part 02 §8 item 18 |
