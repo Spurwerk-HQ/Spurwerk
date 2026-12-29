@@ -59,8 +59,9 @@ Spurwerk assigns the shared responsibilities to the crates in its architecture.
 
 [ADR-0073](../adr/0073-flieder-host-integration.md) governs role sizes and publication
 choices. Apply the full input report before resolving the saved size. Precise-only
-devices permit 36/8 and, on request, Compact. Compact uses 32 dip for standard
-actions, toggles and searches, 28 dip for other targets and 6 dip gaps. The product
+devices permit 36/8 and, on request, Compact. In [Compact](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/density.md#measure-once-per-layout),
+targets are at least 28 dip wide with 6 dip gaps. Minimum height is 32 dip for
+standard actions, toggles and searches and 28 dip for other targets. The product
 keeps 48/12 for mixed, touch and unknown input, overriding the hybrid option.
 Preserve the choice when capabilities change. Recompute layout for text size changes.
 
@@ -72,6 +73,14 @@ and filtering. In views with a context menu, retain its target until selection
 or dismissal. Use `context_menu_outcome_at` to distinguish an open menu,
 cancellation and selection. Close the menu and clear its target on a change
 of workspace.
+
+Keep the profile drop-downs until the shared control meets the
+[cancellation rules](system/13-patterns.md) and can expose a field hint.
+On macOS, press ⌘-period once to close the open list and return focus to
+the field. Press it again to close Settings. A theme warning stays visible
+and is the field's accessible description. Confirming the same profile ID
+must retain its selected palette. Check these behaviours before adopting
+[`Choices::combo`](https://github.com/greluc/flieder/blob/v0.4.1/crates/flieder-egui/src/inputs/combo.rs).
 
 [ADR-0075](../adr/0075-flieder-menu-release.md) pins the responsive menu
 API for O-107. Use `MenuSpace` to reserve a whole work target. Test one

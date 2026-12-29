@@ -111,23 +111,48 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
     }
 }
 
+fn profile_settings(platform: Platform, tag: &str) -> Window {
+    let mut window = Start {
+        platform,
+        user_themes: vec![user_theme("surface.window = \"#010203\"")],
+        preferences: Preferences {
+            look: always("own"),
+            ..in_language(tag)
+        },
+        ..Start::default()
+    }
+    .open();
+    window.open_settings("settings-appearance");
+    window
+}
+
+#[test]
+fn command_full_stop_closes_the_profile_list_before_settings() {
+    for field in ["Theme", "Profile mode"] {
+        let mut window = profile_settings(Platform::MacOs, "en-GB");
+        window.tab_to(field);
+        window.press(Modifiers::NONE, Key::Space);
+        window.harness.get_by_role(Role::ListBox);
+        window.press(Modifiers::COMMAND, Key::Period);
+        assert!(window.harness.query_by_role(Role::ListBox).is_none());
+        assert_eq!(window.focused().as_deref(), Some(field));
+        window.press(Modifiers::COMMAND, Key::Period);
+        assert!(
+            window
+                .harness
+                .query_by_role_and_label(Role::ComboBox, field)
+                .is_none()
+        );
+    }
+}
+
 #[test]
 fn the_profile_mode_follows_its_theme_in_both_languages() {
     for (tag, field, default, dark, light) in [
         ("en-GB", "Profile mode", "Profile default", "Dark", "Light"),
         ("de-DE", "Profilmodus", "Profilvorgabe", "Dunkel", "Hell"),
     ] {
-        let mut window = Start {
-            platform: Platform::Linux,
-            user_themes: vec![user_theme("surface.window = \"#010203\"")],
-            preferences: Preferences {
-                look: always("own"),
-                ..in_language(tag)
-            },
-            ..Start::default()
-        }
-        .open();
-        window.open_settings("settings-appearance");
+        let mut window = profile_settings(Platform::Linux, tag);
         window.tab_to("Theme");
         window.press(Modifiers::NONE, Key::Tab);
         assert_eq!(window.focused().as_deref(), Some(field));
@@ -151,6 +176,10 @@ fn the_profile_mode_follows_its_theme_in_both_languages() {
         window.press(Modifiers::NONE, Key::ArrowDown);
         window.press(Modifiers::NONE, Key::Enter);
         assert_eq!(window.focused().as_deref(), Some(field));
+        assert_eq!(current(&window).as_deref(), Some(light));
+        window.tab_to("Theme");
+        window.press(Modifiers::NONE, Key::Space);
+        window.press(Modifiers::NONE, Key::Enter);
         assert_eq!(current(&window).as_deref(), Some(light));
         assert!(window.harness.state().kit.theme().is_light());
         let saved = window.saved.borrow().last().expect("saved choice").clone();
