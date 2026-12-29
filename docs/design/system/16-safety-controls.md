@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -9,6 +9,11 @@ tables follow [08](08-component-format.md) §1. Sources: R-SAFE-2 to R-SAFE-4, R
 R-SAFE-10 and R-SAFE-13, ADR-0011 rules 4 to 6 and 11, O-80, the
 [synthesis](../research/05-synthesis.md) §2.10, and parts 01 §8, 02 §7 and §8 and 04 §2.6 and §6
 of the research.
+
+In System contrast, follow the [local background rule](03-colour-and-themes.md) §3. Test
+custom mid-grey as well as the four Windows presets. On `#7F7F7F` both available stop reds
+fall below 3:1. Protect just the affected safety drawing. Keep its position, target, focus,
+accessible name and activation on press unchanged.
 
 ## 1. Decisions
 
