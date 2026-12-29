@@ -1261,6 +1261,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "flieder-design"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cee70084c6969ee39838790c8f5176fc1748ef35984177b045c6301e72daad9f"
+
+[[package]]
+name = "flieder-egui"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94f4bdcae2815a6efaee5092770d2612069f07265b9bbd4f1b81a3503ef00be3"
+dependencies = [
+ "egui",
+ "flieder-design",
+]
+
+[[package]]
+name = "flieder-i18n"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b84a8a8bd126e560f21bca999d9f21671955604ac26c50e7007bda5988c30493"
+dependencies = [
+ "flieder-design",
+ "fluent-bundle",
+ "intl-memoizer",
+ "unic-langid",
+]
+
+[[package]]
 name = "float-cmp"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3628,6 +3656,7 @@ dependencies = [
 name = "spwk-l10n"
 version = "0.0.0"
 dependencies = [
+ "flieder-i18n",
  "fluent-bundle",
  "serde",
  "spwk-shared-kernel",
@@ -3733,6 +3762,7 @@ dependencies = [
 name = "spwk-theme"
 version = "0.0.0"
 dependencies = [
+ "flieder-design",
  "serde",
  "thiserror 2.0.21",
  "toml",
@@ -3779,6 +3809,7 @@ version = "0.0.0"
 dependencies = [
  "eframe",
  "egui_kittest",
+ "flieder-egui",
  "spwk-ports-platform",
  "spwk-testkit",
  "spwk-theme",

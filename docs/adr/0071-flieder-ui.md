@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-28.
 
-- **Status:** Accepted on 2026-12-28 by @greluc for implementation in Flieder UI and the existing profiles
+- **Status:** Accepted on 2026-12-28 by @greluc for implementation in Flieder UI and the existing profiles. Superseded for rule 1 on the default accent by ADR-0072.
 - **Date:** 2026-12-28
 - **Deciders:** @greluc
 - **Related:** R-UI-4, R-UI-5, R-UI-10, R-UI-14 to R-UI-19, R-UI-23 to R-UI-27 · R-L10N-1,

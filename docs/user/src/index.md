@@ -9,6 +9,9 @@ settings. You cannot draw a track plan yet, and Spurwerk cannot connect to a com
 This guide comes with the program and works without an internet connection. Spurwerk sends nothing
 over the network, and neither does the guide.
 
+Open *Appearance* to choose colours for this page. *System* follows your browser on screen
+and uses a dark background in print preview. Select *Light paper* to print on white.
+
 | You want to | Read |
 |---|---|
 | start Spurwerk for the first time | [Install Spurwerk](install.md) |

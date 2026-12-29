@@ -9,7 +9,7 @@ A change takes effect at once and is kept for the next start.
 
 - **Language:** English and German come with the program. Every language is listed in itself, with
   the share of the texts that it has. A text that is missing appears in English.
-- **Theme:** the colours of the program.
+- **Theme** sets the colours of the program. This version comes with *Dark*.
 - **Scale:** the size of everything in the window, from 80 % to 200 %.
 
 ## Add a language {#add}

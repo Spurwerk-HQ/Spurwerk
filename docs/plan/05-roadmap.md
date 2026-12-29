@@ -1025,6 +1025,14 @@ run on real equipment and its model is in the hardware compatibility list (O-69)
 data in any release artefact (O-23); install,
 update, uninstall and leftover checks passed on every platform and architecture.
 
+### Flieder acceptance across milestones
+
+For R-UI-10 and R-UI-14 to R-UI-27 check the [host and shared API boundary](../design/shared-components.md)
+at each UI milestone. Verify touch and precise input, fixed preferences, System, all four palettes,
+Dimmed, custom accents, motion, catalogue fallback and the independent stop where present.
+For R-DOC-9 and R-IO-12 check each applicable screen edition and the light paper proof.
+Track native and assistive-technology evidence separately from automated contrast tests.
+
 ## 4. Requirement coverage
 
 Every requirement of 03 and its milestone. "After 1.0" holds the **C** requirements, the

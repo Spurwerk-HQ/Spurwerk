@@ -1,6 +1,6 @@
 # Design system
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-28.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-29.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
@@ -42,9 +42,10 @@ reviewed in their pull requests.
 | O-81 | A neutral set of control-panel states of our own: grey steps for normal states, colour only for a deviation; the accent marks interaction only | [03](03-colour-and-themes.md) §5, §8 |
 | O-82 | Noto Sans for text and Noto Sans Mono for numbers, both under the SIL Open Font Licence 1.1, under rule 2 of ADR-0022 | [04](04-typography.md) §1 |
 
-Further choices of the same review: the deep violet `#3C1F66` as the accent in every theme, Tabler
-Icons with our own railway symbols as the icon set, small radii, compact density, one primary
-action per context, and tests over the real token files.
+[ADR-0072](../../adr/0072-flieder-brand-and-media.md) sets the current Flieder palettes,
+precise and touch sizes, proportional Tabler outlines, motion and document editions. Keep
+one primary action per context and test the actual token files. The tables record the
+original design reviews. Apply ADR-0072 wherever it supersedes a review choice.
 
 Version 1b rests on these choices of @greluc on 2026-12-09:
 
@@ -63,7 +64,7 @@ Version 1b rests on these choices of @greluc on 2026-12-09:
 | Toolbars | Icons only, with name and shortcut in the tooltip | [10](10-components-actions.md) §3 |
 | Destructive actions | A standard button with error-coloured label and border; a red fill is the emergency stop's alone | [13](13-patterns.md) §7 |
 | Decoder writes | One confirmation per batch, after an automatic backup | [13](13-patterns.md) §8 |
-| Print | Black and grey on white, colour as an addition that can be switched off, no violet | [17](17-print-style.md) §1 |
+| Print | Four document editions, Light on paper and Dark on screen, with a monochrome proof | [17](17-print-style.md) §1 |
 
 Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand.md) §1.
 

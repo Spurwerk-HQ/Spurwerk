@@ -71,6 +71,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "flieder-design"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cee70084c6969ee39838790c8f5176fc1748ef35984177b045c6301e72daad9f"
+
+[[package]]
 name = "fluent-bundle"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -418,6 +424,7 @@ version = "0.0.0"
 name = "spwk-theme"
 version = "0.0.0"
 dependencies = [
+ "flieder-design",
  "serde",
  "thiserror",
  "toml",

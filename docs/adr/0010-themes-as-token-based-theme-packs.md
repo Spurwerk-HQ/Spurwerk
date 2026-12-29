@@ -3,7 +3,7 @@
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-09.
 
 - **Status:** Accepted on 2026-12-09 by @greluc, with rules 1, 2, 5, 8 and 10 amended on
-  acceptance
+  acceptance. Superseded for rule 5 on initial appearance by ADR-0072.
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** R-UI-4, R-UI-5, R-UI-10, R-UI-14 to R-UI-20, R-UI-23, R-UI-26 · R-DOC-8 · R-SEC-2 ·

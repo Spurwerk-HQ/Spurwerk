@@ -1,6 +1,6 @@
 # Motion
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 When the UI moves, how fast, and what replaces motion when the user asks for less. Sources: the
 [synthesis](../research/05-synthesis.md) §2.2 rule 7 and part 03 §7 of the research.
@@ -10,7 +10,7 @@ When the UI moves, how fast, and what replaces motion when the user asks for les
 | Token | Value | Used for |
 |---|---|---|
 | `motion.instant` | 0 ms | Everything not listed below |
-| `motion.fast` | 100 ms | Small feedback: a disclosure opening, a tooltip appearing |
+| `motion.fast` | 120 ms | Small feedback: a disclosure opening, a tooltip appearing |
 | `motion.normal` | 200 ms | A panel or popover opening or closing, a message sliding in |
 | `motion.slow` | 300 ms | A canvas view moving to a new position, such as "zoom to fit" |
 | `easing.enter` | Bézier (0, 0) (0.58, 1) | Elements arriving: fast start, slow end |

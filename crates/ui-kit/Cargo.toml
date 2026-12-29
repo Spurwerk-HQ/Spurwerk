@@ -17,6 +17,7 @@ workspace = true
 
 [dependencies]
 eframe.workspace = true
+flieder-egui.workspace = true
 spwk-ports-platform.workspace = true
 spwk-theme.workspace = true
 
