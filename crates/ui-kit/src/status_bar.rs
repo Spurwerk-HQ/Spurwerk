@@ -71,6 +71,9 @@ impl<'a> StatusBar<'a> {
             .show(ui, |ui| {
                 bar.show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+                    let text_height = kit.theme().text_style(TextToken::Caption).line_height.get();
+                    ui.spacing_mut().interact_size.y =
+                        text_height.max(kit.length(LengthToken::SizeIconSmall));
                     ui.horizontal_wrapped(|ui| {
                         for (index, segment) in self.segments.iter().enumerate() {
                             show_segment(ui, kit, id.with(index), segment);
@@ -95,7 +98,7 @@ fn show_segment(ui: &mut Ui, kit: &Kit, id: Id, segment: &StatusSegment) {
     let line = text::line(ui, &segment.text, kit.font(TextToken::Caption), room);
     let size = vec2(
         line.size().x + lead + 2.0 * padding,
-        kit.length(LengthToken::SizeRowDense),
+        ui.spacing().interact_size.y,
     );
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     if rect.left() > ui.max_rect().left() {

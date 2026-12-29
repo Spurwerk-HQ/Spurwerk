@@ -48,7 +48,7 @@ impl SafetySymbol {
         let scale = kit.length(size) / GRID;
         let origin = centre - Vec2::splat(kit.length(size) / 2.0);
         let at = |[x, y]: [f32; 2]| origin + Vec2::from([x, y]) * scale;
-        let stroke = Stroke::new(kit.length(LengthToken::StrokeIcon), colour);
+        let stroke = Stroke::new(spwk_theme::api::RAILWAY_STROKE, colour);
         let line = |points: Vec<Pos2>| {
             painter.add(Shape::line(points, stroke));
         };

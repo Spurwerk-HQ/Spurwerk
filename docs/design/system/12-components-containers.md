@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -31,6 +31,12 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 
 Floating panel windows and throttle windows that show operation carry the safety controls
 ([16](16-safety-controls.md) §2).
+
+A narrow header keeps the target sizes and gaps of [05](05-layout-and-density.md) §2.
+When shortening the titles leaves too little room, the titles and the menu button scroll
+horizontally as one row. The focused control comes into view. In a low window the workspace
+switcher and its panels scroll vertically as a unit between the safety controls and the status
+bar. The controls and the status bar stay in place.
 
 **Full screen on a chosen monitor** (R-UI-30, ADR-0040 rule 4). "Full screen…" is in the View menu
 of the main window and in the menu of every panel in a floating window. With one monitor the window
@@ -156,7 +162,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | Lasting states of the whole app: the backend label, the connection watchdog of every command station ([16](16-safety-controls.md) §8), warnings such as a missing external stop input, the last message, the pointer's coordinates |
 | Anatomy | Segments separated by hairlines; what finds no room goes to a further row |
 | Variants | One per window that has a toolbar; no bar while it has nothing to say |
-| Sizes | Height `size.row-dense`; text `type.caption`, numbers `type.number-caption` |
+| Sizes | Read-only rows use the line height of `type.caption` or the height of the warning symbol if larger. Links and buttons use the target sizes and gaps of [05](05-layout-and-density.md) §2. Text `type.caption`, numbers `type.number-caption` |
 | States | A segment with a warning shows the warning symbol and text |
 | Component tokens | `component.status-bar.fill` → `surface.window`; `component.status-bar.text` → `text.secondary`; a warning segment's text → `text.primary` |
 | Keyboard | Its links and buttons are in the Tab order of the window's last region |

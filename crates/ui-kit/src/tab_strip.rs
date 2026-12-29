@@ -114,7 +114,7 @@ impl TabStrip<'_> {
 
     /// Draws the tabs and follows the pointer on them.
     fn row(&self, ui: &mut Ui, kit: &Kit, current: usize) -> StripInput {
-        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space2);
         let room = self.room(ui, kit, current);
         let mut input = StripInput {
             current,
@@ -154,13 +154,26 @@ impl TabStrip<'_> {
 
     /// The room of each tab, so that all of them fit.
     fn room(&self, ui: &Ui, kit: &Kit, current: usize) -> TabRoom {
+        let gap = kit.length(LengthToken::Space2);
+        let target = kit.length(LengthToken::SizeTargetMin);
+        let available = self
+            .tabs
+            .iter()
+            .skip(1)
+            .fold(ui.available_width(), |rest, _| rest - gap);
+        let least = target - 2.0 * gap;
         let width = |(index, tab): (usize, &Tab<'_>)| {
             let font = kit.font(self.style(index == current));
-            text::line(ui, tab.name, font, f32::INFINITY).size().x
+            text::line(ui, tab.name, font, f32::INFINITY)
+                .size()
+                .x
+                .max(least)
         };
         let labels = self.tabs.iter().enumerate().map(width).collect();
         let paddings = [LengthToken::Space3, LengthToken::Space2].map(|token| kit.length(token));
-        TabRoom::share(ui.available_width(), labels, paddings)
+        let mut room = TabRoom::share(available, labels, paddings);
+        room.max_label = room.max_label.max(target - 2.0 * room.padding);
+        room
     }
 
     fn tab(
@@ -178,7 +191,8 @@ impl TabStrip<'_> {
         let height = kit.length(LengthToken::SizeControl);
         // The mark of a cut label can be wider than the room of the label.
         let width = label.size().x.min(room.max_label);
-        let (_, rect) = ui.allocate_space(vec2(width + 2.0 * padding, height));
+        let target = kit.length(LengthToken::SizeTargetMin);
+        let (_, rect) = ui.allocate_space(vec2((width + 2.0 * padding).max(target), height));
         let sense = match self.pointer {
             TabPointer::Click => Sense::click(),
             TabPointer::ClickAndDrag => Sense::click_and_drag(),

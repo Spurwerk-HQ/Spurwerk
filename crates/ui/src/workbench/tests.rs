@@ -54,6 +54,7 @@ mod platform_menus;
 mod project;
 mod protocol_monitor;
 mod stop;
+mod themes;
 mod throttles;
 mod track;
 
@@ -178,9 +179,12 @@ impl Start {
         let stop_trigger = stop.trigger();
         let last_stop = stop::FakeLastStop(stop.trigger());
         let [first, others @ ..] = Workspace::ALL;
+        let default = spwk_theme::api::default_theme().unwrap();
+        let mut themes = spwk_theme::api::bundled_themes(&default).unwrap();
+        themes.extend(self.user_themes);
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
-            themes: (spwk_theme::api::default_theme().unwrap(), self.user_themes),
+            themes: (default, themes),
             workspaces: (first, others.to_vec()),
             preferences: self.preferences,
             notices: self.notices,
@@ -486,7 +490,7 @@ fn user_theme(tokens: &str) -> InstalledTheme {
     };
     let pack = spwk_theme::api::Pack::parse(&source).unwrap();
     let dark = spwk_theme::api::default_theme().unwrap();
-    let (mut themes, _) = spwk_theme::api::install(&dark, vec![pack]);
+    let (mut themes, _) = spwk_theme::api::install(&dark, &[], vec![pack]);
     themes.pop().unwrap()
 }
 

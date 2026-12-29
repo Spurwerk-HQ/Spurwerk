@@ -173,15 +173,74 @@ fn a_press_on_empty_space_enters_the_panel() {
 }
 
 #[test]
+fn narrowing_the_panel_keeps_the_focused_title_in_view() {
+    let mut harness = group(&["Throttles", "Accessories", "Feedback"]);
+    press(&mut harness, Key::Tab);
+    press(&mut harness, Key::End);
+    harness.set_size(vec2(MIN_PANEL_LENGTH.get(), 300.0));
+    harness.run();
+    assert_eq!(focused(&harness).as_deref(), Some("Feedback"));
+    let target = tab(&harness, "Feedback").rect();
+    assert!(
+        harness.ctx.content_rect().contains_rect(target),
+        "{target:?}"
+    );
+}
+
+#[test]
+fn the_keyboard_reveals_each_title_and_the_menu_in_a_narrow_header() {
+    let mut harness = group(&["Throttles", "Accessories", "Feedback"]);
+    harness.set_size(vec2(MIN_PANEL_LENGTH.get(), 300.0));
+    harness.run();
+    for (key, role, title) in [
+        (Key::Tab, Role::Tab, "Throttles"),
+        (Key::ArrowRight, Role::Tab, "Accessories"),
+        (Key::End, Role::Tab, "Feedback"),
+        (Key::Tab, Role::Button, "Panel menu"),
+    ] {
+        press(&mut harness, key);
+        assert_eq!(focused(&harness).as_deref(), Some(title));
+        let target = harness.get_by_role_and_label(role, title).rect();
+        assert!(
+            harness.ctx.content_rect().contains_rect(target),
+            "{title}: {target:?}"
+        );
+    }
+}
+
+#[test]
 fn every_title_can_be_clicked_in_the_narrowest_panel() {
     let mut harness = group(&["Throttles", "Accessories", "Feedback"]);
     harness.set_size(vec2(MIN_PANEL_LENGTH.get(), 300.0));
     harness.run();
     let menu = harness.get_by_role_and_label(Role::Button, "Panel menu");
     let menu = menu.rect();
+    let kit = crate::test_kit::kit(Platform::Windows);
+    let target = kit.length(LengthToken::SizeTargetMin);
+    let gap = kit.length(LengthToken::Space2);
+    let mut previous = None;
+    for control in harness
+        .query_all_by_role(Role::Tab)
+        .map(|tab| tab.rect())
+        .chain([menu])
+    {
+        assert!(control.width() >= target && control.height() >= target);
+        if let Some(right) = previous {
+            assert!(right + gap <= control.left() + 0.5);
+        }
+        previous = Some(control.right());
+    }
     assert!(tab(&harness, "Feedback").rect().max.x <= menu.min.x + 0.5);
     for (index, title) in ["Throttles", "Accessories", "Feedback"].iter().enumerate() {
-        tab(&harness, title).click();
+        tab(&harness, title).scroll_to_me();
+        harness.run();
+        let target = tab(&harness, title);
+        assert!(
+            harness.ctx.content_rect().contains_rect(target.rect()),
+            "{title}: {:?}",
+            target.rect()
+        );
+        target.click();
         harness.run();
         assert_eq!(harness.state().active, index);
     }

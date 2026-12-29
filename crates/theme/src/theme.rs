@@ -5,6 +5,9 @@
 
 use std::time::Duration;
 
+use flieder_design::Mode as BrandMode;
+use flieder_design::Palette;
+
 use crate::colour::Colour;
 use crate::error::ThemeError;
 use crate::manifest::Mode;
@@ -60,6 +63,46 @@ impl Theme {
     #[must_use]
     pub const fn mode(&self) -> Mode {
         self.mode
+    }
+
+    /// Whether text is darker than the window behind it.
+    #[must_use]
+    pub fn is_light(&self) -> bool {
+        let black = Colour::opaque(0, 0, 0);
+        let [ground, text] = [ColourToken::SurfaceWindow, ColourToken::TextPrimary]
+            .map(|token| self.colour(token).contrast_on(black));
+        ground > text
+    }
+
+    /// The matching Flieder mode when all shared roles agree with its palette.
+    #[must_use]
+    pub fn brand_mode(&self) -> Option<BrandMode> {
+        let mode = match self.mode {
+            Mode::Light => BrandMode::Light,
+            Mode::Dark => BrandMode::Dark,
+            Mode::HighContrast if self.is_light() => BrandMode::LightContrast,
+            Mode::HighContrast => BrandMode::DarkContrast,
+        };
+        let p = Palette::brand(mode);
+        let roles = [
+            (ColourToken::SurfaceWindow, p.canvas),
+            (ColourToken::SurfacePanel, p.panel),
+            (ColourToken::SurfaceSunken, p.control),
+            (ColourToken::SelectionFill, p.selection),
+            (ColourToken::TextPrimary, p.text),
+            (ColourToken::TextSecondary, p.secondary),
+            (ColourToken::BorderControl, p.border),
+            (ColourToken::TextLink, p.accent),
+            (ColourToken::AccentFill, p.accent_fill),
+            (ColourToken::AccentOnFill, p.on_accent),
+            (ColourToken::StatusWarningText, p.warning),
+            (ColourToken::StatusErrorText, p.error),
+            (ColourToken::StatusSuccessText, p.success),
+        ];
+        roles
+            .into_iter()
+            .all(|(role, rgb)| self.colour(role) == Colour::opaque(rgb.red, rgb.green, rgb.blue))
+            .then_some(mode)
     }
 
     /// The colour of `token`.

@@ -3,6 +3,8 @@
 
 //! The panels of the workspace that is shown.
 
+use eframe::egui::Align;
+use eframe::egui::Memory;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
@@ -105,12 +107,24 @@ impl Workbench {
         };
         let docks = &mut self.docks;
         let mut events = DockEvents::default();
-        let chosen = Tabs::new("workspaces", &label, &names).show(
-            ui,
-            &self.kit,
-            shown.unwrap_or_default(),
-            |ui, _| events = docks.show(ui, context, &mut fill),
-        );
+        let control = kit.length(LengthToken::SizeControl);
+        let gap = kit.length(LengthToken::Space2);
+        let inset = kit.length(LengthToken::Space3);
+        let least = control + gap + control + 2.0 * inset + control;
+        let height = ui.available_height().max(least);
+        let chosen = ScrollArea::vertical()
+            .min_scrolled_height(control)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_height(height);
+                Tabs::new("workspaces", &label, &names).show(
+                    ui,
+                    kit,
+                    shown.unwrap_or_default(),
+                    |ui, _| events = docks.show(ui, context, &mut fill),
+                )
+            })
+            .inner;
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
             self.shown = *workspace;
         }
@@ -150,7 +164,33 @@ impl Workbench {
 
 /// Draws `content` into `ui` with a scroll bar where it is higher.
 fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
-    ScrollArea::vertical().show(ui, content);
+    let pane = ui.available_rect_before_wrap();
+    let clipped = !ui.clip_rect().contains_rect(pane);
+    let view = ScrollArea::vertical()
+        .min_scrolled_height(pane.height())
+        .show(ui, |ui| {
+            content(ui);
+            let focus = ui.memory(Memory::focused);
+            if clipped
+                && let Some(focused) = focus.and_then(|id| ui.read_response(id))
+                && focused.gained_focus()
+                && focused.layer_id == ui.layer_id()
+                && ui.min_rect().contains(focused.rect.center())
+                && !ui.clip_rect().contains_rect(focused.rect)
+            {
+                // egui centres on the clipped height before the outer scroll reveals the pane.
+                let offset = (ui.clip_rect().height() - pane.height()) / 2.0;
+                ui.scroll_to_rect(
+                    focused.rect.translate(vec2(0.0, offset)),
+                    Some(Align::Center),
+                );
+                return true;
+            }
+            false
+        });
+    if view.inner {
+        ui.scroll_to_rect(view.inner_rect, Some(Align::Center));
+    }
 }
 
 /// Fills a panel with `content`, whose table scrolls by itself; the panel scrolls only where it is

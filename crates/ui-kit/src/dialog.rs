@@ -4,6 +4,7 @@
 //! The modal dialog (design system 12 §3, 13 §3 and §6).
 
 pub(crate) mod activation;
+mod buttons;
 mod place;
 
 use std::time::Duration;
@@ -13,7 +14,6 @@ use eframe::egui::Color32;
 use eframe::egui::FocusDirection;
 use eframe::egui::Frame;
 use eframe::egui::Id;
-use eframe::egui::InnerResponse;
 use eframe::egui::Key;
 use eframe::egui::Margin;
 use eframe::egui::Modal;
@@ -21,20 +21,16 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
-use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
 use spwk_theme::api::TextToken;
 
-use crate::button::Button;
-use crate::button::ButtonVariant;
 use crate::container::Container;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
-use crate::platform::Platform;
 use crate::safety_row;
 use crate::state;
 use crate::text;
@@ -185,7 +181,11 @@ impl<'a, A> Dialog<'a, A> {
                 ui.set_opacity(opacity(ui, kit, opened.at));
                 self.surface(ui, kit, &mut opened, content)
             });
-        opened.size = modal.response.rect.size();
+        let size = modal.response.rect.size();
+        if opened.size != size && opened.size != Vec2::ZERO {
+            ui.request_discard("dialog-size");
+        }
+        opened.size = size;
         if room.place(opened.size) != opened.place {
             ui.request_discard("dialog-moves");
         }
@@ -301,6 +301,7 @@ impl<'a, A> Dialog<'a, A> {
         };
         let free = room.most_height(opened.place) - opened.frame_height;
         let scrolled = ScrollArea::vertical()
+            .animated(false)
             .auto_shrink([false, true])
             .max_height(free.max(least))
             .show(ui, |ui| {
@@ -328,70 +329,6 @@ impl<'a, A> Dialog<'a, A> {
             let id = self.id.with("description");
             text::paragraph(ui, kit, id, description, style);
         }
-    }
-
-    /// Draws the buttons in the platform's order; Cancel takes the focus where it is pending.
-    fn buttons(
-        &self,
-        ui: &mut Ui,
-        kit: &Kit,
-        focus: InitialFocus,
-    ) -> InnerResponse<Option<Answer>> {
-        let gap = kit.length(LengthToken::Space2);
-        ui.spacing_mut().item_spacing = vec2(gap, gap);
-        let row = self.button_row(kit.platform());
-        let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
-        let free = ui.available_width() + gap - widths.sum::<f32>();
-        ui.horizontal_wrapped(|ui| {
-            ui.add_space(free.max(0.0));
-            let mut answer = None;
-            for (place, button) in row {
-                if place == Answer::Cancel && focus == InitialFocus::Pending {
-                    let id = button.id(ui);
-                    ui.memory_mut(|memory| memory.request_focus(id));
-                }
-                if let Answer::Action(index) = place {
-                    activation::remember(ui, self.id, index, button.id(ui));
-                }
-                if button.show(ui, kit).clicked() {
-                    answer = Some(place);
-                }
-            }
-            answer
-        })
-    }
-
-    /// Windows puts the action first and Cancel last, the others the other way round.
-    fn button_row(&self, platform: Platform) -> Vec<(Answer, Button<'a>)> {
-        let mut row: Vec<_> = self
-            .actions
-            .iter()
-            .enumerate()
-            .map(|(index, action)| {
-                let button = Button::new(("action", index), action.label);
-                let button = match action.kind {
-                    ActionKind::Default => button.variant(ButtonVariant::Primary).answers_enter(),
-                    ActionKind::Standard => button,
-                    ActionKind::Destructive => button.variant(ButtonVariant::Destructive),
-                };
-                (Answer::Action(index), button)
-            })
-            .collect();
-        row.sort_by_key(|(answer, _)| !self.is_default(*answer));
-        row.push((Answer::Cancel, Button::new("cancel", self.cancel)));
-        if platform != Platform::Windows {
-            row.reverse();
-        }
-        row
-    }
-
-    fn is_default(&self, answer: Answer) -> bool {
-        let Answer::Action(index) = answer else {
-            return false;
-        };
-        self.actions
-            .get(index)
-            .is_some_and(|action| action.kind == ActionKind::Default)
     }
 }
 

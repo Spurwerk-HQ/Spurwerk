@@ -84,7 +84,10 @@ impl<'a> RadioGroup<'a> {
             ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
             let style = (TextToken::Body, ColourToken::TextPrimary);
             text::paragraph(ui, kit, id.with("label"), self.label, style);
-            let options = |ui: &mut Ui| self.options(ui, kit, id, current);
+            let options = |ui: &mut Ui| {
+                ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space2);
+                self.options(ui, kit, id, current)
+            };
             match self.line {
                 RadioLine::Vertical => ui.vertical(options).inner,
                 RadioLine::Horizontal => {
@@ -238,6 +241,19 @@ mod tests {
                     Some(OPTIONS[chosen])
                 );
             }
+        }
+    }
+
+    #[test]
+    fn vertical_options_leave_the_touch_gap() {
+        let harness = harness(RadioLine::Vertical);
+        let rows = OPTIONS.map(|name| {
+            harness
+                .get_by_role_and_label(Role::RadioButton, name)
+                .rect()
+        });
+        for [above, below] in rows.array_windows() {
+            assert!(below.top() - above.bottom() >= flieder_egui::Density::Touch.gap());
         }
     }
 

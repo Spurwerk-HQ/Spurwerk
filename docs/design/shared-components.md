@@ -69,7 +69,11 @@ The desktop has no simultaneous pointer capability report. Its safe default is 4
 Only known precise input enables 36/8 or explicitly requested 28/6. The existing controls
 provide keyboard, focus, domain and AccessKit behaviour pending the matching variants.
 
-The operation prototype loads Dark. Its independent stop still activates on press.
+The operation prototype offers System, the four standard modes, Dimmed and personal
+packs. System uses egui's desktop light or dark signal and falls back to Dark. This
+prototype receives no native contrast palette, so the two contrast modes are selected
+manually. A fixed choice ignores desktop changes. A user pack that claims a bundled ID
+is reported and left on disk. The independent stop still activates on press.
 
 ## Target for the shared Fluent runtime
 

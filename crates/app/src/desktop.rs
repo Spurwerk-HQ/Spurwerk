@@ -48,8 +48,10 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let theme = spwk_theme::api::default_theme()?;
     let (preferences, problem) = preference_map::to_preferences(store.settings());
     let mut problems: Vec<_> = problem.map(StartError::Settings).into_iter().collect();
-    let user_themes = user_packs::themes(&session.data_root, &theme, &mut problems);
-    let mut themes = std::iter::once(&theme).chain(&user_themes);
+    let mut other_themes = spwk_theme::api::bundled_themes(&theme)?;
+    let user_themes = user_packs::themes(&session.data_root, &theme, &other_themes, &mut problems);
+    other_themes.extend(user_themes);
+    let mut themes = std::iter::once(&theme).chain(&other_themes);
     problems.extend(unknown_theme(preferences.theme.as_deref(), &mut themes));
     notices.extend(problems.iter().map(|problem| session.report(problem)));
 
@@ -74,7 +76,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         let chooser = FileChooserThread::start(opened)?;
         let setup = Setup {
             languages,
-            themes: (theme, user_themes),
+            themes: (theme, other_themes),
             workspaces: (workspaces::FIRST, workspaces::others()),
             preferences,
             notices,
@@ -160,6 +162,7 @@ mod tests {
         let data_root = DataRoot::open(&NativeFileService, &folder.location(""), version).unwrap();
         let place = data_root.section(Section::Themes).unwrap();
         for (name, id, tokens) in [
+            ("light", "light", ""),
             ("night", "night", "[surface]\nwindow = \"#000000\"\n"),
             ("typo", "typo", "[surface]\nwindos = \"#000000\"\n"),
             ("other", "night", ""),
@@ -175,7 +178,8 @@ mod tests {
         }
         let dark = spwk_theme::api::default_theme().unwrap();
         let mut problems = Vec::new();
-        let themes = user_packs::themes(&data_root, &dark, &mut problems);
+        let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+        let themes = user_packs::themes(&data_root, &dark, &bundled, &mut problems);
         let ids: Vec<_> = themes.iter().map(InstalledTheme::id).collect();
         assert_eq!(ids, ["night"]);
         let translator = session::default_translator().unwrap();
@@ -186,6 +190,7 @@ mod tests {
         let expected = [
             "The theme other is not used: the folder must be called night",
             "The theme typo is not used: colours.toml:2: there is no token `surface.windos`",
+            "The theme light is not used: another theme has the ID `light`",
         ];
         assert_eq!(texts, expected);
     }

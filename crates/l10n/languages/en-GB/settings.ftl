@@ -27,6 +27,12 @@ settings-language-choice = { $name }, { $percent } %
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
 
+# First choice in the theme list. Use the desktop colours, with Dark as the fallback.
+settings-theme-system = System
+
+# Selected entry in the theme list. $name is the saved ID of a theme that is no longer installed.
+settings-theme-missing = Not installed ({ $name })
+
 # Below the list of themes, for a theme that the user added. Its colours for the emergency stop, errors or occupied track are too hard to see, so those of the theme it is based on are used. $tokens lists the technical names, such as safety.stop-fill.
 settings-theme-safety-colours = Some safety colours of this theme are too hard to see. Spurwerk uses those of its base theme instead: { $tokens }
 

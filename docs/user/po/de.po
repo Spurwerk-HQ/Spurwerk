@@ -1088,8 +1088,8 @@ msgid "**Language:** English and German come with the program. Every language is
 msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
 
 #: src/languages.md
-msgid "**Theme** sets the colours of the program. This version comes with _Dark_."
-msgstr "**Theme** legt die Farben des Programms fest. Diese Version enthält das Theme *Dunkel*."
+msgid "**Theme** starts with _System_, the first entry in the list. Spurwerk follows the light or dark setting of your system. If the system reports no preference, Spurwerk uses _Dark_. For fixed colours, choose _Dark_, _Light_ or _Dimmed_. To use high contrast, choose _High contrast dark_ or _High contrast light_ yourself. Spurwerk keeps your choice when the system settings change."
+msgstr "**Theme** steht zunächst auf *System*, dem ersten Eintrag der Liste. Spurwerk übernimmt die helle oder dunkle Darstellung deines Systems. Meldet das System keine Vorliebe, verwendet Spurwerk *Dunkel*. Für feste Farben wähle *Dunkel*, *Hell* oder *Gedimmt*. Für hohen Kontrast wähle selbst *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell*. Spurwerk behält deine Auswahl bei, wenn sich die Systemeinstellungen ändern."
 
 #: src/languages.md
 msgid "**Scale:** the size of everything in the window, from 80 % to 200 %."
@@ -1114,6 +1114,10 @@ msgstr "Ein Theme hinzufügen"
 #: src/languages.md
 msgid "Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again."
 msgstr "Lege den Ordner des Themes in den Ordner `themes` deines Datenordners und starte Spurwerk neu."
+
+#: src/languages.md
+msgid "If your theme uses the same ID as a bundled theme, Spurwerk reports the conflict and skips your theme. Your files stay unchanged."
+msgstr "Hat dein Theme dieselbe Kennung wie ein mitgeliefertes Theme, meldet Spurwerk den Konflikt und überspringt dein Theme. Deine Dateien bleiben unverändert."
 
 #: src/languages.md
 msgid "A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so in the settings."

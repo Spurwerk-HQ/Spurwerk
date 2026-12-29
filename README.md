@@ -5,6 +5,12 @@
   </picture>
 </h1>
 
+Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
+The operation prototype follows the desktop, with Dark as its fallback. Settings also
+offer Light, Dark, both high-contrast modes, Dimmed and personal themes.
+The independent emergency stop and track power controls keep their reserved symbols
+and safety colours.
+
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's

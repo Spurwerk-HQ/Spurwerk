@@ -3,12 +3,16 @@
 
 //! Docked panels in one place, with their header (design system 12 §1).
 
+use eframe::egui::Align;
 use eframe::egui::AsIdSalt;
 use eframe::egui::Context;
 use eframe::egui::Id;
 use eframe::egui::Rect;
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
+use eframe::egui::Vec2;
+use eframe::egui::accesskit::Action;
 use eframe::egui::accesskit::Role;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
@@ -24,6 +28,7 @@ use crate::state;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
 use crate::tab_strip::TabStrip;
+use crate::text;
 
 /// A panel in a header.
 #[derive(Clone, Copy, Debug)]
@@ -127,13 +132,14 @@ impl<'a> PanelGroup<'a> {
             name: active.title,
         };
         group.show(ui, |ui| {
-            self.header(ui, kit, (active.id, header), &mut input);
+            self.scroll_header(ui, kit, active, header, &mut input);
             let mut below = rect;
             below.min.y = header.max.y;
+            let body = below.shrink(kit.length(LengthToken::Space3));
             let inside = UiBuilder::new()
                 .scope_id(active.id.with("content"))
                 .accessibility_parent(ui.unique_id())
-                .max_rect(below.shrink(kit.length(LengthToken::Space3)));
+                .max_rect(body);
             ui.scope_builder(inside, |ui| {
                 ui.set_clip_rect(below.intersect(ui.clip_rect()));
                 content(ui);
@@ -142,6 +148,75 @@ impl<'a> PanelGroup<'a> {
         });
         input.entered = is_entered(ui, active.id, rect);
         input
+    }
+
+    fn scroll_header(
+        &self,
+        ui: &mut Ui,
+        kit: &Kit,
+        active: &PanelTab<'_>,
+        header: Rect,
+        input: &mut PanelInput,
+    ) {
+        let menu = active.id.with("menu");
+        let controls = || self.panels.iter().map(|panel| panel.id).chain([menu]);
+        let requested = ui.input(|input| {
+            controls().any(|id| input.has_accesskit_action_request(id, Action::ScrollIntoView))
+        });
+        let first = self.panels.first().unwrap_or(active);
+        let size = first.id.with("header-size");
+        let resized = state::take::<Vec2>(ui, size).is_some_and(|before| before != header.size());
+        state::keep(ui, size, header.size());
+        let area = UiBuilder::new()
+            .scope_id(first.id.with("header"))
+            .max_rect(header);
+        ui.scope_builder(area, |ui| {
+            let gap = kit.length(LengthToken::Space2);
+            let target = kit.length(LengthToken::SizeTargetMin);
+            let least = self
+                .panels
+                .iter()
+                .fold(header.height(), |width, _| width + target + gap);
+            let width = if least > header.width() {
+                let padding = kit.length(LengthToken::Space3);
+                self.panels.iter().fold(header.height(), |width, panel| {
+                    let label = text::line(
+                        ui,
+                        panel.title,
+                        kit.font(TextToken::BodyStrong),
+                        f32::INFINITY,
+                    );
+                    let title = (label.size().x + 2.0 * padding)
+                        .min(header.width())
+                        .max(target);
+                    width + title + gap
+                })
+            } else {
+                header.width()
+            };
+            ScrollArea::horizontal()
+                .min_scrolled_width(target)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    let mut row = ui.available_rect_before_wrap();
+                    row.set_width(width);
+                    self.header(ui, kit, (active.id, row), input);
+                    if let Some(focused) = focus::focused(ui).and_then(|id| ui.read_response(id))
+                        && (focused.gained_focus() || resized)
+                        && controls().any(|id| id == focused.id)
+                        && !ui.clip_rect().contains_rect(focused.rect)
+                    {
+                        ui.scroll_to_rect(focused.rect, Some(Align::Center));
+                    }
+                });
+        });
+        let entered = controls().any(|id| {
+            ui.read_response(id)
+                .is_some_and(|control| control.gained_focus())
+        });
+        if (requested || entered) && !ui.clip_rect().contains_rect(header) {
+            ui.scroll_to_rect(header, Some(Align::Center));
+        }
     }
 
     fn header(&self, ui: &mut Ui, kit: &Kit, (id, place): (Id, Rect), input: &mut PanelInput) {
@@ -163,7 +238,8 @@ impl<'a> PanelGroup<'a> {
             },
             pointer: TabPointer::ClickAndDrag,
         };
-        let (titles, button) = place.split_left_right_at_x(place.max.x - place.height());
+        let (mut titles, button) = place.split_left_right_at_x(place.max.x - place.height());
+        titles.max.x -= kit.length(LengthToken::Space2);
         let on_strip = ui.scope_builder(UiBuilder::new().max_rect(titles), |ui| {
             strip.show(ui, kit, self.active)
         });

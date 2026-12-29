@@ -3,6 +3,10 @@
 
 //! The interface of this crate.
 
+pub use crate::bundled::HIGH_CONTRAST_DARK;
+pub use crate::bundled::HIGH_CONTRAST_LIGHT;
+pub use crate::bundled::LIGHT;
+pub use crate::bundled::bundled_themes;
 pub use crate::colour::Colour;
 pub use crate::contrast::ContrastProblem;
 pub use crate::contrast::check_contrast;
@@ -57,3 +61,6 @@ pub const MIN_PANEL_WINDOW: [Dip; 2] = [Dip::new(400.0), Dip::new(300.0)];
 /// Inner width and height with which a panel begins to float (design system 12 §1), which no theme
 /// changes.
 pub const NEW_PANEL_WINDOW: [Dip; 2] = [Dip::new(480.0), Dip::new(360.0)];
+
+/// Stroke in dip for protected railway and safety artwork.
+pub const RAILWAY_STROKE: f32 = 1.5;

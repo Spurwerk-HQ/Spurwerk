@@ -71,8 +71,8 @@ pub(crate) struct SettingsView<'a> {
 pub(crate) enum Change {
     /// The BCP 47 tag of another language.
     Language(String),
-    /// The ID of another theme.
-    Theme(String),
+    /// A fixed theme or the desktop preference.
+    Theme(Option<String>),
     /// Another size.
     Scale(UiScale),
     /// Another way to the desktop from the next start.
@@ -156,19 +156,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let language = field.show(ui, view.kit, current.unwrap_or_default());
     let language = language.and_then(|index| languages.clone().nth(index));
 
-    let label = translator.text(MessageId::new("settings-theme"));
-    let themes = view.themes.iter();
-    let names: Vec<_> = themes.map(|theme| theme.name(translator.tag())).collect();
-    let mut themes = view.themes.iter();
-    let current = themes.position(|theme| Some(theme.id()) == view.theme);
-    let shown = current.and_then(|index| view.themes.get(index));
-    let warning = shown.and_then(|theme| theme_warning(theme, translator));
-    let mut field = DropDown::new("theme", &label, &names);
-    if let Some(warning) = &warning {
-        field = field.hint(warning);
-    }
-    let theme = field.show(ui, view.kit, current.unwrap_or_default());
-    let theme = theme.and_then(|index| view.themes.get(index));
+    let theme = theme_choice(ui, view);
 
     let label = translator.text(MessageId::new("settings-scale"));
     let scales = scales(view.scale);
@@ -189,9 +177,49 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
 
     language
         .map(|one| Change::Language(one.tag().to_owned()))
-        .or_else(|| theme.map(|one| Change::Theme(one.id().to_owned())))
+        .or(theme)
         .or_else(|| scale.map(|one| Change::Scale(*one)))
         .or(display)
+}
+
+/// Keep the missing ID distinct from both System and the fallback theme.
+fn theme_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
+    let translator = view.translator;
+    let label = translator.text(MessageId::new("settings-theme"));
+    let system = translator.text(MessageId::new("settings-theme-system"));
+    let mut names: Vec<_> = std::iter::once(system.as_ref())
+        .chain(view.themes.iter().map(|theme| theme.name(translator.tag())))
+        .collect();
+    let current = view
+        .themes
+        .iter()
+        .position(|theme| Some(theme.id()) == view.theme);
+    let shown = current.and_then(|index| view.themes.get(index));
+    let missing;
+    let selected = match (view.theme, current) {
+        (None, _) => 0,
+        (Some(_), Some(index)) => index + 1,
+        (Some(name), None) => {
+            let arguments = Arguments::new().text("name", name);
+            missing = translator.text_with(MessageId::new("settings-theme-missing"), &arguments);
+            let index = names.len();
+            names.push(&missing);
+            index
+        }
+    };
+    let warning = shown.and_then(|theme| theme_warning(theme, translator));
+    let mut field = DropDown::new("theme", &label, &names);
+    if let Some(warning) = &warning {
+        field = field.hint(warning);
+    }
+    let index = field.show(ui, view.kit, selected)?;
+    match index.checked_sub(1) {
+        None => Some(Change::Theme(None)),
+        Some(i) => view
+            .themes
+            .get(i)
+            .map(|theme| Change::Theme(Some(theme.id().to_owned()))),
+    }
 }
 
 /// Whether the program runs through `XWayland` in a Wayland session.

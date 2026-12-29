@@ -119,4 +119,10 @@ mod tests {
         assert_eq!(problem.foreground, [ColourToken::SafetyStopFill]);
         assert_eq!(problem.background, ColourToken::SurfacePanel);
     }
+
+    #[test]
+    fn dark_matches_the_shared_brand() {
+        let theme = dark().unwrap();
+        assert_eq!(theme.brand_mode(), Some(flieder_design::Mode::Dark));
+    }
 }

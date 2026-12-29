@@ -5,6 +5,9 @@
 //!
 //! The crates of the UI share egui's types, since a component draws into an egui `Ui`.
 
+pub use flieder_egui::Density;
+pub use flieder_egui::design::Input;
+
 pub use crate::accessory_control::AccessoryAccess;
 pub use crate::accessory_control::AccessoryControl;
 pub use crate::accessory_control::AccessoryInput;

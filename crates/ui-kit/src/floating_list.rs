@@ -44,7 +44,7 @@ pub(crate) fn show<T>(
         .close_behavior(PopupCloseBehavior::IgnoreClicks)
         .frame(frame(kit))
         .show(|ui| {
-            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space2);
             list.show(ui, rows)
         })?;
     let outside = ui.input(|input| {

@@ -10,6 +10,7 @@ use eframe::egui::Context;
 use eframe::egui::HighlightState;
 use eframe::egui::Id;
 use eframe::egui::Pos2;
+use eframe::egui::Rect;
 use eframe::egui::Stroke;
 use eframe::egui::Style;
 use eframe::egui::Ui;
@@ -80,6 +81,7 @@ pub(crate) struct DockInput {
 /// Draws the groups in the tiles and gathers what the user does with them.
 struct Panes<'a, 'c> {
     view: DockView<'a>,
+    clip: Rect,
     content: &'a mut PanelContent<'c>,
     /// The ID that a drag of each panel has in egui.
     drag_ids: Vec<(Panel, Id)>,
@@ -101,6 +103,7 @@ impl DockView<'_> {
         let shown = self.area.panels().into_iter();
         let mut panes = Panes {
             view: self,
+            clip: ui.clip_rect(),
             content,
             drag_ids: shown
                 .filter_map(|panel| Some((panel, tree.drag_id(panel)?)))
@@ -200,6 +203,7 @@ fn pointer_outside(context: &Context) -> Option<Pos2> {
 
 impl Behavior<Panel> for Panes<'_, '_> {
     fn pane_ui(&mut self, ui: &mut Ui, _tile_id: TileId, pane: &mut Panel) -> UiResponse {
+        ui.set_clip_rect(ui.clip_rect().intersect(self.clip));
         let active = *pane;
         let Some(group) = self.view.area.group_of(active) else {
             return UiResponse::None;

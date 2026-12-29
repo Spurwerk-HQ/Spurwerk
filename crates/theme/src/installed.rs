@@ -147,13 +147,14 @@ pub struct RefusedTheme {
     pub error: ThemeError,
 }
 
-/// Completes the theme packs of the user from their base themes, which end at `default`, and
-/// returns those that can be chosen, in the order of their IDs, and those that cannot.
+/// Installs user packs that inherit from `default`, the other `bundled` themes or one another.
 ///
+/// Returns the installed user themes in ID order and the refusals, including ID collisions.
 /// A pack without a base theme is based on `default`.
 #[must_use]
 pub fn install(
     default: &InstalledTheme,
+    bundled: &[InstalledTheme],
     packs: Vec<Pack>,
 ) -> (Vec<InstalledTheme>, Vec<RefusedTheme>) {
     let mut installed: Vec<InstalledTheme> = Vec::new();
@@ -164,7 +165,7 @@ pub fn install(
         let mut later = Vec::new();
         for pack in waiting {
             let id = &pack.manifest().id;
-            let mut known = std::iter::once(default).chain(&installed);
+            let mut known = std::iter::once(default).chain(bundled).chain(&installed);
             if known.clone().any(|one| one.id() == id) {
                 refused.push(RefusedTheme {
                     id: id.clone(),
@@ -202,13 +203,15 @@ pub fn install(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bundled::bundled_themes;
     use crate::colour::Colour;
     use crate::test_pack::pack;
 
     const RED: Colour = Colour::opaque(0xda, 0x1a, 0x32);
 
     fn install_all(packs: Vec<Pack>) -> (Vec<InstalledTheme>, Vec<RefusedTheme>) {
-        install(&default_theme().unwrap(), packs)
+        let dark = default_theme().unwrap();
+        install(&dark, &bundled_themes(&dark).unwrap(), packs)
     }
 
     fn only(packs: Vec<Pack>) -> InstalledTheme {
@@ -274,8 +277,8 @@ mod tests {
         let light = "[canvas]\nbackground = \"#FFFFFF\"\n[control-panel]\noccupied = \"#000000\"\n\
                      short-circuit = \"#B00000\"\nsignal-stop = \"#B00000\"\n";
         let theme = only(vec![
-            pack("light", "dark", light),
-            pack("own", "light", "[control-panel]\noccupied = \"#FEFEFE\"\n"),
+            pack("bright", "dark", light),
+            pack("own", "bright", "[control-panel]\noccupied = \"#FEFEFE\"\n"),
         ]);
         let occupied = theme.theme().colour(ColourToken::ControlPanelOccupied);
         assert_eq!(occupied, Colour::opaque(0, 0, 0));
@@ -293,6 +296,39 @@ mod tests {
             let error = &refused.first().unwrap().error;
             assert!(matches!(error, ThemeError::Unreadable(_)), "{error}");
         }
+    }
+
+    #[test]
+    fn a_user_theme_can_inherit_every_colour_from_each_bundled_theme() {
+        let dark = default_theme().unwrap();
+        for base in bundled_themes(&dark).unwrap() {
+            let theme = only(vec![pack("own", base.id(), "")]);
+            assert!(theme.replaced().is_empty(), "{}", base.id());
+            for token in ColourToken::ALL {
+                assert_eq!(
+                    theme.theme().colour(*token),
+                    base.theme().colour(*token),
+                    "{} in {}",
+                    token.name(),
+                    base.id()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_first_available_base_can_be_a_bundled_theme() {
+        let own = only(vec![pack(
+            "own",
+            "light",
+            "[safety]\nstop-fill = \"#FFFFFF00\"\n",
+        )]);
+        assert_eq!(
+            own.theme().colour(ColourToken::SurfacePanel),
+            Colour::opaque(255, 255, 255)
+        );
+        assert_eq!(own.theme().colour(ColourToken::SafetyStopFill), RED);
+        assert_eq!(own.replaced(), [ColourToken::SafetyStopFill]);
     }
 
     #[test]

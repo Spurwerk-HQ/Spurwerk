@@ -78,6 +78,7 @@ fn controls() {
             CheckBox::new("grid", "Show grid").show(ui, kit, Marked::Yes);
         });
     });
+    harness.set_size(eframe::egui::vec2(480.0, 480.0));
     for _ in 0..2 {
         harness.key_press(Key::Tab);
         harness.run();
@@ -123,7 +124,7 @@ fn throttle() {
             throttle.notice(Some(notice)).show(ui, kit);
         });
     });
-    harness.set_size(eframe::egui::vec2(480.0, 520.0));
+    harness.set_size(eframe::egui::vec2(480.0, 600.0));
     harness.key_press(Key::Tab);
     harness.run();
     draw_alone(|| harness.snapshot("throttle"));
@@ -173,6 +174,7 @@ fn dialog() {
                 DropDown::new("format", "Format", &["PDF", "SVG"]).show(ui, kit, 0);
             });
     });
+    harness.set_size(eframe::egui::vec2(480.0, 480.0));
     harness.key_press(Key::Tab);
     harness.run();
     harness

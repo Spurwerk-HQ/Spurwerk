@@ -7,11 +7,7 @@ use std::fmt;
 use std::fmt::Display;
 use std::fmt::Formatter;
 
-/// Relative luminance above which the sRGB transfer curve is a power function (WCAG 2.2).
-const LINEAR_SEGMENT_END: f64 = 0.040_45;
-
-/// Light that a screen reflects even where it shows black (WCAG 2.2).
-const FLARE: f64 = 0.05;
+use flieder_design::Rgb;
 
 /// An sRGB colour with 8 bits per channel and straight alpha.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -68,8 +64,8 @@ impl Colour {
         if ground.alpha != u8::MAX {
             return 1.0;
         }
-        let (first, second) = (self.over(ground).luminance(), ground.luminance());
-        (first.max(second) + FLARE) / (first.min(second) + FLARE)
+        let rgb = |c: Self| Rgb::new(c.red, c.green, c.blue);
+        rgb(self.over(ground)).contrast(rgb(ground))
     }
 
     /// The colour that shows where this one is drawn on an opaque `ground`.
@@ -86,11 +82,6 @@ impl Colour {
             blend(self.blue, ground.blue),
         )
     }
-
-    /// The relative luminance after WCAG 2.2, from 0 to 1, without regard to alpha.
-    fn luminance(self) -> f64 {
-        0.2126 * linear(self.red) + 0.7152 * linear(self.green) + 0.0722 * linear(self.blue)
-    }
 }
 
 impl Display for Colour {
@@ -104,15 +95,6 @@ impl Display for Colour {
             write!(formatter, "{:02X}", self.alpha)?;
         }
         Ok(())
-    }
-}
-
-fn linear(channel: u8) -> f64 {
-    let value = f64::from(channel) / f64::from(u8::MAX);
-    if value <= LINEAR_SEGMENT_END {
-        value / 12.92
-    } else {
-        ((value + 0.055) / 1.055).powf(2.4)
     }
 }
 

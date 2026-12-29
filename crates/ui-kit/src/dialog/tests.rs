@@ -5,14 +5,17 @@ use eframe::egui::Event;
 use eframe::egui::Modifiers;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
+use eframe::egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 
 use super::*;
+use crate::button::Button;
 use crate::drop_down::DropDown;
 use crate::emergency_stop_control::EmergencyStopControl;
+use crate::platform::Platform;
 use crate::safety_row::SafetyPlaces;
 use crate::safety_row::show_safety_row;
 use crate::tabs::Tabs;

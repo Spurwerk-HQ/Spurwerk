@@ -4,7 +4,7 @@
 //! Reads a theme pack that anyone could have written, up to the check of its contrasts.
 //!
 //! The input holds the files of the pack, separated by [`SEPARATOR`], the manifest first. An empty
-//! manifest stands for [`MANIFEST`]. The theme gets what it does not set from the default theme.
+//! manifest stands for [`MANIFEST`]. The theme inherits missing values from its base theme.
 
 #![no_main]
 
@@ -48,7 +48,8 @@ fn read(text: &str) {
 
 fn install(pack: Pack) {
     let default = spwk_theme::api::default_theme().expect("the default theme is valid");
-    let (themes, refused) = spwk_theme::api::install(&default, vec![pack]);
+    let bundled = spwk_theme::api::bundled_themes(&default).expect("the bundled themes are valid");
+    let (themes, refused) = spwk_theme::api::install(&default, &bundled, vec![pack]);
     assert_eq!(themes.len() + refused.len(), 1, "a theme was lost");
     for theme in &themes {
         // Taking the values of the base themes once has to be enough.

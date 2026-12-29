@@ -183,7 +183,8 @@ impl<'a> DropDown<'a> {
             focus::hold(ui, id, focus::ALL_KEYS);
         }
 
-        let height = f32::from(MAX_ROWS) * kit.length(LengthToken::SizeControl);
+        let gap = kit.length(LengthToken::Space2);
+        let height = f32::from(MAX_ROWS) * (kit.length(LengthToken::SizeControl) + gap) - gap;
         ScrollArea::vertical()
             .max_height(height)
             .show(ui, |ui| {

@@ -246,7 +246,7 @@ impl<'a> Throttle<'a> {
             role: Role::Group,
             name: self.texts.functions,
         };
-        let gap = kit.length(LengthToken::Space1);
+        let gap = kit.length(LengthToken::Space2);
         group.show(ui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::splat(gap);
             let mut switched = None;

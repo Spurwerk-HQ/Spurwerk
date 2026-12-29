@@ -162,7 +162,7 @@ impl<'a> MenuBar<'a> {
 
     /// Draws the titles and follows the pointer on them.
     fn titles(&self, ui: &mut Ui, kit: &Kit, id: Id, active: &mut Option<Active>) -> Vec<Response> {
-        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space2);
         let before = *active;
         let titles: Vec<Response> = self
             .menus
@@ -288,7 +288,8 @@ fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> 
     let font = kit.font(TextToken::Body);
     let label = text::line(ui, name, font, f32::INFINITY);
     let height = kit.length(LengthToken::SizeControl);
-    let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));
+    let width = (label.size().x + 2.0 * padding).max(kit.length(LengthToken::SizeTargetMin));
+    let (_, rect) = ui.allocate_space(vec2(width, height));
     let is_open = active.is_some_and(|active| active.list.is_some());
     let sense = if active.is_some() {
         Sense::click()

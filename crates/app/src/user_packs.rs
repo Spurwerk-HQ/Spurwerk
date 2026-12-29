@@ -84,6 +84,7 @@ pub(crate) fn languages(data_root: &DataRoot, problems: &mut Vec<StartError>) ->
 pub(crate) fn themes(
     data_root: &DataRoot,
     default: &InstalledTheme,
+    bundled: &[InstalledTheme],
     problems: &mut Vec<StartError>,
 ) -> Vec<InstalledTheme> {
     let refused = |name, refusal| StartError::ThemePack { name, refusal };
@@ -95,7 +96,7 @@ pub(crate) fn themes(
         refused,
         problems,
     );
-    let (themes, unusable) = spwk_theme::api::install(default, packs);
+    let (themes, unusable) = spwk_theme::api::install(default, bundled, packs);
     problems.extend(
         unusable
             .into_iter()

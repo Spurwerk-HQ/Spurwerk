@@ -21,7 +21,7 @@ pub type ShortcutChanges = BTreeMap<String, Option<Shortcut>>;
 pub struct Preferences {
     /// The BCP 47 tag of the language.
     pub language: Option<String>,
-    /// The ID of the theme.
+    /// The ID of the fixed theme. `None` follows the desktop.
     pub theme: Option<String>,
     /// The size of the user interface.
     pub scale: UiScale,

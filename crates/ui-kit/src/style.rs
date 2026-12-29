@@ -18,10 +18,11 @@ use eframe::egui::style::Selection;
 use eframe::egui::style::Spacing;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
+use flieder_egui::Motion;
+use flieder_egui::appearance;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::Mode;
 use spwk_theme::api::TextToken;
 
 use crate::kit::Kit;
@@ -29,26 +30,39 @@ use crate::kit::Kit;
 /// Draws everything in `context` with the values of the kit's theme from the next frame on.
 pub(crate) fn apply_theme(context: &Context, kit: &Kit) {
     let style = style(kit);
-    let base = match kit.theme().mode() {
-        Mode::Light => egui::Theme::Light,
-        Mode::Dark | Mode::HighContrast => egui::Theme::Dark,
+    let base = if kit.theme().is_light() {
+        egui::Theme::Light
+    } else {
+        egui::Theme::Dark
     };
     context.set_theme(base);
     context.all_styles_mut(|current| current.clone_from(&style));
 }
 
 fn style(kit: &Kit) -> Style {
-    Style {
+    let seconds = kit.seconds(DurationToken::MotionFast);
+    let motion = if seconds == 0.0 {
+        Motion::Reduced
+    } else {
+        Motion::Standard
+    };
+    let mut style = Style {
         text_styles: text_styles(kit),
-        spacing: spacing(kit),
         interaction: Interaction {
             tooltip_delay: kit.seconds(DurationToken::DelayTooltip),
             ..Interaction::default()
         },
-        visuals: visuals(kit),
-        animation_time: kit.seconds(DurationToken::MotionFast),
         ..Style::default()
+    };
+    if let Some(mode) = kit.theme().brand_mode() {
+        let _palette = appearance::brand(&mut style, mode, kit.density, motion);
+    } else {
+        appearance::layout(&mut style, kit.density, motion);
+        style.visuals = visuals(kit);
+        style.animation_time = seconds;
     }
+    style.spacing = spacing(kit);
+    style
 }
 
 fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
@@ -86,9 +100,10 @@ fn spacing(kit: &Kit) -> Spacing {
 }
 
 fn visuals(kit: &Kit) -> Visuals {
-    let base = match kit.theme().mode() {
-        Mode::Light => Visuals::light(),
-        Mode::Dark | Mode::HighContrast => Visuals::dark(),
+    let base = if kit.theme().is_light() {
+        Visuals::light()
+    } else {
+        Visuals::dark()
     };
     let square = kit.radius(LengthToken::RadiusNone);
     Visuals {
@@ -108,7 +123,7 @@ fn visuals(kit: &Kit) -> Visuals {
         window_fill: kit.colour(ColourToken::SurfaceRaised),
         window_stroke: kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl),
         menu_corner_radius: square,
-        panel_fill: kit.colour(ColourToken::SurfacePanel),
+        panel_fill: kit.colour(ColourToken::SurfaceWindow),
         popup_shadow: Shadow::NONE,
         disabled_alpha: 1.0,
         ..base
@@ -158,13 +173,47 @@ mod tests {
         let style = context.global_style();
         assert_eq!(
             style.visuals.panel_fill,
-            kit.colour(ColourToken::SurfacePanel)
+            kit.colour(ColourToken::SurfaceWindow)
         );
         assert_eq!(style.visuals.window_shadow, Shadow::NONE);
         assert_eq!(style.visuals.popup_shadow, Shadow::NONE);
-        assert_eq!(style.spacing.interact_size.y, 28.0);
+        assert_eq!(style.spacing.interact_size.y, 48.0);
         let button = style.spacing.button_padding.y * 2.0 + 20.0;
-        assert_eq!(button, 28.0, "a button is as high as a control");
+        assert_eq!(button, 48.0, "a button is as high as a control");
+    }
+
+    #[test]
+    fn the_window_uses_its_own_surface_in_every_mode() {
+        let dark = spwk_theme::api::default_theme().unwrap();
+        let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+        for theme in std::iter::once(dark).chain(bundled) {
+            let kit = Kit::new(theme.theme().clone(), Platform::Windows);
+            assert_eq!(
+                style(&kit).visuals.panel_fill,
+                kit.colour(ColourToken::SurfaceWindow),
+                "{}",
+                theme.id(),
+            );
+        }
+    }
+
+    #[test]
+    fn compact_requires_precise_input() {
+        use flieder_egui::Density;
+        use flieder_egui::design::Input;
+        for (requested, input, target, gap) in [
+            (Density::Comfortable, Input::Precise, 36.0, 8.0),
+            (Density::Compact, Input::Precise, 28.0, 6.0),
+            (Density::Compact, Input::Touch, 48.0, 12.0),
+        ] {
+            let kit = kit().with_density(requested, input);
+            let style = style(&kit);
+            assert_eq!(style.spacing.interact_size, Vec2::splat(target));
+            assert_eq!(style.spacing.item_spacing, Vec2::splat(gap));
+            assert_eq!(style.animation_time, 0.12);
+            assert_eq!(kit.length(LengthToken::RadiusControl), 6.0);
+            assert_eq!(kit.length(LengthToken::SizeRowDense), target);
+        }
     }
 
     #[test]

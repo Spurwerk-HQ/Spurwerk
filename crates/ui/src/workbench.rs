@@ -17,7 +17,8 @@ use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
-use spwk_theme::api::Theme;
+use spwk_theme::api::LIGHT;
+use spwk_theme::api::Mode;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
@@ -110,9 +111,14 @@ impl Workbench {
         let (shown, others) = setup.workspaces;
         let workspaces: Vec<_> = [shown].into_iter().chain(others).collect();
         let (default, others) = setup.themes;
-        let theme = default.theme().clone();
-        let themes = [default].into_iter().chain(others).collect();
         let preferences = setup.preferences;
+        let theme = others
+            .iter()
+            .find(|theme| Some(theme.id()) == preferences.theme.as_deref())
+            .unwrap_or(&default)
+            .theme()
+            .clone();
+        let themes = [default].into_iter().chain(others).collect();
         let translator = preferences
             .language
             .as_deref()
@@ -125,7 +131,7 @@ impl Workbench {
         let key_map = KeyMap::new(platform, commands, preferences.shortcuts.clone());
         let docks = Docks::new(shown, preferences.arrangements.get(&shown));
         let screen = FullScreen::new(preferences.full_screen);
-        let mut workbench = Self {
+        Ok(Self {
             languages: setup.languages,
             themes,
             workspaces,
@@ -155,11 +161,7 @@ impl Workbench {
             floating_notice: NoticeState::Closed,
             toast: None,
             changed_at: None,
-        };
-        if let Some(theme) = workbench.chosen_theme() {
-            workbench.kit = Kit::new(theme.clone(), platform);
-        }
-        Ok(workbench)
+        })
     }
 
     /// Gives `context` the look and the scale that the user chose.
@@ -205,6 +207,12 @@ impl Workbench {
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         self.quit.hear(ui, &self.safety);
+        if self.preferences.theme.is_none() {
+            let light = ui.system_theme() == Some(eframe::egui::Theme::Light);
+            if light != (self.kit.theme().mode() == Mode::Light) {
+                self.apply_theme(ui);
+            }
+        }
         self.update_title(ui);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
@@ -299,10 +307,17 @@ impl Workbench {
         }
     }
 
-    fn chosen_theme(&self) -> Option<&Theme> {
-        let id = self.preferences.theme.as_deref()?;
-        let theme = self.themes.iter().find(|theme| theme.id() == id)?;
-        Some(theme.theme())
+    fn apply_theme(&mut self, context: &Context) {
+        let light = context.system_theme() == Some(eframe::egui::Theme::Light);
+        let id = self.preferences.theme.as_deref().or(light.then_some(LIGHT));
+        let chosen = self.themes.iter().find(|theme| Some(theme.id()) == id);
+        if let Some(theme) = chosen.or_else(|| self.themes.first())
+            && self.kit.theme() != theme.theme()
+        {
+            self.kit = Kit::new(theme.theme().clone(), self.kit.platform());
+            self.kit.install(context);
+            context.request_repaint();
+        }
     }
 
     fn note_change(&mut self, context: &Context) {

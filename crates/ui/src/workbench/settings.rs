@@ -6,7 +6,6 @@
 use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
 use spwk_ui_kit::api::DialogOutcome;
-use spwk_ui_kit::api::Kit;
 
 use super::Workbench;
 use crate::settings_dialog::Change;
@@ -48,11 +47,8 @@ impl Workbench {
                 self.preferences.language = Some(tag);
             }
             Change::Theme(id) => {
-                self.preferences.theme = Some(id);
-                if let Some(theme) = self.chosen_theme() {
-                    self.kit = Kit::new(theme.clone(), self.kit.platform());
-                    self.kit.install(ui);
-                }
+                self.preferences.theme = id;
+                self.apply_theme(ui);
             }
             Change::Scale(scale) => {
                 self.preferences.scale = scale;

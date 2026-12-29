@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+schema = 1
+id = "high-contrast-light"
+version = "1.0.0"
+base = "dark"
+mode = "high-contrast"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[name]
+en-GB = "High contrast light"
+de-DE = "Hoher Kontrast, hell"
