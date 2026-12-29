@@ -215,7 +215,12 @@ fn margin_at(level: Level, theme: &Theme, token: ColourToken, colour: Colour) ->
     let margins = pairs.flat_map(|pairs| {
         let minimum = pairs.kind.minimum(level);
         let grounds = pairs.backgrounds.iter();
-        grounds.map(move |ground| colour.contrast_on(theme.colour(*ground)) / minimum)
+        grounds.map(move |ground| {
+            let background = theme
+                .safety_surface(token)
+                .unwrap_or_else(|| theme.colour(*ground));
+            colour.contrast_on(background) / minimum
+        })
     });
     margins.fold(f64::INFINITY, f64::min)
 }
@@ -255,10 +260,10 @@ pub fn check_contrast(theme: &Theme) -> Vec<ContrastProblem> {
         let minimum = pairs.kind.minimum(Level::of(theme.mode()));
         for background in pairs.backgrounds {
             let ground = theme.colour(*background);
-            let ratios = pairs
-                .foreground
-                .iter()
-                .map(|token| theme.colour(*token).contrast_on(ground));
+            let ratios = pairs.foreground.iter().map(|token| {
+                let behind = theme.safety_surface(*token).unwrap_or(ground);
+                theme.colour(*token).contrast_on(behind)
+            });
             let ratio = ratios.fold(0.0, f64::max);
             if ratio < minimum {
                 problems.push(ContrastProblem {

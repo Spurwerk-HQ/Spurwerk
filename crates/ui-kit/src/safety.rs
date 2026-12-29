@@ -86,8 +86,7 @@ impl<'a> StopControl<'a> {
 
         let square = kit.radius(LengthToken::RadiusControl);
         let on_fill = kit.colour(ColourToken::SafetyStopOnFill);
-        let fill = kit.colour(ColourToken::SafetyStopFill);
-        ui.painter().rect_filled(rect, square, fill);
+        let fill = kit.paint_stop_fill(ui.painter(), rect);
         let outline = match self.state {
             StopState::Triggered => Some(LengthToken::StrokeSelectionIndicator),
             StopState::Idle => kit
@@ -95,7 +94,7 @@ impl<'a> StopControl<'a> {
                 .then_some(LengthToken::StrokeControl),
         };
         if let Some(width) = outline {
-            let inset = rect.shrink(kit.length(LengthToken::StrokeHairline));
+            let inset = fill.shrink(kit.length(LengthToken::StrokeHairline));
             let outline = kit.stroke(width, ColourToken::SafetyStopOnFill);
             ui.painter()
                 .rect_stroke(inset, square, outline, StrokeKind::Inside);
@@ -267,6 +266,8 @@ impl<'a> TrackPowerControl<'a> {
         let mut place = Rect::from_min_size(rect.min, vec2(icon, rect.height()));
         place = place.translate(vec2(padding, 0.0));
         for (mark, colour) in self.state.marks() {
+            let symbol = Rect::from_center_size(place.center(), vec2(icon, icon));
+            kit.protect(ui.painter(), symbol, *colour);
             let colour = kit.colour(*colour);
             mark::paint_sized(
                 ui.painter(),

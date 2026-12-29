@@ -197,6 +197,7 @@ pub(crate) fn error(ui: &mut Ui, kit: &Kit, id: Id, error: &str) {
         ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space1);
         let icon = kit.length(LengthToken::SizeIconSmall);
         let (_, place) = ui.allocate_space(vec2(icon, icon));
+        kit.protect(ui.painter(), place, ColourToken::StatusError);
         let colour = kit.colour(ColourToken::StatusError);
         mark::paint(ui.painter(), kit, place, Mark::Error, colour);
         let style = (TextToken::Caption, ColourToken::StatusErrorText);

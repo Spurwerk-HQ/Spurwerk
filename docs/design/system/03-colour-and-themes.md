@@ -45,9 +45,9 @@ not report, also while the app does not follow it. Reduced motion and text scali
 
 ## 3. System contrast
 
-A Windows contrast theme hands the app the user's own colours, and an app that follows it draws
-only with those colour pairs (part 02 §2 of the research). System contrast maps the roles onto
-them:
+When following System, use the colour pairs of the Windows contrast theme for ordinary
+controls (part 02 §2 of the research). Keep the protected safety roles below. A fixed theme
+keeps its own palette.
 
 | Role tokens | System colour |
 |---|---|
@@ -64,7 +64,12 @@ them:
   otherwise. Where such a value falls below its minimum against the window colour, the value of
   the other high-contrast theme is used, and the settings page names every safety token that this
   changes.
-- The app does not check or change the user's other colours.
+- If neither high-contrast palette gives a safety role enough contrast against Window,
+  keep the system palette and paint a local background behind that role. Use the tested
+  window colour from the same high-contrast theme as the safety colour. Check the visible
+  symbol or outline against this background and the text against its own surface. Remove
+  the backing as soon as the pair passes again (O-103).
+- The app does not change the user's other colours.
 - Transient surfaces (menus, popovers, tooltips) get a border of 2 dip in Window text.
 - Hover and pressed show a border of 2 dip in Highlight, because every surface is Window: the tokens
   `border.hover` and `stroke.hover` carry it, and the other themes set its width to 0.

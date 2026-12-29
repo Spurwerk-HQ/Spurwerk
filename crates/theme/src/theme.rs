@@ -10,6 +10,7 @@ use flieder_design::Mode as BrandMode;
 use flieder_design::Palette;
 
 use crate::colour::Colour;
+use crate::contrast::SAFETY_TOKENS;
 use crate::error::ThemeError;
 use crate::manifest::Mode;
 use crate::token::ColourToken;
@@ -34,6 +35,8 @@ use crate::value::TextStyle;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     mode: Mode,
+    /// Only platform palettes need local grounds for otherwise unreadable safety colours.
+    system_surfaces: Option<[Option<Colour>; SAFETY_TOKENS.len()]>,
     colours: Colours<Colour>,
     lengths: Lengths<Dip>,
     text_styles: TextStyles<TextStyle>,
@@ -51,6 +54,7 @@ impl Theme {
     pub(crate) fn resolve(mode: Mode, settings: &TokenSettings) -> Result<Self, ThemeError> {
         Ok(Self {
             mode,
+            system_surfaces: None,
             colours: Colours::try_from_fn(|token| settings.colours.resolve(token))?,
             lengths: Lengths::try_from_fn(|token| settings.lengths.resolve(token))?,
             text_styles: TextStyles::try_from_fn(|token| settings.text_styles.resolve(token))?,
@@ -86,12 +90,15 @@ impl Theme {
         let smallest = self.length(LengthToken::SizeTargetMin).get();
         let Ok(lengths) = Lengths::try_from_fn(|token| {
             let length = self.length(token);
-            let is_line = matches!(token, LengthToken::SizeControl | LengthToken::SizeRowDense);
-            Ok::<_, Infallible>(if is_line {
-                Dip::new((length.get() + growth).max(smallest))
+            let scaled = if matches!(token, LengthToken::SizeControl | LengthToken::SizeRowDense) {
+                (length.get() + growth).max(smallest)
+            } else if token == LengthToken::SizeSafetyMin {
+                let safety = text_styles.get(TextToken::Safety).line_height;
+                length.get().max(safety.get())
             } else {
-                length
-            })
+                length.get()
+            };
+            Ok::<_, Infallible>(Dip::new(scaled))
         });
         Self {
             lengths,
@@ -118,9 +125,34 @@ impl Theme {
         }
     }
 
+    pub(crate) fn with_system_surfaces(
+        mut self,
+        surfaces: [Option<Colour>; SAFETY_TOKENS.len()],
+    ) -> Self {
+        self.system_surfaces = Some(surfaces);
+        self
+    }
+
+    /// Whether the platform supplies the colours, including the highlight for hover outlines.
+    #[must_use]
+    pub const fn uses_system_colours(&self) -> bool {
+        self.system_surfaces.is_some()
+    }
+
+    /// The checked local ground for an otherwise unreadable safety ink on system colours.
+    #[must_use]
+    pub fn safety_surface(&self, token: ColourToken) -> Option<Colour> {
+        let surfaces = self.system_surfaces.as_ref()?;
+        let place = SAFETY_TOKENS.iter().position(|ink| *ink == token)?;
+        surfaces.get(place).copied().flatten()
+    }
+
     /// The matching Flieder mode when all shared roles agree with its palette.
     #[must_use]
     pub fn brand_mode(&self) -> Option<BrandMode> {
+        if self.uses_system_colours() {
+            return None;
+        }
         let mode = match self.mode {
             Mode::Light => BrandMode::Light,
             Mode::Dark => BrandMode::Dark,
@@ -203,6 +235,18 @@ mod tests {
             assert_eq!(large.length(token), dark.length(token), "{}", token.name());
         }
         assert_eq!(dark.with_text_scale(1.0), dark);
+    }
+
+    #[test]
+    fn the_safety_height_keeps_room_for_platform_text() {
+        let dark = dark().unwrap();
+        for factor in [0.5, 1.0, 2.0, 2.25, 3.0] {
+            let theme = dark.with_text_scale(factor);
+            let line = theme.text_style(TextToken::Safety).line_height;
+            let height = theme.length(LengthToken::SizeSafetyMin);
+            assert!(height >= line, "{height:?} for {line:?} at {factor}");
+            assert!(height >= dark.length(LengthToken::SizeSafetyMin));
+        }
     }
 
     #[test]

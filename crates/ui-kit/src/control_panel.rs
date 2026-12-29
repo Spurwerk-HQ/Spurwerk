@@ -91,6 +91,10 @@ pub fn paint_track(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], state:
         TrackState::Unknown => (ALERT_WIDTH, ColourToken::ControlPanelUnknown),
         TrackState::ShortCircuit => (ALERT_WIDTH, ColourToken::ControlPanelShortCircuit),
     };
+    if let Some(ground) = kit.safety_surface(colour) {
+        let border = kit.length(LengthToken::StrokeContrastBorder);
+        painter.line_segment([start, end], Stroke::new(width + 2.0 * border, ground));
+    }
     let stroke = Stroke::new(width, kit.colour(colour));
     match state {
         TrackState::ShuntingRoute => {
@@ -130,7 +134,10 @@ fn paint_chevrons(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], stroke:
 fn paint_cue(painter: &Painter, kit: &Kit, centre: Pos2, mark: Mark, stroke: Stroke) {
     let side = kit.length(LengthToken::SizeIconSmall);
     let place = Rect::from_center_size(centre, Vec2::splat(side));
-    let ground = kit.colour(ColourToken::CanvasBackground);
+    let surface = (mark == Mark::Error)
+        .then(|| kit.safety_surface(ColourToken::ControlPanelShortCircuit))
+        .flatten();
+    let ground = surface.unwrap_or_else(|| kit.colour(ColourToken::CanvasBackground));
     painter.circle_filled(centre, side / 2.0 + stroke.width / 2.0, ground);
     mark::paint(painter, kit, place, mark, stroke.color);
 }
@@ -151,6 +158,11 @@ pub fn paint_signal(painter: &Painter, kit: &Kit, centre: Pos2, aspect: SignalAs
     ];
     match aspect {
         SignalAspect::Stop => {
+            kit.protect(
+                painter,
+                head.shrink(frame.width),
+                ColourToken::ControlPanelSignalStop,
+            );
             let lamp = lamp(ColourToken::ControlPanelSignalStop);
             painter.rect_filled(head.shrink(side / 2.0 - reach), 0.0, lamp);
         }

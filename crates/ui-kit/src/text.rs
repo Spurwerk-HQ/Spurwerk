@@ -60,6 +60,7 @@ pub(crate) fn paragraph(
     let (_, rect) = ui.allocate_space(galley.size());
     let response = ui.interact(rect, id, Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, ui.is_enabled(), text));
+    kit.protect(ui.painter(), rect, colour);
     ui.painter().galley(rect.min, galley, kit.colour(colour));
     response
 }

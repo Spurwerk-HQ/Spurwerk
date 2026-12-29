@@ -7,6 +7,8 @@ use eframe::egui::Color32;
 use eframe::egui::Context;
 use eframe::egui::CornerRadius;
 use eframe::egui::FontId;
+use eframe::egui::Painter;
+use eframe::egui::Rect;
 use eframe::egui::Stroke;
 use flieder_egui::Density;
 use flieder_egui::design::Input;
@@ -121,6 +123,32 @@ impl Kit {
     #[must_use]
     pub fn colour(&self, token: ColourToken) -> Color32 {
         screen_colour(self.theme.colour(token))
+    }
+
+    /// The local ground for an otherwise unreadable safety ink on system colours.
+    pub(crate) fn safety_surface(&self, ink: ColourToken) -> Option<Color32> {
+        self.theme.safety_surface(ink).map(screen_colour)
+    }
+
+    /// Protects the ink without changing the layout or the input target.
+    pub(crate) fn protect(&self, painter: &Painter, rect: Rect, ink: ColourToken) {
+        if let Some(ground) = self.safety_surface(ink) {
+            painter.rect_filled(rect, CornerRadius::ZERO, ground);
+        }
+    }
+
+    /// Paints the stop fill and returns its bounds for the state outline.
+    pub(crate) fn paint_stop_fill(&self, painter: &Painter, rect: Rect) -> Rect {
+        let ink = ColourToken::SafetyStopFill;
+        let radius = self.radius(LengthToken::RadiusControl);
+        let fill = if let Some(ground) = self.safety_surface(ink) {
+            painter.rect_filled(rect, radius, ground);
+            rect.shrink(self.length(LengthToken::StrokeContrastBorder))
+        } else {
+            rect
+        };
+        painter.rect_filled(fill, radius, self.colour(ink));
+        fill
     }
 
     /// Sets the requested density for known simultaneous input capabilities.

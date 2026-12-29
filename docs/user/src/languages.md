@@ -9,10 +9,12 @@ A change takes effect at once and is kept for the next start.
 
 - **Language:** English and German come with the program. Every language is listed in itself, with
   the share of the texts that it has. A text that is missing appears in English.
-- **Follow the look of the system** is on by default. When your system reports a preference
-  for light or dark, you can choose a *Light theme* and a *Dark theme*. With no preference,
-  Spurwerk uses the setting under *Theme*, initially *Dark*. A system request for high contrast
-  takes priority. On Windows, Spurwerk also uses the colours of the system contrast theme.
+- **Follow the look of the system** is on by default. When your system reports a preference for
+  light or dark, you can choose a *Light theme* and a *Dark theme*. With no preference, Spurwerk
+  uses the setting under *Theme*, initially *Dark*. A system request for high contrast takes
+  priority. On Windows, Spurwerk also uses the colours of the system contrast theme. If a safety
+  symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background
+  just behind it.
 - **Theme** sets a fixed palette when you switch off *Follow the look of the system*.
   Choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or *High contrast light*.
   Spurwerk keeps your choice even if the system changes its contrast setting.

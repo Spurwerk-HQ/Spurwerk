@@ -10,6 +10,11 @@ R-SAFE-10 and R-SAFE-13, ADR-0011 rules 4 to 6 and 11, O-80, the
 [synthesis](../research/05-synthesis.md) §2.10, and parts 01 §8, 02 §7 and §8 and 04 §2.6 and §6
 of the research.
 
+In System contrast, follow the [local background rule](03-colour-and-themes.md) §3. Test
+custom mid-grey as well as the four Windows presets. On `#7F7F7F` both available stop reds
+fall below 3:1. Protect just the affected safety drawing. Keep its position, target, focus,
+accessible name and activation on press unchanged.
+
 ## 1. Decisions
 
 | Question | Decision, 2026-12-09 (@greluc) |
@@ -38,6 +43,15 @@ of the research.
 - They never scroll away, collapse into an overflow menu or hide. In a narrow window the other
   tools overflow first; below the width both need, track power shows its symbol and the state word
   only, and the emergency stop keeps its full size.
+
+At the largest text settings, if a full row or two full rows would hide a safety
+control, show translated short labels at the requested text size. Keep the complete
+names and state for assistive technology. Measure the longest state before layout so
+a change of state never moves a target. Wrap only at a deliberate break where the
+short labels still do not fit. Allow the height to grow with the text. The minimum
+stop width is three times the 48 dip target floor, with room for its reserved symbol,
+label and padding. Keep the safety gap and the independent activation on press.
+Exercise both languages at 400 × 300 dip with 225 % and 300 % text (O-103).
 
 ## 3. Emergency-stop control
 
@@ -133,6 +147,13 @@ count as such inputs
   Shift+Escape (R-CTL-13).
 
 ## 6. Notice band and release
+
+Updated 2026-12-29 (O-103). Where the full band would extend beyond the window,
+keep a translated short status with the outcome symbol and an explicit release or
+dismiss button fixed below the two safety controls. The complete cause, outcome,
+warning and per-station reports share a separate scroll area. Announce them in full.
+Support Page Up and Page Down with focus on the reports. The other tools can scroll
+below the safety area. No short label can change what an action does.
 
 When the emergency stop is triggered, every window shows the notice band directly below its
 toolbar, across the full width, above all content and dialogs but below the two controls:
