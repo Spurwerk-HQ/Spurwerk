@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Key;
 use eframe::egui::accesskit::Live;
+use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
@@ -43,14 +45,18 @@ fn typing_filters_at_once_and_the_count_waits_for_a_pause() {
     let mut harness = list();
     type_text(&mut harness, "abc");
     assert_eq!(harness.state().filter, "abc");
-    let label = harness.get_by_value("Search articles");
+    let label = harness.get_by(|node| {
+        node.role() == Role::Label && node.value().as_deref() == Some("Search articles")
+    });
     assert_eq!(label.accesskit_node().role(), Role::Label);
     let input = harness.get_by_role_and_label(Role::SearchInput, "Search articles");
     assert!(label.rect().bottom() <= input.rect().top());
-    let count = harness.get_by_value("9 results");
+    let count = harness
+        .get_by(|node| node.role() == Role::Status && node.value().as_deref() == Some("9 results"));
     assert_eq!(count.accesskit_node().live(), Live::Polite);
     harness.run_steps(60);
-    harness.get_by_value("6 results");
+    harness
+        .get_by(|node| node.role() == Role::Status && node.value().as_deref() == Some("6 results"));
 }
 
 #[test]

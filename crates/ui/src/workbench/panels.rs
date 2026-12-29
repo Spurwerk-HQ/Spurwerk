@@ -60,10 +60,7 @@ impl Workbench {
             .show(ui, |ui| {
                 ui.set_height(height);
                 if self.platform_menus.is_none() {
-                    let chosen = ScrollArea::horizontal()
-                        .id_salt("menu-titles")
-                        .show(ui, |ui| self.menu_bar(ui));
-                    *command = chosen.inner.or(*command);
+                    *command = self.menu_bar(ui).or(*command);
                 }
                 self.safety.show_status(ui, &self.kit, &self.translator);
                 self.workspace_tabs(ui, monitors, safety)

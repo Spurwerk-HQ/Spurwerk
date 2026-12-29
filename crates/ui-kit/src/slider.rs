@@ -25,15 +25,15 @@ use eframe::egui::lerp;
 use eframe::egui::pos2;
 use eframe::egui::remap_clamp;
 use eframe::egui::vec2;
+use flieder_egui::inputs;
+use flieder_egui::inputs::Scale;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
 use crate::state;
-use crate::text;
 
 /// The part of the range that Page Up, Page Down and a click beside the thumb go.
 const LARGE_STEP: f64 = 0.1;
@@ -131,20 +131,20 @@ impl<'a> Slider<'a> {
             ui.accesskit_node_builder(id, |node| node.set_label(self.label));
             return chosen;
         }
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
-            let style = (TextToken::Body, ColourToken::TextPrimary);
-            let label = id.with("label");
-            text::paragraph(ui, kit, label, self.label, style);
-
-            let chosen = self.show_line(ui, kit, id, value);
-            ui.accesskit_node_builder(id, |node| node.push_labelled_by(label.accesskit_id()));
-
-            let style = (TextToken::Number, ColourToken::TextPrimary);
-            text::paragraph(ui, kit, id.with("value"), self.text, style);
-            chosen
-        })
-        .inner
+        let Ok(scale) = Scale::try_new(self.range, self.step) else {
+            ui.add_enabled_ui(false, |ui| {
+                ui.label(self.label);
+                ui.label(self.text);
+            });
+            return None;
+        };
+        let scale = scale.with_step_aligned_pages();
+        let slider = inputs::Slider::new(id, self.label, scale);
+        let slider = match self.line {
+            SliderLine::Vertical => slider.vertical(),
+            SliderLine::Horizontal => slider,
+        };
+        slider.show(ui, value, |_| self.text.to_owned())
     }
 
     /// Adds the track with its thumb and returns another value once the user chooses it.

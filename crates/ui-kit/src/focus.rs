@@ -154,6 +154,29 @@ pub(crate) fn hold(ui: &Ui, id: Id, keys: EventFilter) {
     ui.memory_mut(|memory| memory.set_focus_lock_filter(id, keys));
 }
 
+/// Commits a focused editor when an assistive click toggles another field.
+pub(crate) fn leave_other_field(ui: &Ui, id: Id) {
+    if let Some(active) = focused(ui).and_then(|key| ui.ctx().read_response(key))
+        && let Some(field) = ui.ctx().read_response(id)
+        && field.layer_id == active.layer_id
+        && !field.rect.contains_rect(active.rect)
+    {
+        active.surrender_focus();
+        ui.ctx().request_repaint();
+    }
+}
+
+/// Reveals the focused control within an explicitly identified field.
+pub(crate) fn reveal_field(ui: &Ui, id: Id) {
+    if let Some(focus) = focused(ui).and_then(|key| ui.ctx().read_response(key))
+        && let Some(field) = ui.ctx().read_response(id)
+        && field.layer_id == focus.layer_id
+        && field.rect.contains_rect(focus.rect)
+    {
+        reveal(ui, focus.rect);
+    }
+}
+
 /// Scrolls to the focused element at `rect` once after it got the focus.
 fn reveal(ui: &Ui, rect: Rect) {
     let focused = focused(ui);

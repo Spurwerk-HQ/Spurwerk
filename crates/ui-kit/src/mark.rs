@@ -39,8 +39,6 @@ pub(crate) enum Mark {
     Unknown,
     /// Text filters a list.
     Search,
-    /// Something is taken away.
-    Close,
 }
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
@@ -109,10 +107,6 @@ pub(crate) fn paint_turned(
         Mark::Search => {
             painter.circle_stroke(at(10.0, 10.0), 7.0 * scale, stroke);
             outline(&[at(21.0, 21.0), at(15.0, 15.0)]);
-        }
-        Mark::Close => {
-            outline(&[at(18.0, 6.0), at(6.0, 18.0)]);
-            outline(&[at(6.0, 6.0), at(18.0, 18.0)]);
         }
         Mark::More => {
             for x in [5.0, 12.0, 19.0] {

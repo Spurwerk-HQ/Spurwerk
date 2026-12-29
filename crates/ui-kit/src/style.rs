@@ -140,6 +140,7 @@ fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
 }
 
 fn spacing(kit: &Kit, spacing: &mut Spacing) {
+    spacing.tooltip_width = spwk_theme::api::MAX_TOAST_WIDTH.get();
     spacing.window_margin = Margin::from(kit.length(LengthToken::Space6));
     spacing.menu_margin = Margin::from(kit.length(LengthToken::Space1));
     spacing.icon_width = kit.length(LengthToken::SizeIconSmall);
@@ -209,7 +210,13 @@ fn widgets(kit: &Kit) -> Widgets {
             ..control(ColourToken::SurfacePanel, border, text)
         },
         inactive: control(ColourToken::SurfaceRaised, border, text),
-        hovered: control(ColourToken::SurfaceHover, border, text),
+        hovered: {
+            let mut visuals = control(ColourToken::SurfaceHover, border, text);
+            if let Some(outline) = crate::hover::outline(kit) {
+                visuals.bg_stroke = outline;
+            }
+            visuals
+        },
         active: control(ColourToken::SurfacePressed, border, text),
         open: control(ColourToken::SurfacePressed, border, text),
     }

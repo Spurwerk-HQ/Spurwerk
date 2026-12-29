@@ -40,9 +40,9 @@ use crate::throttle::driving::ThrottleDirection;
 use crate::throttle::driving::ThrottleFunction;
 use crate::throttle::driving::ThrottleState;
 
-fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
+fn item(label: &'static str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
     MenuItem {
-        command: CommandId::new("test"),
+        command: CommandId::new(label),
         label: label.to_owned(),
         shortcut: shortcut.map(|text| ItemShortcut {
             keys: "F5".parse().unwrap(),

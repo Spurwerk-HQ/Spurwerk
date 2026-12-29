@@ -58,6 +58,9 @@ pub const MIN_WINDOW_HEIGHT: Dip = Dip::new(600.0);
 pub const MIN_DIALOG_WIDTH: Dip = Dip::new(320.0);
 
 /// Smallest width and height that the user can give a docked panel (design system 12 §1), which no
+/// Maximum width of a transient status message in dip.
+pub const MAX_TOAST_WIDTH: Dip = Dip::new(360.0);
+
 /// theme changes.
 pub const MIN_PANEL_LENGTH: Dip = Dip::new(96.0);
 

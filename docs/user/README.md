@@ -20,11 +20,11 @@ The [web chapter](../design/web.md) also covers the website and specifications.
 Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens-radio.css`
 as `flieder-tokens.css`, `web/flieder.css` under its own name and `LICENSE-MIT` as
 `flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to both stylesheets and
-point the two Noto Sans URLs at the local files beside them. In the token sheet, place one
-print block after the screen choices and before forced colours. Use the four matching
-palette declarations with the `print` group, defaulting to Light with its white panel
-as the paper surface. Scope the forced-colour palette to the System screen choice. Leave
-browser overrides enabled in every mode. Keep layout rules in `guide.css`. The English
+point the two Noto Sans URLs at the local files beside them.
+Set `data-flieder-forced-colors="system-screen"` and `data-flieder-page="a4"` on
+the root element. Flieder supplies both orientations and the four independent print
+palettes. Select Light for paper and keep browser colour overrides enabled.
+Keep layout rules in `guide.css`. The English
 and German interface labels belong to the guide theme (ADR-0019 rule 2).
 The build places the corresponding `theme/appearance.*.html` in the header of each
 reading page, including the website and specifications. Colours, control size and A4 layout

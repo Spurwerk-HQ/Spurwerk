@@ -297,7 +297,13 @@ impl Window {
     /// Opens the menu bar and presses the arrow keys until the item `label` of `menu` has the
     /// focus.
     fn go_to_item(&mut self, menu: &str, label: &str) {
-        self.press(Modifiers::NONE, Key::F10);
+        let title = self
+            .harness
+            .query_by(is_focused)
+            .is_some_and(|node| node.accesskit_node().role() == Role::MenuItem);
+        if !title {
+            self.press(Modifiers::NONE, Key::F10);
+        }
         self.press_until(Key::ArrowRight, menu);
         self.press_until(Key::ArrowDown, label);
     }

@@ -3,6 +3,14 @@
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
+On Windows and Linux, Tab reaches the menu bar in one step in the tab order. F10 or the left Alt
+key also takes you there. If you open a menu with a click or tap, select a command before
+pressing Enter. Escape takes you back to the previous focus when you leave the menu.
+
+In standard drop-down lists, press Down on the last option to reach the first. Press Up on the
+first option to reach the last. To dismiss the list without choosing an option, press Escape or
+click and release outside it.
+
 ## Workspaces {#workspaces}
 
 A workspace holds the panels for one kind of work.

@@ -464,6 +464,14 @@ msgid "The main window has a menu bar at the top, a tab for each workspace below
 msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
+msgid "On Windows and Linux, Tab reaches the menu bar in one step in the tab order. F10 or the left Alt key also takes you there. If you open a menu with a click or tap, select a command before pressing Enter. Escape takes you back to the previous focus when you leave the menu."
+msgstr "Unter Windows und Linux hat die Menüleiste einen Platz in der Tab-Reihenfolge. Du erreichst sie auch mit F10 oder der linken Alt-Taste. Wenn du ein Menü per Klick oder Berührung öffnest, wähle vor dem Drücken der Eingabetaste einen Befehl aus. Wenn du das Menü mit Esc verlässt, kehrt der Fokus an die vorherige Stelle zurück."
+
+#: src/workbench.md
+msgid "In standard drop-down lists, press Down on the last option to reach the first. Press Up on the first option to reach the last. To dismiss the list without choosing an option, press Escape or click and release outside it."
+msgstr "In normalen Auswahllisten springst du mit der Pfeiltaste nach unten vom letzten zum ersten Eintrag. Mit der Pfeiltaste nach oben kommst du vom ersten zum letzten Eintrag. Mit Esc oder einem vollständigen Klick außerhalb der Liste schließt du sie ohne Auswahl."
+
+#: src/workbench.md
 msgid "Workspaces"
 msgstr "Arbeitsbereiche"
 

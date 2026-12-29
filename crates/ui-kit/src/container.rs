@@ -29,16 +29,27 @@ impl Container<'_> {
         ui.scope_builder(place, |ui| {
             let inner = content(ui);
             let rect = ui.min_rect();
-            ui.accesskit_node_builder(ui.unique_id(), |node| {
-                node.set_bounds(Rect {
-                    x0: rect.min.x.into(),
-                    y0: rect.min.y.into(),
-                    x1: rect.max.x.into(),
-                    y1: rect.max.y.into(),
-                });
-            });
+            describe_bounds(ui, ui.unique_id(), rect);
             inner
         })
         .inner
     }
+}
+
+/// Gives a shared group the location of its explicitly identified scope.
+pub(crate) fn locate(ui: &Ui, id: Id) {
+    if let Some(group) = ui.ctx().read_response(id) {
+        describe_bounds(ui, id, group.rect);
+    }
+}
+
+fn describe_bounds(ui: &Ui, id: Id, rect: eframe::egui::Rect) {
+    ui.accesskit_node_builder(id, |node| {
+        node.set_bounds(Rect {
+            x0: rect.min.x.into(),
+            y0: rect.min.y.into(),
+            x1: rect.max.x.into(),
+            y1: rect.max.y.into(),
+        });
+    });
 }

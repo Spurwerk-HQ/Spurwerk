@@ -16,6 +16,7 @@ use eframe::egui::accesskit::Toggled;
 use eframe::egui::vec2;
 use flieder_egui::ControlLayout;
 use flieder_egui::design::ControlRole;
+use flieder_egui::inputs::Setting;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -56,6 +57,18 @@ impl<'a> CheckBox<'a> {
     /// Adds the box to `ui` in the state `marked` and returns the other state once the user
     /// chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, marked: Marked) -> Option<Marked> {
+        if !kit.theme().uses_system_colours() {
+            let toggled = Toggled::from(marked == Marked::Yes);
+            let id = ui.make_persistent_id(self.key);
+            let change = Setting::new(id, self.label)
+                .with_hint(self.hint)
+                .check(ui, toggled);
+            if change.is_some() {
+                focus::leave_other_field(ui, id);
+            }
+            focus::reveal_field(ui, id);
+            return change.map(|enabled| if enabled { Marked::Yes } else { Marked::No });
+        }
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);

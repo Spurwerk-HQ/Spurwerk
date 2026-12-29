@@ -83,8 +83,8 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Sizes | Use the toolbar target for titles and the row target for menu items, with small icons only where the register gives one. Titles that do not fit wrap to another row. A menu higher than its window scrolls with the focused item. **Target with the stable Flieder menu bar.** Wrap only if this leaves room for workspace tabs, a panel header and one whole control. With less height, scroll one row horizontally and keep the active title in view on keyboard navigation and after resizing. |
 | States | Item rest, hover, focused, disabled (kept visible), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
-| Keyboard | On Windows and Linux, F10 or left Alt alone focuses the bar. Arrows move between titles and through items, including unavailable commands. Enter on an unavailable command keeps the menu open and runs nothing. When a reason is available, show it in a tooltip on hover or keyboard focus and keep it as the accessible description. Omit the inline reason. An access key jumps to its item. Escape closes one level and restores the previous focus on leaving the menu. |
-| Tab order | The existing in-window bar sits outside the Tab order. With the stable Flieder integration, the whole bar has one Tab stop in both directions. Keep the focus return point for keyboard, access-key and pointer entry. The native macOS menu follows ADR-0056. |
+| Keyboard | On Windows and Linux, F10 or left Alt alone focuses the bar. Arrows move between titles and through items, including unavailable commands. Enter on an unavailable command keeps the menu open and runs nothing. When a reason is available, show it in a tooltip on hover or keyboard focus and keep it as the accessible description. Omit the inline reason. An access key jumps to its item. Escape closes one level and restores the previous focus on leaving the menu. The menu bar has one Tab stop. Opening it by pointer leaves commands unselected until deliberate navigation. |
+| Tab order | The whole in-window bar has one Tab stop in both directions. Keep the focus return point for keyboard, access-key and pointer entry. The native macOS menu follows ADR-0056. |
 | Alt handling | Ignore right Alt, AltGr, repeats and modified Alt. Cancel a pending left Alt on any other key, pointer button, text input, wheel input or loss of focus. Releasing Alt afterwards must leave the bar alone. |
 | Pointer and touch | Opening the menu bar or a context menu by mouse or touch selects no command. Enter cannot activate a command until the user selects an item. Clicking or tapping an available item activates it on release. |
 | Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. On macOS AppKit exposes the native menu bar itself |
@@ -92,7 +92,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056). The App menu holds Settings, Hide, Hide Others, Show All and Quit. While a dialog is open, only Quit and the user guide can be chosen, and no item has a shortcut, so the dialog gets every key |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | **Integration target.** A Flieder UI menu composed in `ui-kit` on Windows and Linux. **Current implementation.** A widget of our own in `ui-kit` on Windows and Linux, on egui's popup layer, so that the arrows, F10, Alt and the roles are as above; submenus and access keys follow with the first menu that needs them; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)) (O-37) |
+| egui | On Windows and Linux, `Bar::responsive_menu_bar` uses one Tab stop, keeps unavailable entries reachable and opens without pointer preselection. On macOS, use the native menu through `muda` (ADR-0056). |
 | Tests | Standard, plus a test that every command of the key map is in a menu. With the stable Flieder menu bar, test wrapping, keyboard scrolling and resizing at the last title |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 
@@ -106,7 +106,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Sizes | As a menu |
 | States | As a menu |
 | Component tokens | The `component.menu.*` tokens |
-| Keyboard | Shift+F10 or the Menu key opens it at the focused element; otherwise as a menu |
+| Keyboard | Shift+F10 or the Menu key opens it at the focused element; otherwise as a menu. |
 | Pointer and touch | Secondary click or long press opens it at the pointer |
 | Accessibility | Role `Menu`; opened by the action `ShowContextMenu` |
 | Announcements | None |

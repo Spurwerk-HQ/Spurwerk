@@ -67,6 +67,10 @@ control without a window on Linux, for example on a single-board computer at the
 used from a browser; it will ship as a DEB package and an OCI container image for Docker and
 Podman.
 
+Standard drop-down lists wrap at both ends. An outside click closes the list on release.
+On Windows and Linux the menu bar has one Tab stop. A pointer opens a menu without
+selecting a command. Use the arrow keys to select one before pressing Enter.
+
 Personal themes use [Flieder schema 2](docs/adr/0074-portable-theme-profiles.md).
 Each `profile.theme.toml` supplies one ID, four common palettes and a profile
 default. Select a variant in the appearance settings. Native panel windows retain

@@ -40,8 +40,13 @@ mod tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;
+    use spwk_ports_platform::api::Availability;
+    use spwk_ports_platform::api::CommandId;
+    use spwk_ports_platform::api::ItemMark;
     use spwk_ports_platform::api::Marked;
     use spwk_ports_platform::api::Menu;
+    use spwk_ports_platform::api::MenuEntry;
+    use spwk_ports_platform::api::MenuItem;
     use spwk_theme::api::Colour;
 
     use crate::button::Button;
@@ -49,6 +54,8 @@ mod tests {
     use crate::drop_down::DropDown;
     use crate::menu_bar::MenuBar;
     use crate::menu_button::MenuButton;
+    use crate::search_field::SearchField;
+    use crate::shortcut_field::ShortcutField;
     use crate::tabs::Tabs;
     use crate::test_kit;
     use crate::text_field::TextField;
@@ -63,10 +70,33 @@ mod tests {
     }
 
     #[test]
+    fn search_and_shortcut_show_the_system_highlight() {
+        let kit = test_kit::system_contrast(Colour::opaque(0, 0, 0), HIGHLIGHT);
+        let mut harness = test_kit::harness_with(kit, (), |ui, kit, ()| {
+            SearchField::new("search", "Find", "Clear").show(ui, kit, "", "No results");
+            ShortcutField::new("shortcut", "Open", "Press keys").show(ui, kit);
+        });
+        harness.fit_contents();
+        harness.run();
+        assert_eq!(outlines(&harness), 0);
+        for (role, label) in [(Role::SearchInput, "Find"), (Role::Button, "Open")] {
+            harness.get_by_role_and_label(role, label).hover();
+            harness.run();
+            assert_eq!(outlines(&harness), 1, "{label}");
+        }
+    }
+
+    #[test]
     fn every_control_shows_the_pointer_without_a_fill() {
         let menus = [Menu {
             title: "File".to_owned(),
-            entries: Vec::new(),
+            entries: vec![MenuEntry::Item(MenuItem {
+                command: CommandId::new("file.new"),
+                label: "New".to_owned(),
+                shortcut: None,
+                mark: ItemMark::None,
+                availability: Availability::Available,
+            })],
         }];
         let more = Menu {
             title: "More".to_owned(),
