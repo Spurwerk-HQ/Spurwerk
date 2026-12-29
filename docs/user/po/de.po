@@ -712,6 +712,10 @@ msgid "A command that cannot start now is grey in the menu. Rest the pointer on 
 msgstr "Ein Befehl, der gerade nicht geht, ist im Menü grau. Lass den Zeiger darauf ruhen, oder geh mit den Pfeiltasten hin, und Spurwerk sagt dir, warum."
 
 #: src/workbench.md
+msgid "In standard drop-down lists, press Down on the last option to reach the first. Press Up on the first option to reach the last. To dismiss the list without choosing an option, press Escape or click and release outside it."
+msgstr "In normalen Auswahllisten springst du mit der Pfeiltaste nach unten vom letzten zum ersten Eintrag. Mit der Pfeiltaste nach oben kommst du vom ersten zum letzten Eintrag. Mit Esc oder einem vollständigen Klick außerhalb der Liste schließt du sie ohne Auswahl."
+
+#: src/workbench.md
 msgid "Workspaces"
 msgstr "Arbeitsbereiche"
 

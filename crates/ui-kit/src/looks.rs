@@ -150,10 +150,14 @@ fn dialog() {
 
 #[test]
 fn toast() {
-    let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
-        let text = "Parts list of the harbour branch.csv is exported.";
-        let _shown = Toast::new("toast", text, "Close").show(ui, kit);
-    });
+    let text = "Parts list of the harbour branch.csv is exported.";
+    let mut harness = harness(
+        Platform::Windows,
+        Toast::new(text.to_owned()),
+        |ui, kit, toast| {
+            let _shown = toast.show(ui, kit, "Close");
+        },
+    );
     draw_alone(|| harness.snapshot("toast"));
 }
 

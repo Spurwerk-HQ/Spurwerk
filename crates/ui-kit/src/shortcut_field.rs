@@ -14,6 +14,8 @@ use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use flieder_egui::ControlLayout;
 use flieder_egui::design::ControlRole;
+use flieder_egui::inputs;
+use flieder_egui::inputs::ShortcutEvent;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
 
@@ -94,24 +96,40 @@ impl<'a> ShortcutField<'a> {
     /// Adds the field to `ui` over its whole width and returns what the user did with it.
     pub fn show(self, ui: &mut Ui, kit: &Kit) -> Option<ShortcutInput> {
         let id = ui.make_persistent_id(self.key);
+        if self.label.place == LabelPlace::Above && kit.uses_standard_inputs() {
+            let field =
+                inputs::ShortcutField::new(id, self.label.text, self.prompt).with_error(self.error);
+            let event = field.show(ui, self.keys.unwrap_or_default(), |keys| {
+                shortcut_input::binding(keys.logical_key, keys.modifiers, kit.platform())
+            });
+            focus::reveal_field(ui, id);
+            return match event? {
+                ShortcutEvent::Recorded(keys) => Some(ShortcutInput::Pressed(keys)),
+                ShortcutEvent::Cleared => Some(ShortcutInput::Removed),
+                ShortcutEvent::Rejected(error) => Some(ShortcutInput::Refused(error)),
+                _ => None,
+            };
+        }
         self.label.show(ui, kit, id, |ui, label_id| {
             let (input, recording) = follow(ui, kit, id);
             let layout = ControlLayout::new(ui, ControlRole::Action);
-            let field = field::field_box(ui, kit, id, self.error, layout.minimum.y);
-            let recording = if field.response.clicked() {
-                keys::take_activation(ui);
-                field.response.request_focus();
-                Some(Recording)
-            } else {
-                recording
-            };
-
             let value = if recording.is_some() {
                 self.prompt
             } else {
                 self.keys.unwrap_or_default()
             };
-            let line = text::line(ui, value, layout.font, field.place.width());
+            let width = ui.available_width() - 2.0 * kit.inset();
+            let line = text::wrapped(ui, value, layout.font, width);
+            let height = layout.minimum.y.max(line.size().y);
+            let field = field::field_box(ui, kit, id, self.error, height);
+            let recording = if field.response.clicked() {
+                keys::take_activation(ui);
+                field.response.request_focus();
+                ui.ctx().request_repaint();
+                Some(Recording)
+            } else {
+                recording
+            };
             text::paint_line(ui, field.place, line, field.colour);
             let enabled = field.response.enabled();
             let info = || WidgetInfo::labeled(Role::Button, enabled, "");

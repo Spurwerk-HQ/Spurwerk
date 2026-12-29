@@ -41,6 +41,8 @@ mod tests {
     use crate::drop_down::DropDown;
     use crate::menu_bar::MenuBar;
     use crate::menu_button::MenuButton;
+    use crate::search_field::SearchField;
+    use crate::shortcut_field::ShortcutField;
     use crate::tabs::Tabs;
     use crate::test_kit;
     use crate::text_field::TextField;
@@ -52,6 +54,23 @@ mod tests {
         let shapes = harness.output().shapes.iter();
         let is_outline = |shape: &&ClippedShape| matches!(&shape.shape, Shape::Rect(rect) if rect.stroke.color == colour);
         shapes.filter(is_outline).count()
+    }
+
+    #[test]
+    fn search_and_shortcut_show_the_system_highlight() {
+        let kit = test_kit::system_contrast(Colour::opaque(0, 0, 0), HIGHLIGHT);
+        let mut harness = test_kit::harness_with(kit, (), |ui, kit, ()| {
+            SearchField::new("search", "Find", "Clear").show(ui, kit, "", "No results");
+            ShortcutField::new("shortcut", "Open", "Press keys").show(ui, kit);
+        });
+        harness.fit_contents();
+        harness.run();
+        assert_eq!(outlines(&harness), 0);
+        for (role, label) in [(Role::SearchInput, "Find"), (Role::Button, "Open")] {
+            harness.get_by_role_and_label(role, label).hover();
+            harness.run();
+            assert_eq!(outlines(&harness), 1, "{label}");
+        }
     }
 
     #[test]

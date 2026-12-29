@@ -10,6 +10,7 @@ use eframe::egui::Ui;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
 use eframe::egui::vec2;
+use flieder_egui::inputs::Setting;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -46,6 +47,17 @@ impl<'a> Switch<'a> {
 
     /// Adds the switch to `ui` and returns the other state once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, marked: Marked) -> Option<Marked> {
+        if kit.uses_standard_inputs() {
+            let id = ui.make_persistent_id(self.key);
+            let change = Setting::new(id, self.label)
+                .with_hint(self.hint)
+                .switch(ui, marked == Marked::Yes);
+            if change.is_some() {
+                crate::focus::leave_other_field(ui, id);
+            }
+            crate::focus::reveal_field(ui, id);
+            return change.map(|enabled| if enabled { Marked::Yes } else { Marked::No });
+        }
         let (toggled, other) = match marked {
             Marked::Yes => (Toggled::True, Marked::No),
             Marked::No => (Toggled::False, Marked::Yes),

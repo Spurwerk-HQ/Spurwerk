@@ -4,27 +4,13 @@
 //! The pages of a dialog, listed beside them (design system 12 §2).
 
 use eframe::egui::AsIdSalt;
-use eframe::egui::Id;
 use eframe::egui::IdSalt;
-use eframe::egui::Rect;
 use eframe::egui::Ui;
-use eframe::egui::UiBuilder;
-use eframe::egui::accesskit::Role;
-use eframe::egui::vec2;
-use flieder_egui::ControlLayout;
-use flieder_egui::design::ControlRole;
-use spwk_theme::api::LengthToken;
+use flieder_egui::inputs::Choice;
+use flieder_egui::inputs::Choices;
 use spwk_theme::api::MIN_PAGE_WIDTH;
-use spwk_theme::api::TextToken;
 
-use crate::container::Container;
-use crate::drop_down::DropDown;
 use crate::kit::Kit;
-use crate::tab_strip::StripLine;
-use crate::tab_strip::Tab;
-use crate::tab_strip::TabPointer;
-use crate::tab_strip::TabStrip;
-use crate::text;
 
 /// Switches between the pages of a dialog.
 #[derive(Clone, Copy, Debug)]
@@ -53,81 +39,28 @@ impl<'a> PageList<'a> {
     pub fn show(
         self,
         ui: &mut Ui,
-        kit: &Kit,
+        _kit: &Kit,
         selected: usize,
         page: impl FnOnce(&mut Ui),
     ) -> Option<usize> {
-        let id = ui.make_persistent_id(self.key);
-        let labels = self.names.iter().map(|name| {
-            let font = ControlLayout::new(ui, ControlRole::TextSegment).font;
-            text::line(ui, name, font, f32::INFINITY).size().x
-        });
-        let list = labels.fold(0.0, f32::max) + 2.0 * kit.length(LengthToken::Space3);
-        let gap = kit.length(LengthToken::Space6);
-        let rest = ui.available_width() - list - gap;
-        if rest < MIN_PAGE_WIDTH.get() * kit.text_growth() {
-            let field = DropDown::new(self.key, self.label, self.names);
-            let chosen = field.show(ui, kit, selected);
-            self.page(ui, id, selected, page);
-            return chosen;
-        }
-
-        let place = ui.available_rect_before_wrap();
-        let chosen = self.list(ui, kit, (id, list), selected);
-        let beside = Rect::from_min_size(
-            place.min + vec2(list + gap, 0.0),
-            vec2(rest, place.height()),
-        );
-        ui.scope_builder(UiBuilder::new().max_rect(beside), |ui| {
-            self.page(ui, id, selected, page);
-        });
-        chosen
-    }
-
-    /// Draws the list, which stays in sight while the page scrolls.
-    fn list(
-        self,
-        ui: &mut Ui,
-        kit: &Kit,
-        (id, width): (Id, f32),
-        selected: usize,
-    ) -> Option<usize> {
-        let names = self.names.iter().enumerate();
-        let tabs: Vec<_> = names
-            .map(|(index, name)| Tab {
-                id: id.with(index),
-                name,
-            })
+        let items: Vec<_> = self
+            .names
+            .iter()
+            .enumerate()
+            .map(|(key, name)| Choice::new(key, name))
             .collect();
-        let strip = TabStrip {
-            id,
-            label: self.label,
-            tabs: &tabs,
-            selected_style: TextToken::Body,
-            pointer: TabPointer::Click,
-            line: StripLine::Column(width),
-        };
-        let mut place = ui.available_rect_before_wrap();
-        place.min.y = place.min.y.max(ui.clip_rect().min.y);
-        let builder = UiBuilder::new().max_rect(place);
-        let input = ui.scope_builder(builder, |ui| strip.show(ui, kit, selected));
-        let selection = input.inner.clicked.unwrap_or(input.inner.current);
-        (selection != selected).then_some(selection)
-    }
-
-    fn page(self, ui: &mut Ui, id: Id, selected: usize, page: impl FnOnce(&mut Ui)) {
-        let place = Container {
-            id: id.with(("page", selected)),
-            role: Role::TabPanel,
-            name: self.names.get(selected).copied().unwrap_or_default(),
-        };
-        place.show(ui, page);
+        let id = ui.make_persistent_id(self.key);
+        let chosen =
+            Choices::new(id, self.label, &items).pages(ui, selected, MIN_PAGE_WIDTH.get(), page);
+        crate::focus::reveal_field(ui, id);
+        chosen
     }
 }
 
 #[cfg(test)]
 mod tests {
     use eframe::egui::Key;
+    use eframe::egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;

@@ -67,7 +67,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | Short nouns; when the row is still too narrow, the longest labels truncate with an ellipsis and show in full in the tooltip |
 | Motion | None |
-| egui | A custom Flieder UI widget composed in `ui-kit` |
+| egui | The settings pages use `Choices::pages` with vertical tabs or a named selector. Docked panels keep their own tab strip and native windows. |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -78,7 +78,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
 | Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both; with pages, which a page list (§2) names |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 360 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 384 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field, which in a dialog with pages is their list, or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
@@ -214,7 +214,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | "Exporting… 40 %" |
 | Motion | The busy mark turns with `motion.slow` per step; under reduced motion it is a static mark beside the text "Working" ([06](06-motion.md) §4) |
-| egui | **Integration target.** A custom Flieder UI widget composed in `ui-kit`. **Current implementation.** A widget of our own in `ui-kit`; the busy form is built with the first action that needs it |
+| egui | Flieder `progress::show_task` receives the fraction, task name and localised progress text. |
 | Tests | Standard, plus the reduced-motion form |
 | Sources | Part 03 §3.5 |
 
@@ -234,7 +234,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Announcements | Polite |
 | Platform profile | Stays as long as the platform's message duration where it is reported, otherwise `delay.toast` (part 02 §8 item 18) |
 | Text | One sentence; the action a verb |
-| Motion | `motion.normal` to slide in; none under reduced motion |
+| Motion | Show immediately, with no transition, at every motion setting |
 | egui | A Flieder UI toast placed by `ui-kit` at the trailing bottom corner of the window |
 | Tests | Standard, plus pausing and the message log entry |
 | Sources | Part 02 §8 item 18 |

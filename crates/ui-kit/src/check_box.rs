@@ -10,6 +10,7 @@ use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
+use flieder_egui::inputs::Setting;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -74,6 +75,17 @@ impl<'a> CheckBox<'a> {
             CheckState::Unchecked => Toggled::False,
             CheckState::Mixed => Toggled::Mixed,
         };
+        if kit.uses_standard_inputs() {
+            let id = ui.make_persistent_id(self.key);
+            let change = Setting::new(id, self.label)
+                .with_hint(self.hint)
+                .check(ui, toggled);
+            if change.is_some() {
+                crate::focus::leave_other_field(ui, id);
+            }
+            crate::focus::reveal_field(ui, id);
+            return change.map(|enabled| if enabled { Marked::Yes } else { Marked::No });
+        }
         let row = OptionRow {
             id: ui.make_persistent_id(self.key),
             label: self.label,

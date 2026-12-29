@@ -98,7 +98,9 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
         }
         .open();
         window.open_settings("settings-appearance");
-        window.harness.get_by_value(expected);
+        window
+            .harness
+            .get_by(|node| node.role() == Role::Label && node.value().as_deref() == Some(expected));
         let field = window
             .harness
             .get_by_role_and_label(Role::ComboBox, "Theme");
@@ -107,7 +109,9 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
         window.pick_text("Profile mode", "Light");
         assert!(window.harness.query_by_value(expected).is_none());
         window.pick_text("Profile mode", "Profile default");
-        window.harness.get_by_value(expected);
+        window
+            .harness
+            .get_by(|node| node.role() == Role::Label && node.value().as_deref() == Some(expected));
     }
 }
 

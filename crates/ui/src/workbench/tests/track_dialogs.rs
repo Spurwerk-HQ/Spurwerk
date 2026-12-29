@@ -78,6 +78,8 @@ impl Window {
         self.harness
             .get_by_role_and_label(Role::DefaultButton, button)
             .click_accesskit();
+        // Validation can change the scrollbar before the dialog settles.
+        self.harness.run_steps(2);
         self.harness.run();
     }
 

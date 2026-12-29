@@ -25,6 +25,8 @@ use eframe::egui::lerp;
 use eframe::egui::pos2;
 use eframe::egui::remap_clamp;
 use eframe::egui::vec2;
+use flieder_egui::inputs;
+use flieder_egui::inputs::Scale;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -102,6 +104,23 @@ impl<'a> Slider<'a> {
     /// Adds the slider to `ui` between its label and its value, and returns another value once the
     /// user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: f64) -> Option<f64> {
+        if kit.uses_standard_inputs() {
+            let id = ui.make_persistent_id(self.key);
+            let Ok(scale) = Scale::try_new(self.range, self.step) else {
+                ui.add_enabled_ui(false, |ui| {
+                    ui.label(self.label);
+                    ui.label(self.text);
+                });
+                return None;
+            };
+            let scale = scale.with_step_aligned_pages();
+            let slider = inputs::Slider::new(id, self.label, scale);
+            let slider = match self.line {
+                SliderLine::Vertical => slider.vertical(),
+                SliderLine::Horizontal => slider,
+            };
+            return slider.show(ui, value, |_| self.text.to_owned());
+        }
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);

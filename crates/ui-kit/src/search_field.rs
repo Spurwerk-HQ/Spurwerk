@@ -15,6 +15,8 @@ use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
+use flieder_egui::Field;
+use flieder_egui::SearchEvent;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -79,6 +81,28 @@ impl<'a> SearchField<'a> {
         results: &str,
     ) -> Option<SearchRequest> {
         let id = ui.make_persistent_id(self.key);
+        if kit.uses_standard_inputs() {
+            let mut query = filter.to_owned();
+            let event =
+                Field::search_with_results(ui, id, self.name, &mut query, self.clear, results);
+            focus::reveal_field(ui, id);
+            return match event? {
+                SearchEvent::Changed => Some(SearchRequest::Filter(query)),
+                SearchEvent::EnterResults => Some(SearchRequest::EnterResults),
+                SearchEvent::Left | _ => None,
+            };
+        }
+        self.styled(ui, kit, id, filter, results)
+    }
+
+    fn styled(
+        self,
+        ui: &mut Ui,
+        kit: &Kit,
+        id: Id,
+        filter: &str,
+        results: &str,
+    ) -> Option<SearchRequest> {
         let label = field::label(ui, kit, id, self.name);
         let mut typed = filter.to_owned();
         let mut enters_results = false;

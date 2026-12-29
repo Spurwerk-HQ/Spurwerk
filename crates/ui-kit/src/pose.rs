@@ -12,6 +12,8 @@ use crate::kit::Kit;
 /// A state that otherwise only the pointer or the keyboard brings about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Pose {
+    /// An example without additional feedback.
+    Rest,
     /// Under the pointer.
     Hovered,
     /// Being pressed.

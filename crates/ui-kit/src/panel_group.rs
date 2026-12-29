@@ -22,7 +22,6 @@ use crate::focus;
 use crate::kit::Kit;
 use crate::menu_button::MenuButton;
 use crate::state;
-use crate::tab_strip::StripLine;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
 use crate::tab_strip::TabStrip;
@@ -183,7 +182,6 @@ impl<'a> PanelGroup<'a> {
                 PanelState::Other => TextToken::Body,
             },
             pointer: TabPointer::ClickAndDrag,
-            line: StripLine::Row,
         };
         let (mut titles, button) = place.split_left_right_at_x(place.max.x - place.height());
         titles.max.x -= kit.length(LengthToken::Space2);

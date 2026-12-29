@@ -20,6 +20,9 @@ use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
 use flieder_egui::ControlLayout;
 use flieder_egui::design::ControlRole;
+use flieder_egui::inputs::Bridge;
+use flieder_egui::inputs::Choice;
+use flieder_egui::inputs::Choices;
 use spwk_ports_platform::api::Availability;
 use spwk_theme::api::LengthToken;
 
@@ -104,6 +107,31 @@ impl<'a> DropDown<'a> {
     /// Returns the index of another option once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, selected: usize) -> Option<usize> {
         let id = ui.make_persistent_id(self.key);
+        if kit.uses_standard_inputs()
+            && self.label.place == LabelPlace::Above
+            && self.no_choice.is_empty()
+        {
+            let choices: Vec<_> = self
+                .options
+                .iter()
+                .enumerate()
+                .map(|(index, label)| Choice::new(index, label))
+                .collect();
+            let bridge = match kit.platform() {
+                Platform::Linux => Bridge::AtSpi,
+                Platform::Windows | Platform::MacOs => Bridge::Native,
+            };
+            let was_open = eframe::egui::Popup::is_any_open(ui.ctx());
+            let choice = Choices::new(id, self.label.text, &choices)
+                .bridge(bridge)
+                .with_hint(self.hint)
+                .combo(ui, selected);
+            focus::reveal_field(ui, id);
+            if choice.is_some() || was_open != eframe::egui::Popup::is_any_open(ui.ctx()) {
+                keys::take_activation(ui);
+            }
+            return choice.filter(|choice| *choice != selected);
+        }
         self.label.show(ui, kit, id, |ui, label_id| {
             let choice = self.options.get(selected).copied();
             let choice = choice.unwrap_or(self.no_choice);

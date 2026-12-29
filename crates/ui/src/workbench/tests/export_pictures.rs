@@ -71,6 +71,10 @@ fn no_pdf_is_written_until_every_image_is_described() {
         .get_by_role_and_label(Role::CheckBox, DECORATION)
         .click_accesskit();
     window.harness.run();
+    let decoration = window
+        .harness
+        .get_by_role_and_label(Role::CheckBox, DECORATION);
+    assert_eq!(decoration.accesskit_node().toggled(), Some(Toggled::True));
     window.choose_file();
     window.answer_with("pdf", "/plans/Harbour.pdf");
     let requests = requests(&window);

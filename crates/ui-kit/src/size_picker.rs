@@ -73,7 +73,7 @@ impl SizePicker<'_> {
     pub fn preview(&self, ui: &mut Ui, kit: &Kit, selected: ControlSize, target: ControlSize) {
         let state = match (ui.is_enabled(), kit.pose()) {
             (false, _) => PreviewState::Disabled,
-            (true, None) => PreviewState::Rest,
+            (true, None | Some(Pose::Rest)) => PreviewState::Rest,
             (true, Some(Pose::Hovered)) => PreviewState::Hovered,
             (true, Some(Pose::Pressed)) => PreviewState::Pressed,
             (true, Some(Pose::Focused)) => PreviewState::Focused,

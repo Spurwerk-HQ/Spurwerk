@@ -74,7 +74,7 @@ pub const TABLE_DIALOG_WIDTH: Dip = Dip::new(480.0);
 pub const PAGES_DIALOG_WIDTH: Dip = Dip::new(640.0);
 /// The least height of such a page where the window has room for it, so that the dialog keeps its
 /// size from page to page (design system 12 §3).
-pub const PAGES_DIALOG_HEIGHT: Dip = Dip::new(360.0);
+pub const PAGES_DIALOG_HEIGHT: Dip = Dip::new(384.0);
 /// The width below which the list of pages gives way to a drop-down list (design system 12 §2).
 pub const MIN_PAGE_WIDTH: Dip = Dip::new(280.0);
 

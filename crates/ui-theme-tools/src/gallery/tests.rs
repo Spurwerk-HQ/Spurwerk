@@ -232,6 +232,20 @@ fn the_keyboard_reaches_the_theme_and_every_page() {
 }
 
 #[test]
+fn shortcut_previews_keep_the_same_field_width() {
+    let harness = open(Page::Fields, TALL, "en-GB");
+    let width = |label| {
+        harness
+            .get_by_role_and_label(Role::Button, label)
+            .rect()
+            .width()
+    };
+    for label in ["At rest", "Under pointer", "Pressed", "Unavailable"] {
+        assert!((width(label) - width("Focused")).abs() < 1.0, "{label}");
+    }
+}
+
+#[test]
 fn every_page_fits_the_smallest_window_in_every_language() {
     for language in ["en-GB", "de-DE"] {
         for page in Page::ALL {

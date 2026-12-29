@@ -100,6 +100,11 @@ impl Kit {
         }
     }
 
+    /// Standard inputs cover live states outside a platform-supplied colour scheme.
+    pub(crate) fn uses_standard_inputs(&self) -> bool {
+        !self.theme().uses_system_colours() && self.pose().is_none()
+    }
+
     /// The state that the components show whatever the user does.
     pub(crate) const fn pose(&self) -> Option<Pose> {
         self.pose

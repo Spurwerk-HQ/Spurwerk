@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Key;
 use eframe::egui::Modifiers;
 use eframe::egui::PointerButton;
 use eframe::egui::Pos2;
+use eframe::egui::accesskit::Role;
+use eframe::egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;

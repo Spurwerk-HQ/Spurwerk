@@ -6,6 +6,10 @@ current workspace in the rest of the window. On macOS the menus are in the menu 
 A command that cannot start now is grey in the menu. Rest the pointer on it, or go to it with the arrow
 keys, and Spurwerk tells you why.
 
+In standard drop-down lists, press Down on the last option to reach the first. Press Up on the
+first option to reach the last. To dismiss the list without choosing an option, press Escape or
+click and release outside it.
+
 ## Workspaces {#workspaces}
 A workspace holds the panels for one kind of work.
 

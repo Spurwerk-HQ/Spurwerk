@@ -294,21 +294,7 @@ pre {
   }
 }
 
-@page {
-  size: A4 portrait;
-  margin: 20mm;
-}
-
-@page wide {
-  size: A4 landscape;
-  margin: 15mm 20mm;
-}
-
 @media print {
-  body.flieder:has(input[name="orientation"][value="landscape"]:checked) {
-    page: wide;
-  }
-
   .bar,
   .skip-link,
   #guide-contents,

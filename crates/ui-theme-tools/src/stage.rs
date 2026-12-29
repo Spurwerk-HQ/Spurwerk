@@ -36,14 +36,13 @@ pub(crate) struct Stage<'a> {
 /// The state in which an example stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum ExampleState {
-    Rest,
     Posed(Pose),
     Unavailable,
 }
 
 impl ExampleState {
     const ALL: [Self; 5] = [
-        Self::Rest,
+        Self::Posed(Pose::Rest),
         Self::Posed(Pose::Hovered),
         Self::Posed(Pose::Pressed),
         Self::Posed(Pose::Focused),
@@ -51,7 +50,7 @@ impl ExampleState {
     ];
 
     const POSES: [Self; 4] = [
-        Self::Rest,
+        Self::Posed(Pose::Rest),
         Self::Posed(Pose::Hovered),
         Self::Posed(Pose::Pressed),
         Self::Posed(Pose::Focused),
@@ -59,7 +58,7 @@ impl ExampleState {
 
     const fn name(self) -> MessageId {
         match self {
-            Self::Rest => MessageId::new("gallery-state-rest"),
+            Self::Posed(Pose::Rest) => MessageId::new("gallery-state-rest"),
             Self::Posed(Pose::Hovered) => MessageId::new("gallery-state-hovered"),
             Self::Posed(Pose::Pressed) => MessageId::new("gallery-state-pressed"),
             Self::Posed(Pose::Focused) => MessageId::new("gallery-state-focused"),
@@ -122,11 +121,10 @@ impl<'a> Stage<'a> {
             self.cells_of(ui, width, states, |ui, state| {
                 let name = self.text(state.name());
                 match state {
-                    ExampleState::Rest => show(ui, self.kit, &name),
                     ExampleState::Posed(pose) => show(ui, &self.kit.posed(pose), &name),
                     ExampleState::Unavailable => {
                         ui.disable();
-                        show(ui, self.kit, &name);
+                        show(ui, &self.kit.posed(Pose::Rest), &name);
                     }
                 }
             });

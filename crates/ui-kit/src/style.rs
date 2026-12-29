@@ -140,6 +140,7 @@ fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
 }
 
 fn spacing(kit: &Kit, spacing: &mut Spacing) {
+    spacing.tooltip_width = spwk_theme::api::MAX_TOAST_WIDTH.get();
     spacing.window_margin = Margin::from(kit.length(LengthToken::Space6));
     spacing.menu_margin = Margin::from(kit.length(LengthToken::Space1));
     spacing.icon_width = kit.length(LengthToken::SizeIconSmall);

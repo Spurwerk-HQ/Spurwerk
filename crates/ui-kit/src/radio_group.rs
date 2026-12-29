@@ -17,6 +17,8 @@ use eframe::egui::accesskit::Toggled;
 use eframe::egui::vec2;
 use flieder_egui::ControlLayout;
 use flieder_egui::design::ControlRole;
+use flieder_egui::inputs::Choice;
+use flieder_egui::inputs::Choices;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -75,6 +77,22 @@ impl<'a> RadioGroup<'a> {
     /// Adds the group to `ui` with the option at `selected` as the chosen one and returns another
     /// one once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, selected: usize) -> Option<usize> {
+        if kit.uses_standard_inputs() {
+            let items: Vec<_> = self
+                .options
+                .iter()
+                .enumerate()
+                .map(|(key, name)| Choice::new(key, name))
+                .collect();
+            let id = ui.make_persistent_id(self.key);
+            let group = Choices::new(id, self.label, &items);
+            let choice = match self.line {
+                RadioLine::Vertical => group.radio(ui, selected),
+                RadioLine::Horizontal => group.radio_wrapped(ui, selected),
+            };
+            crate::container::locate(ui, id);
+            return choice;
+        }
         let id = ui.make_persistent_id(self.key);
         let current = self.follow_keys(ui, id, selected);
         let group = Container {

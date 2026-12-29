@@ -7,7 +7,7 @@ This is the single register of open owner decisions and open verifications ([`AG
 here by ID.
 
 - **IDs** (`O-<n>`) are stable and never reused. A new point takes the next free number; the highest
-  number in use is O-110. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
+  number in use is O-111. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
   in the open changes [#394](https://github.com/Spurwerk-HQ/Spurwerk/pull/394) and
   [#397](https://github.com/Spurwerk-HQ/Spurwerk/pull/397) as of that date.
 - **Decision map:** the issue [Spurwerk-HQ/Spurwerk#4](https://github.com/Spurwerk-HQ/Spurwerk/issues/4)
@@ -125,6 +125,7 @@ here by ID.
 | O-108 | May a live size picker replace the five gallery examples? | decided 2026-12-29 (@greluc) | Keep separate rest, hover, pressed, focused and unavailable states. Wait for a stable Flieder preview API before accepting the gallery. Demonstrating a state must leave the real focus, selection and stored preference alone. | R-UI-17, O-102, [integration rules](design/shared-components.md) |
 | O-109 | Which font licence exception applies to Flieder 0.4.0? | decided 2026-12-29 (@greluc) | Replace the version-specific permission in O-104 with OFL-1.1 for the verified Noto Sans Regular and SemiBold in flieder-egui =0.4.0 only. Review before any change of version and by 2027-03-31. Keep using the host files once. | [Source review](design/shared-components.md#source-review-on-29-december-2026), ADR-0022, O-104 |
 | O-110 | Which version and reviewed fonts apply to the menu release? | decided 2026-12-29 (@greluc) | Use Flieder 0.4.1. Limit OFL-1.1 to the verified Noto Sans Regular and SemiBold in flieder-egui =0.4.1 only. Retain the single host copy. Review on any version change and by 2027-03-31. | [ADR-0075](adr/0075-flieder-menu-release.md), O-109, ADR-0022 |
+| O-111 | Which Flieder release and font permission apply to shared controls? | decided 2026-12-29 (@greluc) | Use 0.5.0. Limit OFL-1.1 to the two verified faces in flieder-egui =0.5.0. Recheck on version change and by 2027-03-31. Defer replacing menus that require a scrollable explanation and focus return. | [ADR-0076](adr/0076-flieder-controls.md), O-107, O-110 |
 
 ## Operational safety
 
