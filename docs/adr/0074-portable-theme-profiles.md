@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
 
-- **Status:** Accepted by @greluc. Supersedes the pack structure in ADR-0010 rules 3 and 8, the version pin in ADR-0073 rule 1 and the settings schema number in its rule 2.
+- **Status:** Accepted by @greluc. Supersedes the pack structure in ADR-0010 rules 3 and 8, the version pin in ADR-0073 rule 1 and the settings schema number in its rule 2. Rule 1 superseded in part by [ADR-0075](0075-flieder-menu-release.md).
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** R-UI-14 to R-UI-20 · R-UI-24 · R-EXT-5 · R-SEC-2 · O-105 to O-109 · ADR-0011 · ADR-0016 · ADR-0022 · ADR-0033 · ADR-0071
