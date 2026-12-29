@@ -72,8 +72,9 @@ RailCom has detected. *Input 1.3* is the third input of the first feedback modul
 An input is *Occupied*, *Free* or *Unknown*. It is unknown until the command station has reported it,
 and again after the connection was lost. An unknown track can be occupied.
 
-Type in the field *Filter feedback* to see only some of the rows, for example *occupied* or *1.3*. Click
-the title of a column to sort by it. Click it again to reverse the order.
+Use the search field with the magnifying glass to filter the list. In *Filter feedback*,
+type *occupied* or *1.3*, for example. Click a column title to sort the list. Click it
+again to reverse the order.
 
 ## See the messages on a connection {#protocol-monitor}
 
@@ -84,6 +85,8 @@ counted in seconds since Spurwerk started. Choose a message to read it in full b
 Spurwerk records messages only while the panel is in view and *Record* is on, and keeps the last 5,000. If
 messages come too fast, a row says how many are missing. The commands of the emergency stop do not
 appear, because they take a path of their own.
+
+Use *Filter messages* beside the magnifying glass to narrow the list.
 
 *Save…* writes all recorded messages into a CSV file that you choose, also those that the filter hides.
 The file holds the names of your connections and what you switched and drove, but no passwords and no

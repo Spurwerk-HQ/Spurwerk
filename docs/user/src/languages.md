@@ -53,6 +53,8 @@ larger on screen.
   other controls, with a gap of 6.
 - *Touch* gives you targets of 48 with a gap of 12.
 
+Context menus keep the target height for your chosen size. The gap between entries is always 4.
+
 ## Add a language {#add}
 
 A language pack is a folder with text files. Put it into the folder `languages` of your

@@ -876,8 +876,8 @@ msgid "An input is _Occupied_, _Free_ or _Unknown_. It is unknown until the comm
 msgstr "Ein Eingang ist _Besetzt_, _Frei_ oder _Unbekannt_. Er ist unbekannt, bis die Zentrale ihn gemeldet hat, und wieder, nachdem die Verbindung verloren ging. Ein unbekanntes Gleis kann besetzt sein."
 
 #: src/driving.md
-msgid "Type in the field _Filter feedback_ to see only some of the rows, for example _occupied_ or _1.3_. Click the title of a column to sort by it. Click it again to reverse the order."
-msgstr "Tippe in das Feld _Rückmeldungen filtern_, um nur einige Zeilen zu sehen, zum Beispiel _besetzt_ oder _1.3_. Klicke auf den Titel einer Spalte, um danach zu sortieren. Klicke noch einmal darauf, um die Reihenfolge umzukehren."
+msgid "Use the search field with the magnifying glass to filter the list. In _Filter feedback_, type _occupied_ or _1.3_, for example. Click a column title to sort the list. Click it again to reverse the order."
+msgstr "Mit dem Suchfeld mit der Lupe filterst du die Liste. Gib in _Rückmeldungen filtern_ zum Beispiel _besetzt_ oder _1.3_ ein. Klicke auf einen Spaltentitel, um die Liste zu sortieren. Klicke erneut darauf, um die Reihenfolge umzukehren."
 
 #: src/driving.md
 msgid "See the messages on a connection"
@@ -890,6 +890,10 @@ msgstr "Das Panel _Protokollmonitor_ listet auf, was Spurwerk an die Zentrale se
 #: src/driving.md
 msgid "Spurwerk records messages only while the panel is in view and _Record_ is on, and keeps the last 5,000. If messages come too fast, a row says how many are missing. The commands of the emergency stop do not appear, because they take a path of their own."
 msgstr "Spurwerk zeichnet Nachrichten nur auf, solange das Panel zu sehen und _Aufzeichnen_ an ist, und behält die letzten 5.000. Kommen Nachrichten zu schnell, sagt eine Zeile, wie viele fehlen. Die Befehle des Nothalts erscheinen nicht, weil sie einen eigenen Weg nehmen."
+
+#: src/driving.md
+msgid "Use _Filter messages_ beside the magnifying glass to narrow the list."
+msgstr "Grenze die Liste mit _Nachrichten filtern_ neben der Lupe ein."
 
 #: src/driving.md
 msgid "_Save…_ writes all recorded messages into a CSV file that you choose, also those that the filter hides. The file holds the names of your connections and what you switched and drove, but no passwords and no keys."
@@ -1170,6 +1174,10 @@ msgstr "*Kompakt* verwendet 32 für normale Aktionsschaltflächen, Schalter und 
 #: src/languages.md
 msgid "_Touch_ gives you targets of 48 with a gap of 12."
 msgstr "*Touch* bietet Bedienflächen von 48 mit einem Abstand von 12."
+
+#: src/languages.md
+msgid "Context menus keep the target height for your chosen size. The gap between entries is always 4."
+msgstr "In Kontextmenüs bleiben die Bedienflächen so hoch wie bei der gewählten Größe. Der Abstand zwischen den Einträgen beträgt immer 4."
 
 #: src/languages.md
 msgid "Add a language"

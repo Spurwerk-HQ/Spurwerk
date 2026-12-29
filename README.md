@@ -6,6 +6,7 @@
 </h1>
 
 Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
+A magnifying glass marks the filters in Feedback and Protocol monitor.
 The operation prototype starts in System with Dark as its fallback. It follows contrast
 requests on Windows and Linux and uses the colours of Windows contrast themes. A fixed
 theme keeps its colours. Text size, cursor width and reduced motion follow the settings

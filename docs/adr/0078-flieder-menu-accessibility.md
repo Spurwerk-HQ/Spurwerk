@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
 
-- **Status:** Accepted by @greluc. Partly supersedes rule 3 of [ADR-0077](0077-flieder-menu-explanations.md).
+- **Status:** Accepted by @greluc. Trial restriction superseded by [ADR-0079](0079-flieder-context-menu.md). Partly supersedes rule 3 of [ADR-0077](0077-flieder-menu-explanations.md).
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** R-UI-24, R-UI-27, ADR-0056, ADR-0071, O-113
