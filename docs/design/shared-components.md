@@ -82,6 +82,16 @@ A general press recogniser that rejects modal or covered controls cannot impleme
 the independent emergency stop. Preserve the dedicated path and the protected
 controls, including the third compact track-power caption and the fixed release.
 
+## Previewing the control size
+
+For R-UI-17 and [O-108](../open-points.md), the gallery needs a separate example at
+rest, under the pointer, pressed, focused and unavailable. The 0.3.0 size picker
+responds to real interaction. It has no way to draw a chosen interaction state
+independently. The active examples look alike when idle. Treat image comparisons
+of this control as layout evidence only. Keep the gallery acceptance open until
+a stable preview API reproduces each state without changing the real keyboard
+focus, announcing a fictitious focus to assistive technology or saving a choice.
+
 ## Personal theme migration
 
 [O-105 and O-106](../open-points.md) distinguish the migration contract from the pack

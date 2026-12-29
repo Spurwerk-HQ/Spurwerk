@@ -7,7 +7,7 @@ This is the single register of open owner decisions and open verifications ([`AG
 here by ID.
 
 - **IDs** (`O-<n>`) are stable and never reused. A new point takes the next free number; the highest
-  number in use is O-107. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
+  number in use is O-108. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
   in the open changes [#394](https://github.com/Spurwerk-HQ/Spurwerk/pull/394) and
   [#397](https://github.com/Spurwerk-HQ/Spurwerk/pull/397) as of that date.
 - **Decision map:** the issue [Spurwerk-HQ/Spurwerk#4](https://github.com/Spurwerk-HQ/Spurwerk/issues/4)
@@ -119,6 +119,7 @@ here by ID.
 | O-105 | What must a shared personal theme preserve? | decided 2026-12-29 (@greluc) | At the first start after the switch create one new copy alongside each original. Preserve its ID and default mode. Allow the other palettes in that profile to be selected individually. Keep a valid common palette and retain exact personal values in the Spurwerk extension, including those that need a contrast warning. Always protect safety roles. Report substitutions and remaining contrast failures together. Say when a measured ratio is just below a minimum that would round to the same value. | O-106, [integration rules](design/shared-components.md), [05](plan/05-roadmap.md) |
 | O-106 | How should the released extensible Flieder schema fit into a Spurwerk theme pack? | open | After stable publication, compare a single extensible TOML file with the manifest and token files in ADR-0010. Review folder and ZIP transport, assets, licence notices and bounds. Ask @greluc before choosing a structure. Existing version 1 stays readable. | O-105, [ADR-0010](adr/0010-themes-as-token-based-theme-packs.md) |
 | O-107 | When may the menu bar scroll horizontally? | decided 2026-12-29 (@greluc) | Keep wrapping titles while the workspace can expose a whole control. When it cannot, use one horizontally scrolling row and follow keyboard focus. Wait for a stable Flieder menu bar with this behaviour before switching. | [Design system 10 §4](design/system/10-components-actions.md), O-102 |
+| O-108 | May a live size picker replace the five gallery examples? | decided 2026-12-29 (@greluc) | Keep separate rest, hover, pressed, focused and unavailable states. Wait for a stable Flieder preview API before accepting the gallery. Demonstrating a state must leave the real focus, selection and stored preference alone. | R-UI-17, O-102, [integration rules](design/shared-components.md) |
 
 ## Operational safety
 
