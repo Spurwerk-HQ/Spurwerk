@@ -105,7 +105,7 @@ impl Shown<'_> {
         let is_selected = self.rows.is_selected(row);
         let describe = |node: &mut accesskit::Node| {
             node.set_row_index(row);
-            node.set_position_in_set(row + 1);
+            node.set_position_in_set(row);
             node.set_size_of_set(self.rows.count());
             node.set_selected(is_selected);
             if is_selected {

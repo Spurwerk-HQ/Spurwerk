@@ -2956,6 +2956,10 @@ msgid "The panel _Objects_ lists everything on the plan as a table, and the pane
 msgstr "Das Panel _Objekte_ listet alles auf dem Plan als Tabelle auf, und das Panel _Befunde_ das, was die Prüfungen gefunden haben. Für beides brauchst du die Zeichnung nicht."
 
 #: src/accessibility.md
+msgid "Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader."
+msgstr "Mit den Pfeiltasten wechselst du zwischen Tabellenzellen. Ob du die Zeilennummer und die Gesamtzahl der Zeilen hörst, hängt von deinem System und deinem Screenreader ab."
+
+#: src/accessibility.md
 msgid "Messages that appear by themselves are read out."
 msgstr "Meldungen, die von selbst erscheinen, werden vorgelesen."
 

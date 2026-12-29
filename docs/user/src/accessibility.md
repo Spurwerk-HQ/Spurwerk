@@ -25,6 +25,7 @@ Open the settings with *File > Settings*. On Linux, they are called *Preferences
 - Every part of the window tells its name, its kind and its state.
 - The panel *Objects* lists everything on the plan as a table, and the panel *Findings* lists what the checks
   found. You do not need the drawing for either.
+- Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader.
 - Messages that appear by themselves are read out.
 - A PDF from Spurwerk has a structure and texts that describe its images. Give photos a description when
   you attach them.
