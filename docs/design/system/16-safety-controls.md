@@ -44,6 +44,15 @@ accessible name and activation on press unchanged.
   tools overflow first; below the width both need, track power shows its symbol and the state word
   only, and the emergency stop keeps its full size.
 
+At the largest text settings, if a full row or two full rows would hide a safety
+control, show translated short labels at the requested text size. Keep the complete
+names and state for assistive technology. Measure the longest state before layout so
+a change of state never moves a target. Wrap only at a deliberate break where the
+short labels still do not fit. Allow the height to grow with the text. The minimum
+stop width is three times the 48 dip target floor, with room for its reserved symbol,
+label and padding. Keep the safety gap and the independent activation on press.
+Exercise both languages at 400 × 300 dip with 225 % and 300 % text (O-103).
+
 ## 3. Emergency-stop control
 
 | Field | Content |
@@ -135,6 +144,13 @@ count as such inputs
   Shift+Escape (R-CTL-13).
 
 ## 6. Notice band and release
+
+Updated 2026-12-29 (O-103). Where the full band would extend beyond the window,
+keep a translated short status with the outcome symbol and an explicit release or
+dismiss button fixed below the two safety controls. The complete cause, outcome,
+warning and per-station reports share a separate scroll area. Announce them in full.
+Support Page Up and Page Down with focus on the reports. The other tools can scroll
+below the safety area. No short label can change what an action does.
 
 When the emergency stop is triggered, every window shows the notice band directly below its
 toolbar, across the full width, above all content and dialogs but below the two controls:
