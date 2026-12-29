@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
 
-- **Status:** Accepted by @greluc. Supersedes the version pin and corresponding font permission in ADR-0074 rule 1.
+- **Status:** Accepted by @greluc. Supersedes the version pin and corresponding font permission in ADR-0074 rule 1. Rules 1 and 2 superseded by [ADR-0076](0076-flieder-controls.md).
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** R-UI-14 to R-UI-17 · R-UI-21 to R-UI-27 · ADR-0022 · ADR-0033 · ADR-0071 · ADR-0074 · O-107 · O-110

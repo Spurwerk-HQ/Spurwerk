@@ -216,7 +216,7 @@ Floating panel windows and throttle windows that show operation carry the safety
 | Announcements | Polite |
 | Platform profile | Stays as long as the platform's message duration where it is reported, otherwise `delay.toast` (part 02 §8 item 18) |
 | Text | One sentence; the action a verb |
-| Motion | `motion.normal` to slide in; none under reduced motion |
+| Motion | Show immediately, with no transition, at every motion setting |
 | egui | A Flieder UI toast placed by `ui-kit` at the trailing bottom corner of the window |
 | Tests | Standard, plus pausing and the message log entry |
 | Sources | Part 02 §8 item 18 |

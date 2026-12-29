@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -110,7 +110,7 @@ All input components share these rules:
 | Sizes | Height `size.control`; the list shows at most 12 rows and scrolls |
 | States | As a field; the open list as a menu |
 | Component tokens | The `component.field.*` tokens for the field; the `component.menu.*` tokens for the list |
-| Keyboard | Space, Enter or Alt+Down opens the list with the focus on the current choice; arrows move; typing jumps to a match; Enter chooses; Escape closes without change; when the list closes, the focus returns to the field |
+| Keyboard | Space, Enter or Alt+Down opens the list with the focus on the current choice; arrows move; typing jumps to a match; Enter chooses; Escape closes without change; when the list closes, the focus returns to the field. In a standard list the arrow keys wrap at both ends. An outside click closes it on release. |
 | Pointer and touch | A click opens; a click on an option chooses |
 | Accessibility | Role `ComboBox` with expanded state; the list `ListBox`, named by the field's label, with `ListBoxOption`s; the focused option is selected, which is the current choice when the list opens |
 | Announcements | None |
