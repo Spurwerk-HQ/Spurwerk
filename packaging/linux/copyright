@@ -4,7 +4,7 @@ Source: https://github.com/Spurwerk-HQ/Spurwerk
 Comment: The programs contain Rust crates and the Rust standard library under
  licences of their own. Their notices are in crates.txt.gz and
  rust-standard-library.html.gz beside this file, the licence of the Noto fonts
- in noto-fonts.txt.
+ in noto-fonts.txt and the Tabler Icons notice in tabler-icons.txt.
 
 Files: *
 Copyright: The Spurwerk contributors

@@ -71,6 +71,7 @@ const SOURCE_TIME: &str = "SOURCE_DATE_EPOCH";
 const MINIMUM_MACOS: &str = "26.0";
 const LICENCE: &str = "LICENSE.md";
 const FONT_LICENCE: &str = "crates/theme/fonts/OFL.txt";
+pub(crate) const TABLER_LICENCE: &str = "crates/theme/icons/LICENSE";
 
 /// Why a package could not be made or tried.
 #[derive(Debug, thiserror::Error)]

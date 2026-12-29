@@ -47,7 +47,11 @@
 {{#if previous}}<a rel="prev" href="{{previous.link}}">{{#if (eq ../language "de")}}Zurück: {{else}}Previous: {{/if}}{{previous.title}}</a>{{/if}}
 {{#if next}}<a rel="next" href="{{next.link}}">{{#if (eq ../language "de")}}Weiter: {{else}}Next: {{/if}}{{next.title}}</a>{{/if}}
 </nav>
-<footer class="version">{{#if (eq language "de")}}Dieses Handbuch gehört zu {{book_title}} von <strong>greluc</strong>.{{else}}This guide is for {{book_title}} by <strong>greluc</strong>.{{/if}}</footer>
+<footer class="version">{{#if (eq language "de")}}Dieses Handbuch gehört zu {{book_title}} von <strong>greluc</strong>.{{else}}This guide is for {{book_title}} by <strong>greluc</strong>.{{/if}}
+<span class="actions"><strong>{{#if (eq language "de")}}Lizenzen{{else}}Licences{{/if}}</strong>
+<a href="../assets/tabler-icons.txt">Tabler Icons</a>
+<a href="../assets/OFL.txt">Noto</a>
+<a href="../assets/flieder-LICENCE.txt">Flieder</a></span></footer>
 </main>
 </div>
 </body>

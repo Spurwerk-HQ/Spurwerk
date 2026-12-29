@@ -9,6 +9,7 @@ use crate::package::FONT_LICENCE;
 use crate::package::LICENCE;
 use crate::package::PackageError;
 use crate::package::Program;
+use crate::package::TABLER_LICENCE;
 use crate::package::app_icon;
 use crate::package::app_metadata;
 use crate::package::notices;
@@ -123,6 +124,11 @@ fn resources(programs: &[Program]) -> Vec<(String, String, FileKind)> {
             FileKind::Data,
         ),
         (
+            TABLER_LICENCE.to_owned(),
+            format!("{DOCUMENTS}/tabler-icons.txt"),
+            FileKind::Data,
+        ),
+        (
             CHANGELOG.to_owned(),
             format!("{DOCUMENTS}/changelog"),
             FileKind::Packed,
@@ -191,6 +197,20 @@ mod tests {
         let expected = "Spurwerk-1.0.0-beta.2-aarch64.AppImage\n";
         assert_eq!(name_of("aarch64").unwrap(), expected);
         assert!(name_of("riscv64").is_err());
+    }
+
+    #[test]
+    fn tabler_icons_ship_with_their_notice() {
+        let destination = format!("{DOCUMENTS}/tabler-icons.txt");
+        let files = resources(&Program::ALL);
+        let (source, _, _) = files
+            .iter()
+            .find(|(_, path, _)| *path == destination)
+            .unwrap();
+        let notice =
+            std::fs::read_to_string(Repository::of_this_crate().root().join(source)).unwrap();
+        assert!(notice.contains("Copyright (c) 2020-2026 Paweł Kuna"));
+        assert!(notice.contains("MIT License"));
     }
 
     #[test]

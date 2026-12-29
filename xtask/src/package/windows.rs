@@ -9,6 +9,7 @@ use crate::package::FONT_LICENCE;
 use crate::package::LICENCE;
 use crate::package::PackageError;
 use crate::package::Program;
+use crate::package::TABLER_LICENCE;
 use crate::package::import_table;
 use crate::package::notices;
 use crate::package::notices::Dependencies;
@@ -21,9 +22,10 @@ pub(super) const HEADLESS_PROGRAM: &str = "spurwerk-headless.exe";
 pub(super) const GUIDE: &str = "guide";
 
 /// Files of the repository, with their names in the installation.
-const RESOURCES: [(&str, &str); 2] = [
+const RESOURCES: [(&str, &str); 3] = [
     (LICENCE, "LICENSE.md"),
     (FONT_LICENCE, "licences/noto-fonts.txt"),
+    (TABLER_LICENCE, "licences/tabler-icons.txt"),
 ];
 const NOTICES: &str = "licences/crates.txt";
 const RUST_NOTICES: &str = "licences/rust-standard-library.html";

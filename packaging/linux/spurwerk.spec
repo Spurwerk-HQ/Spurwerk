@@ -60,6 +60,7 @@ appstream-util validate-relax --nonet \
 %license usr/share/doc/spurwerk/copyright
 %license usr/share/doc/spurwerk/crates.txt.gz
 %license usr/share/doc/spurwerk/noto-fonts.txt
+%license usr/share/doc/spurwerk/tabler-icons.txt
 %license usr/share/doc/spurwerk/rust-standard-library.html.gz
 %doc usr/share/doc/spurwerk/changelog.gz
 %doc usr/share/doc/spurwerk/guide

@@ -12,7 +12,7 @@ because everything in them is shown to the reader: they are a living reference a
 | `src/` | The chapters in English, listed in `SUMMARY.md` |
 | `po/de.po` | The German translation |
 | `theme/` | The templates of a page and of a page that only leads on |
-| `assets/` | The Flieder web styles, their MIT licence, page layout and scripts. The build adds the app’s default theme (`tokens.css`), its Noto files and their licence |
+| `assets/` | The Flieder web styles, their MIT licence, page layout and scripts. The build adds the app’s default theme (`tokens.css`), its Noto files and the licences for Noto and Tabler Icons |
 
 ## Shared web assets
 
