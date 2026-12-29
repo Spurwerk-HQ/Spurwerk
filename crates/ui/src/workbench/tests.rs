@@ -122,6 +122,7 @@ struct Start {
     preferences: Preferences,
     user_packs: Vec<Pack>,
     user_themes: Vec<InstalledTheme>,
+    reports: themes::Reports,
     notices: Vec<String>,
     save: SaveState,
     guide: GuideState,
@@ -139,6 +140,7 @@ impl Default for Start {
             preferences: Preferences::default(),
             user_packs: Vec::new(),
             user_themes: Vec::new(),
+            reports: themes::Reports::default(),
             notices: Vec::new(),
             save: SaveState::Saved,
             guide: GuideState::Opened,
@@ -185,6 +187,7 @@ impl Start {
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
             themes: (default, themes),
+            looks: Box::new(self.reports),
             workspaces: (first, others.to_vec()),
             preferences: self.preferences,
             notices: self.notices,

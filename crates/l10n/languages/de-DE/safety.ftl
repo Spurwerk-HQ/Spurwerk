@@ -10,12 +10,16 @@ track-power-on = Gleisspannung ein
 track-power-on-short = Ein
 track-power-switching-on = Gleisspannung wird eingeschaltet …
 track-power-switching-on-short = Schaltet ein …
+track-power-switching-on-compact = Ein…
 track-power-switching-off = Gleisspannung wird ausgeschaltet …
 track-power-switching-off-short = Schaltet aus …
+track-power-switching-off-compact = Aus…
 track-power-partly-on = Gleisspannung teilweise ein
 track-power-partly-on-short = Teilweise ein
+track-power-partly-on-compact = Teil
 track-power-unknown = Gleisspannung unbekannt
 track-power-unknown-short = Unbekannt
+track-power-unknown-compact = ?
 
 operation-busy = Der Befehl wurde nicht ausgeführt, weil der Betrieb überlastet ist. Prüfe die Anlage und versuche es dann noch einmal.
 
@@ -24,6 +28,7 @@ operation-busy = Der Befehl wurde nicht ausgeführt, weil der Betrieb überlaste
 
 emergency-stop = Nothalt
 emergency-stop-active = Nothalt aktiv
+emergency-stop-short = Halt
 emergency-stop-cause-control = Nothalt über das Bedienelement auf dem Bildschirm ausgelöst.
 emergency-stop-cause-shortcut = Nothalt über das Tastenkürzel ausgelöst.
 emergency-stop-cause-window-watchdog = Die App hat nicht mehr reagiert. Die Überwachung hat den Nothalt ausgelöst.
@@ -44,6 +49,12 @@ emergency-stop-released = Nothalt aufgehoben. Die Gleisspannung ist aus.
 emergency-stop-released-only = Nothalt aufgehoben.
 emergency-stop-released-unconfirmed = Nothalt aufgehoben, aber nicht von jeder Zentrale bestätigt. Es können noch Züge fahren. Nutze den Halt am Gerät selbst.
 emergency-stop-close-warning = Warnung schließen
+emergency-stop-details = Nothaltmeldungen
+emergency-stop-release-short = Lösen
+emergency-stop-close-short = Schließen
+emergency-stop-confirmed-short = OK
+emergency-stop-pending-short = Gefahr
+emergency-stop-none-short = Ohne
 
 ## Status bar: the row at the bottom of the main window while a command station is connected
 

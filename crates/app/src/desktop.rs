@@ -10,6 +10,7 @@ use spwk_format_project::api::ProjectFile;
 use spwk_platform_native::api::FileDialogs;
 use spwk_platform_native::api::NativeFileOpener;
 use spwk_platform_native::api::NativeFileService;
+use spwk_platform_native::api::NativeLook;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::ProjectDesk;
@@ -22,6 +23,7 @@ use crate::guide_opener::GuideOpener;
 use crate::log::event::Event;
 use crate::model_thread::ModelThread;
 use crate::operation;
+use crate::platform_looks::LookFollower;
 use crate::preference_map;
 use crate::record_writer::RecordWriter;
 use crate::session::Session;
@@ -45,6 +47,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
         mut notices,
         project,
     } = started;
+    let mut looks = LookFollower::start(&NativeLook)?;
     let theme = spwk_theme::api::default_theme()?;
     let (preferences, problem) = preference_map::to_preferences(store.settings());
     let mut problems: Vec<_> = problem.map(StartError::Settings).into_iter().collect();
@@ -58,6 +61,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
     let guide = spwk_platform_native::api::locate_guide();
     let guide = GuideOpener::new(guide, &NativeFileOpener);
     let documents = spwk_platform_native::api::locate_documents();
+    looks.wait_for_first();
     operation::run(SystemClock::new(), Vec::new(), |scope, operation| {
         let writer = SettingsWriter::start(scope, &NativeFileService, store, &session.log)?;
         let records = RecordWriter::start(scope, &NativeFileService, &session.log)?;
@@ -93,6 +97,7 @@ pub(crate) fn run(session: &Session, started: Started) -> anyhow::Result<()> {
             places: Box::new(DiskPlaces::new(&NativeFileService, documents)),
             menu_bar: spwk_platform_native::api::native_menu_bar(),
             guide: Box::new(guide),
+            looks: Box::new(looks),
             has_x11,
         };
         let outcome = spwk_ui::api::run(setup, move |main| {

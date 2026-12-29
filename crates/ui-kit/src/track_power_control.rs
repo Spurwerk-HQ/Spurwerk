@@ -3,7 +3,6 @@
 
 //! The control that shows and switches the track power (design system 16 §4).
 
-use eframe::egui::Color32;
 use eframe::egui::Id;
 use eframe::egui::Rect;
 use eframe::egui::Response;
@@ -23,6 +22,7 @@ use spwk_theme::api::TextToken;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
+use crate::safety_row::Insets;
 use crate::safety_symbol::SafetySymbol;
 use crate::text;
 
@@ -85,6 +85,8 @@ pub struct PowerLabel {
     pub full: String,
     /// Its state word, for a window without room for the whole one.
     pub short: String,
+    /// The shortest state word for the largest system text in a narrow window.
+    pub compact: String,
 }
 
 /// Shows the track power and answers when the user wants to switch it.
@@ -112,14 +114,14 @@ impl<'a> TrackPowerControl<'a> {
         self
     }
 
-    /// The width of the control with its short labels.
+    /// The width of the control with its most compact labels.
     #[must_use]
     pub fn least_width(ui: &Ui, kit: &Kit, label: impl Fn(PowerState) -> PowerLabel) -> f32 {
         let labels = PowerState::ALL.map(label);
-        control_width(ui, kit, labels.iter().map(|label| label.short.as_str()))
+        compact_width(ui, kit, &labels)
     }
 
-    /// Adds the control to `ui`, at most `max_width` wide where the short labels fit into it; the
+    /// Adds the control to `ui`, at most `max_width` wide where the compact labels fit into it; the
     /// response tells when it was activated.
     pub fn show(
         self,
@@ -129,14 +131,20 @@ impl<'a> TrackPowerControl<'a> {
         label: impl Fn(PowerState) -> PowerLabel,
     ) -> Response {
         let labels = PowerState::ALL.map(&label);
-        let full = labels.iter().map(|label| label.full.as_str());
-        let full = control_width(ui, kit, full);
-        let short = labels.iter().map(|label| label.short.as_str());
         let present = label(self.state);
-        let (width, shown) = if full <= max_width {
-            (full, &present.full)
+        let (width, shown, insets) = if let Some(full) =
+            fitting_width(ui, kit, &labels, max_width, |label| &label.full)
+        {
+            (full, &present.full, Insets::regular(kit))
+        } else if let Some(short) = fitting_width(ui, kit, &labels, max_width, |label| &label.short)
+        {
+            (short, &present.short, Insets::regular(kit))
         } else {
-            (control_width(ui, kit, short), &present.short)
+            (
+                compact_width(ui, kit, &labels),
+                &present.compact,
+                Insets::compact(kit),
+            )
         };
 
         let height = kit.length(LengthToken::SizeSafetyMin);
@@ -148,7 +156,7 @@ impl<'a> TrackPowerControl<'a> {
             keys::take_activation(ui);
         }
         self.expose(ui, &response, &present.full);
-        self.paint(ui, kit, &response, shown);
+        self.paint(ui, kit, &response, shown, insets);
         response
     }
 
@@ -162,7 +170,7 @@ impl<'a> TrackPowerControl<'a> {
         expose_state(ui, response.id.with("state"), response.rect, state, live);
     }
 
-    fn paint(&self, ui: &Ui, kit: &Kit, response: &Response, label: &str) {
+    fn paint(&self, ui: &Ui, kit: &Kit, response: &Response, label: &str, insets: Insets) {
         let fill = if response.is_pointer_button_down_on() && response.contains_pointer() {
             ColourToken::SurfacePressed
         } else if response.hovered() {
@@ -178,11 +186,9 @@ impl<'a> TrackPowerControl<'a> {
             StrokeKind::Inside,
         );
 
-        let inside = response
-            .rect
-            .shrink2(vec2(kit.length(LengthToken::Space3), 0.0));
-        let warning = kit.colour(ColourToken::StatusWarning);
-        let text = kit.colour(ColourToken::TextPrimary);
+        let inside = response.rect.shrink2(vec2(insets.padding, 0.0));
+        let warning = ColourToken::StatusWarning;
+        let text = ColourToken::TextPrimary;
         let power = if self.state == PowerState::Off {
             warning
         } else {
@@ -190,11 +196,11 @@ impl<'a> TrackPowerControl<'a> {
         };
         let half = kit.length(LengthToken::SizeIcon) / 2.0;
         paint_symbol(ui, kit, SafetySymbol::Power, inside, half, power);
-        let step = 2.0 * half + kit.length(LengthToken::Space2);
+        let step = 2.0 * half + insets.gap;
         let font = kit.font(TextToken::Safety);
         let line = text::line(ui, label, font, f32::INFINITY);
         let at_label = inside.with_min_x(inside.left() + step);
-        text::paint_line(ui, at_label, line, text);
+        text::paint_line(ui, at_label, line, kit.colour(text));
         if self.state.has_warning() {
             let at_end = inside.width() - half;
             paint_symbol(ui, kit, SafetySymbol::Warning, inside, at_end, warning);
@@ -212,18 +218,59 @@ fn paint_symbol(
     symbol: SafetySymbol,
     inside: Rect,
     offset: f32,
-    colour: Color32,
+    colour: ColourToken,
 ) {
     let centre = inside.left_center() + vec2(offset, 0.0);
-    symbol.paint(ui.painter(), kit, centre, LengthToken::SizeIcon, colour);
+    let side = kit.length(LengthToken::SizeIcon);
+    let place = Rect::from_center_size(centre, vec2(side, side));
+    kit.protect(ui.painter(), place, colour);
+    symbol.paint(
+        ui.painter(),
+        kit,
+        centre,
+        LengthToken::SizeIcon,
+        kit.colour(colour),
+    );
 }
 
-/// The width that holds each of `labels` with both symbols.
-fn control_width<'a>(ui: &Ui, kit: &Kit, labels: impl Iterator<Item = &'a str>) -> f32 {
+/// The common width with both symbols, if every state fits.
+fn fitting_width(
+    ui: &Ui,
+    kit: &Kit,
+    labels: &[PowerLabel],
+    limit: f32,
+    text_of: impl Fn(&PowerLabel) -> &str,
+) -> Option<f32> {
+    let insets = Insets::regular(kit);
+    let symbol = kit.length(LengthToken::SizeIcon) + insets.gap;
     let font = kit.font(TextToken::Safety);
-    let widths = labels.map(|label| text::line(ui, label, font.clone(), f32::INFINITY).size().x);
-    let symbol = kit.length(LengthToken::SizeIcon) + kit.length(LengthToken::Space2);
-    widths.fold(0.0, f32::max) + 2.0 * (symbol + kit.length(LengthToken::Space3))
+    let widths = labels.iter().map(|label| {
+        text::line(ui, text_of(label), font.clone(), f32::INFINITY)
+            .size()
+            .x
+    });
+    let width = widths.fold(0.0, f32::max) + 2.0 * (symbol + insets.padding);
+    (width <= limit).then_some(width)
+}
+
+/// The widest compact state, reserving room for a warning only where it is present.
+fn compact_width(ui: &Ui, kit: &Kit, labels: &[PowerLabel]) -> f32 {
+    let insets = Insets::compact(kit);
+    let symbol = kit.length(LengthToken::SizeIcon) + insets.gap;
+    let font = kit.font(TextToken::Safety);
+    let widths = PowerState::ALL
+        .into_iter()
+        .zip(labels)
+        .map(|(state, label)| {
+            let line = text::line(ui, &label.compact, font.clone(), f32::INFINITY);
+            let symbols = if state.has_warning() {
+                2.0 * symbol
+            } else {
+                symbol
+            };
+            line.size().x + symbols + 2.0 * insets.padding
+        });
+    widths.fold(kit.length(LengthToken::SizeTouchTarget), f32::max)
 }
 
 /// Tells assistive technology `text` as a label of its own that is read when it changes.

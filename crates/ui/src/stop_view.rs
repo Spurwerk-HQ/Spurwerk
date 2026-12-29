@@ -34,13 +34,18 @@ pub(crate) fn with_control<T>(
 ) -> T {
     let ready = translator.text(MessageId::new("emergency-stop"));
     let triggered = translator.text(MessageId::new("emergency-stop-active"));
+    let short = translator.text(MessageId::new("emergency-stop-short"));
     let keys = shortcut_text::stop_keys(kit.platform(), translator);
     let state = if state.stop.is_some() {
         StopState::Triggered
     } else {
         StopState::Ready
     };
-    show(EmergencyStopControl::new(&ready, &triggered, &keys).state(state))
+    show(
+        EmergencyStopControl::new(&ready, &triggered, &keys)
+            .short_label(&short)
+            .state(state),
+    )
 }
 
 /// Adds the band about `stop`, which `state` has, to `ui` and returns whether the user releases it.
@@ -71,7 +76,17 @@ pub(crate) fn show_band(
             progress: StopProgress::Lost,
         });
     }
-    let mut band = StopBand::new(&name, &title, &reports).release(&release);
+    let details = translator.text(MessageId::new("emergency-stop-details"));
+    let short = translator.text(MessageId::new("emergency-stop-release-short"));
+    let status = match (lanes.is_empty(), outcome) {
+        (true, _) => MessageId::new("emergency-stop-none-short"),
+        (false, StopOutcome::Confirmed) => MessageId::new("emergency-stop-confirmed-short"),
+        (false, StopOutcome::Unconfirmed) => MessageId::new("emergency-stop-pending-short"),
+    };
+    let status = translator.text(status);
+    let mut band = StopBand::new(&name, &title, &reports)
+        .release(&release)
+        .compact_labels(&status, &short, &details);
     if !lanes.is_empty() {
         band = band.outcome(outcome, &outcome_text);
     }
@@ -94,8 +109,12 @@ pub(crate) fn show_warning(
     let name = translator.text(MessageId::new("emergency-stop"));
     let title = translator.text(MessageId::new("emergency-stop-released-unconfirmed"));
     let close = translator.text(MessageId::new("emergency-stop-close-warning"));
+    let details = translator.text(MessageId::new("emergency-stop-details"));
+    let short = translator.text(MessageId::new("emergency-stop-close-short"));
+    let status = translator.text(MessageId::new("emergency-stop-pending-short"));
     StopBand::new(&name, &title, &lines)
         .close(&close)
+        .compact_labels(&status, &short, &details)
         .show(ui, kit, focus)
 }
 

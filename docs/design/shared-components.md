@@ -70,10 +70,17 @@ Only known precise input enables 36/8 or explicitly requested 28/6. The existing
 provide keyboard, focus, domain and AccessKit behaviour pending the matching variants.
 
 The operation prototype offers System, the four standard modes, Dimmed and personal
-packs. System uses egui's desktop light or dark signal and falls back to Dark. This
-prototype receives no native contrast palette, so the two contrast modes are selected
-manually. A fixed choice ignores desktop changes. A user pack that claims a bundled ID
-is reported and left on disk. The independent stop still activates on press.
+packs. The platform reader reports Windows contrast colours and the Linux portal's
+contrast preference. System uses egui's light or dark signal if the reader cannot report
+a scheme. With no preference the fallback is Dark. A fixed choice keeps its colours.
+Text scale, cursor width and reduced motion apply independently when reported. Under
+X11 the initial text factor is removed from display zoom. The macOS reader still lacks
+native reports (O-74). A user pack that claims a bundled ID is reported and left on disk.
+The independent stop still activates on press. At large text sizes, workspace labels
+scroll horizontally with keyboard focus. Where the menu and status would displace the
+controls, keep the safety row and band fixed above the scrolling work area. Follow
+[the notice band rules](system/16-safety-controls.md) for compact captions, focus and
+the separately scrollable reports.
 
 ## Target for the shared Fluent runtime
 

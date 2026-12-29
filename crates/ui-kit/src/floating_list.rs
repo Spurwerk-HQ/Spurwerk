@@ -111,6 +111,7 @@ impl Row<'_> {
         if available && (response.hovered() || response.has_focus()) {
             let fill = kit.colour(ColourToken::MenuItemFillHover);
             ui.painter().rect_filled(rect, 0.0, fill);
+            crate::hover::paint_outline(ui, kit, rect);
         }
         let (content, secondary) = match self.availability {
             Availability::Available => (ColourToken::TextPrimary, ColourToken::MenuShortcut),

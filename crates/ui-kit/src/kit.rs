@@ -7,6 +7,8 @@ use eframe::egui::Color32;
 use eframe::egui::Context;
 use eframe::egui::CornerRadius;
 use eframe::egui::FontId;
+use eframe::egui::Painter;
+use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Stroke;
 use eframe::egui::Ui;
@@ -31,6 +33,10 @@ pub struct Kit {
     theme: Theme,
     pub(crate) density: Density,
     platform: Platform,
+    /// The smallest width of the text cursor in points.
+    cursor_width: f32,
+    /// How much larger than in the theme the text is; at least 1.
+    text_growth: f32,
 }
 
 impl Kit {
@@ -41,7 +47,38 @@ impl Kit {
             theme,
             platform,
             density: Density::Touch,
+            cursor_width: 0.0,
+            text_growth: 1.0,
         }
+    }
+
+    /// The kit with a text cursor of at least `width` points.
+    #[must_use]
+    pub const fn with_cursor_width(self, width: f32) -> Self {
+        Self {
+            cursor_width: width,
+            ..self
+        }
+    }
+
+    /// The kit with the text of the theme scaled by `factor`; what holds text grows with it.
+    #[must_use]
+    pub fn with_text_scale(self, factor: f32) -> Self {
+        Self {
+            theme: self.theme.with_text_scale(factor),
+            text_growth: factor.max(1.0),
+            ..self
+        }
+    }
+
+    /// How much larger than in the theme the text is; at least 1.
+    pub(crate) const fn text_growth(&self) -> f32 {
+        self.text_growth
+    }
+
+    /// The smallest width of the text cursor in points.
+    pub(crate) const fn cursor_width(&self) -> f32 {
+        self.cursor_width
     }
 
     /// Prepares `context` for the components: the bundled fonts, the theme and the focus indicator.
@@ -68,13 +105,33 @@ impl Kit {
     /// The colour of `token`.
     #[must_use]
     pub fn colour(&self, token: ColourToken) -> Color32 {
-        let Colour {
-            red,
-            green,
-            blue,
-            alpha,
-        } = self.theme.colour(token);
-        Color32::from_rgba_unmultiplied(red, green, blue, alpha)
+        screen_colour(self.theme.colour(token))
+    }
+
+    /// The local ground for an otherwise unreadable safety ink on system colours.
+    pub(crate) fn safety_surface(&self, ink: ColourToken) -> Option<Color32> {
+        self.theme.safety_surface(ink).map(screen_colour)
+    }
+
+    /// Protects the ink without changing the layout or the input target.
+    pub(crate) fn protect(&self, painter: &Painter, rect: Rect, ink: ColourToken) {
+        if let Some(ground) = self.safety_surface(ink) {
+            painter.rect_filled(rect, CornerRadius::ZERO, ground);
+        }
+    }
+
+    /// Paints the stop fill and returns its bounds for the state outline.
+    pub(crate) fn paint_stop_fill(&self, painter: &Painter, rect: Rect) -> Rect {
+        let ink = ColourToken::SafetyStopFill;
+        let radius = self.radius(LengthToken::RadiusControl);
+        let fill = if let Some(ground) = self.safety_surface(ink) {
+            painter.rect_filled(rect, radius, ground);
+            rect.shrink(self.length(LengthToken::StrokeContrastBorder))
+        } else {
+            rect
+        };
+        painter.rect_filled(fill, radius, self.colour(ink));
+        fill
     }
 
     /// Sets the requested density for known simultaneous input capabilities.
@@ -148,4 +205,16 @@ impl Kit {
     pub(crate) fn seconds(&self, token: DurationToken) -> f32 {
         self.theme.duration(token).as_secs_f32()
     }
+}
+
+/// `colour` as egui draws it.
+#[must_use]
+pub(crate) fn screen_colour(colour: Colour) -> Color32 {
+    let Colour {
+        red,
+        green,
+        blue,
+        alpha,
+    } = colour;
+    Color32::from_rgba_unmultiplied(red, green, blue, alpha)
 }

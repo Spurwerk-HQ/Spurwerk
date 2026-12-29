@@ -5,8 +5,10 @@
 
 use eframe::egui::AsIdSalt;
 use eframe::egui::IdSalt;
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::accesskit::Role;
+use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::container::Container;
@@ -14,6 +16,7 @@ use crate::kit::Kit;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
 use crate::tab_strip::TabStrip;
+use crate::text;
 
 /// Switches between views of the same level.
 #[derive(Clone, Copy, Debug)]
@@ -33,6 +36,22 @@ impl<'a> Tabs<'a> {
             label,
             names,
         }
+    }
+
+    /// Leaves the full name of each tab in reach when system text grows.
+    fn row_width(&self, ui: &Ui, kit: &Kit) -> f32 {
+        let available = ui.available_width();
+        if kit.text_growth() <= 1.0 {
+            return available;
+        }
+        let gap = kit.length(LengthToken::Space2);
+        let padding = kit.length(LengthToken::Space3);
+        let target = kit.length(LengthToken::SizeTargetMin);
+        self.names.iter().fold(-gap, |width, name| {
+            let font = kit.font(TextToken::Body);
+            let line = text::line(ui, name, font, f32::INFINITY);
+            width + (line.size().x + 2.0 * padding).min(available).max(target) + gap
+        })
     }
 
     /// Adds the tabs to `ui`, and below them the panel of the selected one, which `panel` draws.
@@ -61,7 +80,21 @@ impl<'a> Tabs<'a> {
             selected_style: TextToken::Body,
             pointer: TabPointer::Click,
         };
-        let input = strip.show(ui, kit, selected);
+        let viewport = ui.available_width();
+        let width = self.row_width(ui, kit);
+        let input = if width > viewport {
+            ScrollArea::horizontal()
+                .id_salt(id.with("labels"))
+                .min_scrolled_width(kit.length(LengthToken::SizeTargetMin))
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.set_width(width);
+                    strip.show(ui, kit, selected)
+                })
+                .inner
+        } else {
+            strip.show(ui, kit, selected)
+        };
 
         if let Some(tab) = tabs.get(input.current) {
             let place = Container {

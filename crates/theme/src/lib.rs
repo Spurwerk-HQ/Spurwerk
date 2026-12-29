@@ -17,6 +17,7 @@ mod limit;
 mod manifest;
 mod pack;
 mod setting;
+mod system_contrast;
 #[cfg(test)]
 mod test_pack;
 mod theme;

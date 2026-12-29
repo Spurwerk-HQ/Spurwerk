@@ -96,3 +96,43 @@ fn long_names_are_cut_so_that_all_tabs_fit() {
         assert!(window.contains_rect(tab(&harness, name).rect()), "{name}");
     }
 }
+
+#[test]
+fn large_labels_scroll_with_keyboard_focus_instead_of_disappearing() {
+    let kit = crate::test_kit::kit(Platform::Windows).with_text_scale(3.0);
+    let mut harness = crate::test_kit::harness_with(kit, 0, |ui, kit, selected| {
+        let tabs = Tabs::new("views", "Views", &NAMES);
+        if let Some(index) = tabs.show(ui, kit, *selected, |_, _| {}) {
+            *selected = index;
+        }
+    });
+    harness.set_size(eframe::egui::vec2(260.0, 200.0));
+    harness.run();
+    harness.key_press(Key::Tab);
+    harness.run();
+    for (name, key) in [
+        ("Track", Key::Home),
+        ("Notes", Key::End),
+        ("Wiring", Key::ArrowLeft),
+    ] {
+        harness.key_press(key);
+        harness.run();
+        let node = tab(&harness, name);
+        assert!(node.is_focused());
+        let bounds = harness.ctx.content_rect();
+        assert!(
+            bounds.contains_rect(node.rect()),
+            "{name} {:?} {bounds:?}",
+            node.rect()
+        );
+        assert!(
+            harness.output().shapes.iter().any(|clip| {
+                let eframe::egui::Shape::Text(text) = &clip.shape else {
+                    return false;
+                };
+                text.galley.text() == name && !text.galley.elided
+            }),
+            "{name}"
+        );
+    }
+}

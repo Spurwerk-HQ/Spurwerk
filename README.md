@@ -6,8 +6,11 @@
 </h1>
 
 Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
-The operation prototype follows the desktop, with Dark as its fallback. Settings also
-offer Light, Dark, both high-contrast modes, Dimmed and personal themes.
+The operation prototype starts in System with Dark as its fallback. It follows contrast
+requests on Windows and Linux and uses the colours of Windows contrast themes. A fixed
+theme keeps its colours. Text size, cursor width and reduced motion follow the settings
+the desktop reports. Choose Light, Dark, either high-contrast mode, Dimmed or a personal
+theme in Settings.
 The independent emergency stop and track power controls keep their reserved symbols
 and safety colours.
 

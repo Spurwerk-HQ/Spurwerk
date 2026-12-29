@@ -312,6 +312,9 @@ impl<'a> Slider<'a> {
         painter.rect_stroke(place.track, radius, outline, StrokeKind::Inside);
         let knob = place.thumb(share);
         painter.rect(knob, radius, kit.colour(thumb), outline, StrokeKind::Inside);
+        if kit.shows_hover(response) || response.dragged() {
+            crate::hover::paint_outline(ui, kit, knob);
+        }
         if kit.shows_focus(ui, response) {
             focus::paint_ring(ui, kit, knob);
         }

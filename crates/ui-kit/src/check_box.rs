@@ -62,7 +62,7 @@ impl<'a> CheckBox<'a> {
             let gap = kit.length(LengthToken::Space2);
             let widest = ui.available_width() - side - gap;
             let label = text::line(ui, self.label, kit.font(TextToken::Body), widest);
-            let height = kit.length(LengthToken::SizeTargetMin);
+            let height = kit.length(LengthToken::SizeTargetMin).max(label.size().y);
             let (_, rect) = ui.allocate_space(vec2(side + gap + label.size().x, height));
             let response = ui.interact(rect, id, Sense::click());
             if response.clicked() {
@@ -94,6 +94,9 @@ impl<'a> CheckBox<'a> {
             let outline = kit.stroke(LengthToken::StrokeControl, border);
             ui.painter()
                 .rect_stroke(place, radius, outline, StrokeKind::Inside);
+            if kit.shows_hover(&response) || kit.shows_press(&response) {
+                crate::hover::paint_outline(ui, kit, place);
+            }
             if marked == Marked::Yes {
                 let colour = if response.enabled() {
                     ColourToken::CheckMark

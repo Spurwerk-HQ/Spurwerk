@@ -80,6 +80,9 @@ impl Shown<'_> {
         if let Some(fill) = fill {
             ui.painter().rect_filled(rect, 0.0, kit.colour(fill));
         }
+        if hovered.is_some() {
+            crate::hover::paint_outline(ui, kit, rect);
+        }
         let colour = if is_selected {
             let mut bar = rect;
             bar.set_width(kit.length(LengthToken::StrokeSelectionIndicator));

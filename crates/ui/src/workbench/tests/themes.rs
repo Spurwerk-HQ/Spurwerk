@@ -2,9 +2,195 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use eframe::egui::Theme as SystemTheme;
+use spwk_ports_platform::api::ColourScheme;
+use spwk_ports_platform::api::ContrastColours;
+use spwk_ports_platform::api::PlatformContrast;
+use spwk_ports_platform::api::PlatformLook;
+use spwk_ports_platform::api::PlatformMotion;
+use spwk_ports_platform::api::PlatformScheme;
+use spwk_ports_platform::api::TextScale;
+use spwk_theme::api::DurationToken;
 use spwk_theme::api::Mode;
+use spwk_theme::api::TextToken;
 
 use super::*;
+use crate::look::PlatformLooks;
+
+const LIGHT: PlatformLook = PlatformLook {
+    scheme: PlatformScheme::Prefers(ColourScheme::Light),
+    contrast: PlatformContrast::Normal,
+    motion: PlatformMotion::Full,
+    text_scale: TextScale::NORMAL,
+    cursor_width: None,
+};
+
+/// The colours of the contrast theme "Aquatic" as an example.
+const CONTRAST: PlatformContrast = PlatformContrast::Colours(ContrastColours {
+    window: [0x20, 0x20, 0x20],
+    window_text: [0xFF, 0xFF, 0xFF],
+    hot_light: [0x75, 0xE9, 0xFC],
+    grey_text: [0xA6, 0xA6, 0xA6],
+    highlight: [0x8E, 0xE3, 0xF0],
+    highlight_text: [0x26, 0x3B, 0x50],
+    button_face: [0x20, 0x20, 0x20],
+    button_text: [0xFF, 0xFF, 0xFF],
+});
+
+#[derive(Clone, Debug, Default)]
+pub(super) struct Reports {
+    look: Rc<Cell<Option<PlatformLook>>>,
+    requests: Rc<Cell<u32>>,
+}
+
+impl PlatformLooks for Reports {
+    fn on_change(&mut self, _notify: Box<dyn Fn() + Send + Sync>) {}
+
+    fn latest(&mut self) -> Option<PlatformLook> {
+        self.look.get()
+    }
+
+    fn ask(&mut self) {
+        self.requests.set(self.requests.get() + 1);
+    }
+}
+
+impl Reports {
+    fn send(&self, window: &mut Window, look: PlatformLook) {
+        self.look.set(Some(look));
+        window.harness.run();
+    }
+}
+
+#[test]
+fn the_window_follows_native_contrast_changes_without_saving_a_choice() {
+    let reports = Reports::default();
+    reports.look.set(Some(LIGHT));
+    let mut window = Start {
+        reports: reports.clone(),
+        ..Start::default()
+    }
+    .open();
+    assert_eq!(window.harness.state().kit.theme().mode(), Mode::Light);
+    window.harness.input_mut().system_theme = Some(SystemTheme::Light);
+    for scheme in [ColourScheme::Dark, ColourScheme::Light] {
+        reports.send(
+            &mut window,
+            PlatformLook {
+                scheme: PlatformScheme::Prefers(scheme),
+                contrast: PlatformContrast::High,
+                ..LIGHT
+            },
+        );
+        let theme = window.harness.state().kit.theme();
+        assert_eq!(theme.mode(), Mode::HighContrast);
+        assert_eq!(theme.is_light(), scheme == ColourScheme::Light);
+    }
+    reports.send(
+        &mut window,
+        PlatformLook {
+            contrast: CONTRAST,
+            motion: PlatformMotion::Reduced,
+            ..LIGHT
+        },
+    );
+    let theme = window.harness.state().kit.theme();
+    assert_eq!(theme.mode(), Mode::HighContrast);
+    assert!(theme.duration(DurationToken::MotionNormal).is_zero());
+    let ground = window.harness.ctx.global_style().visuals.panel_fill;
+    assert_eq!([ground.r(), ground.g(), ground.b()], [0x20, 0x20, 0x20]);
+    reports.send(&mut window, LIGHT);
+    let theme = window.harness.state().kit.theme();
+    assert_eq!(theme.mode(), Mode::Light);
+    assert!(!theme.duration(DurationToken::MotionNormal).is_zero());
+    reports.send(
+        &mut window,
+        PlatformLook {
+            scheme: PlatformScheme::NoPreference,
+            ..LIGHT
+        },
+    );
+    assert_eq!(window.harness.state().kit.theme().mode(), Mode::Dark);
+    reports.send(&mut window, PlatformLook::default());
+    assert_eq!(window.harness.state().kit.theme().mode(), Mode::Light);
+    assert!(window.saved.borrow().is_empty());
+}
+
+#[test]
+fn a_fixed_theme_keeps_its_colours_and_follows_motion_text_and_cursor_changes() {
+    let reports = Reports::default();
+    let mut window = Start {
+        reports: reports.clone(),
+        preferences: Preferences {
+            theme: Some("light".to_owned()),
+            ..Preferences::default()
+        },
+        ..Start::default()
+    }
+    .open();
+    let initial = window.harness.ctx.global_style().visuals.panel_fill;
+    let size = window.harness.state().kit.font(TextToken::Body).size;
+    reports.send(
+        &mut window,
+        PlatformLook {
+            contrast: CONTRAST,
+            motion: PlatformMotion::Reduced,
+            text_scale: TextScale::new(1.5),
+            cursor_width: Some(9),
+            ..LIGHT
+        },
+    );
+    let kit = &window.harness.state().kit;
+    assert_eq!(kit.theme().mode(), Mode::Light);
+    assert_eq!(
+        window.harness.ctx.global_style().visuals.panel_fill,
+        initial
+    );
+    assert!(kit.theme().duration(DurationToken::MotionNormal).is_zero());
+    assert_eq!(kit.font(TextToken::Body).size, size * 1.5);
+    assert_eq!(
+        window
+            .harness
+            .ctx
+            .global_style()
+            .visuals
+            .text_cursor
+            .stroke
+            .width,
+        9.0
+    );
+    assert_eq!(window.harness.ctx.zoom_factor(), 1.0);
+    assert!(window.saved.borrow().is_empty());
+}
+
+#[test]
+fn a_late_x11_text_scale_is_removed_from_display_zoom_only_once() {
+    let reports = Reports::default();
+    let mut window = Start {
+        platform: Platform::Linux,
+        reports: reports.clone(),
+        ..Start::default()
+    }
+    .open();
+    window.harness.state_mut().take_text_out_of_display();
+    for factor in [1.25, 2.0] {
+        reports.send(
+            &mut window,
+            PlatformLook {
+                text_scale: TextScale::new(factor),
+                ..LIGHT
+            },
+        );
+        assert_eq!(window.harness.ctx.zoom_factor(), 1.0 / 1.25);
+    }
+    let before = reports.requests.get();
+    window
+        .harness
+        .input_mut()
+        .events
+        .push(Event::WindowFocused(true));
+    window.harness.run();
+    assert!(reports.requests.get() > before);
+}
 
 #[test]
 fn the_system_choice_follows_the_desktop_and_falls_back_to_dark() {
@@ -100,3 +286,5 @@ fn the_user_can_replace_a_missing_pack_with_dark() {
         Some("dark")
     );
 }
+
+mod safety;

@@ -9,12 +9,15 @@ A change takes effect at once and is kept for the next start.
 
 - **Language:** English and German come with the program. Every language is listed in itself, with
   the share of the texts that it has. A text that is missing appears in English.
-- **Theme** starts with *System*, the first entry in the list. Spurwerk follows the light or
-  dark setting of your system. If the system reports no preference, Spurwerk uses *Dark*.
-  For fixed colours, choose *Dark*, *Light* or *Dimmed*. To use high contrast, choose
-  *High contrast dark* or *High contrast light* yourself. Spurwerk keeps your choice when
-  the system settings change.
-- **Scale:** the size of everything in the window, from 80 % to 200 %.
+- **Theme** starts with *System*. Spurwerk follows the light or dark setting of your system and
+  uses *Dark* if there is no preference. When the system requests high contrast, Spurwerk uses a
+  high-contrast theme. On Windows it takes the colours from your contrast theme. If a safety
+  symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background
+  just behind it. For fixed colours, choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or
+  *High contrast light*. Your choice stays in effect when system colours change.
+- **Scale** changes the size of everything in the window from 80 % to 200 %. With any theme,
+  Spurwerk also follows the text size, text cursor width and reduced motion settings that your
+  system reports. On macOS, only the light or dark setting is available to this version.
 
 ## Add a language {#add}
 

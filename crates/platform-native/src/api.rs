@@ -11,6 +11,7 @@ pub use crate::file_dialogs::FileDialogs;
 pub use crate::file_opener::NativeFileOpener;
 pub use crate::file_service::NativeFileService;
 pub use crate::guide_place::locate_guide;
+pub use crate::look::NativeLook;
 #[cfg(target_os = "macos")]
 pub use crate::menu_bar::MacMenuBar;
 pub use crate::system_end::SystemEndWatch;

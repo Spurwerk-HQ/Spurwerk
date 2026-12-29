@@ -103,8 +103,13 @@ impl<'a> Button<'a> {
 
     /// Adds the button to `ui`; the response tells when it was activated.
     pub fn show(self, ui: &mut Ui, kit: &Kit) -> Response {
+        self.show_caption(ui, kit, self.label)
+    }
+
+    /// Draws a shorter caption while retaining the complete name for assistive technology.
+    pub(crate) fn show_caption(self, ui: &mut Ui, kit: &Kit, caption: &str) -> Response {
         let id = self.id(ui);
-        let (response, label) = place(ui, kit, id, self.label);
+        let (response, label) = place(ui, kit, id, caption);
         self.expose(ui, &response);
         let condition = Condition::of(kit, &response);
         paint(ui, kit, &response, label, self.face(condition));
@@ -196,6 +201,9 @@ pub(crate) fn paint(ui: &Ui, kit: &Kit, response: &Response, label: Arc<Galley>,
     );
     let place = rect.shrink2(vec2(kit.length(LengthToken::Space3), 0.0));
     text::paint_line(ui, place, label, kit.colour(face.content));
+    if kit.shows_hover(response) || kit.shows_press(response) {
+        crate::hover::paint_outline(ui, kit, rect);
+    }
     if kit.shows_focus(ui, response) {
         focus::paint_ring(ui, kit, rect);
     }

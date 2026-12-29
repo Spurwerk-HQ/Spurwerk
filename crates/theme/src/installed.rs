@@ -116,6 +116,11 @@ impl InstalledTheme {
             .map_or(self.id(), String::as_str)
     }
 
+    /// The unresolved roles, so component references follow system colours.
+    pub(crate) const fn settings(&self) -> &TokenSettings {
+        &self.settings
+    }
+
     /// The values of every token.
     #[must_use]
     pub const fn theme(&self) -> &Theme {

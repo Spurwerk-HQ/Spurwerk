@@ -186,6 +186,11 @@ fn option(ui: &mut Ui, kit: &Kit, id: Id, name: &str, is_chosen: bool) -> Respon
         )
     };
     let outline = kit.stroke(LengthToken::StrokeControl, circle);
+    let outline = if kit.shows_hover(&response) || kit.shows_press(&response) {
+        crate::hover::outline(kit).unwrap_or(outline)
+    } else {
+        outline
+    };
     let centre = rect.left_center() + vec2(side / 2.0, 0.0);
     let radius = (side - outline.width) / 2.0;
     ui.painter().circle_stroke(centre, radius, outline);

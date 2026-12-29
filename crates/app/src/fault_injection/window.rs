@@ -21,11 +21,13 @@ use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_ports_platform::api::Place;
+use spwk_ports_platform::api::PlatformLook;
 use spwk_ui::api::Guide;
 use spwk_ui::api::GuideState;
 use spwk_ui::api::GuideTopic;
 use spwk_ui::api::MessageRecord;
 use spwk_ui::api::Places;
+use spwk_ui::api::PlatformLooks;
 use spwk_ui::api::PreferenceStore;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::ProjectDesk;
@@ -114,6 +116,7 @@ impl Window {
             places: Box::new(Nothing),
             menu_bar: None,
             guide: Box::new(Nothing),
+            looks: Box::new(Nothing),
             has_x11: || false,
         };
         let build = |creation: &mut eframe::CreationContext<'_>| {
@@ -180,6 +183,16 @@ impl ProjectDesk for EmptyDesk {
 /// Everything that the user does not need for quitting.
 #[derive(Debug)]
 struct Nothing;
+
+impl PlatformLooks for Nothing {
+    fn on_change(&mut self, _notify: Box<dyn Fn() + Send + Sync>) {}
+
+    fn latest(&mut self) -> Option<PlatformLook> {
+        None
+    }
+
+    fn ask(&mut self) {}
+}
 
 impl PreferenceStore for Nothing {
     fn save(&mut self, _preferences: &Preferences) {}

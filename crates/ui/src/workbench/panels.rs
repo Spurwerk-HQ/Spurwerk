@@ -3,6 +3,7 @@
 
 //! The panels of the workspace that is shown.
 
+use crate::command::Command;
 use eframe::egui::Align;
 use eframe::egui::Memory;
 use eframe::egui::ScrollArea;
@@ -10,6 +11,7 @@ use eframe::egui::Ui;
 use eframe::egui::vec2;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::LengthToken;
+use spwk_theme::api::TextToken;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Tabs;
@@ -30,7 +32,45 @@ use crate::workbench::Workbench;
 /// The least height of a panel with a table, in heights of a row.
 const TABLE_PANEL_ROWS: f32 = 10.0;
 
+/// Reserves the toolbar, a stop action, two lines of status and one work target.
+pub(super) fn needs_tool_scroll(ui: &Ui, kit: &Kit) -> bool {
+    let control = kit.length(LengthToken::SizeControl);
+    let status = kit.theme().text_style(TextToken::Caption).line_height.get();
+    let safety = kit.length(LengthToken::SizeSafetyMin);
+    let gap = kit.length(LengthToken::Space2);
+    ui.available_height() < 3.0 * control + safety + 2.0 * status + 3.0 * gap
+}
+
 impl Workbench {
+    /// Keeps the non-safety tools reachable below the fixed controls at large text sizes.
+    pub(super) fn scrolled_tools(
+        &mut self,
+        ui: &mut Ui,
+        monitors: &dyn Fn() -> Vec<Monitor>,
+        safety: &SafetyView,
+        command: &mut Option<Command>,
+    ) -> DockEvents {
+        let control = self.kit.length(LengthToken::SizeControl);
+        let gap = self.kit.length(LengthToken::Space2);
+        let height = ui.available_height().max(4.0 * (control + gap));
+        ScrollArea::vertical()
+            .id_salt("workbench-tools")
+            .min_scrolled_height(0.0)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_height(height);
+                if self.platform_menus.is_none() {
+                    let chosen = ScrollArea::horizontal()
+                        .id_salt("menu-titles")
+                        .show(ui, |ui| self.menu_bar(ui));
+                    *command = chosen.inner.or(*command);
+                }
+                self.safety.show_status(ui, &self.kit, &self.translator);
+                self.workspace_tabs(ui, monitors, safety)
+            })
+            .inner
+    }
+
     /// The workspaces as tabs with the panels of the one that is shown; returns what the user did
     /// in them and in the floating windows.
     pub(super) fn workspace_tabs(

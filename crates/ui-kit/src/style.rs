@@ -10,12 +10,14 @@ use eframe::egui::Context;
 use eframe::egui::FontId;
 use eframe::egui::Margin;
 use eframe::egui::Shadow;
+use eframe::egui::Stroke;
 use eframe::egui::Style;
 use eframe::egui::Vec2;
 use eframe::egui::Visuals;
 use eframe::egui::style::Interaction;
 use eframe::egui::style::Selection;
 use eframe::egui::style::Spacing;
+use eframe::egui::style::TextCursorStyle;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
 use flieder_egui::Motion;
@@ -61,6 +63,9 @@ fn style(kit: &Kit) -> Style {
         style.visuals = visuals(kit);
         style.animation_time = seconds;
     }
+    let cursor = &mut style.visuals.text_cursor.stroke;
+    cursor.width = cursor.width.max(kit.cursor_width());
+    style.visuals.image_loading_spinners = motion == Motion::Standard;
     style.spacing = spacing(kit);
     style
 }
@@ -126,6 +131,13 @@ fn visuals(kit: &Kit) -> Visuals {
         panel_fill: kit.colour(ColourToken::SurfaceWindow),
         popup_shadow: Shadow::NONE,
         disabled_alpha: 1.0,
+        text_cursor: TextCursorStyle {
+            stroke: Stroke::new(
+                base.text_cursor.stroke.width,
+                kit.colour(ColourToken::TextPrimary),
+            ),
+            ..base.text_cursor
+        },
         ..base
     }
 }
@@ -180,6 +192,40 @@ mod tests {
         assert_eq!(style.spacing.interact_size.y, 48.0);
         let button = style.spacing.button_padding.y * 2.0 + 20.0;
         assert_eq!(button, 48.0, "a button is as high as a control");
+    }
+
+    #[test]
+    fn a_theme_with_a_light_ground_is_light_for_egui_too() {
+        let dark = spwk_theme::api::default_theme().unwrap();
+        for theme in spwk_theme::api::bundled_themes(&dark).unwrap() {
+            let context = Context::default();
+            apply_theme(
+                &context,
+                &Kit::new(theme.theme().clone(), Platform::Windows),
+            );
+            let is_dark = context.global_style().visuals.dark_mode;
+            let expected = !["light", "high-contrast-light"].contains(&theme.id());
+            assert_eq!(is_dark, expected, "{}", theme.id());
+        }
+    }
+
+    #[test]
+    fn platform_adjustments_keep_delays_and_allow_extra_room_in_every_theme() {
+        let dark = spwk_theme::api::default_theme().unwrap();
+        let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+        for pack in std::iter::once(dark).chain(bundled) {
+            let kit = Kit::new(pack.theme().without_motion(), Platform::Windows)
+                .with_text_scale(2.0)
+                .with_cursor_width(7.0);
+            let style = style(&kit);
+            assert_eq!(style.visuals.text_cursor.stroke.width, 7.0, "{}", pack.id());
+            assert_eq!(style.spacing.interact_size.y, 68.0);
+            assert_eq!(style.spacing.item_spacing, Vec2::splat(12.0));
+            assert_eq!(style.animation_time, 0.0);
+            assert!(!style.visuals.image_loading_spinners);
+            assert_eq!(style.interaction.tooltip_delay, 0.5);
+            assert_eq!(style.text_styles[&egui::TextStyle::Body].size, 28.0);
+        }
     }
 
     #[test]

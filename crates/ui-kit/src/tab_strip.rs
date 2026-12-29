@@ -20,6 +20,7 @@ use crate::container::Container;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
+use crate::state;
 use crate::text;
 
 /// One tab with an id that is unique in the window.
@@ -122,8 +123,17 @@ impl TabStrip<'_> {
             dragged: None,
         };
         let mut focused = None;
+        let selection = self.id.with("scrolled-selection");
+        let reveal = self.pointer == TabPointer::Click && kit.text_growth() > 1.0;
+        let changed = reveal && state::look_up(ui, selection) != Some(current);
+        if reveal {
+            state::keep(ui, selection, current);
+        }
         for (index, tab) in self.tabs.iter().enumerate() {
             let response = self.tab(ui, kit, *tab, room, index == current);
+            if (changed && index == current) || (reveal && response.gained_focus()) {
+                response.scroll_to_me(None);
+            }
             if response.has_focus() {
                 focused = Some(response.rect);
             }
@@ -209,6 +219,9 @@ impl TabStrip<'_> {
         if response.hovered() && !is_selected {
             let fill = kit.colour(ColourToken::SurfaceHover);
             ui.painter().rect_filled(rect, 0.0, fill);
+        }
+        if kit.shows_hover(&response) || kit.shows_press(&response) {
+            crate::hover::paint_outline(ui, kit, rect);
         }
         let content = if is_selected {
             ColourToken::TabLabelSelected

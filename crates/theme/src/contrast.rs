@@ -202,12 +202,28 @@ pub(crate) const SAFETY_TOKENS: [ColourToken; 8] = [
 
 /// Whether `colour` could stand for `token` in `theme`, by level AA.
 pub(crate) fn is_readable(theme: &Theme, token: ColourToken, colour: Colour) -> bool {
-    let mut pairs = PAIRS.iter().filter(|one| one.foreground.contains(&token));
-    pairs.all(|pairs| {
-        let minimum = pairs.kind.minimum(Level::Aa);
-        let mut grounds = pairs.backgrounds.iter().map(|ground| theme.colour(*ground));
-        grounds.all(|ground| colour.contrast_on(ground) >= minimum)
-    })
+    margin_at(Level::Aa, theme, token, colour) >= 1.0
+}
+
+/// The contrast that `colour` has at least where `theme` draws `token`, as a multiple of the
+/// smallest one allowed there.
+pub(crate) fn margin(theme: &Theme, token: ColourToken, colour: Colour) -> f64 {
+    margin_at(Level::of(theme.mode()), theme, token, colour)
+}
+
+fn margin_at(level: Level, theme: &Theme, token: ColourToken, colour: Colour) -> f64 {
+    let pairs = PAIRS.iter().filter(|one| one.foreground.contains(&token));
+    let margins = pairs.flat_map(|pairs| {
+        let minimum = pairs.kind.minimum(level);
+        let grounds = pairs.backgrounds.iter();
+        grounds.map(move |ground| {
+            let background = theme
+                .safety_surface(token)
+                .unwrap_or_else(|| theme.colour(*ground));
+            colour.contrast_on(background) / minimum
+        })
+    });
+    margins.fold(f64::INFINITY, f64::min)
 }
 
 /// A pair of colours that is too hard to tell apart.
@@ -245,10 +261,10 @@ pub fn check_contrast(theme: &Theme) -> Vec<ContrastProblem> {
         let minimum = pairs.kind.minimum(Level::of(theme.mode()));
         for background in pairs.backgrounds {
             let ground = theme.colour(*background);
-            let ratios = pairs
-                .foreground
-                .iter()
-                .map(|token| theme.colour(*token).contrast_on(ground));
+            let ratios = pairs.foreground.iter().map(|token| {
+                let behind = theme.safety_surface(*token).unwrap_or(ground);
+                theme.colour(*token).contrast_on(behind)
+            });
             let ratio = ratios.fold(0.0, f64::max);
             if ratio < minimum {
                 problems.push(ContrastProblem {

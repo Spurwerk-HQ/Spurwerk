@@ -18,20 +18,28 @@ track-power-on-short = On
 track-power-switching-on = Switching track power on…
 # The same state where the window is too narrow for the whole label.
 track-power-switching-on-short = Switching on…
+# Very narrow power control. Waiting for confirmation that power is on.
+track-power-switching-on-compact = On…
 # State label of the control until every command station confirms that it switched the power off.
 track-power-switching-off = Switching track power off…
 # The same state where the window is too narrow for the whole label.
 track-power-switching-off-short = Switching off…
+# Very narrow power control. Waiting for confirmation that power is off.
+track-power-switching-off-compact = Off…
 # State label of the control: some of the connected command stations have power on. Shown with a
 # warning symbol.
 track-power-partly-on = Track power partly on
 # The same state where the window is too narrow for the whole label.
 track-power-partly-on-short = Partly on
+# Very narrow power control. Some stations supply power, others do not.
+track-power-partly-on-compact = Part
 # State label of the control: at least one command station does not report its power. Shown with a
 # warning symbol.
 track-power-unknown = Track power unknown
 # The same state where the window is too narrow for the whole label.
 track-power-unknown-short = Unknown
+# Very narrow power control. At least one station has not reported its state.
+track-power-unknown-compact = ?
 
 # Message in the dialog of notices when the operation takes no more commands.
 operation-busy = The command was not carried out, because the operation has too much to do. Check the layout, then try again.
@@ -43,6 +51,8 @@ operation-busy = The command was not carried out, because the operation has too 
 emergency-stop = Emergency stop
 # Label of the red control while the layout is stopped.
 emergency-stop-active = Emergency stop active
+# Very narrow emergency stop beside the octagonal symbol. Pressing it always triggers a stop.
+emergency-stop-short = Stop
 # Title of the band, read aloud at once: the user pressed the control in a window.
 emergency-stop-cause-control = Emergency stop triggered by the control on the screen.
 # Title of the band, read aloud at once: the user pressed the keyboard shortcut.
@@ -92,6 +102,18 @@ emergency-stop-released-only = Emergency stop released.
 emergency-stop-released-unconfirmed = Emergency stop released, but not confirmed by every command station. Trains may still run. Use the stop on the device itself.
 # Button of that band. It only closes the band; the command station still gets the stop later.
 emergency-stop-close-warning = Close warning
+# Keyboard-focusable list of full emergency stop messages in a small window.
+emergency-stop-details = Stop details
+# Short button label in the stop band. Releases the stop without switching on power.
+emergency-stop-release-short = Release
+# Short button label to dismiss the warning after release.
+emergency-stop-close-short = Close
+# Fixed summary when all stations have confirmed the stop.
+emergency-stop-confirmed-short = OK
+# Fixed warning when confirmation is missing. Trains may still move.
+emergency-stop-pending-short = Risk
+# Short summary when no command station is connected.
+emergency-stop-none-short = None
 
 ## Status bar: the row at the bottom of the main window while a command station is connected
 

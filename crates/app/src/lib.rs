@@ -30,6 +30,8 @@ mod model_thread;
 #[cfg(feature = "desktop")]
 mod operation;
 #[cfg(feature = "desktop")]
+mod platform_looks;
+#[cfg(feature = "desktop")]
 mod preference_map;
 #[cfg(feature = "desktop")]
 mod project_files;

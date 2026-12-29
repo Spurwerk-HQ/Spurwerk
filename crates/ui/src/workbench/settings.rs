@@ -52,7 +52,7 @@ impl Workbench {
             }
             Change::Scale(scale) => {
                 self.preferences.scale = scale;
-                ui.set_zoom_factor(scale.factor());
+                ui.set_zoom_factor(self.zoom());
             }
             Change::Display(path) => self.preferences.display = path,
             Change::Shortcut(command, keys) => self.key_map.set(command, keys),

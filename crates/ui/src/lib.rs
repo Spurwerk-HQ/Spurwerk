@@ -16,6 +16,7 @@ mod file_request;
 mod floating_notice;
 mod help;
 mod key_map;
+mod look;
 mod menus;
 mod message_desk;
 mod operation_desk;

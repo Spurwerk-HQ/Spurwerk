@@ -25,10 +25,12 @@ use spwk_theme::api::TextToken;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
+use crate::safety_row::Insets;
+use crate::safety_row::safety_gap;
 use crate::safety_symbol::SafetySymbol;
 use crate::text;
 
-/// How many times wider than high the control is at least.
+/// Minimum width in safety heights, or in touch targets for the compact label.
 const LEAST_PROPORTION: f32 = 3.0;
 
 /// How much thicker the line of the triggered control is than the one under the pointer.
@@ -51,6 +53,7 @@ pub struct EmergencyStopControl<'a> {
     ready: &'a str,
     triggered: &'a str,
     shortcut: &'a str,
+    short: Option<&'a str>,
     state: StopState,
 }
 
@@ -61,6 +64,7 @@ impl<'a> EmergencyStopControl<'a> {
             ready,
             triggered,
             shortcut,
+            short: None,
             state: StopState::Ready,
         }
     }
@@ -71,15 +75,54 @@ impl<'a> EmergencyStopControl<'a> {
         self
     }
 
+    /// Supplies a compact visible label. The accessible name always includes the full state.
+    pub const fn short_label(mut self, short: &'a str) -> Self {
+        self.short = Some(short);
+        self
+    }
+
+    /// Keeps the full label where it fits beside the smallest track-power control.
+    pub fn fit(self, ui: &Ui, kit: &Kit, power_width: f32) -> Self {
+        let full = Self {
+            short: None,
+            ..self
+        };
+        let reserved = if power_width > 0.0 {
+            power_width + safety_gap(kit)
+        } else {
+            0.0
+        };
+        if full.width(ui, kit) + reserved <= ui.available_width() {
+            full
+        } else {
+            self
+        }
+    }
+
+    fn insets(&self, kit: &Kit) -> Insets {
+        if self.short.is_some() {
+            Insets::compact(kit)
+        } else {
+            Insets::regular(kit)
+        }
+    }
+
     /// The width of the control, which is the same in both states.
     #[must_use]
     pub fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let font = kit.font(TextToken::Safety);
         let width = |label| text::line(ui, label, font.clone(), f32::INFINITY).size().x;
-        let label = width(self.ready).max(width(self.triggered));
-        let symbol = kit.length(LengthToken::SizeIconLarge) + kit.length(LengthToken::Space2);
-        let content = symbol + label + 2.0 * kit.length(LengthToken::Space3);
-        content.max(LEAST_PROPORTION * kit.length(LengthToken::SizeSafetyMin))
+        let (label, minimum) = match self.short {
+            Some(short) => (width(short), LengthToken::SizeTouchTarget),
+            None => (
+                width(self.ready).max(width(self.triggered)),
+                LengthToken::SizeSafetyMin,
+            ),
+        };
+        let insets = self.insets(kit);
+        let symbol = kit.length(LengthToken::SizeIconLarge) + insets.gap;
+        let content = symbol + label + 2.0 * insets.padding;
+        content.max(LEAST_PROPORTION * kit.length(minimum))
     }
 
     /// Adds the control to `ui` and returns whether the user triggers the stop.
@@ -104,7 +147,7 @@ impl<'a> EmergencyStopControl<'a> {
         ui.accesskit_node_builder(response.id, |node| {
             node.set_keyboard_shortcut(self.shortcut);
         });
-        self.paint(ui, kit, &response, label);
+        self.paint(ui, kit, &response, self.short.unwrap_or(label));
         is_pressed || is_activated
     }
 
@@ -113,7 +156,7 @@ impl<'a> EmergencyStopControl<'a> {
         let painter = ui.painter();
         let radius = kit.radius(LengthToken::RadiusControl);
         let content = kit.colour(ColourToken::SafetyStopOnFill);
-        painter.rect_filled(rect, radius, kit.colour(ColourToken::SafetyStopFill));
+        let fill = kit.paint_stop_fill(painter, rect);
         let line = kit.length(LengthToken::StrokeControl);
         let outline = match self.state {
             StopState::Triggered => TRIGGERED_PROPORTION * line,
@@ -121,17 +164,18 @@ impl<'a> EmergencyStopControl<'a> {
             StopState::Ready => 0.0,
         };
         painter.rect_stroke(
-            rect,
+            fill,
             radius,
             Stroke::new(outline, content),
             StrokeKind::Inside,
         );
 
-        let inside = rect.shrink2(vec2(kit.length(LengthToken::Space3), 0.0));
+        let insets = self.insets(kit);
+        let inside = rect.shrink2(vec2(insets.padding, 0.0));
         let symbol = LengthToken::SizeIconLarge;
         let centre = inside.left_center() + vec2(kit.length(symbol) / 2.0, 0.0);
         SafetySymbol::Stop.paint(painter, kit, centre, symbol, content);
-        let step = kit.length(symbol) + kit.length(LengthToken::Space2);
+        let step = kit.length(symbol) + insets.gap;
         let line = text::line(ui, label, kit.font(TextToken::Safety), f32::INFINITY);
         text::paint_line(ui, inside.with_min_x(inside.left() + step), line, content);
         if response.has_focus() && focus::is_visible(ui) {

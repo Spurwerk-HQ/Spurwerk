@@ -264,8 +264,8 @@ impl<'a, A> Dialog<'a, A> {
         let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
         let buttons = widths.sum::<f32>() + 2.0 * kit.length(LengthToken::Space6);
         buttons
+            .max(MIN_DIALOG_WIDTH.get() * kit.text_growth())
             .min(ui.content_rect().width())
-            .max(MIN_DIALOG_WIDTH.get())
     }
 
     fn body(

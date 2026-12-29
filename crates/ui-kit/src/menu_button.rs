@@ -88,6 +88,7 @@ impl MenuButton<'_> {
         if is_open || button.hovered() {
             let fill = kit.colour(ColourToken::SurfaceHover);
             ui.painter().rect_filled(button.rect, 0.0, fill);
+            crate::hover::paint_outline(ui, kit, button.rect);
         }
         let colour = kit.colour(ColourToken::TextPrimary);
         mark::paint(ui.painter(), kit, button.rect, Mark::More, colour);

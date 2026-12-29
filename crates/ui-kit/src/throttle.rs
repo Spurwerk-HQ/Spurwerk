@@ -313,11 +313,13 @@ impl ThrottleNotice<'_> {
             let (_, place) = ui.allocate_space(Vec2::splat(kit.length(side)));
             match self.kind {
                 ThrottleNoticeKind::Warning => {
+                    kit.protect(ui.painter(), place, ColourToken::StatusWarning);
                     let colour = kit.colour(ColourToken::StatusWarning);
                     let centre = place.center();
                     SafetySymbol::Warning.paint(ui.painter(), kit, centre, side, colour);
                 }
                 ThrottleNoticeKind::Error => {
+                    kit.protect(ui.painter(), place, ColourToken::StatusError);
                     let colour = kit.colour(ColourToken::StatusError);
                     mark::paint(ui.painter(), kit, place, Mark::Error, colour);
                 }

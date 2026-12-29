@@ -101,6 +101,9 @@ impl TextLine<'_> {
             let colour = kit.colour(ColourToken::FieldHint);
             mark::paint(ui.painter(), kit, place, mark, colour);
         }
+        if kit.shows_hover(&response) || kit.shows_press(&response) {
+            crate::hover::paint_outline(ui, kit, response.rect);
+        }
         if response.has_focus() || kit.shows_focus(ui, &response) {
             focus::paint_ring(ui, kit, response.rect);
         }

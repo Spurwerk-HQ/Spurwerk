@@ -111,6 +111,7 @@ fn show_segment(ui: &mut Ui, kit: &Kit, id: Id, segment: &StatusSegment) {
             inside.left_center() + vec2(symbol / 2.0, 0.0),
             vec2(symbol, symbol),
         );
+        kit.protect(ui.painter(), place, ColourToken::StatusWarning);
         let warning = kit.colour(ColourToken::StatusWarning);
         let size = LengthToken::SizeIconSmall;
         SafetySymbol::Warning.paint(ui.painter(), kit, place.center(), size, warning);
