@@ -69,7 +69,14 @@ Use Flieder's public APIs where they cover the product contract. The collection
 API offers virtual rows and selection. Check the product's editing, focus, keyboard
 and accessibility behaviour before replacing each existing specialised view.
 Review `Collection::show_external` with stable row identities across sorting
-and filtering. In views with a context menu, retain its target until selection
+and filtering. Match [Flieder's virtual row positions](https://github.com/greluc/flieder/blob/v0.4.1/crates/flieder-egui/tests/collections.rs#L54-L71).
+Check the first and last row and the position of a focused object after sorting.
+The [0.4.1 keyboard handler](https://github.com/greluc/flieder/blob/v0.4.1/crates/flieder-egui/src/collections/keyboard.rs)
+moves between sortable headers and rows. Keep the existing table until the
+shared control can move between cells within a data row and expose the focused
+cell as the active descendant, including after scrolling. A row's accessible
+name must include the non-empty cells even if the first column is blank.
+In views with a context menu, retain its target until selection
 or dismissal. Use `context_menu_outcome_at` to distinguish an open menu,
 cancellation and selection. Close the menu and clear its target on a change
 of workspace.
