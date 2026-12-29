@@ -24,14 +24,18 @@ pub(crate) const FONTS: [(&str, Typeface, Weight); 3] = [
 /// Lengths are relative to the font size of the browser, which stands for that of `type.body`.
 pub(crate) fn style_sheet(theme: &Theme) -> String {
     let unit = theme.text_style(TextToken::Body).size.get();
-    let faces = FONTS.map(|(file, face, weight)| {
-        format!(
-            "@font-face {{ font-family: \"{}\"; font-weight: {}; src: url(\"{file}\"); }}\n",
-            family(face),
-            number(weight)
-        )
-    });
-    let mut style = faces.concat();
+    let mut style = String::new();
+    for (file, face, weight) in FONTS {
+        // Flieder declares both sans faces in its own style sheet.
+        if face == Typeface::Mono {
+            let _written = writeln!(
+                style,
+                "@font-face {{ font-family: \"{}\"; font-weight: {}; font-display: swap; src: url(\"{file}\"); }}",
+                family(face),
+                number(weight)
+            );
+        }
+    }
     style.push_str(":root {\n");
     let mut add = |name: &str, value: String| {
         // Writing into a string cannot fail.
@@ -90,20 +94,37 @@ mod tests {
     #[test]
     fn every_token_becomes_a_property() {
         let theme = spwk_theme::api::default_theme().unwrap();
-        let style = style_sheet(theme.theme());
-        for line in [
-            "  --surface-window: #17181aff;",
-            "  --component-button-fill-rest: #26292dff;",
-            "  --type-subtitle: 600 1.142857",
-            "  --size-control: 2rem;",
-            "@font-face { font-family: \"Noto Sans Mono\"; font-weight: 400;",
-        ] {
-            assert!(style.contains(line), "{line}\n{style}");
-        }
-        let names = ColourToken::ALL.iter().map(|token| token.name());
-        for name in names.chain(LengthToken::ALL.iter().map(|token| token.name())) {
+        let theme = theme.theme();
+        let style = style_sheet(theme);
+        let unit = theme.text_style(TextToken::Body).size.get();
+        let window = theme.colour(ColourToken::SurfaceWindow);
+        let colour = format!(
+            "--surface-window: #{:02x}{:02x}{:02x}{:02x};",
+            window.red, window.green, window.blue, window.alpha
+        );
+        assert!(style.contains(&colour));
+        let height = theme.length(LengthToken::SizeControl).get() / unit;
+        assert!(style.contains(&format!("--size-control: {height}rem;")));
+        let subtitle = theme.text_style(TextToken::Subtitle).size.get() / unit;
+        assert!(style.contains(&format!("--type-subtitle: 600 {subtitle}rem/")));
+        let colours = ColourToken::ALL.iter().map(|token| token.name());
+        let lengths = LengthToken::ALL.iter().map(|token| token.name());
+        let texts = TextToken::ALL.iter().map(|token| token.name());
+        for name in colours.chain(lengths).chain(texts) {
             let property = format!("--{}:", name.replace('.', "-"));
-            assert!(style.contains(&property), "{property}");
+            assert_eq!(style.matches(&property).count(), 1, "{property}");
+        }
+    }
+
+    #[test]
+    fn each_bundled_face_has_one_local_source() {
+        let flieder = include_str!("../../../docs/user/assets/flieder.css");
+        let theme = spwk_theme::api::default_theme().unwrap();
+        let style = style_sheet(theme.theme());
+        for (file, _, _) in FONTS {
+            let url = format!("url(\"{file}\")");
+            let count = flieder.matches(&url).count() + style.matches(&url).count();
+            assert_eq!(count, 1, "{file}");
         }
     }
 }

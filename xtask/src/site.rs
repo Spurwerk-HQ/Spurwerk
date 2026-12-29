@@ -47,7 +47,7 @@ const PUBLISHER: &str = "SPWK_SITE_PUBLISHER";
 /// The files of the repository that the site shows as they are, and their names there.
 const ASSETS: [(&str, &str); 3] = [
     ("docs/site/site.css", "assets/site.css"),
-    ("branding/spurwerk-logo-on-dark.svg", "assets/logo.svg"),
+    ("branding/spurwerk-logo-on-light.svg", "assets/logo.svg"),
     ("branding/spurwerk-app-icon.svg", "assets/icon.svg"),
 ];
 

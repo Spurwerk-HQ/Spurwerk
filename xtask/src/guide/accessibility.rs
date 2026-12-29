@@ -14,7 +14,10 @@ use crate::guide::GuideError;
 const RESULT_START: &str = "<pre id=\"axe-result\">";
 const RESULT_END: &str = "</pre>";
 /// Checks against WCAG 2.2 AA and the good practice that axe-core knows, then writes the result.
-const RUN: &str = "<script>axe.run({runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', \
+const RUN: &str = "<script>window.addEventListener('load', () => {\
+    const menu = document.querySelector('.appearance');\
+    if (menu) { menu.open = true; }\
+    axe.run({runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', \
     'wcag22aa', 'best-practice']}).then(({passes, violations}) => {\
     const result = document.createElement('pre');\
     result.id = 'axe-result';\
@@ -23,7 +26,7 @@ const RUN: &str = "<script>axe.run({runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'w
     violations.map(({id, help, nodes}) => ({id, help, reason: nodes.slice(0, 1).flatMap(\
     ({any, all, none}) => [...any, ...all, ...none].map(({message}) => message)).join('; '), \
     places: nodes.map(({target}) => target.join(' '))}))});\
-    document.body.append(result);});</script>";
+    document.body.append(result);});});</script>";
 /// How much time of its own clock the browser gives a page, in milliseconds.
 const TIME_BUDGET: u32 = 20_000;
 
@@ -140,7 +143,12 @@ mod tests {
     #[test]
     fn the_checker_is_the_last_thing_in_a_page() {
         let page = prepared("<body><p>x</p></body></html>", "../axe.js");
-        assert!(page.starts_with("<body><p>x</p><script src=\"../axe.js\"></script><script>axe"));
+        assert!(
+            page.starts_with("<body><p>x</p><script src=\"../axe.js\"></script><script>window")
+        );
+        assert!(page.contains("addEventListener('load'"));
+        assert!(page.contains("menu.open = true"));
+        assert!(page.contains("axe.run"));
         assert!(page.ends_with("</script></body></html>"));
     }
 

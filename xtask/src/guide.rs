@@ -200,12 +200,21 @@ pub(crate) fn run_book(
     }
 }
 
-/// Writes the style sheets, the script and the typefaces of the pages.
+/// Writes the shared web styles, scripts, typefaces and their licences.
 pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(), GuideError> {
-    for file in ["guide.css", "guide.js"] {
-        let source = repository.root().join(SOURCE_FOLDER).join("assets");
+    let source = repository.root().join(SOURCE_FOLDER).join(ASSET_FOLDER);
+    for file in [
+        "flieder-tokens.css",
+        "flieder.css",
+        "flieder-LICENCE.txt",
+        "guide.css",
+        "guide.js",
+        "appearance.js",
+    ] {
         copy(&source.join(file), &folder.join(file))?;
     }
+    let licence = repository.root().join("crates/theme/fonts/OFL.txt");
+    copy(&licence, &folder.join("OFL.txt"))?;
     let theme = spwk_theme::api::default_theme()?;
     let style = style::style_sheet(theme.theme());
     write(&folder.join(TOKENS), style.as_bytes())?;

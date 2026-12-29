@@ -8,17 +8,7 @@ window.search = {};
 
 /** The length from which a search term is looked up. */
 const MIN_TERM_LENGTH = 2;
-const NARROW_WINDOW = "(width < 48rem)";
-
-/** Marks the current chapter in the list of chapters. */
-function markCurrentChapter() {
-  const page = location.pathname.split("/").pop() || "index.html";
-  for (const link of document.querySelectorAll("#guide-contents a")) {
-    if (link.getAttribute("href") === page) {
-      link.setAttribute("aria-current", "page");
-    }
-  }
-}
+const NARROW_WINDOW = "(width < 52.5rem)";
 
 /** Lets the button show and hide the list of chapters; a narrow window begins without the list. */
 function setUpContents() {
@@ -103,7 +93,6 @@ function keepPlaceInOtherLanguage() {
   });
 }
 
-markCurrentChapter();
 setUpContents();
 keepPlaceInOtherLanguage();
 document.addEventListener("DOMContentLoaded", setUpSearch);

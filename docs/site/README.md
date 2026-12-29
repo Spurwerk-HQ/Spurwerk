@@ -1,6 +1,6 @@
 # Website
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
 
 The pages of `https://spurwerk.org/` that belong to the site itself (ADR-0016 rule 4, ADR-0017
 rule 5). Everything else on it comes from the releases: the user guide, the specifications and the
@@ -16,6 +16,10 @@ schemas.
 its file name, `@CONTENT@` with its text, `@ROOT@` with the way to the root of the site, `@RELEASES@`
 and `@GUIDES@` with what is released, `@KEY@` with the release key, and `@PUBLISHER@` with the name
 and address of the publisher.
+
+Follow the [web chapter](../design/web.md) for navigation, Appearance and print. The build
+ships the [guide's local assets](../user/README.md#shared-web-assets) and licences with
+the site. Use `site.css` for the brand tile and site navigation.
 
 ## Building
 
