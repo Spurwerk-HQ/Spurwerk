@@ -23,12 +23,18 @@ as `flieder-tokens.css`, `web/flieder.css` under its own name and `LICENSE-MIT` 
 point the two Noto Sans URLs at the local files beside them. In the token sheet, place one
 print block after the screen choices and before forced colours. Use the four matching
 palette declarations with the `print` group, defaulting to Light with its white panel
-as the paper surface. Keep layout rules in
-`guide.css`. The English and German interface labels belong to the guide theme (ADR-0019
-rule 2). The build places the corresponding `theme/appearance.*.html` in the header of each
+as the paper surface. Scope the forced-colour palette to the System screen choice. Leave
+browser overrides enabled in every mode. Keep layout rules in `guide.css`. The English
+and German interface labels belong to the guide theme (ADR-0019 rule 2).
+The build places the corresponding `theme/appearance.*.html` in the header of each
 reading page, including the website and specifications. Colours, control size and A4 layout
 work without scripts in browsers supporting `:has()`. The `appearance.js` script adds Escape,
 navigation markers and keyboard access to wide tables.
+
+The build supplies the language of each help redirect and the chapter file name in the
+language link. The translated guide uses the same file names and section IDs. The link
+works without scripts. With scripting, `guide.js` also keeps its fragment in sync with
+the current section.
 
 ## Building
 

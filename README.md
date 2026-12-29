@@ -19,7 +19,8 @@ for personal themes.
 
 Choose the control size in Settings. Touch, mixed or unknown devices keep the
 larger targets. The offline guide offers separate screen and print colours and a
-choice of A4 portrait or landscape.
+choice of A4 portrait or landscape. The language link opens the same chapter even
+when scripts are off.
 
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 

@@ -21,8 +21,10 @@ Flieder, Noto and Tabler Icons with the guide and link all three in the chapter 
   Use SemiBold for headings and Mono for code. Underline links. Mark the current page with
   both a visible indicator and `aria-current`.
 - At 320 CSS pixels the guide has one column and a Chapters button. Add a contents column
-  from 840 units. Keep chapters available without scripts. Preserve the chapter and section
-  when switching the guide language. Allow wide tables to scroll locally and keep their headers.
+  from 840 units. Keep chapters available without scripts. Give each chapter a direct link to
+  the same chapter in the other language. With scripting, keep the current section in the link,
+  including when opening it in another tab. Help redirects use the guide language and device
+  viewport. Allow wide tables to scroll locally and keep their headers.
 - Use the native controls in Flieder. Keep the shared 6-unit corners and 120 ms transition,
   with no motion when reduced motion is requested.
 
@@ -35,9 +37,10 @@ control size and print layout available offline with scripts disabled. Escape cl
 disclosure and returns focus to its summary when scripting is available.
 
 Start each page in System. Follow the browser's light or dark and contrast preferences with
-Dark as the fallback. Offer Dark, Light, Dark high contrast and Light high contrast. Respect
-forced colours and assistive overrides throughout. Keep choices on the open page. No preference,
-search text or identifier goes to storage or a URL.
+Dark as the fallback. Offer Dark, Light, Dark high contrast and Light high contrast. Apply the
+system palette only in System on screen. Always allow browser-enforced colours and assistive
+overrides. Keep choices on the open page. No preference, search text or identifier goes to
+storage or a URL.
 
 Automatic uses Comfortable (36 units with 8 between targets) when the only pointers are precise.
 Only an explicit Compact choice with precise input allows 28 with 6 between targets. Standard actions, switches
