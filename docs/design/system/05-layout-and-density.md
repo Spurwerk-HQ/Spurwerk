@@ -30,7 +30,10 @@ the minimum target. Grow controls for scaled text and preserve safety clearance.
 | Compact, explicit and precise only | 32 | 28 | 13 | 6 |
 | Touch, mixed or unknown | 48 | 48 | 16 | 12 |
 
-All sizes are in dip. The hybrid override in the Flieder handbook does not apply to
+All sizes are in dip. Only context menu entries use a 4 dip gap at every
+density. Keep the row target heights above ([ADR-0079](../../adr/0079-flieder-context-menu.md)).
+
+The hybrid override in the Flieder handbook does not apply to
 Spurwerk. In a connected group draw each shared edge once and round only the outer
 corners. Keep the full target, separate focus indication and keyboard access for each
 member. Test seams and focus rings at 100 %, 150 % and 200 % in all four palettes.

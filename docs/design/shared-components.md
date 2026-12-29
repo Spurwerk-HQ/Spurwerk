@@ -55,11 +55,11 @@ Spurwerk assigns the shared responsibilities to the crates in its architecture.
 | `ui-kit` | All widgets, variants, styles, keyboard handling, focus and accessible feedback from `flieder-egui` | The [component tables](system/08-component-format.md), localised names, command routing, accessible canvas alternative and tests of the complete workbench |
 | `platform-native` through `ports-platform` | Pass the resolved settings to the components | Reading changes to platform colours, text scale, reduced motion and keyboard conventions |
 
-## Host integration at 0.5.1
+## Host integration at 0.6.0
 
 [ADR-0073](../adr/0073-flieder-host-integration.md) governs role sizes and publication
 choices. Apply the full input report before resolving the saved size. Precise-only
-devices permit 36/8 and, on request, Compact. In [Compact](https://github.com/greluc/flieder/blob/v0.5.1/docs/design/density.md#measure-once-per-layout),
+devices permit 36/8 and, on request, Compact. In [Compact](https://github.com/greluc/flieder/blob/v0.6.0/docs/design/density.md#measure-once-per-layout),
 targets are at least 28 dip wide with 6 dip gaps. Minimum height is 32 dip for
 standard actions, toggles and searches and 28 dip for other targets. The product
 keeps 48/12 for mixed, touch and unknown input, overriding the hybrid option.
@@ -69,7 +69,7 @@ Use Flieder's public APIs where they cover the product contract. The collection
 API offers virtual rows and selection. Check the product's editing, focus, keyboard
 and accessibility behaviour before replacing each existing specialised view.
 Review `Collection::show_external` with stable row identities across sorting
-and filtering. Match [Flieder's virtual row positions](https://github.com/greluc/flieder/blob/v0.5.1/crates/flieder-egui/tests/collections.rs#L54-L71).
+and filtering. Match [Flieder's virtual row positions](https://github.com/greluc/flieder/blob/v0.6.0/crates/flieder-egui/tests/collections.rs#L54-L71).
 Check the first and last row and the position of a focused object after sorting.
 Use `cell_navigation` and `with_row_name` to expose the focused data cell
 and every populated cell of its row. Preserve the active column when moving
@@ -81,7 +81,7 @@ closes the list first. Confirming the same profile ID retains its palette.
 Use `Field::search_with_results` for immediate filtering and delayed announcements.
 Keep host validation, command dispatch, reserved shortcuts and units in Spurwerk.
 
-[ADR-0077](../adr/0077-flieder-menu-explanations.md) pins the responsive menu
+[ADR-0079](../adr/0079-flieder-context-menu.md) pins the responsive menu
 API for O-107. Use `MenuSpace` to reserve a whole work target. Test one
 Tab stop, left Alt cancellation, focusable unavailable commands, accessible
 reasons, shortcut announcements and focus return from every entry path.
@@ -93,10 +93,11 @@ Escape must dismiss just the explanation and restore the same menu entry.
 
 [ADR-0078](../adr/0078-flieder-menu-accessibility.md) accepts standard AccessKit
 activation on main menu titles. Check both transitions of the expanded state.
-The workbench keeps its own context menu. Test `Bar::context_menu_for` on
-the separate trial branch until a stable release exposes the whole `Menu`
-rectangle at the pointer and at the object in focus. Verify the visible
-bounds and the containment of the entries with enough vertical space.
+Use `Bar::context_menu_for` with the original owner. Verify the entire visible
+menu rectangle at the pointer and at the object in focus, including containment
+of every entry when there is enough height. Use 4 dip only between context
+menu entries at every density. Keep 48 dip targets for touch, mixed and
+unknown input. Scroll to the last entry by wheel or End without activating it.
 
 Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). Use `tiles::hosted`
 with `PanelLayout` and the existing window manager. Keep focus traversal,
@@ -117,7 +118,7 @@ in the settings.
 ## Personal theme profiles
 
 [ADR-0074](../adr/0074-portable-theme-profiles.md) defines a single
-`profile.theme.toml` using [schema 2](https://github.com/greluc/flieder/blob/v0.5.1/docs/portable-themes.md).
+`profile.theme.toml` using [schema 2](https://github.com/greluc/flieder/blob/v0.6.0/docs/portable-themes.md).
 Use `flieder-design` with `theme-file` for parsing and writing. Validate
 the optional product data under `org.spurwerk.spurwerk`. Check the profile
 default, all four palettes, Dimmed, inheritance, aliases, reserved IDs,
@@ -184,7 +185,7 @@ the text edit style provider and uses the experimental theme API of egui 0.38.1.
 Recheck this dependency on upgrade. Apply the resolved palette with `appearance::apply`
 when the view's palette changes. Keep the system's scaling and motion preferences.
 
-Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.5.1/docs/components.md#selection-and-progress).
+Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.6.0/docs/components.md#selection-and-progress).
 Marked text uses the control colour on the resolved accent. Test the marked range against
 the field and check the outline of focused editable and read-only fields separately.
 Switch modes with focus and a selection in place. Check that the caret, range and layout
@@ -228,22 +229,22 @@ text styles intact.
 
 ## Source review on 29 December 2026
 
-[Flieder UI v0.5.1](https://github.com/greluc/flieder/tree/v0.5.1) is the common source.
-The signed tag points to `12d2e140dcd50157f8fb4a11bd917738544a2930ca5369ee7c2e427f004708a1`.
+[Flieder UI v0.6.0](https://github.com/greluc/flieder/tree/v0.6.0) is the common source.
+The signed tag points to `7c903a11a5345af9fb1a904998aca925e9bc9bd62692c72d0c12ca6e70d616b1`.
 GitHub confirms the same verified commit and tree. The three crates.io archives
-have the following SHA-256 values. All 212 Rust files, original manifests, licence
+have the following SHA-256 values. All 257 Rust files, original manifests, licence
 files and assets match the tag. None of the three packages contains build scripts,
 native code, unsafe blocks or network clients. Use one egui 0.38.1 with the
 experimental style API.
 
 | Package | Rust | Licence | SHA-256 |
 |---|---|---|---|
-| [flieder-design](https://crates.io/crates/flieder-design/0.5.1) | 1.99 | MIT OR Apache-2.0 | `b3c169d639bd15a8da1fea51491a24516a07895e05c48c30aea2ede7287a87bd` |
-| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.5.1) | 1.99 | MIT OR Apache-2.0 | `beff8c65cb546c2d90bdb5e7af0a770ce98996b0ad2cba7006acb9987d7a9363` |
-| [flieder-egui](https://crates.io/crates/flieder-egui/0.5.1) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `9889291c9af9eec33e7c41d32dd02fe501f42ba094e71cea71dd958c4bc54e96` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.6.0) | 1.99 | MIT OR Apache-2.0 | `58696be3d2db4bbba75c9a55ce4f9d0c97afc1d1e10e45fc0dd2cda5e7953cbe` |
+| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.6.0) | 1.99 | MIT OR Apache-2.0 | `bd80302e1171ccda43bfd3d8ea6dcf31bfe3130348433a9ccc961caa6365bd9b` |
+| [flieder-egui](https://crates.io/crates/flieder-egui/0.6.0) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `feee40608ffd1beb5de7500d05da63cd5c2c77da7400ad608a54e3201b4eb2c9` |
 
-O-112 limits the OFL-1.1 exception to the two verified faces in `flieder-egui`
-0.5.1. Review before changing version or by 31 March 2027. Regular, SemiBold
+O-114 limits the OFL-1.1 exception to the two verified faces in `flieder-egui`
+0.6.0. Review before changing version or by 31 March 2027. Regular, SemiBold
 and OFL.txt are identical to the existing host copies. Leave the optional font
 bundle disabled. All 61 Tabler SVGs and the MIT notice match the original
 3.63.0 Outline archive. The 0.3.0 probe exercised all 47 public icons at 16,
@@ -263,7 +264,7 @@ the desktop dependency tree contains only the 0.50.0 pair. The existing 0.51.0 p
 is used by the packaging tool in the application workspaces. Theme artwork remains
 subject to ADR-0010 rule 10. Review the two versions together.
 
-Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.5.1/docs/design/host-acceptance.md)
+Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.6.0/docs/design/host-acceptance.md)
 in each application. Source and simulated checks cannot establish hardware or
 screen-reader acceptance.
 
