@@ -104,8 +104,10 @@ the UI; a new meaning gets its row here before it is used.
 
 ## 6. Symbols of our own
 
-- They are drawn on Tabler's grid of 24 units with a stroke of 2 units and round caps and joins,
-  so that they sit beside Tabler icons without a seam, and they are outlines like them.
+- Corrected 2026-12-29. Draw ordinary controls on Tabler's grid of 24 units with
+  round caps and joins, using the proportional stroke of §2. Keep the approved
+  geometry and 1.5 dip stroke of reserved railway and safety marks. A personal
+  icon stroke cannot alter them.
 - They belong to the project under `GPL-3.0-or-later` and carry its SPDX lines in an XML comment
   (ADR-0022 rule 2); they are not brand assets, which live in `branding/` (O-77).
 - The emergency-stop and track-power symbols, and the marks that carry a control-panel state
