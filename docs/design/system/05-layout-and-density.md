@@ -47,8 +47,18 @@ settings page without clipping a label or moving the safety controls.
 Apply the choice immediately in each application window. Automatic resolves to
 Comfortable with precise-only input and Touch otherwise. Retain the saved choice
 when a touch device is attached, detached or temporarily unavailable. Honour it again
-as soon as the platform reports precise-only input. Do not change the user's zoom,
-text size or theme. A new installation and an upgrade from schema 1 use Automatic.
+as soon as the platform reports precise-only input. Process a press at the displayed
+positions even when a device report arrives in the same frame. A first touch in the
+main window or any floating window under a precise-only or unknown report, including
+before the initial report, requests a fresh report and keeps or enables Touch in all
+windows on the next draw. Keep the larger targets until a platform report
+confirms the touch device and a later one confirms its removal. Process those reports
+in order even when both arrive between frames. A mouse event, a
+colour change or the repeated precise-only report cannot clear the override.
+Keep the user's zoom, text size and theme.
+
+A new installation uses Automatic. When upgrading from schema 1, keep a valid
+control size if one is already saved. Otherwise use Automatic.
 
 The table gives the regular values before input adjustment.
 

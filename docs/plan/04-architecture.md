@@ -1216,10 +1216,11 @@ spikes.
 
 The settings file in the data root uses schema 2. Its `control-size` key stores
 `automatic`, `compact`, `comfortable` or `touch`. A missing value means `automatic`.
-The forward migration from schema 1 supplies this default in memory and preserves
-the other entries. Only saving the settings writes the new schema. Report an invalid
-control size separately and keep the remaining preferences. A newer schema stays
-protected from writes. The settings file keeps its existing backup and removal scope.
+When upgrading from schema 1, keep a valid `control-size` value. If the key is
+missing or invalid, use `automatic`. Report an invalid value separately. Migrate
+in memory and preserve the other settings, including unknown keys. Only saving
+the settings writes the new schema. A newer schema stays protected from writes.
+The settings file keeps its existing backup and removal scope.
 
 Everything the app writes for a user lives under one **data root** (R-NF-14, ADR-0015). The
 `platform` port resolves it once at start; no other code builds a path to user data.
