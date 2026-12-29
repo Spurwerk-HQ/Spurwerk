@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-26.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -81,6 +81,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0066](0066-the-end-of-the-session-stops-the-layout.md) | The end of the session stops the layout, on Windows through session-end-guard | Accepted | O-74 (check on a Mac) |
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
+| [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

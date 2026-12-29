@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -27,7 +27,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place in a dialog's button row |
 | Text | A verb or verb phrase ([07](07-writing-style.md)); never wraps or truncates, the button grows, and a row of buttons wraps at the smallest width |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` with standard, primary and destructive as variants, because egui's style sets neither a border per button nor the two-colour focus ring (O-34) |
+| egui | **Integration target.** Flieder UI button variants for standard, icon-only, primary and destructive actions, with per-button borders where required (M0, O-34). **Current implementation.** A widget of our own in `ui-kit` with standard, primary and destructive as variants, because egui's style sets neither a border per button nor the two-colour focus ring (O-34) |
 | Tests | Standard |
 | Sources | Part 02 §7 (default button, dialog order); part 03 §3.4; [01](01-principles.md) §6 |
 
@@ -48,7 +48,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | As the button; the name does not change with the state |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | A Flieder UI toggle button |
 | Tests | Standard |
 | Sources | [03](03-colour-and-themes.md) §5 (the accent marks the active tool); part 03 §3.2 |
 
@@ -69,7 +69,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | Icon-only buttons with name and shortcut in the tooltip (decided by @greluc on 2026-12-09) |
 | Motion | None |
-| egui | A layout of our own in `ui-kit` |
+| egui | A Flieder UI toolbar composed in `ui-kit` |
 | Tests | Standard, plus overflow at the smallest width |
 | Sources | Part 02 §7; [05](05-layout-and-density.md) §5 |
 
@@ -90,7 +90,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056). The App menu holds Settings, Hide, Hide Others, Show All and Quit. While a dialog is open, only Quit and the user guide can be chosen, and no item has a shortcut, so the dialog gets every key |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | A widget of our own in `ui-kit` on Windows and Linux, on egui's popup layer, so that the arrows, F10, Alt and the roles are as above; submenus and access keys follow with the first menu that needs them; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)) (O-37) |
+| egui | **Integration target.** A Flieder UI menu composed in `ui-kit` on Windows and Linux. **Current implementation.** A widget of our own in `ui-kit` on Windows and Linux, on egui's popup layer, so that the arrows, F10, Alt and the roles are as above; submenus and access keys follow with the first menu that needs them; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)) (O-37) |
 | Tests | Standard, plus a test that every command of the key map is in a menu |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 
@@ -111,6 +111,6 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
 | Motion | As a menu |
-| egui | egui's context menu in `ui-kit` |
+| egui | A Flieder UI context menu with Spurwerk commands |
 | Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
 | Sources | Part 02 §7 and §8 item 14 |

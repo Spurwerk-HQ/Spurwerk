@@ -262,10 +262,18 @@ complete, and further languages are language packs ([Translations](#translations
 
 Every part of the UI follows the design system in `docs/design/`, written before the UI is built
 ([ADR-0012](docs/adr/0012-ui-from-researched-standards-and-one-design-system.md)); a change that
-needs a new component or pattern proposes the design-system change first. Every element is
-usable with the keyboard alone and readable by a screen reader, takes its look from design tokens
-and never shows a state by colour alone. The emergency-stop control and its path are never
-touched by unrelated changes (ADR-0011). The logo, the app icon and the other brand assets in
+needs a new component or pattern proposes the design-system change first.
+
+Follow the [Flieder UI integration rules](docs/design/shared-components.md) even when only
+Spurwerk needs the change. Check the existing API. Implement, test and document new or changed
+widgets, variants, UX patterns, themes, Fluent and accessibility helpers in Flieder UI before
+using them here. Include the reviewed release and its tests in the pull request. If no approved
+release provides the behaviour, prepare the integration and leave the feature pending. Local
+copies, patches and overrides cannot stand in for the library.
+
+Every element is usable with the keyboard alone and readable by a screen reader, takes its look
+from design tokens and never shows a state by colour alone. The emergency-stop control and its
+path are never touched by unrelated changes (ADR-0011). The logo, app icon and other assets in
 `branding/` are part of the design system and licensed under CC BY-SA 4.0, not under the GPL
 (ADR-0022 rule 1).
 
