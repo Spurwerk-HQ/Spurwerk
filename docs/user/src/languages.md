@@ -59,6 +59,8 @@ larger on screen.
   other controls, with a gap of 6.
 - *Touch* gives you targets of 48 with a gap of 12.
 
+Context menus keep the target height for your chosen size. The gap between entries is always 4.
+
 ## Install a theme or a language {#install}
 
 1. Choose *File > Themes and languages*, then *Install*.
