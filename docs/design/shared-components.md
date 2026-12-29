@@ -86,8 +86,16 @@ must retain its selected palette. Check these behaviours before adopting
 API for O-107. Use `MenuSpace` to reserve a whole work target. Test one
 Tab stop, left Alt cancellation, focusable unavailable commands, accessible
 reasons, shortcut announcements and focus return from every entry path.
-Compare the first item on pointer opening and the tooltip for an unavailable
-command with the host's rules before replacing existing menus.
+Flieder 0.4.1 shows the reason inline and initially focuses a command on
+pointer opening. Retain the host menus until a stable release supports both
+requirements of [O-107](../open-points.md) below.
+
+- Show a supplied reason in one tooltip on hover or keyboard focus. Keep
+  the accessible description and omit the extra row of text.
+- Open main and context menus by mouse or touch without a preselected
+  command. Immediate Enter must run no command. In the host it closes the
+  focused menu title and leaves a context menu open. Test deliberate selection,
+  activation and focus return separately from keyboard opening.
 
 Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). Use `tiles::hosted`
 with `PanelLayout` and the existing window manager. Keep focus traversal,
