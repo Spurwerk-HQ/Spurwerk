@@ -9,6 +9,7 @@ use eframe::egui::PointerButton;
 use eframe::egui::Sense;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::ActionRequest;
+use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::TreeId;
 use eframe::egui::pos2;
 use egui_kittest::Harness;
@@ -44,7 +45,8 @@ fn menu() -> Menu {
             shortcut: None,
             mark: ItemMark::None,
             availability,
-            obstacle: None,
+            obstacle: (availability == Availability::Unavailable)
+                .then(|| "There is nothing to paste. ".repeat(100)),
         })
     };
     Menu {
@@ -59,7 +61,7 @@ fn menu() -> Menu {
 
 /// A window whose whole area has a context menu.
 fn window<'a>() -> Harness<'a, Asked> {
-    harness(Platform::Windows, Asked::default(), |ui, kit, asked| {
+    harness(Platform::Windows, Asked::default(), |ui, _kit, asked| {
         let (_, rect) = ui.allocate_space(ui.available_size());
         let area = ui.interact(rect, ui.unique_id().with("area"), Sense::click());
         area.widget_info(|| WidgetInfo::labeled(Role::Grid, true, "Area"));
@@ -70,7 +72,7 @@ fn window<'a>() -> Harness<'a, Asked> {
         let Some(place) = asked.place else {
             return;
         };
-        match ContextMenu::new(place, &menu()).show(ui, kit) {
+        match ContextMenu::new(place, &menu(), "Explain", "Close").show(ui) {
             MenuOutcome::Open => {}
             MenuOutcome::Closed => asked.place = None,
             MenuOutcome::Chosen(command) => {
@@ -193,4 +195,25 @@ fn assistive_technology_can_open_the_menu() {
     }));
     harness.run();
     assert!(has_menu(&harness));
+}
+
+#[test]
+fn the_explanation_preserves_the_context_target() {
+    let mut harness = window();
+    harness.set_size(eframe::egui::vec2(400.0, 300.0));
+    for key in [Key::Tab, Key::Menu, Key::ArrowDown, Key::F1] {
+        press(&mut harness, Modifiers::NONE, key);
+    }
+    let area = harness.get_by_role_and_label(Role::ScrollView, "Paste");
+    assert!(area.accesskit_node().is_focused());
+    press(&mut harness, Modifiers::NONE, Key::End);
+    press(&mut harness, Modifiers::NONE, Key::Escape);
+    assert_eq!(focused(&harness).as_deref(), Some("Paste"));
+    assert!(harness.state().chosen.is_none());
+    press(&mut harness, Modifiers::NONE, Key::ArrowDown);
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    assert_eq!(
+        harness.state().chosen.map(CommandId::as_str),
+        Some("delete")
+    );
 }

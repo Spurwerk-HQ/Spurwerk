@@ -254,6 +254,9 @@ impl Workbench {
         self.project.guard_closing(ui);
         self.views.follow(self.project.state());
         let is_modal = self.has_dialog() || self.docks.has_dialog();
+        let defer_help = self.platform_menus.is_none()
+            && !is_modal
+            && ui.input(|input| input.key_pressed(eframe::egui::Key::F1));
         let command = if self.platform_menus.is_some() {
             let reach = if is_modal {
                 MenuReach::BehindDialog
@@ -265,7 +268,7 @@ impl Workbench {
             self.follow_platform_menus(ui, reach)
         } else {
             let chosen = self.menu_bar(ui);
-            if is_modal {
+            if is_modal || defer_help {
                 chosen
             } else {
                 chosen.or_else(|| self.pressed_command(ui))
@@ -277,7 +280,12 @@ impl Workbench {
             self.note_change(ui);
         }
         let events = self.workspace_tabs(ui, monitors);
-        if let Some(command) = command.or(events.command) {
+        let help = if defer_help {
+            self.pressed_command(ui)
+        } else {
+            None
+        };
+        if let Some(command) = command.or(events.command).or(help) {
             self.run(ui, command, monitors);
         }
 

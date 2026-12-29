@@ -708,8 +708,8 @@ msgid "The main window has a menu bar at the top, a tab for each workspace below
 msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
-msgid "On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Use the arrow keys to move to a grey command or rest the pointer on it to find out why it is unavailable. If the explanation does not fit in the tooltip, press F1 or use the help button. Scroll through the explanation and press Escape to return to the same command."
-msgstr "Unter Windows und Linux erreichst du die Menüleiste mit Tab, F10 oder der linken Alt-Taste. Gehe mit den Pfeiltasten zu einem grauen Befehl oder lass den Zeiger darauf ruhen, um zu erfahren, warum er nicht verfügbar ist. Passt die Erklärung nicht in den Hinweis, drücke F1 oder nutze die Hilfeschaltfläche. Scrolle durch die Erklärung und drücke Esc, um zum selben Befehl zurückzukehren."
+msgid "On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Use the arrow keys to move to a grey command in the main menu or a context menu. You can also rest the pointer on it to find out why it is unavailable. If the explanation does not fit in the tooltip, press F1 or use the help button. Scroll through the explanation and press Escape to return to the same command."
+msgstr "Unter Windows und Linux erreichst du die Menüleiste mit Tab, F10 oder der linken Alt-Taste. Gehe mit den Pfeiltasten zu einem grauen Befehl im Hauptmenü oder im Kontextmenü oder lass den Zeiger darauf ruhen, um zu erfahren, warum er nicht verfügbar ist. Passt die Erklärung nicht in den Hinweis, drücke F1 oder nutze die Hilfeschaltfläche. Scrolle durch die Erklärung und drücke Esc, um zum selben Befehl zurückzukehren."
 
 #: src/workbench.md
 msgid "In standard drop-down lists, press Down on the last option to reach the first. Press Up on the first option to reach the last. To dismiss the list without choosing an option, press Escape or click and release outside it."

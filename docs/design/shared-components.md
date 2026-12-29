@@ -103,8 +103,8 @@ Escape must dismiss just the explanation and restore the same menu entry.
 
 [ADR-0078](../adr/0078-flieder-menu-accessibility.md) accepts standard AccessKit
 activation on main menu titles. Check both transitions of the expanded state.
-The workbench keeps its own context menu. Test `Bar::context_menu_for` on
-the separate trial branch until a stable release exposes the whole `Menu`
+This trial branch uses `Bar::context_menu_for`. Keep it separate from the
+workbench until a stable release exposes the whole `Menu`
 rectangle at the pointer and at the object in focus. Verify the visible
 bounds and the containment of the entries with enough vertical space.
 

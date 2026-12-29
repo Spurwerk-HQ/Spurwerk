@@ -34,7 +34,7 @@ use crate::popup;
 use crate::text;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Target {
+pub(crate) enum Target {
     Title(usize),
     Command(CommandId),
 }
@@ -118,7 +118,7 @@ impl<'a> MenuBar<'a> {
     }
 }
 
-fn commands(menu: &Menu) -> Vec<Item<'_, Target>> {
+pub(crate) fn commands(menu: &Menu) -> Vec<Item<'_, Target>> {
     let mut group = false;
     let mut commands = Vec::new();
     for entry in &menu.entries {

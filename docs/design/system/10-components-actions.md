@@ -113,6 +113,6 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
 | Motion | As a menu |
-| egui | Use the workbench context menu in `ui-kit`. Test Flieder UI `Bar::context_menu_for` separately with the original owner, input source and stable command keys. Require the complete accessible menu bounds before adoption ([ADR-0078](../../adr/0078-flieder-menu-accessibility.md)). |
+| egui | On this trial branch test Flieder UI `Bar::context_menu_for` with the original owner, input source and stable command keys. Require the complete accessible menu bounds before adoption ([ADR-0078](../../adr/0078-flieder-menu-accessibility.md)). |
 | Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
 | Sources | Part 02 §7 and §8 item 14 |

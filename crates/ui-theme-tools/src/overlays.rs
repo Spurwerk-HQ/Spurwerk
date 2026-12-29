@@ -75,7 +75,9 @@ impl Overlays {
             Self::None => false,
             Self::Menu(place) => {
                 let menu = containers::menu(stage);
-                ContextMenu::new(place, &menu).show(ui, stage.kit) == MenuOutcome::Open
+                let explain = stage.text(MessageId::new("menu-explain"));
+                let dismiss = stage.text(MessageId::new("menu-dismiss-explanation"));
+                ContextMenu::new(place, &menu, &explain, &dismiss).show(ui) == MenuOutcome::Open
             }
             Self::Dialog(kind) => dialog(ui, stage, kind),
             Self::Toast(ref mut toast) => toast.show(ui, stage.kit, &close) == ToastState::Shown,

@@ -153,8 +153,10 @@ impl LayoutViews {
     }
 
     /// Closes the context menu, because the user went on in another way.
-    pub(crate) const fn close_menu(&mut self) {
-        self.menu = None;
+    pub(crate) fn close_menu(&mut self, ui: &Ui) {
+        if let Some(menu) = self.menu.take() {
+            menu.place.close(ui);
+        }
     }
 
     /// Follows the Project before any view is shown.

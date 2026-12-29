@@ -56,7 +56,7 @@ impl Workbench {
     }
 
     pub(super) fn run(&mut self, ui: &Ui, command: Command, monitors: &dyn Fn() -> Vec<Monitor>) {
-        self.views.close_menu();
+        self.views.close_menu(ui);
         let surroundings = surroundings(ui, self.shown, &self.clipboard, &self.project);
         let situation = self.views.situation(self.project.state(), surroundings);
         if !command.is_available(&situation) {

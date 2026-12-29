@@ -51,23 +51,6 @@ pub(crate) fn show<T>(
     )
 }
 
-/// Shows a list like [`show`] beside `place`, which belongs to no element of its own.
-pub(crate) fn show_at<T>(
-    ui: &Ui,
-    kit: &Kit,
-    place: Rect,
-    list: Container<'_>,
-    rows: impl FnOnce(&mut Ui) -> T,
-) -> Option<(T, PressedOutside)> {
-    let popup = Popup::new(
-        list.id.with("popup"),
-        ui.ctx().clone(),
-        place,
-        ui.layer_id(),
-    );
-    show_popup(ui, kit, (popup, Rect::NOTHING), list, rows)
-}
-
 /// Shows `popup`, for which a press on `anchor` is none outside of it.
 fn show_popup<T>(
     ui: &Ui,
