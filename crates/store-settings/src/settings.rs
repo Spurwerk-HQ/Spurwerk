@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
 use toml::Table;
@@ -19,6 +20,7 @@ use crate::problem::SettingsProblem;
 
 const LANGUAGE: &str = "language";
 const THEME: &str = "theme";
+const THEME_MODE: &str = "theme-mode";
 pub(crate) const CONTROL_SIZE: &str = "control-size";
 const SCALE: &str = "scale";
 const SHORTCUTS: &str = "shortcuts";
@@ -36,6 +38,8 @@ pub struct Settings {
     pub language: Option<String>,
     /// The ID of the theme.
     pub theme: Option<String>,
+    /// The personal profile mode for the fixed theme.
+    pub theme_mode: ProfileChoice,
     /// The user's choice before accounting for the current input devices.
     pub control_size: ControlSize,
     /// The size of the user interface in per cent.
@@ -62,6 +66,7 @@ impl Settings {
         Self {
             language: reader.value(LANGUAGE, text),
             theme: reader.value(THEME, text),
+            theme_mode: reader.value(THEME_MODE, read_mode).unwrap_or_default(),
             control_size: reader.value(CONTROL_SIZE, read_size).unwrap_or_default(),
             scale: reader.value(SCALE, |value| u16::try_from(value.as_integer()?).ok()),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
@@ -91,6 +96,7 @@ impl Settings {
         let values = [
             (LANGUAGE, self.language.clone().map(Value::String)),
             (THEME, self.theme.clone().map(Value::String)),
+            (THEME_MODE, write_mode(self.theme_mode)),
             (CONTROL_SIZE, Some(write_size(self.control_size))),
             (SCALE, self.scale.map(|scale| Value::Integer(scale.into()))),
             (SHORTCUTS, unless_empty(shortcuts)),
@@ -107,6 +113,27 @@ impl Settings {
             };
         }
     }
+}
+
+fn read_mode(value: &Value) -> Option<ProfileChoice> {
+    match value.as_str()? {
+        "dark" => Some(ProfileChoice::Dark),
+        "light" => Some(ProfileChoice::Light),
+        "dark-contrast" => Some(ProfileChoice::DarkContrast),
+        "light-contrast" => Some(ProfileChoice::LightContrast),
+        _ => None,
+    }
+}
+
+fn write_mode(choice: ProfileChoice) -> Option<Value> {
+    let name = match choice {
+        ProfileChoice::AsProfile => return None,
+        ProfileChoice::Dark => "dark",
+        ProfileChoice::Light => "light",
+        ProfileChoice::DarkContrast => "dark-contrast",
+        ProfileChoice::LightContrast => "light-contrast",
+    };
+    Some(Value::String(name.to_owned()))
 }
 
 fn read_size(value: &Value) -> Option<ControlSize> {

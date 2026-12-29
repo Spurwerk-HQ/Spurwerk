@@ -13,7 +13,7 @@ Lead with Spurwerk. Identify the sender in the introduction or footer with “by
 When greluc stands alone, leave at least one em clear on every side. Keep the spelling,
 lower case and product artwork. Use Flieder for the design system and Flieder UI for its
 libraries. Reserve `#3C1F66` for brand fields and `#58279C` for the primary action.
-The [handbook](https://github.com/greluc/flieder/blob/v0.3.0/brand/handbook.md) and
+The [handbook](https://github.com/greluc/flieder/blob/v0.4.1/brand/handbook.md) and
 [ADR-0072](../../adr/0072-flieder-brand-and-media.md) govern each medium. Logo swatches
 below belong to the approved files and stay independent of the interface tokens.
 

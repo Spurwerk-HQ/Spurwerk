@@ -1,9 +1,28 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: The Spurwerk contributors
 
+schema = 2
+id = "dimmed"
+name = "Dimmed"
+accent = "#58279C"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+required = false
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "dark"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[extensions."org.spurwerk.spurwerk".data.names]
+de-DE = "Gedimmt"
+
 # The comments of the theme Dark say what each token is for.
 
-[surface]
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
 window = "#0D0E0F"
 panel = "#121314"
 raised = "#191A1C"
@@ -11,31 +30,31 @@ sunken = "#0A0B0C"
 hover = "#1D1F22"
 pressed = "#232528"
 
-[border]
+[extensions."org.spurwerk.spurwerk".data.tokens.border]
 hairline = "#24262A"
 control = "#8A8E94"
 
-[text]
+[extensions."org.spurwerk.spurwerk".data.tokens.text]
 primary = "#B9BCC1"
 secondary = "#8A8E94"
 disabled = "#8A8E94"
 link = "#B9BCC1"
 
-[accent]
+[extensions."org.spurwerk.spurwerk".data.tokens.accent]
 fill = "#58279C"
 on-fill = "#C9CCD0"
 edge = "#B9BCC1"
 
-[selection]
+[extensions."org.spurwerk.spurwerk".data.tokens.selection]
 fill = "#3C1F66"
 on-fill = "#C9CCD0"
 indicator = "#B9BCC1"
 
-[focus]
+[extensions."org.spurwerk.spurwerk".data.tokens.focus]
 ring = "#B9BCC1"
 inner = "#C9CCD0"
 
-[status]
+[extensions."org.spurwerk.spurwerk".data.tokens.status]
 error = "#C8444A"
 error-text = "#E07D7A"
 warning = "#B88A1C"
@@ -43,18 +62,18 @@ warning-text = "#CFAA45"
 success = "#358C51"
 success-text = "#66B878"
 
-[safety]
+[extensions."org.spurwerk.spurwerk".data.tokens.safety]
 stop-fill = "#DA1A32"
 stop-on-fill = "#FFFFFF"
 
-[canvas]
+[extensions."org.spurwerk.spurwerk".data.tokens.canvas]
 background = "#0F1011"
 grid-minor = "#24262A"
 grid-major = "#2C2F33"
 polarity-a = "#C46F31"
 polarity-b = "#23949F"
 
-[control-panel]
+[extensions."org.spurwerk.spurwerk".data.tokens.control-panel]
 track-free = "#5E6268"
 route = "#9EA2A8"
 occupied = "#C9CCD0"
@@ -64,7 +83,7 @@ signal-stop = "#C8444A"
 signal-proceed = "#358C51"
 signal-caution = "#B88A1C"
 
-[scene]
+[extensions."org.spurwerk.spurwerk".data.tokens.scene]
 background = "#0F1011"
 ground = "#16171A"
 grid = "#2C2F33"

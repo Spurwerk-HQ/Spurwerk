@@ -26,6 +26,18 @@ settings-language-choice = { $name }, { $percent } %
 
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
+# Mode list directly after Theme when a personal profile is selected.
+settings-theme-mode = Profile mode
+# First profile mode. Use the profile author's own colours and settings.
+settings-mode-default = Profile default
+# Dark Flieder palette of the selected personal profile.
+settings-mode-dark = Dark
+# Light Flieder palette of the selected personal profile.
+settings-mode-light = Light
+# High-contrast Flieder palette with a dark background.
+settings-mode-dark-contrast = High contrast dark
+# High-contrast Flieder palette with a light background.
+settings-mode-light-contrast = High contrast light
 
 # First choice in the theme list. Use the desktop colours, with Dark as the fallback.
 settings-theme-system = System

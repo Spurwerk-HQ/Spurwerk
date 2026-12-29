@@ -5,8 +5,10 @@
 //!
 //! View code names tokens and never values. The bundled default theme, Dark, sets every token.
 
+mod alias;
 pub mod api;
 mod bundled;
+mod check;
 mod colour;
 mod contrast;
 mod dark;
@@ -16,11 +18,15 @@ mod installed;
 mod limit;
 mod manifest;
 mod pack;
+mod profile;
+#[cfg(test)]
+mod profile_tests;
 mod setting;
 mod system_contrast;
 #[cfg(test)]
 mod test_pack;
 mod theme;
 mod token;
+mod token_file;
 mod token_settings;
 mod value;

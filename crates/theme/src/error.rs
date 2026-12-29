@@ -6,7 +6,6 @@
 use crate::limit::MAX_BASES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_REFERENCE_DEPTH;
-use crate::limit::MAX_TOKEN_FILES;
 use crate::limit::MAX_VALUES;
 
 /// Why a theme pack cannot be used.
@@ -22,9 +21,7 @@ pub enum ThemeError {
         /// What is wrong there.
         problem: ThemeProblem,
     },
-    /// The pack holds more token files than allowed.
-    #[error("the theme has more than {MAX_TOKEN_FILES} token files")]
-    TooManyFiles,
+
     /// Another theme has the same ID.
     #[error("another theme has the ID `{0}`")]
     Taken(String),
@@ -98,10 +95,15 @@ pub(crate) fn syntax(file: &str, text: &str, error: &toml::de::Error) -> ThemeEr
 
 /// The refusal of a pack for a problem at `offset`, in bytes, of a file.
 pub(crate) fn at(file: &str, text: &str, offset: usize, problem: ThemeProblem) -> ThemeError {
-    let before = text.bytes().take(offset);
     ThemeError::At {
         file: file.to_owned(),
-        line: 1 + before.filter(|byte| *byte == b'\n').count(),
+        line: line(text, offset),
         problem,
     }
+}
+
+/// The number of the line at `offset`, in bytes, starting at 1.
+pub(crate) fn line(text: &str, offset: usize) -> usize {
+    let before = text.bytes().take(offset);
+    1 + before.filter(|byte| *byte == b'\n').count()
 }

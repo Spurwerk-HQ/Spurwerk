@@ -1,8 +1,17 @@
----
----
----
----
-[type]
+schema = 2
+id = "Seed_1.2"
+name = "Seed"
+accent = "#008478"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "dark"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.type]
 caption = { face = "sans", weight = 400, size = 12, line-height = 16 }
 number = { face = "mono", weight = 600, size = 14, line-height = 20 }
 body = "type.caption"

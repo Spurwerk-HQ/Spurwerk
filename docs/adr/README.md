@@ -23,7 +23,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Accepted | – |
 | [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Accepted; its rules 3, 6, 7 and 8 refined by ADR-0059 | – |
 | [0009](0009-integration-api-for-companion-programs.md) | A local integration API for companion programs | Proposed | O-33 (design decided after 1.0) |
-| [0010](0010-themes-as-token-based-theme-packs.md) | Themes as token-based theme packs, bundled and installable by users | Accepted, in part superseded by ADR-0072 | O-34, O-55 |
+| [0010](0010-themes-as-token-based-theme-packs.md) | Themes as token-based theme packs, bundled and installable by users | Accepted, in part superseded by ADR-0072 and ADR-0074 | O-34, O-55 |
 | [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Accepted; on macOS its rules 1 and 6 superseded while a menu of the menu bar is open, and the question of its rule 11 for a quit from the Dock, by ADR-0056 | O-38, O-45, O-52, O-69 |
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Accepted | O-34, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Accepted | – |
@@ -83,7 +83,9 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 | [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted, in part superseded by ADR-0072 | – |
 | [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted, in part superseded by ADR-0073 | – |
-| [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted | – |
+| [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted, in part superseded by ADR-0074 | – |
+| [0074](0074-portable-theme-profiles.md) | Use one portable theme profile per identity | Accepted, in part superseded by ADR-0075 | – |
+| [0075](0075-flieder-menu-release.md) | Pin Flieder UI 0.4.1 for accessible menu integration | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

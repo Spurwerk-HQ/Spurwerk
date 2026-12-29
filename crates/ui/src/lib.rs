@@ -24,6 +24,7 @@ mod operation_view;
 mod path_dialog;
 mod platform_menus;
 mod preferences;
+mod profile_mode;
 mod project_desk;
 mod project_flow;
 mod project_text;

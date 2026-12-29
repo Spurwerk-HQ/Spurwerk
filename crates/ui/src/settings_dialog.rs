@@ -13,6 +13,7 @@ use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::Marked;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
@@ -34,6 +35,7 @@ use crate::preferences::DisplayPath;
 use crate::preferences::SaveFailure;
 use crate::preferences::SaveState;
 use crate::preferences::UiScale;
+use crate::profile_mode;
 use crate::shortcut_page::ShortcutPage;
 
 /// How often the dialog asks whether the disk is done.
@@ -62,6 +64,7 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) themes: &'a [InstalledTheme],
     /// The ID of the theme that the user chose.
     pub(crate) theme: Option<&'a str>,
+    pub(crate) theme_mode: ProfileChoice,
     pub(crate) control_size: ControlSize,
     pub(crate) scale: UiScale,
     pub(crate) display: DisplayPath,
@@ -76,6 +79,8 @@ pub(crate) enum Change {
     Language(String),
     /// A fixed theme or the desktop preference.
     Theme(Option<String>),
+    /// The mode of the current personal profile.
+    ThemeMode(ProfileChoice),
     /// The size of controls.
     ControlSize(ControlSize),
     /// Another size.
@@ -227,19 +232,23 @@ fn theme_choice(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
             index
         }
     };
-    let warning = shown.and_then(|theme| theme_warning(theme, translator));
+    let warning = shown.and_then(|theme| theme_warning(theme, view.theme_mode, translator));
     let mut field = DropDown::new("theme", &label, &names);
     if let Some(warning) = &warning {
         field = field.hint(warning);
     }
-    let index = field.show(ui, view.kit, selected)?;
-    match index.checked_sub(1) {
-        None => Some(Change::Theme(None)),
-        Some(i) => view
-            .themes
-            .get(i)
-            .map(|theme| Change::Theme(Some(theme.id().to_owned()))),
+    if let Some(index) = field.show(ui, view.kit, selected) {
+        return match index.checked_sub(1) {
+            None => Some(Change::Theme(None)),
+            Some(i) => view
+                .themes
+                .get(i)
+                .map(|theme| Change::Theme(Some(theme.id().to_owned()))),
+        };
     }
+    shown.filter(|theme| !theme.is_bundled())?;
+    let label = MessageId::new("settings-theme-mode");
+    profile_mode::field(ui, view.kit, translator, label, view.theme_mode).map(Change::ThemeMode)
 }
 
 /// Whether the program runs through `XWayland` in a Wayland session.
@@ -278,15 +287,21 @@ fn language_text(language: &Language, translator: &Translator) -> String {
 }
 
 /// Says which colours of a theme are hard to see, once some are.
-fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
-    let count = theme.contrast_problems().len();
-    if theme.replaced().is_empty() {
+fn theme_warning(
+    theme: &InstalledTheme,
+    choice: ProfileChoice,
+    translator: &Translator,
+) -> Option<String> {
+    let mode = profile_mode::palette(choice);
+    let count = theme.contrast_problems_for(mode).len();
+    let replaced = theme.replaced_for(mode);
+    if replaced.is_empty() {
         let id = MessageId::new("settings-theme-low-contrast");
         return (count > 0).then(|| {
             translator.text_with(id, &Arguments::new().number("count", Number::whole(count)))
         });
     }
-    let replaced: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
+    let replaced: Vec<_> = replaced.iter().map(|token| token.name()).collect();
     let tokens = replaced.join(", ");
     let arguments = Arguments::new().text("tokens", &tokens);
     if count == 0 {

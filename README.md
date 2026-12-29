@@ -63,6 +63,11 @@ control without a window on Linux, for example on a single-board computer at the
 used from a browser; it will ship as a DEB package and an OCI container image for Docker and
 Podman.
 
+Personal themes use [Flieder schema 2](docs/adr/0074-portable-theme-profiles.md).
+Each `profile.theme.toml` supplies one ID, four common palettes and a profile
+default. Select a variant in the appearance settings. Native panel windows retain
+their own layouts with the shared Flieder tiles adapter.
+
 ## Status
 
 The plan is written and its first milestone, M0, is being built. `cargo run --locked` starts what

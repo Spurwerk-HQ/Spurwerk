@@ -16,6 +16,12 @@ settings-language = Sprache
 settings-language-choice = { $name }, { $percent } %
 
 settings-theme = Theme
+settings-theme-mode = Profilmodus
+settings-mode-default = Profilvorgabe
+settings-mode-dark = Dunkel
+settings-mode-light = Hell
+settings-mode-dark-contrast = Hoher Kontrast, dunkel
+settings-mode-light-contrast = Hoher Kontrast, hell
 
 settings-theme-system = System
 

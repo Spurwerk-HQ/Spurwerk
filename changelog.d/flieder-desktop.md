@@ -20,3 +20,7 @@
   dedicated artwork and contrast checks (R-UI-5, ADR-0022).
 - Personal themes report both safety colour substitutions and other contrast
   warnings in Settings (R-UI-16).
+- Personal themes use one Flieder profile per ID. Choose the profile default
+  or one of four palettes in Settings (R-UI-15, ADR-0074).
+- The Flieder tiles adapter keeps panels in native floating windows
+  (R-UI-14, ADR-0033).

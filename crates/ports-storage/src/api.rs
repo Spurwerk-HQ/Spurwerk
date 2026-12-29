@@ -10,4 +10,6 @@ pub use crate::opened::Opened;
 pub use crate::opened::PartName;
 pub use crate::opened::PartProblem;
 pub use crate::opened::PartReport;
+pub use crate::portable_name::is_portable;
+pub use crate::portable_name::is_portable_path;
 pub use crate::storage::Storage;

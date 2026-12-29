@@ -6,8 +6,6 @@
 use crate::error::ThemeError;
 use crate::installed::InstalledTheme;
 use crate::pack::Pack;
-use crate::pack::PackSource;
-use crate::pack::TokenFile;
 
 /// The ID of the bundled theme Light.
 pub const LIGHT: &str = "light";
@@ -18,25 +16,33 @@ pub const HIGH_CONTRAST_DARK: &str = "high-contrast-dark";
 /// The ID of the bundled theme High contrast light.
 pub const HIGH_CONTRAST_LIGHT: &str = "high-contrast-light";
 
-macro_rules! source {
-    ($folder:literal) => {
-        PackSource {
-            manifest: include_str!(concat!("../themes/", $folder, "/theme.toml")),
-            token_files: &[TokenFile {
-                name: "colours.toml",
-                text: include_str!(concat!("../themes/", $folder, "/colours.toml")),
-            }],
-        }
-    };
+const SOURCES: [(&str, &str); 4] = [
+    (LIGHT, include_str!("../themes/light/profile.theme.toml")),
+    (
+        "dimmed",
+        include_str!("../themes/dimmed/profile.theme.toml"),
+    ),
+    (
+        HIGH_CONTRAST_DARK,
+        include_str!("../themes/high-contrast-dark/profile.theme.toml"),
+    ),
+    (
+        HIGH_CONTRAST_LIGHT,
+        include_str!("../themes/high-contrast-light/profile.theme.toml"),
+    ),
+];
+
+pub(crate) fn reserved(id: &str) -> bool {
+    id.eq_ignore_ascii_case("dark") || SOURCES.iter().any(|(key, _)| id.eq_ignore_ascii_case(key))
 }
 
-/// In the order in which the user sees them.
-const SOURCES: [PackSource<'static>; 4] = [
-    source!("light"),
-    source!("dimmed"),
-    source!("high-contrast-dark"),
-    source!("high-contrast-light"),
-];
+pub(crate) fn base(default: &InstalledTheme, id: &str) -> Result<InstalledTheme, ThemeError> {
+    let (_, source) = SOURCES
+        .iter()
+        .find(|(key, _)| *key == id)
+        .ok_or_else(|| ThemeError::NoBase(id.to_owned()))?;
+    InstalledTheme::based_on(default, Pack::parse(source)?)
+}
 
 /// The bundled themes that inherit from `default`, the theme Dark.
 ///
@@ -44,11 +50,7 @@ const SOURCES: [PackSource<'static>; 4] = [
 ///
 /// Returns [`ThemeError`] when a bundled file is wrong, which the tests of this crate rule out.
 pub fn bundled_themes(default: &InstalledTheme) -> Result<Vec<InstalledTheme>, ThemeError> {
-    let themes = SOURCES.iter().map(|source| {
-        let pack = Pack::parse(source)?;
-        InstalledTheme::based_on(default, pack)
-    });
-    themes.collect()
+    SOURCES.iter().map(|(id, _)| base(default, id)).collect()
 }
 
 #[cfg(test)]

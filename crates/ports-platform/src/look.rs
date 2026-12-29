@@ -11,6 +11,22 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
+/// Which colours to use for a personal profile in one theme field.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ProfileChoice {
+    /// Use the profile's own settings.
+    #[default]
+    AsProfile,
+    /// Use the dark Flieder palette.
+    Dark,
+    /// Use the light Flieder palette.
+    Light,
+    /// Use the dark Flieder palette with high contrast.
+    DarkContrast,
+    /// Use the light Flieder palette with high contrast.
+    LightContrast,
+}
+
 /// The user's preferred target size, independent of the current input devices.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ControlSize {

@@ -82,6 +82,24 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
 - Selecting is not an action: it never changes the layout, the Project or the hardware
   ([01](01-principles.md) §6).
 
+### Personal profile modes
+
+On the General tab, place a labelled [drop-down list](11-components-input.md#5-drop-down-list)
+immediately after Theme when a personal profile is selected. Offer **Profile default**,
+**Dark**, **Light**, **High contrast dark** and **High contrast light**. Profile default uses
+the profile's own settings. The other four choices use its corresponding Flieder palette.
+Do not show this list for built-in themes.
+
+Hide the mode field for System and missing profiles. Remember the mode for the fixed
+selection across restarts. A different profile starts with Profile default. Reopening
+the same selection keeps its mode. A fixed mode stays in effect when system colours
+change.
+
+Tab reaches the mode field after its theme. The field exposes its name and current value,
+and the open list exposes each option and its selection. Space opens the list. Arrow keys
+move the focus, Enter applies the mode and Escape cancels. Return focus to the field
+after closing the list. Show contrast warnings for the selected mode.
+
 ## 6. Undo and confirmation
 
 - Every edit of a Project is a command with undo and redo and asks for no confirmation; the menu

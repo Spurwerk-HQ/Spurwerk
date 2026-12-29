@@ -1,8 +1,19 @@
----
----
-[space]
+schema = 2
+id = "Seed_1.2"
+name = "Seed"
+accent = "#008478"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "dark"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.space]
 1 = 4
 2 = 8.5
 3 = "space.1"
-[size]
+[extensions."org.spurwerk.spurwerk".data.tokens.size]
 control = 28

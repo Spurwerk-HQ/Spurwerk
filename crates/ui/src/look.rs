@@ -28,6 +28,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 
 use crate::preferences::Preferences;
+use crate::profile_mode;
 
 /// Tells what the platform reports without waiting for it.
 pub trait PlatformLooks: Debug {
@@ -176,7 +177,7 @@ impl Look {
         platform: Platform,
     ) -> Kit {
         let look = self.platform();
-        let theme = chosen_theme(default, others, preferences.theme.as_deref(), &look);
+        let theme = chosen_theme(default, others, preferences, &look);
         Kit::new(theme, platform)
             .with_system_settings(spwk_ui_kit::api::system_settings(look))
             .with_control_size(preferences.control_size, look.input)
@@ -186,7 +187,7 @@ impl Look {
 fn chosen_theme(
     default: &InstalledTheme,
     others: &[InstalledTheme],
-    fixed: Option<&str>,
+    preferences: &Preferences,
     look: &PlatformLook,
 ) -> Theme {
     let find = |id: &str| {
@@ -195,8 +196,9 @@ fn chosen_theme(
             .find(|theme| theme.id() == id)
             .unwrap_or(default)
     };
-    if let Some(id) = fixed {
-        return find(id).theme().clone();
+    if let Some(id) = &preferences.theme {
+        let mode = profile_mode::palette(preferences.theme_mode);
+        return find(id).theme_for(mode).clone();
     }
 
     let is_light = spwk_ui_kit::api::prefers_light(*look);

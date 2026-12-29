@@ -29,6 +29,7 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
         language: settings.language.clone(),
         control_size: settings.control_size,
         theme: settings.theme.clone(),
+        theme_mode: settings.theme_mode,
         scale: scale.flatten().unwrap_or_default(),
         shortcuts: settings.shortcuts.clone(),
         window: settings.window.map(arrangement_map::to_place),
@@ -58,6 +59,7 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
         language: preferences.language.clone(),
         control_size: preferences.control_size,
         theme: preferences.theme.clone(),
+        theme_mode: preferences.theme_mode,
         scale: scale.map(|scale| scale.percent().into()),
         shortcuts: preferences.shortcuts.clone(),
         window: preferences.window.map(arrangement_map::from_place),
@@ -76,6 +78,7 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
 
 #[cfg(test)]
 mod tests {
+    use spwk_ports_platform::api::ProfileChoice;
     use spwk_store_settings::api::StoredArrangement;
     use spwk_store_settings::api::StoredMonitor;
     use spwk_store_settings::api::StoredPlace;
@@ -90,7 +93,8 @@ mod tests {
         ];
         let settings = Settings {
             language: Some("de-DE".to_owned()),
-            theme: Some("dark".to_owned()),
+            theme: Some("own".to_owned()),
+            theme_mode: ProfileChoice::DarkContrast,
             control_size: spwk_ports_platform::api::ControlSize::Compact,
             scale: Some(125),
             shortcuts: shortcuts.into(),

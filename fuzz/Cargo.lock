@@ -72,15 +72,18 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "flieder-design"
-version = "0.3.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c29c655102d5be325d826ab4a465e08326c15fbbbde29214da23cee25583ae2"
+checksum = "b6e034c0334cdb11e407073e78735b00618d8828037c2befc06290f46b074b5f"
+dependencies = [
+ "toml",
+]
 
 [[package]]
 name = "flieder-i18n"
-version = "0.3.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6b4676813f67701d238f60856deb36185c1e3db45dbc7ce1b2f204c9de3fb77"
+checksum = "25e8aea58f584b8f5d39e58284315364dda39d1f948d35df798a2a0ae34228e8"
 dependencies = [
  "flieder-design",
  "fluent-bundle",

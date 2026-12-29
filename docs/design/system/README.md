@@ -44,7 +44,7 @@ reviewed in their pull requests.
 
 [ADR-0072](../../adr/0072-flieder-brand-and-media.md) sets the current Flieder palettes,
 precise and touch sizes, proportional Tabler outlines, motion and document editions. Keep
-one primary action per context and test the actual token files. The tables record the
+one primary action per context and test the actual theme profiles. The tables record the
 original design reviews. Apply ADR-0072 wherever it supersedes a review choice.
 
 Version 1b rests on these choices of @greluc on 2026-12-09:

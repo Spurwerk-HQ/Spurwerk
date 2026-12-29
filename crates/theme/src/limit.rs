@@ -5,17 +5,11 @@
 
 use std::time::Duration;
 
-/// The largest number of bytes in one file of a theme pack.
-pub const MAX_FILE_BYTES: usize = 256 * 1024;
-
-/// The largest number of token files in a theme pack.
-pub const MAX_TOKEN_FILES: usize = 16;
+/// The byte limit of a complete Flieder profile.
+pub const MAX_FILE_BYTES: usize = flieder_design::ThemeDocument::MAX_BYTES;
 
 /// The largest number of themes between a theme and the end of its inheritance.
 pub(crate) const MAX_BASES: usize = 8;
-
-/// The largest number of characters in the ID and in a name of a theme.
-pub(crate) const MAX_NAME_CHARS: usize = 64;
 
 /// The largest number of values in a theme pack, palette entries included.
 pub(crate) const MAX_VALUES: usize = 4096;

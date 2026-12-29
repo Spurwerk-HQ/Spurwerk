@@ -6,6 +6,7 @@
 use std::convert::Infallible;
 use std::time::Duration;
 
+use flieder_design::ControlColours;
 use flieder_design::Mode as BrandMode;
 use flieder_design::Palette;
 use flieder_design::SymbolInk;
@@ -42,6 +43,7 @@ pub(crate) enum SafetySurface {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     mode: Mode,
+    portable: Option<(Palette, ControlColours)>,
     /// Only platform palettes need local grounds for otherwise unreadable safety colours.
     system_surfaces: Option<[Option<SafetySurface>; SAFETY_TOKENS.len()]>,
     colours: Colours<Colour>,
@@ -62,6 +64,7 @@ impl Theme {
         Ok(Self {
             mode,
             system_surfaces: None,
+            portable: None,
             colours: Colours::try_from_fn(|token| settings.colours.resolve(token))?,
             lengths: Lengths::try_from_fn(|token| settings.lengths.resolve(token))?,
             text_styles: TextStyles::try_from_fn(|token| settings.text_styles.resolve(token))?,
@@ -183,6 +186,16 @@ impl Theme {
             Mode::HighContrast if self.is_light() => BrandMode::LightContrast,
             Mode::HighContrast => BrandMode::DarkContrast,
         }
+    }
+
+    /// Flieder's independent palette and control roles for the selected common mode.
+    #[must_use]
+    pub const fn portable_colours(&self) -> Option<(Palette, ControlColours)> {
+        self.portable
+    }
+
+    pub(crate) fn set_portable(&mut self, colours: (Palette, ControlColours)) {
+        self.portable = Some(colours);
     }
 
     /// The matching Flieder mode when all shared roles agree with its palette.

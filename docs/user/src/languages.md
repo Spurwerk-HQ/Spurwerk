@@ -15,6 +15,12 @@ A change takes effect at once and is kept for the next start.
   symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background
   just behind it. For fixed colours, choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or
   *High contrast light*. Your choice stays in effect when system colours change.
+- **Profile mode** appears below *Theme* when you choose a personal profile.
+  *Profile default* uses the profile's own settings. The other choices use its
+  *Dark*, *Light*, *High contrast dark* or *High contrast light* palette.
+  Press Tab to reach the list, Space to open it and the arrows to move.
+  Enter applies the mode. Escape keeps the previous choice.
+  Choosing a different profile resets the mode to *Profile default*.
 - **Scale** changes the size of everything in the window from 80 % to 200 %. With any theme,
   Spurwerk also follows the text size, text cursor width and reduced motion settings that your
   system reports. On macOS, only the light or dark setting is available to this version.

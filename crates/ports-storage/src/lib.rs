@@ -7,4 +7,5 @@ pub mod api;
 
 mod error;
 mod opened;
+mod portable_name;
 mod storage;

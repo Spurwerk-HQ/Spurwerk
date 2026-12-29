@@ -5,6 +5,7 @@
 
 use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ui_kit::api::DialogOutcome;
 
 use super::Workbench;
@@ -25,6 +26,7 @@ impl Workbench {
             languages: &self.languages,
             themes: &self.themes,
             theme: self.preferences.theme.as_deref(),
+            theme_mode: self.preferences.theme_mode,
             control_size: self.preferences.control_size,
             scale: self.preferences.scale,
             display: self.preferences.display,
@@ -49,6 +51,11 @@ impl Workbench {
             }
             Change::Theme(id) => {
                 self.preferences.theme = id;
+                self.preferences.theme_mode = ProfileChoice::AsProfile;
+                self.apply_theme(ui);
+            }
+            Change::ThemeMode(mode) => {
+                self.preferences.theme_mode = mode;
                 self.apply_theme(ui);
             }
             Change::ControlSize(size) => {

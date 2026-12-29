@@ -116,20 +116,19 @@ fallback, or a pack that corrects a few terms of a bundled language.
 
 ## Themes
 
-Every look of Spurwerk is a **theme pack**: a folder with a manifest `theme.toml` and token files
-in TOML that set the colours, fonts, sizes, patterns and icons of the workbench, the plan canvas,
-the control panel and the 3D view. The bundled themes (Dark, which the app starts with, Light,
-High contrast light, High contrast dark and Dimmed) are packs like any other, and the app switches
-themes at run time
-([ADR-0010](docs/adr/0010-themes-as-token-based-theme-packs.md),
+A **theme pack** contains one `profile.theme.toml` in Flieder schema 2 and its
+companion files. The four portable palettes share an ID. The optional Spurwerk
+section defines a base, a default mode and personal settings for the workbench,
+plan canvas, control panel and 3D view. System follows the operating system,
+falling back to Dark. You can also choose Light, either high-contrast palette
+or Dimmed at run time ([ADR-0074](docs/adr/0074-portable-theme-profiles.md),
 [04 §7.7](docs/plan/04-architecture.md)). Until the app exists this section describes the planned
 workflow; the user guide gets the step-by-step chapter "Creating a theme" (R-DOC-8).
 
 **Creating a theme for yourself**
 
 1. In the app, either derive a theme from the current one in the theme editor, or export the theme
-   template: every token name with a comment that says where it is used, without values, and a
-   manifest to fill in.
+   template. It contains one profile with a comment explaining each available token.
 2. Set only the tokens you want to change; everything else comes from the base theme you name, so
    a theme that changes one colour is complete. A theme may cover only some areas, for example only
    the control panel.

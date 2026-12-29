@@ -3,10 +3,14 @@
 
 //! The interface of this crate.
 
+pub use crate::alias::FormerName;
 pub use crate::bundled::HIGH_CONTRAST_DARK;
 pub use crate::bundled::HIGH_CONTRAST_LIGHT;
 pub use crate::bundled::LIGHT;
 pub use crate::bundled::bundled_themes;
+pub use crate::check::ThemeCheck;
+pub use crate::check::ThemeFinding;
+pub use crate::check::check;
 pub use crate::colour::Colour;
 pub use crate::contrast::ContrastProblem;
 pub use crate::contrast::check_contrast;
@@ -19,13 +23,11 @@ pub use crate::installed::RefusedTheme;
 pub use crate::installed::default_theme;
 pub use crate::installed::install;
 pub use crate::limit::MAX_FILE_BYTES;
-pub use crate::limit::MAX_TOKEN_FILES;
 pub use crate::manifest::MANIFEST_NAME;
 pub use crate::manifest::Manifest;
 pub use crate::manifest::Mode;
+pub use crate::manifest::SCHEMA;
 pub use crate::pack::Pack;
-pub use crate::pack::PackSource;
-pub use crate::pack::TokenFile;
 pub use crate::system_contrast::SystemColours;
 pub use crate::system_contrast::SystemContrast;
 pub use crate::system_contrast::system_contrast;
@@ -36,6 +38,7 @@ pub use crate::token::EasingToken;
 pub use crate::token::LengthToken;
 pub use crate::token::PatternToken;
 pub use crate::token::TextToken;
+pub use crate::token_file::ThemePlace;
 pub use crate::value::ControlPoint;
 pub use crate::value::DashPattern;
 pub use crate::value::Dip;
@@ -43,6 +46,7 @@ pub use crate::value::Easing;
 pub use crate::value::TextStyle;
 pub use crate::value::Typeface;
 pub use crate::value::Weight;
+pub use flieder_design::Mode as ProfileMode;
 
 /// Smallest inner width of the main window (design system 05 §7), which no theme changes.
 pub const MIN_WINDOW_WIDTH: Dip = Dip::new(800.0);

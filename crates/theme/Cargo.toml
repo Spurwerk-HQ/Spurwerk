@@ -16,7 +16,7 @@ kind = "adapter"
 workspace = true
 
 [dependencies]
-flieder-design.workspace = true
+flieder-design = { workspace = true, features = ["theme-file"] }
 serde.workspace = true
 thiserror.workspace = true
 toml.workspace = true
