@@ -84,13 +84,14 @@ function setUpSearch() {
   form.hidden = false;
 }
 
-/** Lets the link to the other language keep the page and the section. */
+/** Keeps the translated chapter link on the current section. */
 function keepPlaceInOtherLanguage() {
   const link = document.getElementById("guide-other-language");
-  link.addEventListener("click", () => {
-    const page = window.location.pathname.split("/").pop() || "index.html";
-    link.href = new URL(page + window.location.hash, link.href).href;
-  });
+  const update = () => {
+    link.hash = window.location.hash;
+  };
+  update();
+  window.addEventListener("hashchange", update);
 }
 
 setUpContents();

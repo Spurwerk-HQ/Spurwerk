@@ -10,6 +10,15 @@ use std::path::Path;
 /// The text files of the built guide by their path, with `/` between folders.
 pub(crate) type Files = BTreeMap<String, String>;
 
+/// Sets the language of help redirects and links each chapter to its translation.
+pub(super) fn guide_page(frame: &str, language: &str, file: &str) -> String {
+    if frame.contains("lang=\"@LANGUAGE@\"") {
+        return frame.replacen("@LANGUAGE@", language, 1);
+    }
+    let chapter = file.replace('&', "&amp;").replace('"', "&quot;");
+    with_appearance(frame, language).replacen("@CHAPTER@", &chapter, 1)
+}
+
 /// Inserts the page-local controls before any chapter or publisher content.
 pub(crate) fn with_appearance(frame: &str, language: &str) -> String {
     let controls = if language == "de" {
@@ -177,6 +186,31 @@ pub(crate) fn resolve(source: &str, target: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use crate::guide::LANGUAGES;
+
+    #[test]
+    fn help_redirects_use_the_guide_language_and_device_width() {
+        let frame = include_str!("../../../docs/user/theme/redirect.hbs");
+        for language in LANGUAGES {
+            let page = guide_page(frame, language, "help-settings.html");
+            assert!(page.contains(&format!("<html lang=\"{language}\"")));
+            assert!(
+                page.contains("name=\"viewport\" content=\"width=device-width, initial-scale=1\"")
+            );
+        }
+    }
+
+    #[test]
+    fn language_links_target_the_same_chapter_without_scripts() {
+        let frame = include_str!("../../../docs/user/theme/index.hbs");
+        for (language, other) in [("de", "en-GB"), ("en-GB", "de")] {
+            let link = format!("href=\"../{other}/@CHAPTER@\"");
+            let anchor = frame.lines().find(|line| line.contains(&link)).unwrap();
+            let chapter = guide_page(anchor, language, "languages.html");
+            assert!(chapter.contains(&format!("href=\"../{other}/languages.html\"")));
+        }
+    }
 
     fn found(files: &[(&str, &str)]) -> Vec<String> {
         let files = files.iter();

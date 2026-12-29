@@ -236,7 +236,7 @@ fn take_over(built: &Path, target: &Path, language: &str) -> Result<(), GuideErr
         if name == SEARCH_INDEX {
             copy(&path, &target.join(name))?;
         } else if is_page && name != FRAME_PAGE {
-            let html = page::with_appearance(&read(&path)?, language);
+            let html = page::guide_page(&read(&path)?, language, &name.to_string_lossy());
             write(&target.join(name), html.as_bytes())?;
         }
     }
