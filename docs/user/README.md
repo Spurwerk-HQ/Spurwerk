@@ -1,6 +1,6 @@
 # User guide
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
 
 The source of the guide that ships with Spurwerk (ADR-0019, ADR-0063). This note is for people who
 write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
@@ -12,7 +12,17 @@ because everything in them is shown to the reader: they are a living reference a
 | `src/` | The chapters in English, listed in `SUMMARY.md` |
 | `po/de.po` | The German translation |
 | `theme/` | The templates of a page and of a page that only leads on |
-| `assets/` | The style sheet and the script. Colours, sizes and fonts come from the default theme of the app (`tokens.css`, written by the build) |
+| `assets/` | The Flieder web styles, their MIT licence, page layout and scripts. The build adds the app’s default theme (`tokens.css`), its Noto files and their licence |
+
+## Shared web assets
+
+The [web chapter](../design/web.md) also covers the website and specifications.
+Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens.css`
+as `flieder-tokens.css`, `web/flieder.css` under its own name and `LICENSE-MIT` as
+`flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to both stylesheets and
+point the two Noto Sans URLs at the local files beside them. Keep layout rules in
+`guide.css` and the page's Appearance choices in `appearance.js`. The English and German
+interface labels belong to the guide theme (ADR-0019 rule 2).
 
 ## Building
 
@@ -41,4 +51,4 @@ cargo install --locked mdbook-i18n-helpers@0.4.0
 - Every section has an ID of its own, such as `## Workspaces {#workspaces}`, so that its address is
   the same in every language and stays when the heading changes.
 - A new topic of the help command is a page in `[output.html.redirect]` of `book.toml` and a
-  variant of `GuideTopic` in `crates/ui/src/help.rs`.
+  variant of `GuideTopic` in `crates/ui/src/browser.rs`.
