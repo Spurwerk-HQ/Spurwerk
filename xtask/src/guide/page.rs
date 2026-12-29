@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use super::LANGUAGES;
+
 /// The text files of the built guide by their path, with `/` between folders.
 pub(crate) type Files = BTreeMap<String, String>;
 
@@ -27,6 +29,44 @@ pub(crate) fn with_appearance(frame: &str, language: &str) -> String {
         include_str!("../../../docs/user/theme/appearance.en-GB.html")
     };
     frame.replacen("@APPEARANCE@", controls.trim_end(), 1)
+}
+
+/// Checks that a language change can retain each chapter's section links.
+pub(super) fn translation_problems(files: &Files) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (name, page) in files {
+        if !super::is_chapter(name) {
+            continue;
+        }
+        let Some((language, chapter)) = name.split_once('/') else {
+            continue;
+        };
+        for other in LANGUAGES {
+            if language == other {
+                continue;
+            }
+            let target = format!("{other}/{chapter}");
+            let Some(translation) = files.get(&target) else {
+                continue;
+            };
+            let anchors = ids(translation);
+            for id in heading_ids(page).filter(|id| !anchors.contains(id)) {
+                problems.push(format!("{name}#{id} has no matching section in {target}"));
+            }
+        }
+    }
+    problems
+}
+
+fn heading_ids(page: &str) -> impl Iterator<Item = &str> {
+    tags(page)
+        .filter(|tag| {
+            matches!(
+                tag.split_ascii_whitespace().next(),
+                Some("h1" | "h2" | "h3" | "h4" | "h5" | "h6")
+            )
+        })
+        .flat_map(id_attributes)
 }
 
 /// What the address of an e-mail link starts with.
@@ -104,8 +144,11 @@ fn ids(page: &str) -> BTreeSet<&str> {
 }
 
 fn all_ids(page: &str) -> impl Iterator<Item = &str> {
-    let attributes = tags(page).flat_map(attributes);
-    attributes
+    tags(page).flat_map(id_attributes)
+}
+
+fn id_attributes(tag: &str) -> impl Iterator<Item = &str> {
+    attributes(tag)
         .filter(|(name, _)| *name == "id")
         .map(|(_, value)| value)
 }
@@ -187,8 +230,6 @@ pub(crate) fn resolve(source: &str, target: &str) -> String {
 mod tests {
     use super::*;
 
-    use crate::guide::LANGUAGES;
-
     #[test]
     fn help_redirects_use_the_guide_language_and_device_width() {
         let frame = include_str!("../../../docs/user/theme/redirect.hbs");
@@ -210,6 +251,27 @@ mod tests {
             let chapter = guide_page(anchor, language, "languages.html");
             assert!(chapter.contains(&format!("href=\"../{other}/languages.html\"")));
         }
+    }
+
+    #[test]
+    fn translations_keep_title_and_subsection_links_in_both_directions() {
+        let pages = Files::from([
+            (
+                "en-GB/a.html".to_owned(),
+                r#"<h1 id="a">Plan</h1><h3 id="cost">Cost</h3>"#.to_owned(),
+            ),
+            (
+                "de/a.html".to_owned(),
+                r#"<h1 id="a">Planung</h1><h3 id="preis">Preis</h3>"#.to_owned(),
+            ),
+        ]);
+        assert_eq!(
+            translation_problems(&pages),
+            [
+                "de/a.html#preis has no matching section in en-GB/a.html",
+                "en-GB/a.html#cost has no matching section in de/a.html",
+            ]
+        );
     }
 
     fn found(files: &[(&str, &str)]) -> Vec<String> {

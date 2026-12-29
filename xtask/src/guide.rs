@@ -95,6 +95,7 @@ pub(crate) fn build(repository: &Repository, out: &mut impl Write) -> Result<Ver
     }
     let (texts, binaries) = read_guide(&target)?;
     problems.extend(page::problems(&texts, &binaries));
+    problems.extend(page::translation_problems(&texts));
 
     for problem in &problems {
         writeln!(out, "{problem}")?;

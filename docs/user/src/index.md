@@ -1,4 +1,4 @@
-# About this guide
+# About this guide {#about-this-guide}
 
 Spurwerk is a desktop application for model railways. It is made to plan, simulate, build, manage
 and operate a layout in one tool.

@@ -1,4 +1,4 @@
-# Safety
+# Safety {#safety}
 
 Read this page before you let Spurwerk drive real trains.
 

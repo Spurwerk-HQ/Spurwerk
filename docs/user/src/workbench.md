@@ -1,4 +1,4 @@
-# The workbench
+# The workbench {#the-workbench}
 
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.

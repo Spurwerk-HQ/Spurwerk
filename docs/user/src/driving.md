@@ -1,4 +1,4 @@
-# Drive trains
+# Drive trains {#drive-trains}
 
 The panels *Throttles*, *Accessories*, *Feedback* and *Protocol monitor* in the workspace *Operate* work
 through a command station. Choose one by its title. This version of Spurwerk cannot connect to a

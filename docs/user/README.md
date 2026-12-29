@@ -50,7 +50,8 @@ cargo install --locked mdbook-i18n-helpers@0.4.0
 
 - `cargo xtask guide build` writes the guide in both languages to `out/guide`. It fails when a German
   text is missing, fuzzy or no longer used, when a link or an anchor leads nowhere, when an ID stands
-  twice in a page, and when a page would load anything from the network.
+  twice in a page, when a heading has no matching anchor in the other language or when a page
+  would load anything from the network.
 - `cargo xtask guide update` brings `po/de.po` in line with the pages. New texts are empty there,
   changed ones count as new. Translate them in the same commit.
 - `cargo xtask guide check <axe-core> <browser>` checks the built pages with axe-core, once with
@@ -60,7 +61,8 @@ cargo install --locked mdbook-i18n-helpers@0.4.0
 
 - Follow the [writing style](../design/system/07-writing-style.md) and use the words of the user
   interface exactly as the message catalogues have them, in both languages.
-- Every section has an ID of its own, such as `## Workspaces {#workspaces}`, so that its address is
-  the same in every language and stays when the heading changes.
+- Give every heading, including the page title and subsections, a stable ID such as
+  `## Workspaces {#workspaces}`. Its address stays the same in every language and when
+  the heading changes.
 - A new topic of the help command is a page in `[output.html.redirect]` of `book.toml` and a
   variant of `GuideTopic` in `crates/ui/src/help.rs`.
