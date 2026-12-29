@@ -51,4 +51,4 @@ cargo install --locked mdbook-i18n-helpers@0.4.0
 - Every section has an ID of its own, such as `## Workspaces {#workspaces}`, so that its address is
   the same in every language and stays when the heading changes.
 - A new topic of the help command is a page in `[output.html.redirect]` of `book.toml` and a
-  variant of `GuideTopic` in `crates/ui/src/browser.rs`.
+  variant of `GuideTopic` in `crates/ui/src/help.rs`.
