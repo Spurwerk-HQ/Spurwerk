@@ -9,15 +9,15 @@ use eframe::egui::Frame;
 use eframe::egui::Id;
 use eframe::egui::Margin;
 use eframe::egui::Response;
-use eframe::egui::RichText;
 use eframe::egui::Stroke;
 use eframe::egui::TextBuffer;
 use eframe::egui::TextEdit;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::field;
 use crate::focus;
@@ -39,8 +39,6 @@ const TYPING_KEYS: EventFilter = EventFilter {
 pub(crate) struct TextLine<'a> {
     pub(crate) access: FieldAccess,
     pub(crate) error: Option<&'a str>,
-    /// Shown while the line holds no text.
-    pub(crate) placeholder: &'a str,
     /// Shown before the text.
     pub(crate) mark: Option<Mark>,
     /// The width that stays free after the text for something else.
@@ -56,6 +54,12 @@ impl TextLine<'_> {
         id: Id,
         buffer: &mut dyn TextBuffer,
     ) -> Response {
+        let role = if self.mark == Some(Mark::Search) {
+            ControlRole::Search
+        } else {
+            ControlRole::Action
+        };
+        let layout = ControlLayout::new(ui, role);
         let border = border(ui, kit, id, self.access, self.error);
         let padding = kit.length(LengthToken::Space2) - border.width;
         let mut margin = Margin::from(vec2(padding, 0.0));
@@ -77,16 +81,15 @@ impl TextLine<'_> {
         } else {
             ColourToken::TextDisabled
         };
-        let hint = RichText::new(self.placeholder)
-            .font(kit.font(TextToken::Body))
-            .color(kit.colour(ColourToken::FieldHint));
         let response = TextEdit::singleline(buffer)
             .id(id)
-            .font(kit.font(TextToken::Body))
+            .font(layout.font)
             .text_color(kit.colour(content))
-            .hint_text(hint)
             .frame(frame)
-            .min_size(vec2(0.0, kit.length(LengthToken::SizeControl)))
+            .min_size(vec2(
+                layout.minimum.x,
+                kit.length(LengthToken::SizeControl).max(layout.minimum.y),
+            ))
             .desired_width(f32::INFINITY)
             .align(Align2::LEFT_CENTER)
             .event_filter(TYPING_KEYS)

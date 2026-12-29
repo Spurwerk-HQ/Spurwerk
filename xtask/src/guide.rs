@@ -91,7 +91,7 @@ pub(crate) fn build(repository: &Repository, out: &mut impl Write) -> Result<Ver
             ("MDBOOK_BOOK__TITLE", PRODUCT),
         ];
         run_book(repository, &source, &built, &variables)?;
-        take_over(&built, &target.join(language))?;
+        take_over(&built, &target.join(language), language)?;
     }
     let (texts, binaries) = read_guide(&target)?;
     problems.extend(page::problems(&texts, &binaries));
@@ -227,14 +227,17 @@ pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(),
 }
 
 /// Copies the pages and the search index; the rest is of mdBook's own theme.
-fn take_over(built: &Path, target: &Path) -> Result<(), GuideError> {
+fn take_over(built: &Path, target: &Path, language: &str) -> Result<(), GuideError> {
     for path in folder::entries(built)? {
         let name = path.file_name().unwrap_or_default();
         let is_page = path
             .extension()
             .is_some_and(|extension| extension == "html");
-        if name == SEARCH_INDEX || is_page && name != FRAME_PAGE {
+        if name == SEARCH_INDEX {
             copy(&path, &target.join(name))?;
+        } else if is_page && name != FRAME_PAGE {
+            let html = page::with_appearance(&read(&path)?, language);
+            write(&target.join(name), html.as_bytes())?;
         }
     }
     Ok(())

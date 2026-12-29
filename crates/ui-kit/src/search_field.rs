@@ -19,6 +19,7 @@ use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
+use crate::field;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
@@ -58,8 +59,8 @@ struct Told {
 }
 
 impl<'a> SearchField<'a> {
-    /// A field with a key that is unique among the elements beside it, its name, which also shows
-    /// while it is empty, and the name of the button that clears it.
+    /// A field with a key that is unique among the elements beside it, its visible name
+    /// and the name of the button that clears it.
     pub fn new(key: impl AsIdSalt, name: &'a str, clear: &'a str) -> Self {
         Self {
             key: IdSalt::new(key),
@@ -78,7 +79,7 @@ impl<'a> SearchField<'a> {
         results: &str,
     ) -> Option<SearchRequest> {
         let id = ui.make_persistent_id(self.key);
-        ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
+        let label = field::label(ui, kit, id, self.name);
         let mut typed = filter.to_owned();
         let mut enters_results = false;
         if ui.memory(|memory| memory.has_focus(id)) {
@@ -98,14 +99,13 @@ impl<'a> SearchField<'a> {
         let line = TextLine {
             access: FieldAccess::Editable,
             error: None,
-            placeholder: self.name,
             mark: Some(Mark::Search),
             space_at_end: button,
         };
         let response = line.show(ui, kit, id, &mut typed);
         ui.accesskit_node_builder(id, |node| {
             node.set_role(Role::SearchInput);
-            node.set_label(self.name);
+            node.push_labelled_by(label.accesskit_id());
         });
         if button > 0.0 && self.clear_button(ui, kit, response.rect, id) {
             typed.clear();

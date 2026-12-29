@@ -223,14 +223,9 @@ fn paint_symbol(
     let centre = inside.left_center() + vec2(offset, 0.0);
     let side = kit.length(LengthToken::SizeIcon);
     let place = Rect::from_center_size(centre, vec2(side, side));
-    kit.protect(ui.painter(), place, colour);
-    symbol.paint(
-        ui.painter(),
-        kit,
-        centre,
-        LengthToken::SizeIcon,
-        kit.colour(colour),
-    );
+    kit.paint_symbol(ui.painter(), place, colour, |painter, ink| {
+        symbol.paint(painter, kit, centre, LengthToken::SizeIcon, ink);
+    });
 }
 
 /// The common width with both symbols, if every state fits.

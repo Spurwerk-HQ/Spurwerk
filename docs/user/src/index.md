@@ -9,8 +9,18 @@ settings. You cannot draw a track plan yet, and Spurwerk cannot connect to a com
 This guide comes with the program and works without an internet connection. Spurwerk sends nothing
 over the network, and neither does the guide.
 
-Open *Appearance* to choose colours for this page. *System* follows your browser on screen
-and uses a dark background in print preview. Select *Light paper* to print on white.
+Open *Appearance* to choose colours for this page. *System* follows your browser on screen.
+Under *Print colours*, *Light* starts each page on white paper. You can also choose *Dark*,
+*Dark high contrast* or *Light high contrast*. The screen colours stay the same.
+For a dark PDF, choose *Dark* before saving.
+
+Use Tab to move between groups and the arrow keys to change a choice. *Control size* lets
+you choose *Compact* for precise pointers. Touch, mixed and unknown input always use *Touch*.
+Under *Page layout*, *A4 portrait* is selected by default. Choose *A4 landscape* for wide
+tables. These settings work without JavaScript. Check the orientation in print preview.
+
+The choices above apply only to the open page. You can also
+[set the control size in Spurwerk](languages.md#control-size).
 
 | You want to | Read |
 |---|---|

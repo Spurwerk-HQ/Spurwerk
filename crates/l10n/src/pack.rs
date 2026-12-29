@@ -7,8 +7,11 @@ use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
 
-use fluent_bundle::FluentResource;
-use fluent_bundle::concurrent::FluentBundle;
+use flieder_i18n::Builtins;
+use flieder_i18n::Catalogue;
+use flieder_i18n::Error;
+use flieder_i18n::Options;
+use flieder_i18n::SharedLabels;
 
 use crate::direction;
 use crate::error;
@@ -43,7 +46,7 @@ pub struct CatalogueFile<'a> {
 /// A language pack that was read.
 pub struct Pack {
     manifest: Manifest,
-    bundle: FluentBundle<FluentResource>,
+    catalogue: Catalogue,
     /// The IDs of the messages, without the terms.
     ids: Vec<String>,
     has_right_to_left_text: bool,
@@ -60,55 +63,30 @@ impl Pack {
         if source.catalogue.len() > MAX_CATALOGUE_FILES {
             return Err(LanguageError::TooManyFiles);
         }
-        let mut bundle = match manifest.tag.parse() {
-            Ok(tag) => FluentBundle::new_concurrent(vec![tag]),
-            Err(_) => return Err(manifest::wrong_tag(source.manifest)),
-        };
-        let mut tags = bundle.locales.iter().map(ToString::to_string);
-        if !tags.any(|tag| tag == manifest.tag) {
-            return Err(manifest::wrong_tag(source.manifest));
-        }
-        // egui has no bidirectional algorithm and would draw the isolation characters as boxes.
-        bundle.set_use_isolating(false);
-        bundle.set_formatter(Some(number_mark::mark));
-        let mut pack = Self {
-            has_right_to_left_text: direction::has_right_to_left(&manifest.native_name),
-            manifest,
-            bundle,
-            ids: Vec::new(),
-        };
+        let mut ids = Vec::new();
+        let mut has_right_to_left_text = direction::has_right_to_left(&manifest.native_name);
         let mut count = 0;
         for file in source.catalogue {
-            count += pack.add(file)?;
+            if file.text.len() > MAX_FILE_BYTES {
+                return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
+            }
+            let entries = outline::read(file.text)
+                .map_err(|(offset, problem)| error::at(file, offset, problem))?;
+            count += entries.len();
             if count > MAX_MESSAGES {
                 return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
             }
+            let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
+            has_right_to_left_text |= lines.any(direction::has_right_to_left);
+            let messages = entries.into_iter().filter(|id| !id.starts_with('-'));
+            ids.extend(messages.map(str::to_owned));
         }
-        Ok(pack)
-    }
-
-    /// Adds the messages of `file` and returns how many entries it has.
-    fn add(&mut self, file: &CatalogueFile<'_>) -> Result<usize, LanguageError> {
-        if file.text.len() > MAX_FILE_BYTES {
-            return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
-        }
-        let entries = outline::read(file.text)
-            .map_err(|(offset, problem)| error::at(file, offset, problem))?;
-        let resource = FluentResource::try_new(file.text.to_owned()).map_err(|(_, errors)| {
-            let first = errors.first();
-            let offset = first.map_or(0, |error| error.pos.start);
-            let problem = first.map_or_else(String::new, ToString::to_string);
-            error::at(file, offset, LanguageProblem::Syntax(problem))
-        })?;
-        self.bundle.add_resource(resource).map_err(|errors| {
-            let problem = errors.first().map_or_else(String::new, ToString::to_string);
-            error::at(file, 0, LanguageProblem::Syntax(problem))
-        })?;
-        let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
-        self.has_right_to_left_text |= lines.any(direction::has_right_to_left);
-        let messages = entries.iter().filter(|id| !id.starts_with('-'));
-        self.ids.extend(messages.map(|id| (*id).to_owned()));
-        Ok(entries.len())
+        Ok(Self {
+            catalogue: catalogue(source, &manifest.tag)?,
+            manifest,
+            ids,
+            has_right_to_left_text,
+        })
     }
 
     /// Whether a text runs from right to left, which the program cannot show in the right order.
@@ -124,8 +102,7 @@ impl Pack {
 
     /// Whether the pack has a text for the message `id`.
     pub(crate) fn has_text(&self, id: &str) -> bool {
-        let message = self.bundle.get_message(id);
-        message.is_some_and(|message| message.value().is_some())
+        !id.starts_with('-') && self.catalogue.location(id).is_some()
     }
 
     /// What the pack says about itself.
@@ -134,9 +111,42 @@ impl Pack {
         &self.manifest
     }
 
-    pub(crate) fn bundle(&self) -> &FluentBundle<FluentResource> {
-        &self.bundle
+    pub(crate) fn catalogue(&self) -> &Catalogue {
+        &self.catalogue
     }
+}
+
+/// Builds the product namespace from preflighted in-memory resources.
+fn catalogue(source: &PackSource<'_>, tag: &str) -> Result<Catalogue, LanguageError> {
+    // egui would display directional isolates as missing glyphs.
+    let options = Options {
+        isolate: false,
+        formatter: Some(number_mark::mark),
+        fallback: None,
+    };
+    let mut loader = Catalogue::loader(tag, options)
+        .map_err(|_invalid_locale| manifest::wrong_tag(source.manifest))?
+        .builtins(Builtins::None)
+        .shared_labels(SharedLabels::Separate);
+    for file in source.catalogue {
+        loader = loader.source(file.name, file.text).map_err(|problem| {
+            let (line, cause) = if let Error::Source { line, cause, .. } = problem {
+                (line, *cause)
+            } else {
+                (1, problem)
+            };
+            LanguageError::At {
+                file: file.name.to_owned(),
+                line,
+                problem: LanguageProblem::Syntax(cause.to_string()),
+            }
+        })?;
+    }
+    loader.finish().map_err(|problem| LanguageError::At {
+        file: manifest::MANIFEST_NAME.to_owned(),
+        line: 1,
+        problem: LanguageProblem::Syntax(problem.to_string()),
+    })
 }
 
 impl Debug for Pack {

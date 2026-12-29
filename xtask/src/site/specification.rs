@@ -60,7 +60,8 @@ pub(super) fn files(repository: &Repository) -> Result<SiteFiles, SiteError> {
     let pages = folder::files(&built)?.into_iter();
     for (name, path) in pages.filter(|(name, _)| page::is_page(name) && !name.ends_with("toc.html"))
     {
-        site.insert(format!("spec/{name}"), read_bytes(&path)?);
+        let html = page::with_appearance(&guide::read(&path)?, "en-GB");
+        site.insert(format!("spec/{name}"), html.into_bytes());
     }
     Ok(site)
 }

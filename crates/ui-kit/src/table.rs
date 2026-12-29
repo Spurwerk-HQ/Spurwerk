@@ -19,6 +19,8 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::LengthToken;
 
 use crate::focus;
@@ -165,6 +167,7 @@ struct Kept {
 
 /// The table in one pass.
 struct Shown<'a> {
+    row: ControlLayout,
     table: Table<'a>,
     kit: &'a Kit,
     rows: &'a dyn TableRows,
@@ -221,11 +224,14 @@ impl<'a> Table<'a> {
             focus::move_to(ui, id);
         }
         let response = ui.interact(rect, id, Sense::click());
-        let row_height = kit.length(LengthToken::SizeRowDense);
+        let mut row = ControlLayout::new(ui, ControlRole::TableRow);
+        row.minimum.y = row.minimum.y.max(kit.length(LengthToken::SizeRowDense));
+        let row_height = row.minimum.y;
         let (header, body) = rect.split_top_bottom_at_y(rect.top() + row_height);
         let current = focused.unwrap_or_default();
         let is_in_header = kept.is_in_header || rows.count() == 0;
         let shown = Shown {
+            row,
             table: self,
             kit,
             rows,

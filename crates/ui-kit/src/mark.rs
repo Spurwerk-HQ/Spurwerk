@@ -16,8 +16,9 @@ use eframe::egui::pos2;
 use spwk_theme::api::LengthToken;
 
 use crate::kit::Kit;
+use crate::svg_outline;
 
-const GRID: f32 = 24.0;
+pub(crate) const GRID: f32 = 24.0;
 
 /// A mark with a meaning.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +59,9 @@ pub(crate) fn paint_turned(
 ) {
     let scale = kit.length(LengthToken::SizeIconSmall) / GRID;
     let turn = Rot2::from_angle(turn);
+    if svg_outline::paint(painter, mark, rect.center(), GRID * scale, turn, colour) {
+        return;
+    }
     let middle = Vec2::splat(GRID / 2.0);
     let at = |x: f32, y: f32| rect.center() + turn * (pos2(x, y).to_vec2() - middle) * scale;
     let stroke = Stroke::new(kit.length(LengthToken::StrokeIcon) * scale, colour);

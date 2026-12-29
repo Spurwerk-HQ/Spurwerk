@@ -12,6 +12,8 @@ use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -22,6 +24,14 @@ use crate::keys;
 use crate::kit::Kit;
 use crate::state;
 use crate::text;
+
+/// Measures a title with the same density and weight as the tab that draws it.
+pub(crate) fn label_width(ui: &Ui, kit: &Kit, style: TextToken, name: &str) -> f32 {
+    let layout = ControlLayout::new(ui, ControlRole::TextSegment);
+    let mut font = kit.font(style);
+    font.size = layout.font.size;
+    text::line(ui, name, font, f32::INFINITY).size().x
+}
 
 /// One tab with an id that is unique in the window.
 #[derive(Clone, Copy, Debug)]
@@ -173,11 +183,7 @@ impl TabStrip<'_> {
             .fold(ui.available_width(), |rest, _| rest - gap);
         let least = target - 2.0 * gap;
         let width = |(index, tab): (usize, &Tab<'_>)| {
-            let font = kit.font(self.style(index == current));
-            text::line(ui, tab.name, font, f32::INFINITY)
-                .size()
-                .x
-                .max(least)
+            label_width(ui, kit, self.style(index == current), tab.name).max(least)
         };
         let labels = self.tabs.iter().enumerate().map(width).collect();
         let paddings = [LengthToken::Space3, LengthToken::Space2].map(|token| kit.length(token));
@@ -195,10 +201,12 @@ impl TabStrip<'_> {
         is_selected: bool,
     ) -> Response {
         let padding = room.padding;
-        let font = kit.font(self.style(is_selected));
+        let layout = ControlLayout::new(ui, ControlRole::TextSegment);
+        let mut font = kit.font(self.style(is_selected));
+        font.size = layout.font.size;
         let label = text::line(ui, name, font, room.max_label);
         let is_cut = label.elided;
-        let height = kit.length(LengthToken::SizeControl);
+        let height = kit.length(LengthToken::SizeRowDense).max(layout.minimum.y);
         // The mark of a cut label can be wider than the room of the label.
         let width = label.size().x.min(room.max_label);
         let target = kit.length(LengthToken::SizeTargetMin);
@@ -213,6 +221,7 @@ impl TabStrip<'_> {
             sense - Sense::FOCUSABLE
         };
         let response = ui.interact(rect, id, sense);
+        let rect = layout.surface(rect);
         response.widget_info(|| WidgetInfo::labeled(Role::Tab, ui.is_enabled(), name));
         ui.accesskit_node_builder(id, |node| node.set_selected(is_selected));
 

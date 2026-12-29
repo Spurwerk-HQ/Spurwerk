@@ -13,10 +13,10 @@ use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::kit::Kit;
+use crate::tab_strip;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
 use crate::tab_strip::TabStrip;
-use crate::text;
 
 /// Switches between views of the same level.
 #[derive(Clone, Copy, Debug)]
@@ -48,9 +48,8 @@ impl<'a> Tabs<'a> {
         let padding = kit.length(LengthToken::Space3);
         let target = kit.length(LengthToken::SizeTargetMin);
         self.names.iter().fold(-gap, |width, name| {
-            let font = kit.font(TextToken::Body);
-            let line = text::line(ui, name, font, f32::INFINITY);
-            width + (line.size().x + 2.0 * padding).min(available).max(target) + gap
+            let label = tab_strip::label_width(ui, kit, TextToken::Body, name);
+            width + (label + 2.0 * padding).min(available).max(target) + gap
         })
     }
 

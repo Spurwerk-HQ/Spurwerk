@@ -60,8 +60,16 @@ msgid "This guide comes with the program and works without an internet connectio
 msgstr "Dieses Handbuch wird mit dem Programm geliefert und funktioniert ohne Internetverbindung. Spurwerk sendet nichts über das Netz, und das Handbuch auch nicht."
 
 #: src/index.md
-msgid "Open _Appearance_ to choose colours for this page. _System_ follows your browser on screen and uses a dark background in print preview. Select _Light paper_ to print on white."
-msgstr "Wähle unter *Darstellung* die Farben für diese Seite. *System* folgt am Bildschirm deinem Browser und verwendet in der Druckvorschau einen dunklen Hintergrund. Aktiviere *Helles Papier*, um auf Weiß zu drucken."
+msgid "Open _Appearance_ to choose colours for this page. _System_ follows your browser on screen. Under _Print colours_, _Light_ starts each page on white paper. You can also choose _Dark_, _Dark high contrast_ or _Light high contrast_. The screen colours stay the same. For a dark PDF, choose _Dark_ before saving."
+msgstr "Öffne *Darstellung*, um die Farben für diese Seite zu wählen. *System* folgt am Bildschirm deinem Browser. Unter *Druckfarben* ist *Hell* für weißes Papier voreingestellt. Du kannst auch *Dunkel*, *Dunkel mit hohem Kontrast* oder *Hell mit hohem Kontrast* wählen. Die Bildschirmfarben bleiben dabei gleich. Wähle für eine dunkle PDF vor dem Speichern *Dunkel*."
+
+#: src/index.md
+msgid "Use Tab to move between groups and the arrow keys to change a choice. _Control size_ lets you choose _Compact_ for precise pointers. Touch, mixed and unknown input always use _Touch_. Under _Page layout_, _A4 portrait_ is selected by default. Choose _A4 landscape_ for wide tables. These settings work without JavaScript. Check the orientation in print preview."
+msgstr "Wechsle mit der Tabulatortaste zwischen den Gruppen und ändere die Auswahl mit den Pfeiltasten. Bei präziser Zeigereingabe kannst du als *Bediengröße* auch *Kompakt* wählen. Bei Touch, gemischter oder unbekannter Eingabe gilt immer *Touch*. Unter *Seitenformat* ist *A4 Hochformat* voreingestellt. Wähle für breite Tabellen *A4 Querformat*. Diese Einstellungen funktionieren ohne JavaScript. Prüfe die Ausrichtung in der Druckvorschau."
+
+#: src/index.md
+msgid "The choices above apply only to the open page. You can also [set the control size in Spurwerk](languages.md#control-size)."
+msgstr "Die Auswahl oben gilt nur für die geöffnete Seite. Du kannst auch [die Größe der Bedienelemente in Spurwerk ändern](languages.md#control-size)."
 
 #: src/index.md
 msgid "You want to"
@@ -1088,12 +1096,12 @@ msgid "**A version for testing saved the file:** such versions, whose number has
 msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
 
 #: src/languages.md
-msgid "Choose language, theme and scale"
-msgstr "Sprache, Theme und Skalierung wählen"
+msgid "Choose language, theme, scale and control size"
+msgstr "Sprache, Theme, Skalierung und Größe der Bedienelemente wählen"
 
 #: src/languages.md
-msgid "On the tab _General_, choose the language, the theme or the scale."
-msgstr "Wähle auf dem Tab _Allgemein_ die Sprache, das Theme oder die Skalierung."
+msgid "On the tab _General_, choose the language, theme, scale or control size."
+msgstr "Wähle auf dem Tab *Allgemein* die Sprache, das Theme, die Skalierung oder die Größe der Bedienelemente."
 
 #: src/languages.md
 msgid "A change takes effect at once and is kept for the next start."
@@ -1110,6 +1118,42 @@ msgstr "**Theme** steht anfangs auf *System*. Spurwerk folgt der hellen oder dun
 #: src/languages.md
 msgid "**Scale** changes the size of everything in the window from 80 % to 200 %. With any theme, Spurwerk also follows the text size, text cursor width and reduced motion settings that your system reports. On macOS, only the light or dark setting is available to this version."
 msgstr "**Skalierung** ändert die Größe aller Elemente im Fenster von 80 % bis 200 %. Bei jedem Theme übernimmt Spurwerk zusätzlich die vom System gemeldeten Einstellungen für Textgröße, Breite der Schreibmarke und reduzierte Bewegung. Unter macOS steht dieser Version nur die helle oder dunkle Darstellung zur Verfügung."
+
+#: src/languages.md
+msgid "If personal colours make a safety symbol hard to see, Spurwerk uses colours from the base theme. The same notice lists the affected colours and tells you how many other colour pairs have too little contrast."
+msgstr "Sind Sicherheitssymbole mit deinen eigenen Farben schwer zu erkennen, verwendet Spurwerk Farben aus dem Basis-Theme. Derselbe Hinweis nennt die ersetzten Farben und die Anzahl weiterer Farbpaare mit zu geringem Kontrast."
+
+#: src/languages.md
+msgid "Control size"
+msgstr "Größe der Bedienelemente"
+
+#: src/languages.md
+msgid "Find _Control size_ just after _Scale_. Press Tab to reach the selected size. The arrow keys move the focus. Press Enter to apply the new size. Spurwerk keeps your choice for the next start. If it cannot read the saved size, it uses _Automatic_."
+msgstr "Du findest *Größe der Bedienelemente* direkt nach *Skalierung*. Mit der Tabulatortaste erreichst du die gewählte Größe. Die Pfeiltasten bewegen den Fokus. Mit der Eingabetaste übernimmst du die neue Größe. Spurwerk speichert deine Wahl für den nächsten Start. Kann es die gespeicherte Größe nicht lesen, verwendet es *Automatisch*."
+
+#: src/languages.md
+msgid "_Automatic_ shows which size applies. On Windows, Spurwerk checks which pointing devices the system reports. If it reports only a mouse, a pen or both, you see _Automatic · Comfortable_. You can also choose _Compact_, _Comfortable_ or _Touch_. Narrowing the window never selects _Compact_ for you."
+msgstr "*Automatisch* zeigt die jeweils gültige Größe an. Unter Windows prüft Spurwerk, welche Zeigegeräte das System meldet. Meldet es ausschließlich eine Maus, einen Stift oder beides, siehst du *Automatisch · Komfortabel*. Du kannst auch *Kompakt*, *Komfortabel* oder *Touch* wählen. Ein schmaleres Fenster schaltet nie von selbst auf *Kompakt* um."
+
+#: src/languages.md
+msgid "With a touchscreen, even alongside a mouse or pen, you see _Automatic · Touch_. The same applies if device information is incomplete or missing. Spurwerk uses _Touch_ and keeps any smaller choice you made. It applies that choice again once it detects only precise pointers."
+msgstr "Bei einem Touchscreen siehst du *Automatisch · Touch*, auch wenn du zusätzlich eine Maus oder einen Stift benutzt. Das gilt auch bei fehlenden oder unvollständigen Geräteangaben. Spurwerk verwendet dann *Touch* und behält deine Wahl einer kleineren Größe bei. Sobald es wieder ausschließlich präzise Zeigegeräte erkennt, gilt deine Wahl erneut."
+
+#: src/languages.md
+msgid "The minimum target sizes and gaps below are in logical pixels. Scaling can make them larger on screen."
+msgstr "Die folgenden Mindestgrößen der Bedienflächen und die Abstände sind in logischen Pixeln angegeben. Durch die Skalierung können sie auf dem Bildschirm größer erscheinen."
+
+#: src/languages.md
+msgid "_Comfortable_ gives you targets of 36 with a gap of 8."
+msgstr "*Komfortabel* bietet Bedienflächen von 36 mit einem Abstand von 8."
+
+#: src/languages.md
+msgid "_Compact_ uses 32 for standard action buttons, switches and search fields, and 28 for other controls, with a gap of 6."
+msgstr "*Kompakt* verwendet 32 für normale Aktionsschaltflächen, Schalter und Suchfelder sowie 28 für andere Bedienelemente. Der Abstand beträgt 6."
+
+#: src/languages.md
+msgid "_Touch_ gives you targets of 48 with a gap of 12."
+msgstr "*Touch* bietet Bedienflächen von 48 mit einem Abstand von 12."
 
 #: src/languages.md
 msgid "Add a language"

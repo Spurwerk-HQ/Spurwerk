@@ -16,11 +16,12 @@ kind = "adapter"
 workspace = true
 
 [dependencies]
+flieder-i18n.workspace = true
 fluent-bundle.workspace = true
 serde.workspace = true
 spwk-shared-kernel.workspace = true
 thiserror.workspace = true
 toml.workspace = true
+unic-langid.workspace = true
 
 [dev-dependencies]
-flieder-i18n.workspace = true

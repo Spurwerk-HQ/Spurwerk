@@ -4,6 +4,8 @@
 use eframe::egui::Theme as SystemTheme;
 use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::ContrastColours;
+use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::PlatformMotion;
@@ -16,7 +18,10 @@ use spwk_theme::api::TextToken;
 use super::*;
 use crate::look::PlatformLooks;
 
+mod touch;
+
 const LIGHT: PlatformLook = PlatformLook {
+    input: InputCapabilities::Unknown,
     scheme: PlatformScheme::Prefers(ColourScheme::Light),
     contrast: PlatformContrast::Normal,
     motion: PlatformMotion::Full,
@@ -39,6 +44,7 @@ const CONTRAST: PlatformContrast = PlatformContrast::Colours(ContrastColours {
 #[derive(Clone, Debug, Default)]
 pub(super) struct Reports {
     look: Rc<Cell<Option<PlatformLook>>>,
+    intermediate: Rc<Cell<Option<PlatformLook>>>,
     requests: Rc<Cell<u32>>,
 }
 
@@ -47,6 +53,15 @@ impl PlatformLooks for Reports {
 
     fn latest(&mut self) -> Option<PlatformLook> {
         self.look.get()
+    }
+
+    fn for_each_report(&mut self, visit: &mut dyn FnMut(PlatformLook)) {
+        if let Some(report) = self.intermediate.take() {
+            visit(report);
+        }
+        if let Some(report) = self.latest() {
+            visit(report);
+        }
     }
 
     fn ask(&mut self) {
@@ -59,6 +74,52 @@ impl Reports {
         self.look.set(Some(look));
         window.harness.run();
     }
+}
+
+#[test]
+fn the_size_choice_returns_after_a_touch_device_disconnects() {
+    use spwk_theme::api::LengthToken;
+
+    let precise = PlatformLook {
+        input: InputCapabilities::Precise,
+        ..LIGHT
+    };
+    let hybrid = PlatformLook {
+        input: InputCapabilities::Hybrid,
+        ..LIGHT
+    };
+    let reports = Reports::default();
+    reports.look.set(Some(precise));
+    let mut window = Start {
+        platform: Platform::Linux,
+        reports: reports.clone(),
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::Comma);
+    window.tab_to("Automatic · Comfortable");
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    let height = |window: &Window| window.harness.state().kit.length(LengthToken::SizeControl);
+    assert_eq!(window.focused().as_deref(), Some("Compact"));
+    assert_eq!(height(&window), 36.0);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(height(&window), 32.0);
+    reports.send(&mut window, hybrid);
+    assert_eq!(height(&window), 48.0);
+    assert_eq!(window.focused().as_deref(), Some("Compact"));
+    assert_eq!(
+        window.saved.borrow().last().unwrap().control_size,
+        ControlSize::Compact
+    );
+    reports.send(&mut window, precise);
+    assert_eq!(height(&window), 32.0);
+    window.press(Modifiers::NONE, Key::ArrowLeft);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(
+        window.saved.borrow().last().unwrap().control_size,
+        ControlSize::Automatic
+    );
+    assert_eq!(height(&window), 36.0);
 }
 
 #[test]

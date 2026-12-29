@@ -43,6 +43,10 @@ fn typing_filters_at_once_and_the_count_waits_for_a_pause() {
     let mut harness = list();
     type_text(&mut harness, "abc");
     assert_eq!(harness.state().filter, "abc");
+    let label = harness.get_by_value("Search articles");
+    assert_eq!(label.accesskit_node().role(), Role::Label);
+    let input = harness.get_by_role_and_label(Role::SearchInput, "Search articles");
+    assert!(label.rect().bottom() <= input.rect().top());
     let count = harness.get_by_value("9 results");
     assert_eq!(count.accesskit_node().live(), Live::Polite);
     harness.run_steps(60);

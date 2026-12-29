@@ -39,6 +39,7 @@ use crate::floating_notice::NoticeState;
 use crate::help::Help;
 use crate::key_map::KeyMap;
 use crate::look::Look;
+use crate::look::TouchStart;
 use crate::menus::MenuReach;
 use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
@@ -113,7 +114,7 @@ impl Workbench {
         let (default, others) = setup.themes;
         let preferences = setup.preferences;
         let look = Look::new(setup.looks);
-        let kit = look.kit(&default, &others, preferences.theme.as_deref(), platform);
+        let kit = look.kit(&default, &others, &preferences, platform);
         let themes = [default].into_iter().chain(others).collect();
         let translator = preferences
             .language
@@ -203,7 +204,7 @@ impl Workbench {
 
     /// The scale relative to the display.
     pub(crate) fn zoom(&self) -> f32 {
-        self.preferences.scale.factor() * self.look.zoom()
+        self.look.zoom(self.preferences.scale.factor())
     }
 
     /// Draws the window's content and follows what the user does with it.
@@ -211,7 +212,9 @@ impl Workbench {
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         self.quit.hear(ui, &self.safety);
-        if self.look.follow(ui) {
+        let touch = TouchStart::in_viewport(ui);
+        let await_input = touch.is_some() || !self.docks.arrangement().floating.is_empty();
+        if !await_input && self.look.follow(ui, None) {
             self.apply_theme(ui);
         }
         self.update_title(ui);
@@ -284,6 +287,9 @@ impl Workbench {
             self.note_change(ui);
         }
         self.save_when_quiet(ui);
+        if await_input && self.look.follow(ui, touch.or(events.touch)) {
+            self.apply_theme(ui);
+        }
     }
 
     /// Gives the window the name of the Project, also for assistive technology.
@@ -317,12 +323,9 @@ impl Workbench {
 
     fn apply_theme(&mut self, context: &Context) {
         if let [default, others @ ..] = self.themes.as_slice() {
-            self.kit = self.look.kit(
-                default,
-                others,
-                self.preferences.theme.as_deref(),
-                self.kit.platform(),
-            );
+            self.kit = self
+                .look
+                .kit(default, others, &self.preferences, self.kit.platform());
             self.kit.install(context);
             context.set_zoom_factor(self.zoom());
             context.request_repaint();

@@ -19,7 +19,9 @@ and address of the publisher.
 
 Follow the [web chapter](../design/web.md) for navigation, Appearance and print. The build
 ships the [guide's local assets](../user/README.md#shared-web-assets) and licences with
-the site. Use `site.css` for the brand tile and site navigation.
+the site. The `@APPEARANCE@` position takes the guide's English or German form for colours,
+control size and A4 printing. Print colours start at Light and stay independent of screen
+colours. All choices work offline without scripts. Use `site.css` for the brand tile and site navigation.
 
 ## Building
 

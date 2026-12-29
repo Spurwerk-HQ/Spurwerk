@@ -25,6 +25,7 @@ impl Workbench {
             languages: &self.languages,
             themes: &self.themes,
             theme: self.preferences.theme.as_deref(),
+            control_size: self.preferences.control_size,
             scale: self.preferences.scale,
             display: self.preferences.display,
             key_map: &self.key_map,
@@ -48,6 +49,10 @@ impl Workbench {
             }
             Change::Theme(id) => {
                 self.preferences.theme = id;
+                self.apply_theme(ui);
+            }
+            Change::ControlSize(size) => {
+                self.preferences.control_size = size;
                 self.apply_theme(ui);
             }
             Change::Scale(scale) => {

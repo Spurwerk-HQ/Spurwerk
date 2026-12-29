@@ -14,10 +14,11 @@ use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::field;
 use crate::focus;
@@ -61,8 +62,12 @@ impl<'a> CheckBox<'a> {
             let side = kit.length(LengthToken::SizeIconSmall);
             let gap = kit.length(LengthToken::Space2);
             let widest = ui.available_width() - side - gap;
-            let label = text::line(ui, self.label, kit.font(TextToken::Body), widest);
-            let height = kit.length(LengthToken::SizeTargetMin).max(label.size().y);
+            let layout = ControlLayout::new(ui, ControlRole::Action);
+            let label = text::wrapped(ui, self.label, layout.font, widest);
+            let height = kit
+                .length(LengthToken::SizeControl)
+                .max(layout.minimum.y)
+                .max(label.size().y);
             let (_, rect) = ui.allocate_space(vec2(side + gap + label.size().x, height));
             let response = ui.interact(rect, id, Sense::click());
             if response.clicked() {

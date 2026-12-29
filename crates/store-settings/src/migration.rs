@@ -3,10 +3,12 @@
 
 //! Bringing the settings of an older version up to date.
 
+use spwk_ports_platform::api::ControlSize;
 use toml::Table;
 use toml::Value;
 
 use crate::problem::SettingsProblem;
+use crate::settings;
 
 /// The name of the schema version in the file.
 const SCHEMA: &str = "schema";
@@ -20,7 +22,12 @@ pub(crate) type Migration = fn(&mut Table) -> Result<(), MigrationFailed>;
 pub(crate) struct MigrationFailed;
 
 /// The migrations from the first schema version on, in order; each one raises the version by one.
-pub(crate) const MIGRATIONS: &[Migration] = &[];
+pub(crate) const MIGRATIONS: &[Migration] = &[|table| {
+    table
+        .entry(settings::CONTROL_SIZE)
+        .or_insert_with(|| settings::write_size(ControlSize::Automatic));
+    Ok(())
+}];
 
 /// Applies the migrations that `table` still needs.
 pub(crate) fn migrate(table: &mut Table, migrations: &[Migration]) -> Result<(), SettingsProblem> {

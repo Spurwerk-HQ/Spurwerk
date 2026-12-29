@@ -46,6 +46,7 @@ use crate::docking::panel_menu::PanelCommand;
 use crate::docking::released_panel::ReleasedPanel;
 use crate::docking::window_frames::WindowFrames;
 use crate::key_map::KeyMap;
+use crate::look::TouchStart;
 use crate::safety::SafetyAction;
 use crate::safety::SafetyView;
 use crate::workspace::Workspace;
@@ -78,6 +79,8 @@ pub(crate) enum DockKeys<'a> {
 /// What came of the panels in this frame, beyond the panels themselves.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct DockEvents {
+    /// First contact in any floating window.
+    pub(crate) touch: Option<TouchStart>,
     /// A command that the user started in a floating window.
     pub(crate) command: Option<Command>,
     /// What the user did with a safety control of a floating window.
@@ -215,6 +218,7 @@ impl Docks {
                 self.show_full_screen(ui, context, key);
             });
             self.follow_floating(ui, key);
+            self.events.touch = self.events.touch.or_else(|| TouchStart::in_viewport(ui));
         });
     }
 

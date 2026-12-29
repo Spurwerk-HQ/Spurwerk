@@ -82,7 +82,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 | [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted, in part superseded by ADR-0072 | – |
-| [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted | – |
+| [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted, in part superseded by ADR-0073 | – |
+| [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use flieder_design::Mode as BrandMode;
 use flieder_design::Palette;
+use flieder_design::SymbolInk;
 
 use crate::colour::Colour;
 use crate::contrast::SAFETY_TOKENS;
@@ -31,12 +32,18 @@ use crate::value::Dip;
 use crate::value::Easing;
 use crate::value::TextStyle;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum SafetySurface {
+    Fill(Colour),
+    Symbol(SymbolInk),
+}
+
 /// The values of every token.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Theme {
     mode: Mode,
     /// Only platform palettes need local grounds for otherwise unreadable safety colours.
-    system_surfaces: Option<[Option<Colour>; SAFETY_TOKENS.len()]>,
+    system_surfaces: Option<[Option<SafetySurface>; SAFETY_TOKENS.len()]>,
     colours: Colours<Colour>,
     lengths: Lengths<Dip>,
     text_styles: TextStyles<TextStyle>,
@@ -128,7 +135,7 @@ impl Theme {
 
     pub(crate) fn with_system_surfaces(
         mut self,
-        surfaces: [Option<Colour>; SAFETY_TOKENS.len()],
+        surfaces: [Option<SafetySurface>; SAFETY_TOKENS.len()],
     ) -> Self {
         self.system_surfaces = Some(surfaces);
         self
@@ -143,9 +150,39 @@ impl Theme {
     /// The checked local ground for an otherwise unreadable safety ink on system colours.
     #[must_use]
     pub fn safety_surface(&self, token: ColourToken) -> Option<Colour> {
+        match self.protection(token)? {
+            SafetySurface::Fill(ground) => Some(ground),
+            SafetySurface::Symbol(symbol) => {
+                let rgb = symbol.backing()?;
+                Some(Colour::opaque(rgb.red, rgb.green, rgb.blue))
+            }
+        }
+    }
+
+    /// Approved non-text ink and local backing, if a system surface needs protection.
+    #[must_use]
+    pub fn protected_symbol(&self, token: ColourToken) -> Option<SymbolInk> {
+        match self.protection(token)? {
+            SafetySurface::Fill(_) => None,
+            SafetySurface::Symbol(symbol) => Some(symbol),
+        }
+    }
+
+    fn protection(&self, token: ColourToken) -> Option<SafetySurface> {
         let surfaces = self.system_surfaces.as_ref()?;
         let place = SAFETY_TOKENS.iter().position(|ink| *ink == token)?;
         surfaces.get(place).copied().flatten()
+    }
+
+    /// Flieder's mode for the resolved background and contrast, including custom themes.
+    #[must_use]
+    pub fn display_mode(&self) -> BrandMode {
+        match self.mode {
+            Mode::Light => BrandMode::Light,
+            Mode::Dark => BrandMode::Dark,
+            Mode::HighContrast if self.is_light() => BrandMode::LightContrast,
+            Mode::HighContrast => BrandMode::DarkContrast,
+        }
     }
 
     /// The matching Flieder mode when all shared roles agree with its palette.
@@ -154,12 +191,7 @@ impl Theme {
         if self.uses_system_colours() {
             return None;
         }
-        let mode = match self.mode {
-            Mode::Light => BrandMode::Light,
-            Mode::Dark => BrandMode::Dark,
-            Mode::HighContrast if self.is_light() => BrandMode::LightContrast,
-            Mode::HighContrast => BrandMode::DarkContrast,
-        };
+        let mode = self.display_mode();
         let p = Palette::brand(mode);
         let roles = [
             (ColourToken::SurfaceWindow, p.canvas),

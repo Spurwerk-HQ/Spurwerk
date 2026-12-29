@@ -7,6 +7,11 @@ of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, 
 R-BLD-5, R-BLD-12, ADR-0013, the [synthesis](../research/05-synthesis.md) §2.3 item 7, and part 01
 §3.3 of the research.
 
+For browser publications offer both A4 orientations via keyboard. Use portrait by
+default with 20 mm margins. For landscape keep 20 mm on each side and 15 mm at the
+top and bottom. Preserve the format and scale of existing drawings, templates and
+labels (ADR-0073).
+
 ## 1. Decision
 
 Apply ADR-0072 to fixed documents. Offer Dark, Light, Dark high contrast and Light high

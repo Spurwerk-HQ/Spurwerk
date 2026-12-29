@@ -7,6 +7,7 @@
 use std::ops::ControlFlow;
 
 use spwk_ports_platform::api::ColourScheme;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::LookAsks;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
@@ -85,6 +86,7 @@ fn look(read: impl Fn(&str, &str) -> Option<OwnedValue>) -> PlatformLook {
         contrast,
         motion,
         text_scale,
+        input: InputCapabilities::Unknown,
         cursor_width: None,
     }
 }
@@ -128,6 +130,7 @@ mod tests {
                 contrast: PlatformContrast::High,
                 motion: PlatformMotion::Reduced,
                 text_scale: TextScale::new(1.5),
+                input: InputCapabilities::Unknown,
                 cursor_width: None,
             };
             assert_eq!(look, expected);

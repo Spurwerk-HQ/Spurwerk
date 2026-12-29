@@ -12,3 +12,11 @@
 - At large text sizes, short labels keep the safety controls and release visible.
   Scroll the full stop messages separately with touch or Page Up and Page Down
   (R-UI-26, O-103).
+- Settings remember the preferred control size. Windows checks connected pointer
+  types. Mixed, touch and unknown input retain touch targets (R-UI-10, O-104).
+- Language packs use Flieder's isolated product catalogue. An invalid translation
+  still selects the next available language (R-L10N-1, ADR-0006).
+- Standard actions use the Flieder Tabler outlines. Protected symbols keep their
+  dedicated artwork and contrast checks (R-UI-5, ADR-0022).
+- Personal themes report both safety colour substitutions and other contrast
+  warnings in Settings (R-UI-16).

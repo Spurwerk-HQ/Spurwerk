@@ -1050,14 +1050,32 @@ languages/
 
 ### 7.7 Themes
 
+Corrected 2026-12-29: the initial preference is System (ADR-0072). Dark is the base
+for token resolution. An explicit theme remains selected across changes in system
+colours. For the planned migration of personal packs see
+[O-105 and O-106](../open-points.md) and the [integration contract](../design/shared-components.md#personal-theme-migration).
+
+Control size is independent of the theme, text scale, zoom and available width
+(ADR-0073, [layout and density](../design/system/05-layout-and-density.md#choosing-the-control-size)).
+The desktop keeps the saved choice separate from the simultaneous input capabilities
+in the platform report. The UI kit resolves both again on every change. Only a
+precise-only report permits Comfortable or an explicitly chosen Compact size.
+Any other report, including no report, requires Touch. The desktop processes device
+reports in order. When a touch starts or a floating window has yet to supply its
+input, the desktop waits until all windows have finished hit testing for this frame.
+A first touch before detection or in conflict with a precise-only report triggers
+one fresh request across all windows. The desktop retains Touch until the platform
+confirms a touch device and then its removal. Neither the report nor this override
+is stored in a theme or a Project.
+
 The whole UI takes its look from design tokens, and every theme is a theme pack (ADR-0010): a
 folder with a manifest `theme.toml` (ID, names, version, base theme, mode, author, licence,
 optional fonts and icon set) and token files in TOML that set only what differs from the base.
 
 ```text
 themes/
-├── dark/                bundled; the default theme: every token with a comment, end of every
-│                        chain, and the theme the app starts with
+├── dark/                bundled, every token with a comment, end of every base chain
+│                        and fallback when System receives no colour preference
 ├── light/               bundled
 ├── high-contrast-light/ bundled, WCAG level AAA for text
 ├── high-contrast-dark/  bundled, WCAG level AAA for text
@@ -1114,10 +1132,11 @@ spikes.
   the deviations that egui forces.
   `ui-kit` implements its components by composition. The gallery (R-UI-17) shows them.
   A UI change that needs something new changes the design system first.
-- **[Flieder UI](../design/shared-components.md)** (ADR-0071, ADR-0072). The
+- **[Flieder UI](../design/shared-components.md)** (ADR-0071, ADR-0072, ADR-0073). The
   `theme`, `l10n` and `ui-kit` boundaries take `flieder-design`, `flieder-i18n` and
-  `flieder-egui` respectively at the same reviewed version. The language binding stays test-only until
-  the shared catalogue can disable built-ins and automatic labels. System resolves to a standard
+  `flieder-egui` respectively at the same reviewed version. Build one strict catalogue per
+  pack without implicit functions or injected labels. Keep the product fallback chain,
+  diagnostic lines and formatting conventions (§7.6). System resolves to a standard
   appearance or platform colours. A fixed choice can also be Dimmed or a user pack.
   Use the shared component API first. The current controls retain their keyboard,
   accessibility and safety contracts until the corresponding shared variants pass review.
@@ -1131,6 +1150,14 @@ spikes.
   choice and expanded state or a value text. Until it does, `ui-kit` must give
   Orca the choice as a selected child of the field (O-37). macOS follows once a Mac is
   available (O-74).
+- **Input devices:** Resolve the saved control size against all detected pointer kinds.
+  The Windows appearance worker reads the [WinRT pointer list](https://learn.microsoft.com/en-us/windows/apps/develop/input/identify-input-devices)
+  on its normal reads, including focus changes and the periodic refresh. Mouse and pen
+  are precise. Any touch device makes a precise set hybrid. An absent, partial or
+  unrecognised report is Unknown. The [Linux settings portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html)
+  has no complete pointer inventory. Keep Unknown where no reliable adapter is
+  available. Store only the preference, never a device list or an identifier.
+  These bindings were checked on 2026-12-29 (ADR-0073).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling between
   the design system's text floor and the platform's maximum, a factor below 1.0 included (O-78,
@@ -1325,6 +1352,14 @@ spikes.
   the components that Cargo does not know (ADR-0014 rule 8).
 
 ### 8.1 Data root and the installation lifecycle
+
+The settings file in the data root uses schema 2. Its `control-size` key stores
+`automatic`, `compact`, `comfortable` or `touch`. A missing value means `automatic`.
+When upgrading from schema 1, keep a valid `control-size` value. If the key is
+missing or invalid, use `automatic`. Report an invalid value separately. Migrate
+in memory and preserve the other settings, including unknown keys. Only saving
+the settings writes the new schema. A newer schema stays protected from writes.
+The settings file keeps its existing backup and removal scope.
 
 Everything the app writes for a user lives under one **data root** (R-NF-14, ADR-0015). The
 `platform` port resolves it once at start; no other code builds a path to user data.
@@ -1559,7 +1594,7 @@ workspace with the features this table names and no others.
 | Toolchain | Rust stable, edition 2024 | 1.101.0 | Pinned in `rust-toolchain.toml`; the minimum Rust version (`rust-version`) is 1.101, changed by @greluc on 2026-12-09 from 1.100.1 (O-76), because release builds use Cargo's `trim-paths`, which is stable only from 1.101 (O-51); not released on 2026-12-09, so M0a pins it once it is released and verified; egui 0.38 needs 1.95. Checked 2026-12-21: stable is 1.100.1, beta 1.101.0-beta.7 (2026-12-17); the Cargo book dates Cargo 1.101 to 2026-12-24 with `profile.trim-paths` stable, and the beta builds a crate with `trim-paths` and `rust-version = "1.101"` without `-Z` flags; every crate of the M0 and M1 probe declares at most 1.96. Updated 2026-12-24: 1.101.0 is released (2026-12-24) and pinned; its release notes name `profile.trim-paths` as stable, and its platform floors are those of 1.100.1 |
 | UI | `eframe` / `egui` (wgpu backend) | 0.38.1 | Without default features, listing `wgpu`, `wayland`, `x11`, `accesskit`, `clipboard`; `default_fonts` left out by @greluc on 2026-12-21, so egui's Hack and Ubuntu Light are not bundled and the app loads only the fonts of ADR-0022 rule 2 (Noto Sans, Noto Sans Mono); corrected 2026-12-21, the defaults of 0.38.1 also enable `links` (`webbrowser`), `system_fonts` (fontique, which loads libfontconfig) and `web_screen_reader`; with the list, `winit`'s `wayland-dlopen` is named, or libwayland is linked at build time; `winit`'s `wayland-csd-adwaita` is kept, chosen by @greluc on 2026-12-21, so GNOME, which offers no server-side decorations, draws a frame with the title: it resolves to `sctk-adwaita` 0.10.1 (MIT, pure Rust), embeds the font Cantarell Regular (OFL-1.1), which takes a row in 06 §7 and the third-party notices under ADR-0022 rule 2 when it is pinned in M0b, and runs `gsettings`, `fc-match` and `dbus-send` as child processes; without it the frame is a plain bar without a title. Updated 2026-12-19: 0.38.1, released on 2026-12-15, still requires `wgpu` ^30.0 and `winit` ^0.30.13 |
 | Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
-| Windows known folders, opening files and appearance settings | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Foundation`, `Storage`, `Storage_Streams`, `System` and `UI_ViewManagement`. `UISettings` and `AccessibilitySettings` report appearance changes (§7.8, O-83). `Launcher` opens the user guide in the browser (ADR-0063), and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
+| Windows known folders, opening files and appearance settings | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Devices_Input`, `Foundation`, `Storage`, `Storage_Streams`, `System` and `UI_ViewManagement`. `UISettings` and `AccessibilitySettings` report appearance changes (§7.8, O-83). `Launcher` opens the user guide in the browser (ADR-0063), and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
 | End of the session on Windows | `session-end-guard` | 0.1.0 | Only with a window, in `platform-native` (ADR-0066); `MIT OR Apache-2.0`, a native-code row in §11; it starts a thread of its own (§5.4); read on 2026-12-25 |
 | Priority of the stop threads | `thread-priority` | 3.1.1 | Only with a window, in `app`, for the latch and the lanes; the choice that ADR-0011 rule 3 leaves to the milestone that builds the path. It sets `THREAD_PRIORITY_HIGHEST` on Windows, without privileges. On Linux `app` asks for one niceness after another, from -20 up to -1, and keeps the first that the kernel grants: with a raised `RLIMIT_NICE` the lowest that the limit permits, with `CAP_SYS_NICE` -20. Most systems permit no negative niceness, so there the threads keep the normal priority; the program asks for no privilege, and the fault-injection suite also runs that way (§12). On macOS it asks for the highest priority of the policy the thread has; the call succeeds, but the priority that then takes effect has not been measured on a native Mac yet (O-74). A refusal goes into the log as a warning and changes nothing else. A higher priority only shortens the wait for a processor: it replaces neither the separate path nor the 50 ms measurement on the reference hardware (O-52). Read at source on 2026-12-25: MIT, `rust-version` 1.85, no `build.rs`, no threads or connections of its own; `unsafe` only around the calls of the platform, covered by the system-bindings row of §11; every crate it depends on was in the tree already. @greluc verified the licence, the registry checksum and the platform code and kept the crate on 2026-12-25 |
 | Clock that counts sleep | `rustix` | 1.1.7 | Only with a window and only on Linux and macOS, in `app`, without default features, with `std` and `time`; chosen by @greluc on 2026-12-25. `clock_gettime` reads `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on macOS, both of which go on while the computer sleeps, so the watchdogs of §5.4 see the whole gap; the standard library offers neither. Windows needs nothing, because its `Instant` counts sleep. Read at source on 2026-12-25: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT, `rust-version` 1.65, no compiled C, a `build.rs` that only asks the compiler what it supports, no threads or connections of its own; already in the tree through the windowing crates, covered by the system-bindings row of §11 |
@@ -1568,7 +1603,7 @@ workspace with the features this table names and no others.
 | Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.1, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
 | Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
-| Table and list | Flieder UI target in `ui-kit` (§7.8), with the existing egui control pending that API | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
+| Table and list | Flieder UI collections in `ui-kit` (§7.8), with existing editing and accessibility controls until the full contract passes | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows), which @greluc kept on 2026-12-21 as the fallback for machines without Vulkan, DX12 or Metal |
 | Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |
@@ -1610,8 +1645,10 @@ workspace with the features this table names and no others.
 | 3D assets | `gltf` | 1.4.1 | MIT OR Apache-2.0; no `unsafe` and no native code; without its default `import` feature, decided by @greluc on 2026-12-21, as it reads `file:` paths that an asset names; no release since 2024-05-10, with unreleased fixes on its main branch (read 2026-12-21) |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
+| Product catalogues | `flieder-i18n`, `unic-langid` | 0.3.0, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
+| Shared action icons | `flieder-egui` with `icons` | 0.3.0 | [Verified sources](../design/shared-components.md#source-review-on-29-december-2026). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but

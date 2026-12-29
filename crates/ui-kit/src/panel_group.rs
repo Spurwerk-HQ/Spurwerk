@@ -25,10 +25,10 @@ use crate::focus;
 use crate::kit::Kit;
 use crate::menu_button::MenuButton;
 use crate::state;
+use crate::tab_strip;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
 use crate::tab_strip::TabStrip;
-use crate::text;
 
 /// A panel in a header.
 #[derive(Clone, Copy, Debug)]
@@ -180,14 +180,10 @@ impl<'a> PanelGroup<'a> {
             let width = if least > header.width() {
                 let padding = kit.length(LengthToken::Space3);
                 self.panels.iter().fold(header.height(), |width, panel| {
-                    let label = text::line(
-                        ui,
-                        panel.title,
-                        kit.font(TextToken::BodyStrong),
-                        f32::INFINITY,
-                    );
-                    let title = (label.size().x + 2.0 * padding)
-                        .min(header.width())
+                    let label = tab_strip::label_width(ui, kit, TextToken::BodyStrong, panel.title);
+                    // The focused title needs the scroll area's clearance on both edges.
+                    let title = (label + 2.0 * padding)
+                        .min(header.width() - 2.0 * gap)
                         .max(target);
                     width + title + gap
                 })

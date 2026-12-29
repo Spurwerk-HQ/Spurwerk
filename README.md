@@ -14,6 +14,13 @@ theme in Settings.
 The independent emergency stop and track power controls keep their reserved symbols
 and safety colours.
 
+Settings show any safety colour replacements alongside other contrast warnings
+for personal themes.
+
+Choose the control size in Settings. Touch, mixed or unknown devices keep the
+larger targets. The offline guide offers separate screen and print colours and a
+choice of A4 portrait or landscape.
+
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's

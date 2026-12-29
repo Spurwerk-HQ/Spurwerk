@@ -133,7 +133,6 @@ impl<'a> TextField<'a> {
         let line = TextLine {
             access: self.access,
             error: self.error,
-            placeholder: "",
             mark: None,
             space_at_end: 0.0,
         };

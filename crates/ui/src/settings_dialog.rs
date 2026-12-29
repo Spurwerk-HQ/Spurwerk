@@ -11,6 +11,7 @@ use spwk_l10n::api::Language;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::Shortcut;
 use spwk_shared_kernel::api::MessageId;
@@ -23,6 +24,7 @@ use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::Platform;
+use spwk_ui_kit::api::SizePicker;
 use spwk_ui_kit::api::Tabs;
 
 use crate::command;
@@ -60,6 +62,7 @@ pub(crate) struct SettingsView<'a> {
     pub(crate) themes: &'a [InstalledTheme],
     /// The ID of the theme that the user chose.
     pub(crate) theme: Option<&'a str>,
+    pub(crate) control_size: ControlSize,
     pub(crate) scale: UiScale,
     pub(crate) display: DisplayPath,
     pub(crate) key_map: &'a KeyMap,
@@ -73,6 +76,8 @@ pub(crate) enum Change {
     Language(String),
     /// A fixed theme or the desktop preference.
     Theme(Option<String>),
+    /// The size of controls.
+    ControlSize(ControlSize),
     /// Another size.
     Scale(UiScale),
     /// Another way to the desktop from the next start.
@@ -125,6 +130,19 @@ impl SettingsDialog {
     }
 }
 
+fn choose_size(ui: &mut Ui, view: &SettingsView<'_>, saved: ControlSize) -> Option<ControlSize> {
+    let translator = view.translator;
+    SizePicker {
+        label: &translator.text(MessageId::new("settings-control-size")),
+        automatic: &translator.text(MessageId::new("settings-control-size-automatic")),
+        comfortable: &translator.text(MessageId::new("settings-control-size-comfortable")),
+        compact: &translator.text(MessageId::new("settings-control-size-compact")),
+        touch: &translator.text(MessageId::new("settings-control-size-touch")),
+        override_notice: &translator.text(MessageId::new("settings-control-size-large")),
+    }
+    .show(ui, view.kit, saved)
+}
+
 /// Says that changes are not kept, once that is so.
 fn show_save_state(ui: &mut Ui, view: &SettingsView<'_>) {
     let id = match view.save {
@@ -169,6 +187,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let field = DropDown::new("scale", &label, &names);
     let scale = field.show(ui, view.kit, current.unwrap_or_default());
     let scale = scale.and_then(|index| scales.get(index));
+    let size = choose_size(ui, view, view.control_size);
 
     let mut display = None;
     if view.kit.platform() == Platform::Linux {
@@ -179,6 +198,7 @@ fn general_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
         .map(|one| Change::Language(one.tag().to_owned()))
         .or(theme)
         .or_else(|| scale.map(|one| Change::Scale(*one)))
+        .or_else(|| size.map(Change::ControlSize))
         .or(display)
 }
 
@@ -259,21 +279,22 @@ fn language_text(language: &Language, translator: &Translator) -> String {
 
 /// Says which colours of a theme are hard to see, once some are.
 fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
+    let count = theme.contrast_problems().len();
+    if theme.replaced().is_empty() {
+        let id = MessageId::new("settings-theme-low-contrast");
+        return (count > 0).then(|| {
+            translator.text_with(id, &Arguments::new().number("count", Number::whole(count)))
+        });
+    }
     let replaced: Vec<_> = theme.replaced().iter().map(|token| token.name()).collect();
-    if !replaced.is_empty() {
-        let tokens = replaced.join(", ");
-        let arguments = Arguments::new().text("tokens", &tokens);
+    let tokens = replaced.join(", ");
+    let arguments = Arguments::new().text("tokens", &tokens);
+    if count == 0 {
         let id = MessageId::new("settings-theme-safety-colours");
         return Some(translator.text_with(id, &arguments));
     }
-    let count = u32::try_from(theme.contrast_problems().len()).unwrap_or(u32::MAX);
-    let number = Number {
-        value: count.into(),
-        decimals: 0,
-    };
-    let arguments = Arguments::new().number("count", number);
-    let id = MessageId::new("settings-theme-low-contrast");
-    (count > 0).then(|| translator.text_with(id, &arguments))
+    let id = MessageId::new("settings-theme-combined-warning");
+    Some(translator.text_with(id, &arguments.number("count", Number::whole(count))))
 }
 
 const fn percent(value: f64) -> Number {

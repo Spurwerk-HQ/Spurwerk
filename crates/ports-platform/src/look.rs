@@ -11,9 +11,39 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
+/// The user's preferred target size, independent of the current input devices.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ControlSize {
+    /// Follow the platform's input capabilities.
+    #[default]
+    Automatic,
+    /// Use the regular desktop size where possible.
+    Comfortable,
+    /// Allow smaller targets only with exclusively precise input.
+    Compact,
+    /// Keep touch targets with every input method.
+    Touch,
+}
+
+/// The capabilities of all attached pointers, independent of the last event.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum InputCapabilities {
+    /// No complete report is available.
+    #[default]
+    Unknown,
+    /// Every detected pointer is precise.
+    Precise,
+    /// Precise and touch input are both available.
+    Hybrid,
+    /// Only touch input is available.
+    Touch,
+}
+
 /// Platform preferences with defaults for unreported settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PlatformLook {
+    /// What the attached pointers support.
+    pub input: InputCapabilities,
     /// Whether the user prefers light or dark programs.
     pub scheme: PlatformScheme,
     /// How strong the user wants differences between colours.

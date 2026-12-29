@@ -4,12 +4,15 @@
 //! The theme System contrast, made of the colours of a contrast theme of the platform (design
 //! system 03 §3).
 
+use flieder_design::SymbolInk;
+
 use crate::colour::Colour;
 use crate::contrast;
 use crate::contrast::SAFETY_TOKENS;
 use crate::error::ThemeError;
 use crate::installed::InstalledTheme;
 use crate::manifest::Mode;
+use crate::theme::SafetySurface;
 use crate::theme::Theme;
 use crate::token::ColourToken;
 use crate::token::ColourToken as C;
@@ -183,12 +186,24 @@ pub fn system_contrast(
         {
             return None;
         }
-        let source = if replaced.contains(&token) {
-            second
+        let (source, alternate) = if replaced.contains(&token) {
+            (second, first)
         } else {
-            first
+            (first, second)
         };
-        Some(source.theme().colour(C::SurfaceWindow))
+        let ground = source.theme().colour(C::SurfaceWindow);
+        if !matches!(token, C::SafetyStopFill | C::StatusErrorText)
+            && let Some(surface) = colours.window.opaque_rgb()
+            && let Some(ink) = theme.colour(token).opaque_rgb()
+            && let Some(other) = alternate.theme().colour(token).opaque_rgb()
+            && let Some(backing) = ground.opaque_rgb()
+            && let Some(symbol) = SymbolInk::resolve(surface, [ink, other], backing)
+            && symbol.ink() == ink
+            && symbol.backing().is_some()
+        {
+            return Some(SafetySurface::Symbol(symbol));
+        }
+        Some(SafetySurface::Fill(ground))
     });
     let theme = theme.with_system_surfaces(surfaces);
     for token in SAFETY_TOKENS {

@@ -35,7 +35,7 @@ impl Shown<'_> {
         viewport: Rect,
         kept: &mut Kept,
     ) -> Option<TableRequest> {
-        let height = self.kit.length(LengthToken::SizeRowDense);
+        let height = self.row.minimum.y;
         let count = self.rows.count();
         #[expect(clippy::cast_precision_loss, reason = "egui scrolls in f32")]
         ui.set_height(height * count as f32);
@@ -95,10 +95,11 @@ impl Shown<'_> {
         for (index, column) in self.table.columns.iter().enumerate() {
             let cell = self.cell(rect, index);
             let place = cell.shrink2(vec2(kit.length(LengthToken::Space2), 0.0));
-            let font = kit.font(match column.kind {
+            let mut font = kit.font(match column.kind {
                 ColumnKind::Text => TextToken::Body,
                 ColumnKind::Number => TextToken::Number,
             });
+            font.size = self.row.font.size;
             let value = self.rows.text(row, index);
             let line = text::line(ui, &value, font, place.width());
             if line.elided && hovered.is_some_and(|at| cell.contains(at)) {

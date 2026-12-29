@@ -142,6 +142,7 @@ fn parse(content: &[u8], migrations: &[Migration]) -> Result<Table, SettingsProb
 mod tests {
     use std::collections::BTreeMap;
 
+    use spwk_ports_platform::api::ControlSize;
     use spwk_testkit::api::FakeFileService;
     use toml::Value;
 
@@ -177,11 +178,90 @@ mod tests {
         String::from_utf8(files.read(&folder().join(name), LIMIT).unwrap()).unwrap()
     }
 
-    /// Schema version 2 names the setting `language`, which version 1 called `locale`.
+    /// An example migration that requires a locale entry.
     fn rename_locale(table: &mut Table) -> Result<(), MigrationFailed> {
         let locale = table.remove("locale").ok_or(MigrationFailed)?;
         table.insert("language".to_owned(), locale);
         Ok(())
+    }
+
+    const CONTROL_SIZES: [(ControlSize, &str); 4] = [
+        (ControlSize::Comfortable, "comfortable"),
+        (ControlSize::Compact, "compact"),
+        (ControlSize::Touch, "touch"),
+        (ControlSize::Automatic, "automatic"),
+    ];
+
+    #[test]
+    fn upgrading_to_control_sizes_preserves_the_file_until_save() {
+        let files = FakeFileService::default();
+        let old = "schema = 1\nscale = 150\nother = true\n";
+        write(&files, old);
+        let (mut store, problems) = SettingsStore::load(&files, folder());
+        assert_eq!(problems, []);
+        assert_eq!(store.settings().control_size, ControlSize::Automatic);
+        assert_eq!(store.settings().scale, Some(150));
+        assert_eq!(text(&files, FILE), old);
+        for (size, name) in CONTROL_SIZES {
+            let mut settings = store.settings().clone();
+            settings.control_size = size;
+            store.save(&files, settings).unwrap();
+            let saved = text(&files, FILE);
+            assert!(saved.contains("schema = 2"));
+            assert!(saved.contains(&format!("control-size = \"{name}\"")));
+            assert!(saved.contains("other = true"));
+            let (loaded, problems) = SettingsStore::load(&files, folder());
+            assert_eq!(problems, []);
+            assert_eq!(loaded.settings().control_size, size);
+            assert_eq!(loaded.settings().scale, Some(150));
+        }
+    }
+
+    fn check_existing_size(
+        schema: u8,
+        name: &str,
+        expected: ControlSize,
+        problems: &[SettingsProblem],
+    ) {
+        let files = FakeFileService::default();
+        let original = format!(
+            "schema = {schema}\ncontrol-size = \"{name}\"\nscale = 125\ntheme = \"dark\"\nother = true\n"
+        );
+        write(&files, &original);
+        let (mut store, errors) = SettingsStore::load(&files, folder());
+        assert_eq!(errors, problems, "{original}");
+        assert_eq!(text(&files, FILE), original);
+        let settings = Settings {
+            control_size: expected,
+            scale: Some(125),
+            theme: Some("dark".to_owned()),
+            ..Settings::default()
+        };
+        assert_eq!(store.settings(), &settings, "{original}");
+        store.save(&files, settings).expect("save the chosen size");
+        let saved = text(&files, FILE);
+        assert!(saved.contains("schema = 2"));
+        assert!(saved.contains("other = true"));
+        let (loaded, errors) = SettingsStore::load(&files, folder());
+        assert_eq!(errors, []);
+        assert_eq!(loaded.settings(), store.settings());
+    }
+
+    #[test]
+    fn a_valid_control_size_in_schema_one_survives_the_upgrade() {
+        for (size, name) in CONTROL_SIZES {
+            check_existing_size(1, name, size, &[]);
+        }
+    }
+
+    #[test]
+    fn invalid_control_sizes_leave_other_preferences_intact() {
+        let problems = [SettingsProblem::WrongValue {
+            name: "control-size",
+        }];
+        for schema in [1, 2] {
+            check_existing_size(schema, "small", ControlSize::Automatic, &problems);
+        }
     }
 
     #[test]
@@ -194,7 +274,7 @@ mod tests {
         let (store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, []);
         assert_eq!(store.settings(), &german());
-        let expected = "language = \"de-DE\"\nscale = 125\nschema = 1\ntheme = \"dark\"\n\n\
+        let expected = "control-size = \"automatic\"\nlanguage = \"de-DE\"\nscale = 125\nschema = 2\ntheme = \"dark\"\n\n\
             [shortcuts]\nquit = \"\"\nsettings = \"Primary+K\"\n";
         assert_eq!(text(&files, FILE), expected);
     }
@@ -255,11 +335,11 @@ mod tests {
     #[test]
     fn a_newer_file_is_never_overwritten() {
         let files = FakeFileService::default();
-        write(&files, "schema = 2\n");
+        write(&files, "schema = 3\n");
         let (mut store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, [SettingsProblem::Newer]);
         assert_eq!(store.save(&files, german()), Err(SaveError::Protected));
-        assert_eq!(text(&files, FILE), "schema = 2\n");
+        assert_eq!(text(&files, FILE), "schema = 3\n");
     }
 
     #[test]

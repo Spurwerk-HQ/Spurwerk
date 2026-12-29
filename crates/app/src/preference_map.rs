@@ -27,6 +27,7 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
     });
     let preferences = Preferences {
         language: settings.language.clone(),
+        control_size: settings.control_size,
         theme: settings.theme.clone(),
         scale: scale.flatten().unwrap_or_default(),
         shortcuts: settings.shortcuts.clone(),
@@ -55,6 +56,7 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     });
     Settings {
         language: preferences.language.clone(),
+        control_size: preferences.control_size,
         theme: preferences.theme.clone(),
         scale: scale.map(|scale| scale.percent().into()),
         shortcuts: preferences.shortcuts.clone(),
@@ -89,6 +91,7 @@ mod tests {
         let settings = Settings {
             language: Some("de-DE".to_owned()),
             theme: Some("dark".to_owned()),
+            control_size: spwk_ports_platform::api::ControlSize::Compact,
             scale: Some(125),
             shortcuts: shortcuts.into(),
             window: Some(StoredPlace {

@@ -56,8 +56,15 @@ pub(crate) fn border(ui: &Ui, error: Option<&str>, hovered: bool) -> ColourToken
 }
 
 /// Adds the box of the field `id` over the whole width, for a value that is not typed.
-pub(crate) fn field_box(ui: &mut Ui, kit: &Kit, id: Id, error: Option<&str>) -> FieldBox {
-    let size = vec2(ui.available_width(), kit.length(LengthToken::SizeControl));
+pub(crate) fn field_box(
+    ui: &mut Ui,
+    kit: &Kit,
+    id: Id,
+    error: Option<&str>,
+    content_height: f32,
+) -> FieldBox {
+    let height = kit.length(LengthToken::SizeControl).max(content_height);
+    let size = vec2(ui.available_width(), height);
     let (_, rect) = ui.allocate_space(size);
     let response = ui.interact(rect, id, Sense::click());
     let content = if response.enabled() {
@@ -92,9 +99,14 @@ pub(crate) fn error(ui: &mut Ui, kit: &Kit, id: Id, error: &str) {
         ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space1);
         let icon = kit.length(LengthToken::SizeIconSmall);
         let (_, place) = ui.allocate_space(vec2(icon, icon));
-        kit.protect(ui.painter(), place, ColourToken::StatusError);
-        let colour = kit.colour(ColourToken::StatusError);
-        mark::paint(ui.painter(), kit, place, Mark::Error, colour);
+        kit.paint_symbol(
+            ui.painter(),
+            place,
+            ColourToken::StatusError,
+            |painter, colour| {
+                mark::paint(painter, kit, place, Mark::Error, colour);
+            },
+        );
         let style = (TextToken::Caption, ColourToken::StatusErrorText);
         text::paragraph(ui, kit, id, error, style);
         ui.accesskit_node_builder(id, |node| node.set_live(Live::Polite));

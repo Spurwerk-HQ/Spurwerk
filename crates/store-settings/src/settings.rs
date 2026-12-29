@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
 use toml::Table;
@@ -18,6 +19,7 @@ use crate::problem::SettingsProblem;
 
 const LANGUAGE: &str = "language";
 const THEME: &str = "theme";
+pub(crate) const CONTROL_SIZE: &str = "control-size";
 const SCALE: &str = "scale";
 const SHORTCUTS: &str = "shortcuts";
 const WINDOW: &str = "window";
@@ -34,6 +36,8 @@ pub struct Settings {
     pub language: Option<String>,
     /// The ID of the theme.
     pub theme: Option<String>,
+    /// The user's choice before accounting for the current input devices.
+    pub control_size: ControlSize,
     /// The size of the user interface in per cent.
     pub scale: Option<u16>,
     /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
@@ -58,6 +62,7 @@ impl Settings {
         Self {
             language: reader.value(LANGUAGE, text),
             theme: reader.value(THEME, text),
+            control_size: reader.value(CONTROL_SIZE, read_size).unwrap_or_default(),
             scale: reader.value(SCALE, |value| u16::try_from(value.as_integer()?).ok()),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
             window: reader.value(WINDOW, StoredPlace::read),
@@ -86,6 +91,7 @@ impl Settings {
         let values = [
             (LANGUAGE, self.language.clone().map(Value::String)),
             (THEME, self.theme.clone().map(Value::String)),
+            (CONTROL_SIZE, Some(write_size(self.control_size))),
             (SCALE, self.scale.map(|scale| Value::Integer(scale.into()))),
             (SHORTCUTS, unless_empty(shortcuts)),
             (WINDOW, self.window.map(|place| Value::Table(place.write()))),
@@ -101,6 +107,26 @@ impl Settings {
             };
         }
     }
+}
+
+fn read_size(value: &Value) -> Option<ControlSize> {
+    match value.as_str()? {
+        "automatic" => Some(ControlSize::Automatic),
+        "comfortable" => Some(ControlSize::Comfortable),
+        "compact" => Some(ControlSize::Compact),
+        "touch" => Some(ControlSize::Touch),
+        _ => None,
+    }
+}
+
+pub(crate) fn write_size(size: ControlSize) -> Value {
+    let name = match size {
+        ControlSize::Automatic => "automatic",
+        ControlSize::Comfortable => "comfortable",
+        ControlSize::Compact => "compact",
+        ControlSize::Touch => "touch",
+    };
+    Value::String(name.to_owned())
 }
 
 struct Reader<'a> {

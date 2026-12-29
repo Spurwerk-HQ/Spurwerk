@@ -26,6 +26,11 @@ settings-theme-low-contrast = { $count ->
    *[other] { $count } Farbkombinationen dieses Themes haben zu wenig Kontrast.
 }
 
+settings-theme-combined-warning = Spurwerk verwendet für { $tokens } die Farben des Basis-Themes. { $count ->
+    [one] { $count } weiteres Farbpaar hat zu wenig Kontrast.
+   *[other] { $count } weitere Farbpaare haben zu wenig Kontrast.
+}
+
 settings-scale = Skalierung
 
 settings-scale-percent = { $percent } %
@@ -38,3 +43,10 @@ display-no-x11 = XWayland ist hier nicht nutzbar, deshalb läuft Spurwerk über 
 settings-not-saved = Die Einstellungen konnten nicht gespeichert werden. Sie gelten bis zum Beenden. Prüfe, ob der Datenordner beschreibbar ist.
 
 settings-protected = Diese Version kann die Einstellungsdatei nicht lesen und ersetzt sie nicht. Änderungen gelten bis zum Beenden.
+
+settings-control-size = Größe der Bedienelemente
+settings-control-size-automatic = Automatisch
+settings-control-size-comfortable = Komfortabel
+settings-control-size-compact = Kompakt
+settings-control-size-touch = Touch
+settings-control-size-large = Die Größe „Touch“ gilt, bis ausschließlich präzise Eingabegeräte erkannt werden. Ihre Auswahl bleibt gespeichert.

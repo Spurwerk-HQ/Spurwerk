@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
+use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::Shortcut;
 
 use crate::docking::arrangement::Arrangements;
@@ -23,6 +24,8 @@ pub struct Preferences {
     pub language: Option<String>,
     /// The ID of the fixed theme. `None` follows the desktop.
     pub theme: Option<String>,
+    /// The saved size of controls before accounting for the input devices.
+    pub control_size: ControlSize,
     /// The size of the user interface.
     pub scale: UiScale,
     /// The changed shortcuts.

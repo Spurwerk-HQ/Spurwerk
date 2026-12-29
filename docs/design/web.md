@@ -3,8 +3,8 @@
 > **Doc type:** Living spec — current. Last reviewed: 2026-12-29.
 
 The pages of [spurwerk.org](../site/README.md) and the [offline guide](../user/README.md)
-share one reading layout. The [Flieder 0.2.0 handbook](https://github.com/greluc/flieder/blob/v0.2.0/brand/handbook.md)
-and [web styles](https://github.com/greluc/flieder/tree/v0.2.0/web) supply the colours, type,
+share one reading layout. The [Flieder 0.3.0 handbook](https://github.com/greluc/flieder/blob/v0.3.0/brand/handbook.md)
+and [web styles](https://github.com/greluc/flieder/tree/v0.3.0/web) supply the colours, type,
 native controls, focus and motion. The [licence register](../plan/06-licence-analysis.md)
 records the revision. The build supplies the default theme tokens and the same local Noto Sans and
 Noto Sans Mono files as the app (ADR-0019). Keep the licences for
@@ -23,23 +23,39 @@ Flieder, Noto and Tabler Icons with the guide and link all three in the chapter 
 - At 320 CSS pixels the guide has one column and a Chapters button. Add a contents column
   from 840 units. Keep chapters available without scripts. Preserve the chapter and section
   when switching the guide language. Allow wide tables to scroll locally and keep their headers.
-- Use the native controls in Flieder. Give pointer targets at least 36 units and gaps of 8.
-  Use 48 and 12 on touch, mixed and unknown input. The public pages offer no compact
-  setting. Use the shared 6-unit corners and 120 ms transition, with no motion when reduced
-  motion is requested.
+- Use the native controls in Flieder. Keep the shared 6-unit corners and 120 ms transition,
+  with no motion when reduced motion is requested.
 
 ## Appearance
 
-System follows the browser's light or dark and contrast preferences. Without a signal it uses
-Dark. Each page opens in System. The Appearance menu also offers Dark, Light, Dark high
-contrast and Light high contrast. These choices affect only the open page. The browser keeps
-control of forced colours. No preference, search text or identifier goes to storage or a URL.
-Without scripts the same pages follow System and remain readable.
+Use one native Appearance disclosure after the navigation links. The guide, site and
+specifications share the localised form. Group the screen and print colours in separate
+fieldsets. Tab moves between groups and the arrow keys change the choice. Keep colours,
+control size and print layout available offline with scripts disabled. Escape closes an open
+disclosure and returns focus to its summary when scripting is available.
 
-The browser's print preview uses Dark for screen reading in System and keeps an explicit
-palette. Select Light paper to print on white. Use A4 portrait with 20 mm margins, 12 pt
-body text on 18 pt lines, repeating table headings and no navigation or controls. Keep the
-version of the guide. A browser printout is separate from the published formats governed
+Start each page in System. Follow the browser's light or dark and contrast preferences with
+Dark as the fallback. Offer Dark, Light, Dark high contrast and Light high contrast. Respect
+forced colours and assistive overrides throughout. Keep choices on the open page. No preference,
+search text or identifier goes to storage or a URL.
+
+Automatic uses Comfortable (36 units with 8 between targets) when the only pointers are precise.
+Only an explicit Compact choice with precise input allows 28 with 6 between targets. Standard actions, switches
+and search retain at least 32 in Compact. Use labels of at least 13, 14 and 16 units in Compact,
+Comfortable and Touch respectively. Touch, mixed and unknown input always use Touch (48 with
+12 between targets), even after an explicit smaller choice. This overrides Flieder's hybrid
+rule. Keep the selected size ready for a return to precise input.
+
+## Printing
+
+Start every browser printout on white paper with Light selected. The Print colours group
+offers Light, Dark, Dark high contrast and Light high contrast independently of the screen
+palette and system contrast preference. Preserve browser-enforced colours. Use native radio
+groups with wrapping labels for all choices. Start with A4 portrait and
+20 mm margins. Offer A4 landscape for wide tables, with 20 mm on the sides and 15 mm at the top
+and bottom. Check the orientation in the print dialogue if the browser ignores named pages.
+Use 12 pt body text on 18 pt lines and repeat table headings. Hide navigation and controls
+and keep the guide version. Browser printouts are separate from the published formats governed
 by [ADR-0019](../adr/0019-user-guide-with-mdbook.md) rule 6.
 
 ## Review
@@ -48,5 +64,5 @@ Build both languages and the specifications. Check local links, redirects, licen
 Exercise the skip link, language switch, Chapters, search, Appearance and reading order by
 keyboard. Check all four modes and System, including forced colours and reduced motion.
 Inspect the result at 320, 600, 840, 1200 and 1600 CSS pixels, with 200% text and 400% zoom.
-Review print preview in colour and greyscale. Complete the CI and manual screen reader
+Check every full label at 320 CSS pixels and 200% text. Review both A4 layouts in colour and greyscale, including without scripts. Complete the CI and manual screen reader
 checks of ADR-0019 before making a conformance claim (R-UI-24, R-DOC-9).

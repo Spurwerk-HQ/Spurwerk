@@ -10,6 +10,16 @@ use std::path::Path;
 /// The text files of the built guide by their path, with `/` between folders.
 pub(crate) type Files = BTreeMap<String, String>;
 
+/// Inserts the page-local controls before any chapter or publisher content.
+pub(crate) fn with_appearance(frame: &str, language: &str) -> String {
+    let controls = if language == "de" {
+        include_str!("../../../docs/user/theme/appearance.de.html")
+    } else {
+        include_str!("../../../docs/user/theme/appearance.en-GB.html")
+    };
+    frame.replacen("@APPEARANCE@", controls.trim_end(), 1)
+}
+
 /// What the address of an e-mail link starts with.
 const MAIL: &str = "mailto:";
 

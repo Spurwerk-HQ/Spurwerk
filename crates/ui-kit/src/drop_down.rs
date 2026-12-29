@@ -17,9 +17,10 @@ use eframe::egui::UiBuilder;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::Availability;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::field;
@@ -184,7 +185,7 @@ impl<'a> DropDown<'a> {
         }
 
         let gap = kit.length(LengthToken::Space2);
-        let height = f32::from(MAX_ROWS) * (kit.length(LengthToken::SizeControl) + gap) - gap;
+        let height = f32::from(MAX_ROWS) * (kit.length(LengthToken::SizeRowDense) + gap) - gap;
         ScrollArea::vertical()
             .max_height(height)
             .show(ui, |ui| {
@@ -289,13 +290,20 @@ fn opened(ui: &Ui, field: &Response, list: Option<OpenList>, selected: usize) ->
 }
 
 fn choice_field(ui: &mut Ui, kit: &Kit, id: Id, choice: &str) -> Response {
-    let field = field::field_box(ui, kit, id, None);
+    let layout = ControlLayout::new(ui, ControlRole::Action);
+    let space = kit.length(LengthToken::SizeIconSmall) + kit.length(LengthToken::Space1);
+    let width = ui.available_width() - 2.0 * kit.length(LengthToken::Space2) - space;
+    let choice = text::wrapped(ui, choice, layout.font, width);
+    let height = layout
+        .minimum
+        .y
+        .max(choice.size().y + 2.0 * ui.spacing().button_padding.y);
+    let field = field::field_box(ui, kit, id, None, height);
     let mut chevron = field.place;
     chevron.min.x = chevron.max.x - kit.length(LengthToken::SizeIconSmall);
     mark::paint(ui.painter(), kit, chevron, Mark::Expand, field.colour);
     let mut place = field.place;
     place.max.x = chevron.min.x - kit.length(LengthToken::Space1);
-    let choice = text::line(ui, choice, kit.font(TextToken::Body), place.width());
     text::paint_line(ui, place, choice, field.colour);
     field.response
 }

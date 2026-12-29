@@ -81,6 +81,13 @@ impl PlatformLooks for LookFollower {
         self.latest
     }
 
+    fn for_each_report(&mut self, visit: &mut dyn FnMut(PlatformLook)) {
+        for report in self.reports.try_iter() {
+            self.latest = Some(report);
+            visit(report);
+        }
+    }
+
     fn ask(&mut self) {
         self.asker.ask();
     }
@@ -114,9 +121,81 @@ mod tests {
     use std::sync::atomic::Ordering;
 
     use spwk_ports_platform::api::ColourScheme;
+    use spwk_ports_platform::api::InputCapabilities;
     use spwk_ports_platform::api::PlatformScheme;
 
     use super::*;
+
+    #[derive(Debug)]
+    struct Pointers;
+
+    impl LookSource for Pointers {
+        fn follow(
+            &self,
+            _asks: &LookAsks,
+            report: &mut dyn FnMut(PlatformLook) -> ControlFlow<()>,
+        ) {
+            for input in [
+                InputCapabilities::Precise,
+                InputCapabilities::Precise,
+                InputCapabilities::Hybrid,
+                InputCapabilities::Touch,
+                InputCapabilities::Unknown,
+                InputCapabilities::Precise,
+            ] {
+                if report(PlatformLook {
+                    input,
+                    ..PlatformLook::default()
+                })
+                .is_break()
+                {
+                    return;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn touch_confirmation_and_removal_between_frames_both_reach_the_window() {
+        let (sender, reports) = mpsc::channel();
+        let mut follower = LookFollower {
+            asker: LookAsks::new().asker(),
+            reports,
+            latest: None,
+            notify: Notifier::default(),
+        };
+        let report = |input| PlatformLook {
+            input,
+            ..PlatformLook::default()
+        };
+        let precise = report(InputCapabilities::Precise);
+        let hybrid = report(InputCapabilities::Hybrid);
+        sender.send(precise).unwrap();
+        assert_eq!(follower.latest(), Some(precise));
+        sender.send(hybrid).unwrap();
+        sender.send(precise).unwrap();
+        let mut received = Vec::new();
+        follower.for_each_report(&mut |look| received.push(look));
+        assert_eq!(received, [hybrid, precise]);
+        assert_eq!(follower.latest(), Some(precise));
+    }
+
+    #[test]
+    fn pointer_changes_reach_the_window_even_when_colours_are_unchanged() {
+        let (sender, reports) = mpsc::channel();
+        follow(&Pointers, &LookAsks::new(), &sender, &Notifier::default());
+        let changes: Vec<_> = reports.try_iter().map(|look| look.input).collect();
+        assert_eq!(
+            changes,
+            [
+                InputCapabilities::Precise,
+                InputCapabilities::Hybrid,
+                InputCapabilities::Touch,
+                InputCapabilities::Unknown,
+                InputCapabilities::Precise,
+            ]
+        );
+    }
 
     /// Reports dark until the first ask and light from then on.
     #[derive(Debug)]
