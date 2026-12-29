@@ -4,6 +4,7 @@
 //! What a language pack says about itself.
 
 use serde::Deserialize;
+use unic_langid::LanguageIdentifier;
 
 use crate::convention::Conventions;
 use crate::error;
@@ -105,6 +106,13 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, LanguageError> {
     }
     if manifest.fallback.len() > MAX_FALLBACKS {
         return Err(wrong(text, "at most 8 fallback languages"));
+    }
+    let tag = manifest
+        .tag
+        .parse::<LanguageIdentifier>()
+        .map_err(|_invalid_tag| wrong_tag(text))?;
+    if tag.to_string() != manifest.tag {
+        return Err(wrong_tag(text));
     }
     Ok(manifest)
 }

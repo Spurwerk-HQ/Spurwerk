@@ -17,11 +17,12 @@ use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::floating_list;
@@ -287,9 +288,10 @@ fn hold_focus(ui: &Ui, id: Id) {
 /// Draws one title; `active` is set for the current one.
 fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> Response {
     let padding = kit.inset();
-    let font = kit.font(TextToken::Body);
+    let layout = ControlLayout::new(ui, ControlRole::Toolbar);
+    let font = layout.font.clone();
     let label = text::line(ui, name, font, f32::INFINITY);
-    let height = kit.length(LengthToken::SizeControl);
+    let height = kit.length(LengthToken::SizeRowDense).max(layout.minimum.y);
     let width = (label.size().x + 2.0 * padding).max(kit.length(LengthToken::SizeTargetMin));
     let (_, rect) = ui.allocate_space(vec2(width, height));
     let is_open = active.is_some_and(|active| active.list.is_some());
@@ -299,6 +301,7 @@ fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> 
         Sense::click() - Sense::FOCUSABLE
     };
     let response = ui.interact(rect, id, sense);
+    let rect = layout.surface(rect);
     response.widget_info(|| WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), name));
     popup::expose(ui, &response, HasPopup::Menu, is_open);
     if is_open || kit.shows_hover(&response) || response.has_focus() {

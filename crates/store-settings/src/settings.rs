@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
 use toml::Table;
@@ -22,6 +23,7 @@ const FOLLOWS_SYSTEM: &str = "follows-system";
 const LIGHT_THEME: &str = "light-theme";
 const DARK_THEME: &str = "dark-theme";
 const REDUCED_MOTION: &str = "reduced-motion";
+pub(crate) const CONTROL_SIZE: &str = "control-size";
 const SCALE: &str = "scale";
 const SHORTCUTS: &str = "shortcuts";
 const WINDOW: &str = "window";
@@ -53,6 +55,8 @@ pub struct Settings {
     pub dark_theme: Option<String>,
     /// Whether nothing moves.
     pub reduced_motion: Option<bool>,
+    /// The user's choice before accounting for the current input devices.
+    pub control_size: ControlSize,
     /// The size of the user interface in per cent.
     pub scale: Option<u16>,
     /// The shortcuts that differ from the defaults, by command ID; `None` where no keys start the
@@ -95,6 +99,7 @@ impl Settings {
             light_theme: reader.value(LIGHT_THEME, text),
             dark_theme: reader.value(DARK_THEME, text),
             reduced_motion: reader.value(REDUCED_MOTION, Value::as_bool),
+            control_size: reader.value(CONTROL_SIZE, read_size).unwrap_or_default(),
             scale: reader.value(SCALE, number),
             shortcuts: reader.entries(SHORTCUTS, |keys| shortcut(keys).ok()),
             window: reader.value(WINDOW, StoredPlace::read),
@@ -134,6 +139,7 @@ impl Settings {
             (LIGHT_THEME, self.light_theme.clone().map(Value::String)),
             (DARK_THEME, self.dark_theme.clone().map(Value::String)),
             (REDUCED_MOTION, self.reduced_motion.map(Value::Boolean)),
+            (CONTROL_SIZE, Some(write_size(self.control_size))),
             (SCALE, whole(self.scale)),
             (SHORTCUTS, unless_empty(shortcuts)),
             (WINDOW, self.window.map(|place| Value::Table(place.write()))),
@@ -159,6 +165,26 @@ impl Settings {
             };
         }
     }
+}
+
+fn read_size(value: &Value) -> Option<ControlSize> {
+    match value.as_str()? {
+        "automatic" => Some(ControlSize::Automatic),
+        "comfortable" => Some(ControlSize::Comfortable),
+        "compact" => Some(ControlSize::Compact),
+        "touch" => Some(ControlSize::Touch),
+        _ => None,
+    }
+}
+
+pub(crate) fn write_size(size: ControlSize) -> Value {
+    let name = match size {
+        ControlSize::Automatic => "automatic",
+        ControlSize::Comfortable => "comfortable",
+        ControlSize::Compact => "compact",
+        ControlSize::Touch => "touch",
+    };
+    Value::String(name.to_owned())
 }
 
 struct Reader<'a> {

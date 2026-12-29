@@ -350,6 +350,11 @@ judged at one glance (R-UI-17).
   examples work, so that each can be tried by pointer and keyboard.
 - The controls for safety do nothing, and a sentence above them says so. When one is pressed, the
   gallery says it again. The throttles say that they drive nothing.
+- The control size example shows all four choices, the size determined for Automatic
+  and a notice when device capabilities override the sample. Changing the example
+  leaves the real preference and the size of the surrounding gallery alone.
+  Check the five separate states against real interaction. The preview of the size
+  picker awaits a stable shared API ([O-108](../../open-points.md)).
 - A component without an example fails `cargo xtask check`.
 
 ## 21. Settings

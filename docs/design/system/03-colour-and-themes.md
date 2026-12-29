@@ -77,7 +77,7 @@ keeps its own palette.
 
 ## 4. Surfaces, borders and text
 
-The [Flieder roles](https://github.com/greluc/flieder/blob/v0.2.0/docs/design/README.md)
+The [Flieder roles](https://github.com/greluc/flieder/blob/v0.3.0/docs/design/README.md)
 supply the four standard appearances. The window uses the canvas role, panels the panel role
 and inputs and raised surfaces the control role. Outline controls, give hover an edge and
 distinguish a pressed item from the persistent selection. Separate large groups with space.
@@ -219,6 +219,12 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 | `scene.grid` | `#3A3E44` | `#C4C8CD` | `#2C2F33` | `#6E6E6E` | `#8A8A8A` |
 
 ## 11. Measured contrast
+
+When an installed theme needs both safety substitutions and other contrast warnings,
+show the replaced tokens and the number of remaining failures together in the visible
+hint and its accessible description. Compare the original ratio with the minimum.
+If they would display as the same number, describe the contrast as just below the
+minimum. Keep the exact personal values in the source pack.
 
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-29 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair

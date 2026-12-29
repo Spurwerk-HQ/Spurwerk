@@ -11,6 +11,8 @@ use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_PAGE_WIDTH;
 use spwk_theme::api::TextToken;
@@ -57,7 +59,7 @@ impl<'a> PageList<'a> {
     ) -> Option<usize> {
         let id = ui.make_persistent_id(self.key);
         let labels = self.names.iter().map(|name| {
-            let font = kit.font(TextToken::Body);
+            let font = ControlLayout::new(ui, ControlRole::TextSegment).font;
             text::line(ui, name, font, f32::INFINITY).size().x
         });
         let list = labels.fold(0.0, f32::max) + 2.0 * kit.length(LengthToken::Space3);

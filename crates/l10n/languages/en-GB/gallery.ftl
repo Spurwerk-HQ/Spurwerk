@@ -269,3 +269,6 @@ gallery-durations = Durations
 gallery-seconds = { $seconds } s
 # Heading above curves that show how a motion speeds up and slows down.
 gallery-easings = Easings
+
+# Below the control size example in the gallery when the available devices require larger targets.
+gallery-control-size-override = This example uses Touch for touch, mixed or unknown input.

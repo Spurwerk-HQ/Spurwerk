@@ -11,18 +11,24 @@ because everything in them is shown to the reader: they are a living reference a
 | `book.toml` | The settings of mdBook, and the pages that the help command opens |
 | `src/` | The chapters in English, listed in `SUMMARY.md` |
 | `po/de.po` | The German translation |
-| `theme/` | The templates of a page and of a page that only leads on |
+| `theme/` | The page and redirect templates and the two localised Appearance forms |
 | `assets/` | The Flieder web styles, their MIT licence, page layout and scripts. The build adds the app’s default theme (`tokens.css`), its Noto files and the licences for Noto and Tabler Icons |
 
 ## Shared web assets
 
 The [web chapter](../design/web.md) also covers the website and specifications.
-Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens.css`
+Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens-radio.css`
 as `flieder-tokens.css`, `web/flieder.css` under its own name and `LICENSE-MIT` as
 `flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to both stylesheets and
-point the two Noto Sans URLs at the local files beside them. Keep layout rules in
-`guide.css` and the page's Appearance choices in `appearance.js`. The English and German
-interface labels belong to the guide theme (ADR-0019 rule 2).
+point the two Noto Sans URLs at the local files beside them. In the token sheet, place one
+print block after the screen choices and before forced colours. Use the four matching
+palette declarations with the `print` group, defaulting to Light with its white panel
+as the paper surface. Keep layout rules in
+`guide.css`. The English and German interface labels belong to the guide theme (ADR-0019
+rule 2). The build places the corresponding `theme/appearance.*.html` in the header of each
+reading page, including the website and specifications. Colours, control size and A4 layout
+work without scripts in browsers supporting `:has()`. The `appearance.js` script adds Escape,
+navigation markers and keyboard access to wide tables.
 
 ## Building
 

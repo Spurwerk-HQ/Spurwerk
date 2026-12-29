@@ -213,18 +213,19 @@ fn token_names(tokens: &[ColourToken]) -> String {
 
 /// Says which colours of a theme are hard to see, once some are.
 fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
-    if !theme.replaced().is_empty() {
-        let tokens = token_names(theme.replaced());
-        let arguments = Arguments::new().text("tokens", &tokens);
+    let count = theme.contrast_problems().len();
+    if theme.replaced().is_empty() {
+        let id = MessageId::new("settings-theme-low-contrast");
+        return (count > 0).then(|| {
+            translator.text_with(id, &Arguments::new().number("count", Number::whole(count)))
+        });
+    }
+    let tokens = token_names(theme.replaced());
+    let arguments = Arguments::new().text("tokens", &tokens);
+    if count == 0 {
         let id = MessageId::new("settings-theme-safety-colours");
         return Some(translator.text_with(id, &arguments));
     }
-    let count = u32::try_from(theme.contrast_problems().len()).unwrap_or(u32::MAX);
-    let number = Number {
-        value: count.into(),
-        decimals: 0,
-    };
-    let arguments = Arguments::new().number("count", number);
-    let id = MessageId::new("settings-theme-low-contrast");
-    (count > 0).then(|| translator.text_with(id, &arguments))
+    let id = MessageId::new("settings-theme-combined-warning");
+    Some(translator.text_with(id, &arguments.number("count", Number::whole(count))))
 }

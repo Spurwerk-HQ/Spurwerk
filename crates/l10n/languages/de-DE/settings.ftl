@@ -43,6 +43,11 @@ settings-theme-low-contrast = { $count ->
    *[other] { $count } Farbkombinationen dieses Themes haben zu wenig Kontrast.
 }
 
+settings-theme-combined-warning = Spurwerk verwendet für { $tokens } die Farben des Basis-Themes. { $count ->
+    [one] { $count } weiteres Farbpaar hat zu wenig Kontrast.
+   *[other] { $count } weitere Farbpaare haben zu wenig Kontrast.
+}
+
 settings-scale = Skalierung
 
 settings-scale-percent = { $percent } %
@@ -76,3 +81,10 @@ settings-autosave-count = { $count ->
     [one] { $count } Version
    *[other] { $count } Versionen
 }
+
+settings-control-size = Größe der Bedienelemente
+settings-control-size-automatic = Automatisch
+settings-control-size-comfortable = Komfortabel
+settings-control-size-compact = Kompakt
+settings-control-size-touch = Touch
+settings-control-size-large = Die Größe „Touch“ gilt, bis ausschließlich präzise Eingabegeräte erkannt werden. Ihre Auswahl bleibt gespeichert.

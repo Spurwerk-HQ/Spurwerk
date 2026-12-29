@@ -15,7 +15,6 @@ use super::Workbench;
 use super::commands::surroundings;
 use crate::article_dialog::ArticleDialog;
 use crate::collection_desk::CollectionRequest;
-use crate::command::Command;
 use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
 use crate::docking::docks::DockKeys;
@@ -36,13 +35,12 @@ use crate::view_request::ViewRequest;
 use crate::workspace::Workspace;
 
 impl Workbench {
-    /// The workspaces as tabs with the panels of the one that is shown; returns the command that
-    /// the user started in a floating window.
+    /// Shows the workspace tabs and returns events from their panels and floating windows.
     pub(super) fn workspace_tabs(
         &mut self,
         ui: &mut Ui,
         monitors: &dyn Fn() -> Vec<Monitor>,
-    ) -> Option<Command> {
+    ) -> DockEvents {
         self.arrange_shown();
 
         let translator = &self.translator;
@@ -99,7 +97,7 @@ impl Workbench {
         self.types_beside = events.is_typing;
         self.follow_docks(ui, events);
         self.follow_views(ui, monitors);
-        events.command
+        events
     }
 
     /// Brings the panels of the shown workspace.

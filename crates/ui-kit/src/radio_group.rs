@@ -15,6 +15,8 @@ use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -149,8 +151,12 @@ fn option(ui: &mut Ui, kit: &Kit, id: Id, name: &str, is_chosen: bool) -> Respon
     let side = kit.length(LengthToken::SizeIconSmall);
     let gap = kit.length(LengthToken::Space2);
     let widest = ui.available_width() - side - gap;
-    let label = text::line(ui, name, kit.font(TextToken::Body), widest);
-    let height = kit.length(LengthToken::SizeTargetMin).max(label.size().y);
+    let layout = ControlLayout::new(ui, ControlRole::Action);
+    let label = text::line(ui, name, layout.font, widest);
+    let height = kit
+        .length(LengthToken::SizeControl)
+        .max(layout.minimum.y)
+        .max(label.size().y);
     let (_, rect) = ui.allocate_space(vec2(side + gap + label.size().x, height));
     let sense = if is_chosen {
         Sense::click()

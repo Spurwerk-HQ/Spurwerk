@@ -12,9 +12,10 @@ use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::field;
 use crate::focus;
@@ -52,8 +53,12 @@ impl OptionRow<'_> {
             let gap = kit.length(LengthToken::Space2);
             let mark = self.mark_size;
             let widest = ui.available_width() - mark.x - gap;
-            let label = text::line(ui, self.label, kit.font(TextToken::Body), widest);
-            let height = kit.length(LengthToken::SizeTargetMin).max(label.size().y);
+            let layout = ControlLayout::new(ui, ControlRole::Action);
+            let label = text::wrapped(ui, self.label, layout.font, widest);
+            let height = kit
+                .length(LengthToken::SizeControl)
+                .max(layout.minimum.y)
+                .max(label.size().y);
             let (_, rect) = ui.allocate_space(vec2(mark.x + gap + label.size().x, height));
             let response = ui.interact(rect, self.id, Sense::click());
             if response.clicked() {

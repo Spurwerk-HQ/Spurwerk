@@ -18,8 +18,9 @@ use eframe::egui::pos2;
 use spwk_theme::api::LengthToken;
 
 use crate::kit::Kit;
+use crate::svg_outline;
 
-const GRID: f32 = 24.0;
+pub(crate) const GRID: f32 = 24.0;
 /// Half the angle of the gap at the top of the power symbol, in radians.
 const POWER_GAP: f32 = 0.7;
 /// The straight parts that make up the circle of the power symbol.
@@ -126,6 +127,19 @@ impl Frame {
 }
 
 fn draw(painter: &Painter, frame: &Frame, stroke: Stroke, mark: Mark) {
+    if !svg_outline::paint(
+        painter,
+        mark,
+        frame.centre,
+        GRID * frame.scale,
+        frame.turn,
+        stroke.color,
+    ) {
+        draw_path(painter, frame, stroke, mark);
+    }
+}
+
+fn draw_path(painter: &Painter, frame: &Frame, stroke: Stroke, mark: Mark) {
     let (scale, colour) = (frame.scale, stroke.color);
     let at = |x, y| frame.at(x, y);
     let line = |points: Vec<Pos2>| {

@@ -267,16 +267,9 @@ impl<'a> TrackPowerControl<'a> {
         place = place.translate(vec2(padding, 0.0));
         for (mark, colour) in self.state.marks() {
             let symbol = Rect::from_center_size(place.center(), vec2(icon, icon));
-            kit.protect(ui.painter(), symbol, *colour);
-            let colour = kit.colour(*colour);
-            mark::paint_sized(
-                ui.painter(),
-                kit,
-                place,
-                *mark,
-                colour,
-                LengthToken::SizeIcon,
-            );
+            kit.paint_symbol(ui.painter(), symbol, *colour, |painter, ink| {
+                mark::paint_sized(painter, kit, place, *mark, ink, LengthToken::SizeIcon);
+            });
             place = place.translate(vec2(icon + gap, 0.0));
         }
         let colour = kit.colour(ColourToken::TextPrimary);

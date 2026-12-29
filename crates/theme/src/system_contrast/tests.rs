@@ -140,6 +140,16 @@ fn only_unsafe_pairs_get_their_own_surface() {
             );
             if let Some(plate) = theme.safety_surface(token) {
                 assert!(ink.contrast_on(plate) > ink.contrast_on(colours.window));
+                if matches!(
+                    token,
+                    C::StatusWarning | C::StatusError | C::ControlPanelSignalStop
+                ) {
+                    let symbol = theme.protected_symbol(token).expect("a non-text backing");
+                    assert_eq!(Some(symbol.ink()), ink.opaque_rgb());
+                    assert_eq!(symbol.backing(), plate.opaque_rgb());
+                } else if matches!(token, C::StatusErrorText | C::SafetyStopFill) {
+                    assert!(theme.protected_symbol(token).is_none());
+                }
                 assert_eq!(
                     theme
                         .without_motion()

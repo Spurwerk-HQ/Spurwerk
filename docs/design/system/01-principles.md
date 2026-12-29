@@ -57,7 +57,8 @@ the research, SC 3.3.4).
 ## 8. Size for the input device
 
 Use 36 dip targets for precise input and 48 dip for touch, mixed or unknown devices.
-Offer 28 dip compact controls only on request with precise input
+Offer Compact only on request with precise input. Use 32 dip for standard actions,
+toggles and searches, 28 dip for other targets
 ([05](05-layout-and-density.md) §2).
 
 ## 9. One app with platform-shaped edges

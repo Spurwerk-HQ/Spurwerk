@@ -5,6 +5,8 @@
 
 use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::ContrastColours;
+use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformMotion;
 use spwk_ports_platform::api::PlatformScheme;
@@ -15,7 +17,10 @@ use spwk_theme::api::TextToken;
 
 use super::*;
 
+mod touch;
+
 const LIGHT: PlatformLook = PlatformLook {
+    input: InputCapabilities::Unknown,
     scheme: PlatformScheme::Prefers(ColourScheme::Light),
     contrast: PlatformContrast::Normal,
     motion: PlatformMotion::Full,
@@ -57,6 +62,45 @@ impl Window {
     fn look(&self) -> LookPreferences {
         self.saved.borrow().last().unwrap().look.clone()
     }
+}
+
+#[test]
+fn the_size_choice_returns_after_a_touch_device_disconnects() {
+    use spwk_theme::api::LengthToken;
+
+    let precise = PlatformLook {
+        input: InputCapabilities::Precise,
+        ..LIGHT
+    };
+    let hybrid = PlatformLook {
+        input: InputCapabilities::Hybrid,
+        ..LIGHT
+    };
+    let mut window = start(precise).open();
+    window.open_settings("settings-appearance");
+    window.tab_to("Automatic · Comfortable");
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    let height = |window: &Window| window.harness.state().kit.length(LengthToken::SizeControl);
+    assert_eq!(window.focused().as_deref(), Some("Compact"));
+    assert_eq!(height(&window), 36.0);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(height(&window), 32.0);
+    window.report(hybrid);
+    assert_eq!(height(&window), 48.0);
+    assert_eq!(window.focused().as_deref(), Some("Compact"));
+    assert_eq!(
+        window.saved.borrow().last().unwrap().look.control_size,
+        ControlSize::Compact
+    );
+    window.report(precise);
+    assert_eq!(height(&window), 32.0);
+    window.press(Modifiers::NONE, Key::ArrowLeft);
+    window.press(Modifiers::NONE, Key::Enter);
+    assert_eq!(
+        window.saved.borrow().last().unwrap().look.control_size,
+        ControlSize::Automatic
+    );
+    assert_eq!(height(&window), 36.0);
 }
 
 #[test]

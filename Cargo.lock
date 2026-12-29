@@ -984,6 +984,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "egui_extras"
+version = "0.38.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dada321f2007e3eeb6a258cbf8f424f805f62c852471ef00d39a721d3609780b"
+dependencies = [
+ "ahash",
+ "egui",
+ "enum-map",
+ "itertools",
+ "log",
+ "profiling",
+ "resvg 0.50.0",
+]
+
+[[package]]
 name = "egui_glow"
 version = "0.38.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1059,6 +1074,26 @@ name = "endi"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
+
+[[package]]
+name = "enum-map"
+version = "3.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4532960034c15ba2f55e9eee631040ecc473c32e6c4b200828c759840f13a06"
+dependencies = [
+ "enum-map-derive",
+]
+
+[[package]]
+name = "enum-map-derive"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7127272f64b3e098f7d81f350d672081b879bff896d219c42370dc858b1af9ff"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "enumflags2"
@@ -1268,25 +1303,26 @@ dependencies = [
 
 [[package]]
 name = "flieder-design"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cee70084c6969ee39838790c8f5176fc1748ef35984177b045c6301e72daad9f"
+checksum = "9c29c655102d5be325d826ab4a465e08326c15fbbbde29214da23cee25583ae2"
 
 [[package]]
 name = "flieder-egui"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94f4bdcae2815a6efaee5092770d2612069f07265b9bbd4f1b81a3503ef00be3"
+checksum = "6ea11549cd7d97d61b5f099ebac6403b4d26d8443070398fb47fec5865738788"
 dependencies = [
  "egui",
+ "egui_extras",
  "flieder-design",
 ]
 
 [[package]]
 name = "flieder-i18n"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b84a8a8bd126e560f21bca999d9f21671955604ac26c50e7007bda5988c30493"
+checksum = "b6b4676813f67701d238f60856deb36185c1e3db45dbc7ce1b2f204c9de3fb77"
 dependencies = [
  "flieder-design",
  "fluent-bundle",
@@ -3265,6 +3301,21 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "resvg"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77bb4b284cf8a5c8ae721594af53387fb755d2196fddb32b2acfb4fa9251fa0c"
+dependencies = [
+ "bytemuck",
+ "log",
+ "pico-args",
+ "rgb",
+ "svgtypes",
+ "tiny-skia 0.12.0",
+ "usvg 0.50.0",
+]
+
+[[package]]
+name = "resvg"
 version = "0.51.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "30b1d5d388d99fc4d575e4bb7c649638990e4468b1f4ac17ac6a92f974f96851"
@@ -3275,7 +3326,7 @@ dependencies = [
  "rgb",
  "svgtypes",
  "tiny-skia 0.12.0",
- "usvg",
+ "usvg 0.51.0",
 ]
 
 [[package]]
@@ -4104,6 +4155,7 @@ dependencies = [
  "spwk-shared-kernel",
  "thiserror 2.0.21",
  "toml",
+ "unic-langid",
 ]
 
 [[package]]
@@ -4881,6 +4933,25 @@ name = "unicode-width"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
+
+[[package]]
+name = "usvg"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bdb896f04730b97805bbc3191fc57e4bf03face0f14577dd42e783c4d8c98802"
+dependencies = [
+ "data-url",
+ "imagesize",
+ "kurbo",
+ "log",
+ "pico-args",
+ "roxmltree",
+ "simplecss",
+ "siphasher",
+ "strict-num",
+ "svgtypes",
+ "tiny-skia-path 0.12.0",
+]
 
 [[package]]
 name = "usvg"
@@ -5727,7 +5798,7 @@ version = "0.0.0"
 dependencies = [
  "jsonschema",
  "png",
- "resvg",
+ "resvg 0.51.0",
  "serde",
  "serde_json",
  "spwk-testkit",

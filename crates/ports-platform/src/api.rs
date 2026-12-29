@@ -18,6 +18,8 @@ pub use crate::file_chooser::FilePurpose;
 pub use crate::file_chooser::FileQuestion;
 pub use crate::look::ColourScheme;
 pub use crate::look::ContrastColours;
+pub use crate::look::ControlSize;
+pub use crate::look::InputCapabilities;
 pub use crate::look::LookAsker;
 pub use crate::look::LookAsks;
 pub use crate::look::LookSource;

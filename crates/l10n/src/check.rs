@@ -9,6 +9,7 @@ use crate::bundled;
 use crate::error::LanguageError;
 use crate::error::MessagePlace;
 use crate::languages::Languages;
+use crate::pack::Inspection;
 use crate::pack::Pack;
 use crate::pack::PackSource;
 use crate::pack::PlacedMessage;
@@ -76,7 +77,7 @@ pub fn check(
     source: &PackSource<'_>,
     languages: &Languages,
 ) -> Result<LanguageCheck, LanguageError> {
-    let reading = match Reading::of(source) {
+    let reading = match Reading::inspect(source, Inspection::Diagnostics) {
         Ok(reading) if reading.problems.is_empty() => reading,
         Ok(reading) => return Ok(refused(reading.problems)),
         Err(problem) => return Ok(refused(vec![problem])),
@@ -87,7 +88,13 @@ pub fn check(
         .map(|message| (message.id.as_str(), message))
         .collect();
     let mut findings = Vec::new();
-    findings.extend(reading.right_to_left.map(LanguageFinding::RightToLeft));
+    findings.extend(
+        reading
+            .right_to_left
+            .iter()
+            .cloned()
+            .map(LanguageFinding::RightToLeft),
+    );
     let mut obsolete = Vec::new();
     for message in &reading.messages {
         match english.get(message.id.as_str()) {
@@ -99,7 +106,10 @@ pub fn check(
         }
     }
     findings.append(&mut obsolete);
-    let pack = reading.pack;
+    let pack = match reading.into_pack(source) {
+        Ok(pack) => pack,
+        Err(problem) => return Ok(refused(vec![problem])),
+    };
     let others = Languages::bundled()?;
     let own = others.find(&pack.manifest().tag);
     let fallbacks = pack.manifest().fallback.iter();

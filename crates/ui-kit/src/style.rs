@@ -12,7 +12,6 @@ use eframe::egui::Margin;
 use eframe::egui::Shadow;
 use eframe::egui::Stroke;
 use eframe::egui::Style;
-use eframe::egui::Vec2;
 use eframe::egui::Visuals;
 use eframe::egui::style::Interaction;
 use eframe::egui::style::Selection;
@@ -21,7 +20,14 @@ use eframe::egui::style::TextCursorStyle;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
 use flieder_egui::Motion;
+use flieder_egui::ViewTheme;
 use flieder_egui::appearance;
+use flieder_egui::design::ControlColours;
+use flieder_egui::design::ControlSurfaces;
+use flieder_egui::design::Focus;
+use flieder_egui::design::Palette;
+
+use flieder_egui::design::Selection as ItemSelection;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
@@ -41,13 +47,17 @@ pub(crate) fn apply_theme(context: &Context, kit: &Kit) {
     context.all_styles_mut(|current| current.clone_from(&style));
 }
 
-fn style(kit: &Kit) -> Style {
-    let seconds = kit.seconds(DurationToken::MotionFast);
-    let motion = if seconds == 0.0 {
+fn motion(kit: &Kit) -> Motion {
+    if kit.seconds(DurationToken::MotionFast) == 0.0 {
         Motion::Reduced
     } else {
         Motion::Standard
-    };
+    }
+}
+
+fn style(kit: &Kit) -> Style {
+    let seconds = kit.seconds(DurationToken::MotionFast);
+    let motion = motion(kit);
     let mut style = Style {
         text_styles: text_styles(kit),
         interaction: Interaction {
@@ -56,17 +66,60 @@ fn style(kit: &Kit) -> Style {
         },
         ..Style::default()
     };
-    if let Some(mode) = kit.theme().brand_mode() {
-        let _palette = appearance::brand(&mut style, mode, kit.density, motion);
-        let cursor = &mut style.visuals.text_cursor.stroke;
-        cursor.width = cursor.width.max(kit.cursor_width());
+    if let Some(view) = view(kit) {
+        view.apply(&mut style);
+        // Native text selection uses a different role from links.
+        style.visuals.selection = selection(kit);
     } else {
         appearance::layout(&mut style, kit.density, motion);
         style.visuals = visuals(kit);
-        style.animation_time = seconds;
     }
-    style.spacing = spacing(kit);
+    style.animation_time = seconds;
+    let cursor = &mut style.visuals.text_cursor.stroke;
+    cursor.width = cursor.width.max(kit.cursor_width());
+    style.visuals.image_loading_spinners = motion == Motion::Standard;
+    spacing(kit, &mut style.spacing);
     style
+}
+
+/// Translucent roles need their actual backdrop and system colours have their own mapping.
+pub(crate) fn view(kit: &Kit) -> Option<ViewTheme> {
+    use spwk_theme::api::ColourToken as Role;
+
+    let theme = kit.theme();
+    if theme.uses_system_colours() {
+        return None;
+    }
+    let colour = |token| theme.colour(token).opaque_rgb();
+    let mut palette = Palette::brand(theme.display_mode());
+    palette.canvas = colour(Role::SurfaceWindow)?;
+    palette.panel = colour(Role::SurfacePanel)?;
+    palette.selection = palette.panel;
+    palette.control = colour(Role::SurfaceSunken)?;
+    palette.border = colour(Role::BorderControl)?;
+    palette.text = colour(Role::TextPrimary)?;
+    palette.secondary = colour(Role::TextSecondary)?;
+    palette.accent = colour(Role::TextLink)?;
+    palette.accent_fill = colour(Role::AccentFill)?;
+    palette.on_accent = colour(Role::AccentOnFill)?;
+    palette.error = colour(Role::StatusErrorText)?;
+    palette.warning = colour(Role::StatusWarningText)?;
+    palette.success = colour(Role::StatusSuccessText)?;
+
+    let focus = Focus::new(colour(Role::FocusRing)?, colour(Role::FocusInner)?);
+    let selected = ItemSelection::new(
+        colour(Role::SelectionFill)?,
+        colour(Role::SelectionOnFill)?,
+        colour(Role::SelectionIndicator)?,
+    );
+    let surfaces = ControlSurfaces::new(
+        colour(Role::SurfaceRaised)?,
+        colour(Role::SurfaceHover)?,
+        colour(Role::SurfacePressed)?,
+    );
+    let controls = ControlColours::new(palette.accent, colour(Role::AccentEdge)?, focus, selected)
+        .with_surfaces(surfaces);
+    Some(ViewTheme::new(palette, kit.density, motion(kit)).with_controls(controls))
 }
 
 fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
@@ -83,23 +136,18 @@ fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
         .collect()
 }
 
-fn spacing(kit: &Kit) -> Spacing {
-    let related = kit.length(LengthToken::Space2);
-    let control = kit.length(LengthToken::SizeControl);
-    let line_height = kit.theme().text_style(TextToken::Body).line_height.get();
-    Spacing {
-        item_spacing: Vec2::new(related, related),
-        window_margin: Margin::from(kit.length(LengthToken::Space6)),
-        menu_margin: Margin::from(kit.length(LengthToken::Space1)),
-        button_padding: Vec2::new(
-            kit.length(LengthToken::Space3),
-            (control - line_height) / 2.0,
-        ),
-        interact_size: Vec2::new(kit.length(LengthToken::SizeTargetMin), control),
-        icon_width: kit.length(LengthToken::SizeIconSmall),
-        icon_spacing: kit.length(LengthToken::Space1),
-        indent: kit.length(LengthToken::Space4),
-        ..Spacing::default()
+fn spacing(kit: &Kit, spacing: &mut Spacing) {
+    spacing.window_margin = Margin::from(kit.length(LengthToken::Space6));
+    spacing.menu_margin = Margin::from(kit.length(LengthToken::Space1));
+    spacing.icon_width = kit.length(LengthToken::SizeIconSmall);
+    spacing.icon_spacing = kit.length(LengthToken::Space1);
+    spacing.indent = kit.length(LengthToken::Space4);
+}
+
+fn selection(kit: &Kit) -> Selection {
+    Selection {
+        bg_fill: kit.colour(ColourToken::SelectionFill),
+        stroke: kit.stroke(LengthToken::StrokeControl, ColourToken::SelectionOnFill),
     }
 }
 
@@ -110,14 +158,10 @@ fn visuals(kit: &Kit) -> Visuals {
         Visuals::dark()
     };
     let square = kit.radius(LengthToken::RadiusNone);
-    let cursor_width = base.text_cursor.stroke.width.max(kit.cursor_width());
     Visuals {
         weak_text_color: Some(kit.colour(ColourToken::TextSecondary)),
         widgets: widgets(kit),
-        selection: Selection {
-            bg_fill: kit.colour(ColourToken::SelectionFill),
-            stroke: kit.stroke(LengthToken::StrokeControl, ColourToken::SelectionOnFill),
-        },
+        selection: selection(kit),
         hyperlink_color: kit.colour(ColourToken::TextLink),
         faint_bg_color: kit.colour(ColourToken::SurfaceRaised),
         extreme_bg_color: kit.colour(ColourToken::SurfaceSunken),
@@ -132,7 +176,10 @@ fn visuals(kit: &Kit) -> Visuals {
         popup_shadow: Shadow::NONE,
         disabled_alpha: 1.0,
         text_cursor: TextCursorStyle {
-            stroke: Stroke::new(cursor_width, kit.colour(ColourToken::TextPrimary)),
+            stroke: Stroke::new(
+                base.text_cursor.stroke.width,
+                kit.colour(ColourToken::TextPrimary),
+            ),
             ..base.text_cursor
         },
         ..base
@@ -169,6 +216,7 @@ fn widgets(kit: &Kit) -> Widgets {
 mod tests {
     use super::*;
     use crate::platform::Platform;
+    use eframe::egui::Vec2;
 
     fn kit() -> Kit {
         Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows)
@@ -187,7 +235,7 @@ mod tests {
         assert_eq!(style.visuals.window_shadow, Shadow::NONE);
         assert_eq!(style.visuals.popup_shadow, Shadow::NONE);
         assert_eq!(style.spacing.interact_size.y, 48.0);
-        let button = style.spacing.button_padding.y * 2.0 + 20.0;
+        let button = kit.length(LengthToken::SizeControl);
         assert_eq!(button, 48.0, "a button is as high as a control");
     }
 
@@ -223,20 +271,86 @@ mod tests {
 
     #[test]
     fn compact_requires_precise_input() {
-        use flieder_egui::Density;
-        use flieder_egui::design::Input;
-        for (requested, input, target, gap) in [
-            (Density::Comfortable, Input::Precise, 36.0, 8.0),
-            (Density::Compact, Input::Precise, 28.0, 6.0),
-            (Density::Compact, Input::Touch, 48.0, 12.0),
+        use crate::button::Button;
+        use crate::test_kit;
+        use flieder_egui::design::{Capabilities, ControlRole, DensityPreference};
+
+        for (requested, target, action, gap, label) in [
+            (DensityPreference::Automatic, 36.0, 36.0, 8.0, 14.0),
+            (DensityPreference::Comfortable, 36.0, 36.0, 8.0, 14.0),
+            (DensityPreference::Compact, 28.0, 32.0, 6.0, 13.0),
+            (DensityPreference::Touch, 48.0, 48.0, 12.0, 16.0),
         ] {
-            let kit = kit().with_density(requested, input);
+            for input in [
+                Capabilities::Hybrid,
+                Capabilities::Touch,
+                Capabilities::Unknown,
+            ] {
+                let kit = kit().with_density(requested, input);
+                assert_eq!(kit.length(LengthToken::Space2), 12.0);
+                assert_eq!(kit.length(LengthToken::SizeControl), 48.0);
+                assert_eq!(kit.length(LengthToken::SizeRowDense), 48.0);
+            }
+            let kit = kit().with_density(requested, Capabilities::Precise);
             let style = style(&kit);
             assert_eq!(style.spacing.interact_size, Vec2::splat(target));
             assert_eq!(style.spacing.item_spacing, Vec2::splat(gap));
             assert_eq!(style.animation_time, 0.12);
             assert_eq!(kit.length(LengthToken::RadiusControl), 6.0);
             assert_eq!(kit.length(LengthToken::SizeRowDense), target);
+            assert_eq!(kit.length(LengthToken::SizeControl), action);
+            let mut harness = test_kit::harness_with(kit, (), move |ui, kit, ()| {
+                let response = Button::new("save", "Save").show(ui, kit);
+                assert_eq!(response.rect.height(), action);
+                let search = flieder_egui::ControlLayout::new(ui, ControlRole::Search);
+                assert_eq!(search.font.size, label);
+                assert_eq!(search.size.target, action);
+            });
+            harness.run();
+        }
+    }
+
+    #[test]
+    fn large_text_preserves_the_input_class_and_grows_the_measured_action() {
+        use crate::button::Button;
+        use crate::test_kit;
+        use flieder_egui::design::{Capabilities, ControlRole, DensityPreference};
+
+        let kit = kit()
+            .with_density(DensityPreference::Compact, Capabilities::Precise)
+            .with_text_scale(3.0);
+        let mut harness = test_kit::harness_with(kit, (), |ui, kit, ()| {
+            let action = flieder_egui::ControlLayout::new(ui, ControlRole::Action);
+            assert_eq!(action.size.gap, 6.0);
+            assert_eq!(action.font.size, 42.0);
+            assert!(Button::new("save", "Save").show(ui, kit).rect.height() >= action.minimum.y);
+        });
+        harness.run();
+    }
+
+    #[test]
+    fn installed_profiles_drive_selection_and_interactive_surfaces() {
+        let dark = spwk_theme::api::default_theme().unwrap();
+        let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+        for pack in std::iter::once(dark).chain(bundled) {
+            let kit = Kit::new(pack.theme().clone(), Platform::Windows);
+            let view = view(&kit).expect("opaque profile");
+            view.controls
+                .expect("control roles")
+                .validate(&view.palette)
+                .unwrap_or_else(|error| panic!("{}: {error}", pack.id()));
+            let visuals = style(&kit).visuals;
+            let states = visuals.widgets;
+            for (colour, token) in [
+                (states.inactive.bg_fill, ColourToken::SurfaceRaised),
+                (states.hovered.bg_fill, ColourToken::SurfaceHover),
+                (states.active.bg_fill, ColourToken::SurfacePressed),
+                (visuals.selection.bg_fill, ColourToken::SelectionFill),
+                (visuals.selection.stroke.color, ColourToken::SelectionOnFill),
+                (visuals.hyperlink_color, ColourToken::TextLink),
+            ] {
+                assert_eq!(colour, kit.colour(token), "{} {token:?}", pack.id());
+            }
         }
     }
 

@@ -114,17 +114,21 @@ pub(super) fn open(preferences: Preferences) -> (Window, Children) {
 
 /// The main window and floating ones on a desktop with `monitors`.
 pub(super) fn open_on(preferences: Preferences, monitors: Vec<Monitor>) -> (Window, Children) {
+    open_with(Start {
+        preferences,
+        monitors,
+        ..Start::default()
+    })
+}
+
+/// A desktop with the given window settings and platform reports.
+pub(super) fn open_with(start: Start) -> (Window, Children) {
     let children = Children::default();
     let desktop = Rc::clone(&children);
     Context::set_immediate_viewport_renderer(move |context, viewport| {
         draw_child(&desktop, context, viewport);
     });
-    let mut window = Start {
-        preferences,
-        monitors,
-        ..Start::default()
-    }
-    .open();
+    let mut window = start.open();
     let size = window.harness.ctx.content_rect().size();
     let input = window.harness.input_mut();
     let main = input.viewports.get_mut(&input.viewport_id).unwrap();

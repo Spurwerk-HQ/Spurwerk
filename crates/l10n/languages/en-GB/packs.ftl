@@ -92,6 +92,8 @@ pack-colour-replaced = { $token } is too hard to see, so the colour of the base 
 pack-renamed-token = { $former } is called { $token } now. It still works.
 # Finding about a theme. $foreground and $background are technical names of colours; $ratio is the contrast between them, such as 3.21, and $minimum the smallest one that can be read well.
 pack-low-contrast = { $foreground } on { $background } has a contrast of { $ratio } to 1; { $minimum } to 1 is needed.
+# In the theme pack check when rounding hides a shortfall. $foreground and $background are colour names and $minimum is the required contrast ratio.
+pack-just-below-contrast = The contrast of { $foreground } on { $background } is just below { $minimum } to 1, the minimum required.
 # Finding about a language. $family is the name of a font family, such as Noto Sans Georgian.
 pack-no-font = This computer has no font called { $family }. Characters that Spurwerk's own fonts lack show as boxes.
 # Finding about a language.

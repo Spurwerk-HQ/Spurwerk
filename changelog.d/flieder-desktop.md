@@ -4,3 +4,12 @@
   and 120 ms feedback when motion is enabled (R-UI-10, R-UI-14, R-UI-21).
 - Where a custom system background obscures both available safety colours,
   a local background keeps the affected safety symbol legible (R-UI-5, O-103).
+- Settings remember the preferred control size. Windows checks connected pointer
+  types. Mixed, touch and unknown input retain touch targets (R-UI-10, O-104).
+- Language packs use Flieder's isolated product catalogue. An invalid translation
+  still selects the next available language (R-L10N-1, ADR-0006).
+- Standard actions use the Flieder Tabler outlines. Protected symbols keep their
+  dedicated artwork and contrast checks (R-UI-5, ADR-0022).
+- Personal themes report both safety colour substitutions and other contrast
+  warnings in Settings. The pack check flags ratios just below the minimum
+  even when both numbers round to the same value (R-UI-16).

@@ -27,6 +27,7 @@ use crate::backup_flow::BackupFlow;
 use crate::file_request::FileRequest;
 use crate::look::Look;
 use crate::look::PlatformLooks;
+use crate::look::TouchStart;
 use crate::path_dialog::Places;
 use crate::preferences::Preferences;
 use crate::removal_desk::RemovalDesk;
@@ -113,12 +114,13 @@ impl RemovalWindow {
         let wishes = &self.preferences.look;
         self.kit = self.look.kit(default, others, wishes, platform);
         self.kit.install(context, &[]);
-        context.set_zoom_factor(self.preferences.scale.factor() * self.look.zoom());
+        context.set_zoom_factor(self.look.zoom(self.preferences.scale.factor()));
     }
 
     /// Draws the window; it closes once nothing is left to decide or to read.
     pub(crate) fn show(&mut self, ui: &mut Ui) {
-        if self.look.follow(ui) {
+        let touch = TouchStart::in_viewport(ui);
+        if touch.is_none() && self.look.follow(ui, None) {
             self.apply_look(ui);
         }
         spwk_ui_kit::api::name_window(ui, &self.title());
@@ -131,6 +133,9 @@ impl RemovalWindow {
             projects,
         };
         let _next_start = self.removal.show(ui, &self.kit, &self.translator, tools);
+        if touch.is_some() && self.look.follow(ui, touch) {
+            self.apply_look(ui);
+        }
         if self.removal.is_idle() {
             ui.send_viewport_cmd(ViewportCommand::Close);
         }

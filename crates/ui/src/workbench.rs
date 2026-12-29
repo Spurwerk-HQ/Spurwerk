@@ -41,6 +41,7 @@ use crate::key_map::KeyMap;
 use crate::language_fonts::LanguageFonts;
 use crate::layout_views::LayoutViews;
 use crate::look::Look;
+use crate::look::TouchStart;
 use crate::menu_reach::MenuReach;
 use crate::pack_flow::PackFlow;
 use crate::platform_menus::PlatformMenus;
@@ -237,14 +238,16 @@ impl Workbench {
     /// The factor by which everything in the windows is larger than the display makes it.
     pub(crate) fn zoom(&self) -> f32 {
         let scale = self.trial.scale.unwrap_or(self.preferences.scale);
-        scale.factor() * self.look.zoom()
+        self.look.zoom(scale.factor())
     }
 
     /// Draws the window's content and follows what the user does with it.
     ///
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
-        if self.look.follow(ui) {
+        let touch = TouchStart::in_viewport(ui);
+        let await_input = touch.is_some() || !self.docks.arrangement().floating.is_empty();
+        if !await_input && self.look.follow(ui, None) {
             self.apply_look(ui);
         }
         self.update_title(ui);
@@ -272,8 +275,8 @@ impl Workbench {
             self.preferences.floating_notice = FloatingNotice::Unwanted;
             self.note_change(ui);
         }
-        let started = self.workspace_tabs(ui, monitors);
-        if let Some(command) = command.or(started) {
+        let events = self.workspace_tabs(ui, monitors);
+        if let Some(command) = command.or(events.command) {
             self.run(ui, command, monitors);
         }
 
@@ -312,6 +315,9 @@ impl Workbench {
         }
         self.follow_recent_projects(ui);
         self.save_when_quiet(ui);
+        if await_input && self.look.follow(ui, touch.or(events.touch)) {
+            self.apply_look(ui);
+        }
     }
 
     /// Gives the window the name of the Project, also for assistive technology.

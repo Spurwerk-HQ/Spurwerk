@@ -26,7 +26,6 @@ use spwk_ports_platform::api::NativeMenuBar;
 use spwk_ports_platform::api::PlatformLook;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
-use spwk_theme::api::ColourToken;
 use spwk_theme::api::MIN_WINDOW_HEIGHT;
 use spwk_theme::api::MIN_WINDOW_WIDTH;
 
@@ -72,6 +71,7 @@ mod packs;
 mod parts;
 mod parts_file;
 mod paths;
+mod personal_themes;
 mod plan;
 mod platform_menus;
 mod prices;
@@ -112,6 +112,7 @@ impl PreferenceStore for FakeStore {
 #[derive(Clone, Debug, Default)]
 struct FakeLooks {
     look: Rc<Cell<Option<PlatformLook>>>,
+    intermediate: Rc<Cell<Option<PlatformLook>>>,
     asks: Rc<Cell<usize>>,
 }
 
@@ -120,6 +121,15 @@ impl PlatformLooks for FakeLooks {
 
     fn latest(&mut self) -> Option<PlatformLook> {
         self.look.get()
+    }
+
+    fn for_each_report(&mut self, visit: &mut dyn FnMut(PlatformLook)) {
+        if let Some(report) = self.intermediate.take() {
+            visit(report);
+        }
+        if let Some(report) = self.latest() {
+            visit(report);
+        }
     }
 
     fn ask(&mut self) {
@@ -549,22 +559,6 @@ fn a_pack_of_the_user_is_offered_with_its_completeness() {
     bar.get_by_role_and_label(Role::MenuItem, "View");
 }
 
-/// A theme based on Dark that sets what `tokens` says.
-fn user_theme(tokens: &str) -> InstalledTheme {
-    let source = spwk_theme::api::PackSource {
-        manifest: "schema = 1\nid = \"own\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
-                   author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"My own\"\n",
-        token_files: &[spwk_theme::api::TokenFile {
-            name: "a.toml",
-            text: tokens,
-        }],
-    };
-    let pack = spwk_theme::api::Pack::parse(&source).unwrap();
-    let dark = spwk_theme::api::default_theme().unwrap();
-    let (mut themes, _) = spwk_theme::api::install(&dark, &[], vec![pack]);
-    themes.pop().unwrap()
-}
-
 #[test]
 fn xwayland_can_be_chosen_on_linux_only() {
     for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
@@ -599,68 +593,6 @@ fn missing_x11_is_said_at_the_start() {
     window.harness.run();
     let text = window.text("display-no-x11");
     window.harness.get_by_value(&text);
-}
-
-#[test]
-fn a_theme_of_the_user_changes_the_look_at_once() {
-    let mut window = Start {
-        platform: Platform::Linux,
-        user_themes: vec![user_theme("[surface]\nwindow = \"#010203\"\n")],
-        ..Start::default()
-    }
-    .open();
-    let window_colour = |window: &Window| {
-        let kit = &window.harness.state().kit;
-        kit.colour(ColourToken::SurfaceWindow)
-    };
-    let before = window_colour(&window);
-    window.open_settings("settings-appearance");
-    window.tab_to("Theme");
-    window.press(Modifiers::NONE, Key::Space);
-    window
-        .harness
-        .get_by_role_and_label(Role::ListBoxOption, "Dark");
-    window.press(Modifiers::NONE, Key::End);
-    window.press(Modifiers::NONE, Key::Enter);
-    let after = window_colour(&window);
-    assert_ne!(after, before);
-    assert_eq!([after.r(), after.g(), after.b()], [1, 2, 3]);
-    let saved = window.saved.borrow();
-    let theme = saved.last().and_then(|saved| saved.look.theme.as_deref());
-    assert_eq!(theme, Some("own"));
-}
-
-#[test]
-fn the_settings_warn_of_colours_that_are_hard_to_see() {
-    for (tokens, expected) in [
-        (
-            "[safety]\nstop-fill = \"#1A1B1E\"\n",
-            "Some safety colours of this theme are too hard to see. Spurwerk uses those of its \
-             base theme instead: safety.stop-fill",
-        ),
-        (
-            "[selection]\non-fill = \"#808080\"\n",
-            "2 combinations of colours in this theme have too little contrast.",
-        ),
-    ] {
-        let mut window = Start {
-            platform: Platform::Linux,
-            user_themes: vec![user_theme(tokens)],
-            preferences: Preferences {
-                look: always("own"),
-                ..Preferences::default()
-            },
-            ..Start::default()
-        }
-        .open();
-        window.open_settings("settings-appearance");
-        window.harness.get_by_value(expected);
-        let field = window
-            .harness
-            .get_by_role_and_label(Role::ComboBox, "Theme");
-        let description = field.accesskit_node().description();
-        assert_eq!(description.as_deref(), Some(expected));
-    }
 }
 
 #[test]

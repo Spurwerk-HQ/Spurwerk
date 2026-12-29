@@ -67,6 +67,7 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
     let preferences = Preferences {
         language: settings.language.clone(),
         look: LookPreferences {
+            control_size: settings.control_size,
             following: match settings.follows_system {
                 Some(false) => Following::Off,
                 Some(true) | None => Following::On,
@@ -135,6 +136,7 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
             Following::On => None,
             Following::Off => Some(false),
         },
+        control_size: look.control_size,
         theme: look.theme.clone(),
         light_theme: look.light_theme.clone(),
         dark_theme: look.dark_theme.clone(),
@@ -207,6 +209,7 @@ mod tests {
             light_theme: Some("light".to_owned()),
             dark_theme: Some("dimmed".to_owned()),
             reduced_motion: Some(true),
+            control_size: spwk_ports_platform::api::ControlSize::Compact,
             scale: Some(125),
             shortcuts: shortcuts.into(),
             window: Some(StoredPlace {

@@ -6,7 +6,10 @@
 //! The crates of the UI share egui's types, since a component draws into an egui `Ui`.
 
 pub use flieder_egui::Density;
-pub use flieder_egui::design::Input;
+pub use flieder_egui::Motion;
+pub use flieder_egui::design::Capabilities;
+pub use flieder_egui::design::DensityPreference;
+pub use flieder_egui::system::DisplayScale;
 
 pub use crate::button::Button;
 pub use crate::button::ButtonVariant;
@@ -48,6 +51,8 @@ pub use crate::panel_group::focus_panel;
 pub use crate::paragraph::Paragraph;
 pub use crate::paragraph::ParagraphKind;
 pub use crate::platform::Platform;
+pub use crate::platform::prefers_light;
+pub use crate::platform::system_settings;
 pub use crate::pose::Pose;
 pub use crate::progress_bar::ProgressBar;
 pub use crate::radio_group::RadioGroup;
@@ -66,6 +71,7 @@ pub use crate::separator::SeparatorLine;
 pub use crate::shortcut_field::ShortcutField;
 pub use crate::shortcut_field::ShortcutInput;
 pub use crate::shortcut_input::take_shortcut;
+pub use crate::size_picker::SizePicker;
 pub use crate::slider::Slider;
 pub use crate::slider::SliderLine;
 pub use crate::status_symbol::Status;

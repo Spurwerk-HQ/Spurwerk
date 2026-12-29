@@ -11,7 +11,6 @@ use spwk_shared_kernel::api::MessageId;
 use crate::convention::Conventions;
 use crate::error::LanguageError;
 use crate::languages::Languages;
-use crate::limit::MAX_TEXT_BYTES;
 use crate::number_mark;
 use crate::pack::Pack;
 use crate::value::Arguments;
@@ -84,15 +83,12 @@ fn format<'a>(
     id: MessageId,
     arguments: Option<&Arguments<'_>>,
 ) -> Option<Cow<'a, str>> {
-    let bundle = pack.bundle();
-    let pattern = bundle.get_message(id.as_str())?.value()?;
     let conventions = &pack.manifest().formats;
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
-    let mut errors = Vec::new();
-    let text = bundle.format_pattern(pattern, arguments.as_ref(), &mut errors);
-    if !errors.is_empty() || text.trim().is_empty() || text.len() > MAX_TEXT_BYTES {
-        return None;
-    }
+    let text = pack
+        .catalogue()
+        .format(id.as_str(), arguments.as_ref())
+        .ok()?;
     if arguments.is_some() {
         Some(Cow::Owned(number_mark::resolve(&text, conventions)))
     } else {

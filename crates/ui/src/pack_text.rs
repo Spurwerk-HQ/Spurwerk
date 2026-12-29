@@ -124,8 +124,13 @@ fn theme_finding(finding: &ThemeFinding, translator: &Translator) -> String {
             let arguments = Arguments::new()
                 .text("foreground", &foreground)
                 .text("background", problem.background.name())
-                .number("ratio", ratio(problem.ratio))
                 .number("minimum", ratio(problem.minimum));
+            let format = |value| translator.conventions().format_number(ratio(value));
+            if format(problem.ratio) == format(problem.minimum) {
+                return translator
+                    .text_with(MessageId::new("pack-just-below-contrast"), &arguments);
+            }
+            let arguments = arguments.number("ratio", ratio(problem.ratio));
             translator.text_with(MessageId::new("pack-low-contrast"), &arguments)
         }
     }
@@ -155,6 +160,40 @@ fn language_finding(finding: &LanguageFinding, translator: &Translator) -> Strin
         }
         LanguageFinding::Missing { message, .. } => {
             about(MessageId::new("pack-missing-message"), message, "")
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_l10n::api::Languages;
+    use spwk_theme::api::ColourToken;
+    use spwk_theme::api::ContrastProblem;
+
+    use super::*;
+
+    #[test]
+    fn rounding_cannot_hide_a_contrast_shortfall() {
+        let languages = Languages::bundled().unwrap();
+        for (locale, near, clear) in [
+            ("en-GB", "just below 4.50", "4.49"),
+            ("de-DE", "knapp unter 4,50", "4,49"),
+        ] {
+            let translator = Translator::new(&languages, locale).unwrap();
+            let message = |ratio| {
+                let finding = ThemeFinding::Contrast {
+                    problem: ContrastProblem {
+                        foreground: &[ColourToken::TextLink],
+                        background: ColourToken::SurfaceWindow,
+                        ratio,
+                        minimum: 4.5,
+                    },
+                    place: None,
+                };
+                theme_finding(&finding, &translator)
+            };
+            assert!(message(4.499).contains(near), "{}", message(4.499));
+            assert!(message(4.494).contains(clear), "{}", message(4.494));
         }
     }
 }

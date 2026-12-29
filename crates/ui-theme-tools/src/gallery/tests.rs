@@ -113,6 +113,27 @@ fn every_state_of_a_control_has_its_name() {
 }
 
 #[test]
+fn the_control_size_example_names_every_choice_and_the_effective_size() {
+    for (language, choices) in [
+        (
+            "en-GB",
+            ["Automatic · Touch", "Compact", "Comfortable", "Touch"],
+        ),
+        (
+            "de-DE",
+            ["Automatisch · Touch", "Kompakt", "Komfortabel", "Touch"],
+        ),
+    ] {
+        let harness = open(Page::Controls, TALL, language);
+        let names = labels(&harness);
+        for choice in choices {
+            assert!(names.contains(choice), "{language} {choice}");
+        }
+        assert_eq!(harness.state().answers, []);
+    }
+}
+
+#[test]
 fn every_usable_element_has_a_role_and_a_name() {
     for page in Page::ALL {
         let harness = open(page, TALL, "en-GB");

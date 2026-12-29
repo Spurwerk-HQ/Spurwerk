@@ -11,6 +11,7 @@ use spwk_l10n::api::Language;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::Marked;
 use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::Shortcut;
@@ -28,6 +29,7 @@ use spwk_ui_kit::api::PageList;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::ParagraphKind;
 use spwk_ui_kit::api::Platform;
+use spwk_ui_kit::api::SizePicker;
 use spwk_ui_kit::api::Switch;
 
 use crate::autosave::Autosave;
@@ -168,6 +170,19 @@ impl SettingsDialog {
     }
 }
 
+fn choose_size(ui: &mut Ui, view: &SettingsView<'_>, saved: ControlSize) -> Option<ControlSize> {
+    let translator = view.translator;
+    SizePicker {
+        label: &translator.text(MessageId::new("settings-control-size")),
+        automatic: &translator.text(MessageId::new("settings-control-size-automatic")),
+        comfortable: &translator.text(MessageId::new("settings-control-size-comfortable")),
+        compact: &translator.text(MessageId::new("settings-control-size-compact")),
+        touch: &translator.text(MessageId::new("settings-control-size-touch")),
+        override_notice: &translator.text(MessageId::new("settings-control-size-large")),
+    }
+    .show(ui, view.kit, saved)
+}
+
 /// Says that changes are not kept, once that is so.
 fn show_save_state(ui: &mut Ui, view: &SettingsView<'_>) {
     let id = match view.save {
@@ -231,9 +246,18 @@ fn appearance_page(ui: &mut Ui, view: &SettingsView<'_>) -> Option<Change> {
     let field = DropDown::new("scale", &label, &names);
     let scale = field.show(ui, view.kit, current.unwrap_or_default());
     let scale = scale.and_then(|index| scales.get(index));
+    let size = choose_size(ui, view, view.look.control_size);
 
     look.map(Change::Look)
         .or_else(|| scale.map(|one| Change::Scale(*one)))
+        .or_else(|| {
+            size.map(|control_size| {
+                Change::Look(LookPreferences {
+                    control_size,
+                    ..view.look.clone()
+                })
+            })
+        })
 }
 
 /// The unit in which the user reads lengths.

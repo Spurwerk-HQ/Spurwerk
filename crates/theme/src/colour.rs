@@ -30,6 +30,16 @@ pub struct Colour {
 }
 
 impl Colour {
+    /// The Flieder colour if the appearance is independent of the backdrop.
+    #[must_use]
+    pub const fn opaque_rgb(self) -> Option<Rgb> {
+        if self.alpha == u8::MAX {
+            Some(Rgb::new(self.red, self.green, self.blue))
+        } else {
+            None
+        }
+    }
+
     /// An opaque colour.
     #[must_use]
     pub const fn opaque(red: u8, green: u8, blue: u8) -> Self {

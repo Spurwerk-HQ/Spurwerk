@@ -50,6 +50,7 @@ pack-place = { $file }, Zeile { $line }
 pack-colour-replaced = { $token } ist zu schlecht zu sehen, deshalb gilt die Farbe des Basis-Themes.
 pack-renamed-token = { $former } heißt jetzt { $token }. Es funktioniert weiterhin.
 pack-low-contrast = { $foreground } auf { $background } hat einen Kontrast von { $ratio } zu 1; nötig sind { $minimum } zu 1.
+pack-just-below-contrast = Der Kontrast von { $foreground } auf { $background } liegt knapp unter { $minimum } zu 1, dem erforderlichen Mindestwert.
 pack-no-font = Auf diesem Computer gibt es keine Schrift namens { $family }. Zeichen, die den Schriften von Spurwerk fehlen, erscheinen als Kästchen.
 pack-right-to-left = Dieser Text läuft von rechts nach links. Spurwerk kann ihn noch nicht in der richtigen Reihenfolge zeigen.
 pack-unknown-variable = Die Meldung { $message } benutzt { $variable }, was Spurwerk ihr nicht mitgibt.

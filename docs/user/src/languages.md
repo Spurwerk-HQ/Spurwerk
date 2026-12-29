@@ -1,9 +1,9 @@
 # Languages
 
-## Choose language, theme and scale {#choose}
+## Choose language, theme, scale and control size {#choose}
 
 1. Open the settings with *File > Settings*. On Linux, they are called *Preferences*.
-2. Choose the language on the page *General*, and the theme or the scale on the page *Appearance*.
+2. Choose the language on the page *General*. On the page *Appearance*, choose the theme, scale or control size.
 
 A change takes effect at once and is kept for the next start.
 
@@ -22,6 +22,34 @@ A change takes effect at once and is kept for the next start.
   for it.
 - **Scale:** the size of everything in the window, from 80 % to 200 %. If you have set larger text in
   the system, the text in Spurwerk grows with it.
+
+If personal colours make a safety symbol hard to see, Spurwerk uses colours from the base theme.
+The same notice lists the affected colours and tells you how many other colour pairs have too
+little contrast.
+
+## Control size {#control-size}
+
+Find *Control size* just after *Scale*. Press Tab to reach the selected size. The arrow
+keys move the focus. Press Enter to apply the new size. Spurwerk keeps your choice for the
+next start. If it cannot read the saved size, it uses *Automatic*.
+
+*Automatic* shows which size applies. On Windows, Spurwerk checks which pointing devices
+the system reports. If it reports only a mouse, a pen or both, you see *Automatic · Comfortable*.
+You can also choose *Compact*, *Comfortable* or *Touch*. Narrowing the window never selects
+*Compact* for you.
+
+With a touchscreen, even alongside a mouse or pen, you see *Automatic · Touch*. The same
+applies if device information is incomplete or missing. Spurwerk uses *Touch* and keeps
+any smaller choice you made. It applies that choice again once it detects only precise
+pointers.
+
+The minimum target sizes and gaps below are in logical pixels. Scaling can make them
+larger on screen.
+
+- *Comfortable* gives you targets of 36 with a gap of 8.
+- *Compact* uses 32 for standard action buttons, switches and search fields, and 28 for
+  other controls, with a gap of 6.
+- *Touch* gives you targets of 48 with a gap of 12.
 
 ## Install a theme or a language {#install}
 

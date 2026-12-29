@@ -10,6 +10,13 @@ The desktop follows system colours by default. Choose a fixed theme, including D
 to keep your colours when the system changes. [Print and export](docs/user/src/export.md)
 offers four independent document colours for screen and paper.
 
+Settings show any safety colour replacements alongside other contrast warnings
+for personal themes.
+
+Choose the control size in Settings. Touch, mixed or unknown devices keep the
+larger targets. The offline guide offers separate screen and print colours and a
+choice of A4 portrait or landscape.
+
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's

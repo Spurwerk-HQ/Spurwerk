@@ -33,7 +33,13 @@ pub(crate) fn line(ui: &Ui, text: &str, font: FontId, max_width: f32) -> Arc<Gal
     ui.painter().layout_job(job)
 }
 
-/// Draws a line at the left edge of `rect`, centred between top and bottom.
+/// Wraps a control label at its available width without cutting off the last line.
+pub(crate) fn wrapped(ui: &Ui, text: &str, font: FontId, width: f32) -> Arc<Galley> {
+    ui.painter()
+        .layout(text.to_owned(), font, Color32::PLACEHOLDER, width.max(0.0))
+}
+
+/// Draws a label at the left edge of `rect`, centred between top and bottom.
 pub(crate) fn paint_line(ui: &Ui, rect: Rect, line: Arc<Galley>, colour: Color32) {
     let position = pos2(rect.left(), rect.center().y - line.size().y / 2.0);
     ui.painter().galley(position, line, colour);

@@ -12,9 +12,10 @@ use eframe::egui::Key;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
-use spwk_theme::api::TextToken;
 
 use crate::field;
 use crate::field::FieldLabel;
@@ -95,7 +96,8 @@ impl<'a> ShortcutField<'a> {
         let id = ui.make_persistent_id(self.key);
         self.label.show(ui, kit, id, |ui, label_id| {
             let (input, recording) = follow(ui, kit, id);
-            let field = field::field_box(ui, kit, id, self.error);
+            let layout = ControlLayout::new(ui, ControlRole::Action);
+            let field = field::field_box(ui, kit, id, self.error, layout.minimum.y);
             let recording = if field.response.clicked() {
                 keys::take_activation(ui);
                 field.response.request_focus();
@@ -109,7 +111,7 @@ impl<'a> ShortcutField<'a> {
             } else {
                 self.keys.unwrap_or_default()
             };
-            let line = text::line(ui, value, kit.font(TextToken::Body), field.place.width());
+            let line = text::line(ui, value, layout.font, field.place.width());
             text::paint_line(ui, field.place, line, field.colour);
             let enabled = field.response.enabled();
             let info = || WidgetInfo::labeled(Role::Button, enabled, "");

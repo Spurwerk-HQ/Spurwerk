@@ -8,13 +8,14 @@ use std::fmt::Debug;
 
 use eframe::egui::Context;
 use eframe::egui::Event;
+use eframe::egui::TouchPhase;
 use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::ContrastColours;
+use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
-use spwk_ports_platform::api::PlatformMotion;
 use spwk_ports_platform::api::Rgb;
-use spwk_ports_platform::api::TextScale;
 use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::HIGH_CONTRAST_DARK;
@@ -24,6 +25,7 @@ use spwk_theme::api::LIGHT;
 use spwk_theme::api::SystemColours;
 use spwk_theme::api::SystemContrast;
 use spwk_theme::api::Theme;
+use spwk_ui_kit::api::DisplayScale;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 
@@ -39,6 +41,8 @@ pub struct LookPreferences {
     pub light_theme: Option<String>,
     /// The ID of the theme for a platform that prefers dark programs.
     pub dark_theme: Option<String>,
+    /// The saved size of controls before accounting for the input devices.
+    pub control_size: ControlSize,
     /// Whether things move.
     pub motion: Motion,
 }
@@ -71,8 +75,37 @@ pub trait PlatformLooks: Debug {
     /// What the platform reported last; `None` until it reports for the first time.
     fn latest(&mut self) -> Option<PlatformLook>;
 
+    /// Visits the available reports in order without waiting, including intermediate device changes.
+    fn for_each_report(&mut self, visit: &mut dyn FnMut(PlatformLook)) {
+        if let Some(report) = self.latest() {
+            visit(report);
+        }
+    }
+
     /// Asks to read again what the platform does not tell by itself.
     fn ask(&mut self);
+}
+
+/// A first contact in any viewport drawn during this frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TouchStart;
+
+impl TouchStart {
+    /// Reads the current viewport while its own input is available.
+    pub(crate) fn in_viewport(context: &Context) -> Option<Self> {
+        let starts = |event: &Event| {
+            matches!(
+                event,
+                Event::Touch {
+                    phase: TouchPhase::Start,
+                    ..
+                }
+            )
+        };
+        context
+            .input(|input| input.raw.events.iter().any(starts))
+            .then_some(Self)
+    }
 }
 
 /// The look of the window.
@@ -80,21 +113,9 @@ pub trait PlatformLooks: Debug {
 pub(crate) struct Look {
     source: Box<dyn PlatformLooks>,
     reported: Option<PlatformLook>,
+    touch_pending: bool,
     /// The part of the platform's text scale that everything in the window has already.
     display_scale: DisplayScale,
-}
-
-/// What the scale of the display holds of the text scale.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum DisplayScale {
-    /// Nothing.
-    Plain,
-    /// The text scale that the platform reports first (design system 04 §6).
-    #[cfg_attr(
-        not(any(target_os = "linux", test)),
-        expect(dead_code, reason = "only X11 puts the text scale into the display")
-    )]
-    WithText(TextScale),
 }
 
 impl Look {
@@ -103,20 +124,27 @@ impl Look {
         Self {
             source,
             reported,
-            display_scale: DisplayScale::Plain,
+            touch_pending: false,
+            display_scale: DisplayScale::default(),
         }
     }
 
     /// What the platform reports.
     pub(crate) fn platform(&self) -> PlatformLook {
-        self.reported.unwrap_or_default()
+        let mut look = self.reported.unwrap_or_default();
+        if self.touch_pending && look.input == InputCapabilities::Precise {
+            look.input = InputCapabilities::Hybrid;
+        }
+        look
     }
 
     /// Takes the present text scale of the platform out of the scale of the display, as an X11
     /// client has to.
     #[cfg(any(target_os = "linux", test))]
     pub(crate) fn take_text_out_of_display(&mut self) {
-        self.display_scale = DisplayScale::WithText(self.platform().text_scale);
+        self.display_scale = DisplayScale::x11();
+        self.display_scale
+            .observe(self.reported.map(spwk_ui_kit::api::system_settings));
     }
 
     /// Has the window drawn again whenever the platform reports a change.
@@ -126,32 +154,44 @@ impl Look {
             .on_change(Box::new(move || context.request_repaint()));
     }
 
-    /// Takes a new report; returns whether the look may have changed.
-    pub(crate) fn follow(&mut self, context: &Context) -> bool {
+    /// Processes the available reports in order once the frame's input is known.
+    pub(crate) fn follow(&mut self, context: &Context, touch: Option<TouchStart>) -> bool {
+        let before = self.platform();
+        self.source.for_each_report(&mut |latest| {
+            self.display_scale
+                .observe(Some(spwk_ui_kit::api::system_settings(latest)));
+            if matches!(
+                latest.input,
+                InputCapabilities::Touch | InputCapabilities::Hybrid
+            ) {
+                self.touch_pending = false;
+            }
+            self.reported = Some(latest);
+        });
+        let first_touch = touch.is_some()
+            && !self.touch_pending
+            && matches!(
+                self.platform().input,
+                InputCapabilities::Unknown | InputCapabilities::Precise
+            );
+        if first_touch {
+            self.touch_pending = true;
+        }
         let has_focus_event =
             |event: &Event| matches!(event, Event::WindowFocused(is_focused) if *is_focused);
-        if context.input(|input| input.events.iter().any(has_focus_event)) {
+        if first_touch || context.input(|input| input.raw.events.iter().any(has_focus_event)) {
             self.source.ask();
         }
-        let latest = self.source.latest();
-        if latest.is_none() || latest == self.reported {
-            return false;
+        let changed = before != self.platform();
+        if changed {
+            context.request_repaint();
         }
-        if self.reported.is_none()
-            && let DisplayScale::WithText(scale) = &mut self.display_scale
-        {
-            *scale = latest.unwrap_or_default().text_scale;
-        }
-        self.reported = latest;
-        true
+        changed
     }
 
-    /// The factor that keeps everything but the text at its size.
-    pub(crate) const fn zoom(&self) -> f32 {
-        match self.display_scale {
-            DisplayScale::Plain => 1.0,
-            DisplayScale::WithText(scale) => 1.0 / scale.factor(),
-        }
+    /// Corrects the saved zoom for text scaling already included in display DPI.
+    pub(crate) fn zoom(&self, saved: f32) -> f32 {
+        self.display_scale.zoom(saved)
     }
 
     /// The ID of the theme in use, unless it is made of the platform's colours.
@@ -189,14 +229,14 @@ impl Look {
         platform: Platform,
     ) -> Kit {
         let look = self.platform();
-        let mut theme = chosen_theme(default, themes, preferences, &look).into_theme();
-        if preferences.motion == Motion::Reduced || look.motion == PlatformMotion::Reduced {
-            theme = theme.without_motion();
+        let theme = chosen_theme(default, themes, preferences, &look).into_theme();
+        let mut settings = spwk_ui_kit::api::system_settings(look);
+        if preferences.motion == Motion::Reduced {
+            settings = settings.with_motion(spwk_ui_kit::api::Motion::Reduced);
         }
-        let cursor_width = look.cursor_width.map_or(0.0, f32::from);
         Kit::new(theme, platform)
-            .with_text_scale(look.text_scale.factor())
-            .with_cursor_width(cursor_width)
+            .with_system_settings(settings)
+            .with_control_size(preferences.control_size, look.input)
     }
 }
 
@@ -240,9 +280,10 @@ fn chosen_theme<'a>(
 
     let [dark, light] = [HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT].map(find_or_default);
     let scheme = look.scheme.preferred();
-    let high = match scheme {
-        Some(ColourScheme::Light) => light,
-        Some(ColourScheme::Dark) | None => dark,
+    let high = if spwk_ui_kit::api::prefers_light(*look) {
+        light
+    } else {
+        dark
     };
     let theme = match (look.contrast, scheme) {
         (PlatformContrast::Colours(colours), _) => {

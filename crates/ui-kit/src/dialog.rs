@@ -304,6 +304,7 @@ impl<'a, A> Dialog<'a, A> {
             | DialogKind::Confirmation => 0.0,
         };
         let scrolled = ScrollArea::vertical()
+            .animated(self.kind != DialogKind::Pages)
             .auto_shrink([false, true])
             .max_height(free)
             .min_scrolled_height(least)

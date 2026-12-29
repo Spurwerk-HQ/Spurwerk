@@ -14,6 +14,7 @@ use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::CheckState;
 use spwk_ui_kit::api::DropDown;
 use spwk_ui_kit::api::RadioGroup;
+use spwk_ui_kit::api::SizePicker;
 use spwk_ui_kit::api::Slider;
 use spwk_ui_kit::api::Switch;
 use spwk_ui_kit::api::ToggleButton;
@@ -25,6 +26,7 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     buttons(ui, stage);
     marks(ui, stage, samples);
     choices(ui, stage, samples);
+    sizes(ui, stage, samples);
 }
 
 fn buttons(ui: &mut Ui, stage: Stage<'_>) {
@@ -118,5 +120,22 @@ fn choices(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
             .text_with(MessageId::new("gallery-percent"), &percent);
         let slider = Slider::new("slider", name, &percent);
         samples.share = slider.show(ui, kit, samples.share).unwrap_or(samples.share);
+    });
+}
+
+fn sizes(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
+    let title = MessageId::new("settings-control-size");
+    stage.states(ui, title, |ui, kit, name| {
+        let picker = SizePicker {
+            label: name,
+            automatic: &stage.text(MessageId::new("settings-control-size-automatic")),
+            comfortable: &stage.text(MessageId::new("settings-control-size-comfortable")),
+            compact: &stage.text(MessageId::new("settings-control-size-compact")),
+            touch: &stage.text(MessageId::new("settings-control-size-touch")),
+            override_notice: &stage.text(MessageId::new("gallery-control-size-override")),
+        };
+        if let Some(size) = picker.show(ui, kit, samples.size) {
+            samples.size = size;
+        }
     });
 }

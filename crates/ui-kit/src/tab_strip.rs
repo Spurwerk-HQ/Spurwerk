@@ -16,6 +16,8 @@ use eframe::egui::accesskit::Role;
 use eframe::egui::emath::GuiRounding;
 use eframe::egui::style::ScrollAnimation;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -199,8 +201,10 @@ impl TabStrip<'_> {
 
     /// The room of each tab, so that all of them fit.
     fn room(&self, ui: &Ui, kit: &Kit, current: usize) -> TabRoom {
+        let layout = ControlLayout::new(ui, ControlRole::TextSegment);
         let width = |(index, tab): (usize, &Tab<'_>)| {
-            let font = kit.font(self.style(index == current));
+            let mut font = kit.font(self.style(index == current));
+            font.size = layout.font.size;
             text::line(ui, tab.name, font, f32::INFINITY).size().x
         };
         let paddings = [LengthToken::Space3, LengthToken::Space1].map(|token| kit.length(token));
@@ -224,10 +228,12 @@ impl TabStrip<'_> {
         is_selected: bool,
     ) -> Response {
         let padding = room.padding;
-        let font = kit.font(self.style(is_selected));
+        let layout = ControlLayout::new(ui, ControlRole::TextSegment);
+        let mut font = kit.font(self.style(is_selected));
+        font.size = layout.font.size;
         let label = text::line(ui, name, font, room.max_label);
         let mut is_cut = label.elided;
-        let height = kit.length(LengthToken::SizeControl);
+        let height = kit.length(LengthToken::SizeRowDense).max(layout.minimum.y);
         let width = match self.line {
             StripLine::Row => (label.size().x.min(room.max_label) + 2.0 * padding)
                 .max(kit.length(LengthToken::SizeTargetMin)),
@@ -244,6 +250,7 @@ impl TabStrip<'_> {
             sense - Sense::FOCUSABLE
         };
         let response = ui.interact(rect, id, sense);
+        let rect = layout.surface(rect);
         response.widget_info(|| WidgetInfo::labeled(Role::Tab, ui.is_enabled(), name));
         ui.accesskit_node_builder(id, |node| node.set_selected(is_selected));
 
