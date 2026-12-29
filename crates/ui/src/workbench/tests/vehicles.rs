@@ -167,6 +167,20 @@ fn help_leads_to_the_vehicles() {
 }
 
 #[test]
+fn the_menu_leaves_room_for_the_whole_add_vehicle_button() {
+    for language in ["de-DE", "en-GB"] {
+        let window = open(language, three(), double());
+        let label = window.text("vehicles-add");
+        let button = window.harness.get_by_role_and_label(Role::Button, &label);
+        let content = window.harness.ctx.content_rect();
+        assert!(
+            content.contains_rect(button.rect()),
+            "{language}: {button:?}"
+        );
+    }
+}
+
+#[test]
 fn the_panel_and_the_form_fit_the_smallest_window() {
     for language in ["en-GB", "de-DE"] {
         for scale in [UiScale::default(), double()] {

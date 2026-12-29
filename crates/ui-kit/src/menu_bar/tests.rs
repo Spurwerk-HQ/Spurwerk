@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Event;
+use eframe::egui::Key;
+use eframe::egui::Modifiers;
+use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
 use egui_kittest::Harness;
 use egui_kittest::Node;
@@ -33,6 +37,10 @@ fn item(command: CommandId, label: &str, mark: ItemMark) -> MenuItem {
         availability: Availability::Available,
         obstacle: None,
     }
+}
+
+pub(crate) fn file_menu() -> Menu {
+    menus().remove(0)
 }
 
 fn menus() -> Vec<Menu> {
@@ -69,12 +77,16 @@ fn menus() -> Vec<Menu> {
 type Chosen = Vec<CommandId>;
 
 fn bar() -> Harness<'static, Chosen> {
-    let menus = menus();
+    with_menus(menus())
+}
+
+fn with_menus(menus: Vec<Menu>) -> Harness<'static, Chosen> {
     harness(
         Platform::Windows,
         Chosen::new(),
         move |ui, kit, chosen: &mut Chosen| {
-            chosen.extend(MenuBar::new("menu", "Menu bar", &menus).show(ui, kit));
+            chosen
+                .extend(MenuBar::new("menu", "Menu bar", &menus, "Explain", "Close").show(ui, kit));
             ui.add_space(ui.available_height() / 2.0);
             Button::new("below", "Below").show(ui, kit);
         },
@@ -130,6 +142,8 @@ fn tells_roles_names_states_and_shortcuts() {
 fn f10_leads_to_the_titles_and_back() {
     let mut harness = bar();
     press(&mut harness, Key::Tab);
+    assert_focused(&harness, "File");
+    press(&mut harness, Key::Tab);
     assert_focused(&harness, "Below");
     press(&mut harness, Key::F10);
     assert_focused(&harness, "File");
@@ -162,6 +176,8 @@ fn arrows_move_through_a_menu_and_into_the_next() {
 fn escape_closes_one_level() {
     let mut harness = bar();
     press(&mut harness, Key::Tab);
+    assert_focused(&harness, "File");
+    press(&mut harness, Key::Tab);
     press(&mut harness, Key::F10);
     press(&mut harness, Key::Enter);
     assert_focused(&harness, "New");
@@ -176,6 +192,8 @@ fn escape_closes_one_level() {
 #[test]
 fn enter_chooses_and_the_focus_returns() {
     let mut harness = bar();
+    press(&mut harness, Key::Tab);
+    assert_focused(&harness, "File");
     press(&mut harness, Key::Tab);
     press(&mut harness, Key::F10);
     press(&mut harness, Key::ArrowDown);
@@ -332,4 +350,34 @@ fn assert_save_reason(harness: &Harness<'_, Chosen>) {
     let shown = harness.get_all_by_value("Nothing has changed.");
     let labels = shown.filter(|node| node.accesskit_node().role() == Role::Label);
     assert_eq!(labels.count(), 1);
+}
+
+#[test]
+fn the_explanation_returns_to_the_disabled_command() {
+    let mut menus = menus();
+    let MenuEntry::Item(save) = &mut menus[0].entries[2] else {
+        panic!("Save command expected");
+    };
+    save.obstacle = Some("Nothing has changed. ".repeat(120));
+    let mut harness = with_menus(menus);
+    harness.set_size(vec2(400.0, 300.0));
+    for key in [Key::F10, Key::ArrowUp, Key::F1] {
+        press(&mut harness, key);
+    }
+    let area = harness.get_by_role_and_label(Role::ScrollView, "Save");
+    assert!(area.accesskit_node().is_focused());
+    press(&mut harness, Key::End);
+    let area = harness.get_by_role_and_label(Role::ScrollView, "Save");
+    assert!(
+        area.accesskit_node()
+            .data()
+            .scroll_y()
+            .is_some_and(|y| y > 0.0)
+    );
+    press(&mut harness, Key::Escape);
+    assert_focused(&harness, "Save");
+    assert!(is_open(&harness, "File"));
+    assert_eq!(harness.state().as_slice(), []);
+    press(&mut harness, Key::ArrowDown);
+    assert_focused(&harness, "New");
 }

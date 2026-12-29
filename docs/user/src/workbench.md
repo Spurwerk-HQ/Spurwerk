@@ -3,8 +3,10 @@
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
-A command that cannot start now is grey in the menu. Rest the pointer on it, or go to it with the arrow
-keys, and Spurwerk tells you why.
+On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Use the arrow keys
+to move to a grey command or rest the pointer on it to find out why it is unavailable. If
+the explanation does not fit in the tooltip, press F1 or use the help button. Scroll through
+the explanation and press Escape to return to the same command.
 
 In standard drop-down lists, press Down on the last option to reach the first. Press Up on the
 first option to reach the last. To dismiss the list without choosing an option, press Escape or

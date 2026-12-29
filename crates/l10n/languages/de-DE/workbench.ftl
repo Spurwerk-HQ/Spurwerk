@@ -17,6 +17,8 @@ workspace-operate = Betreiben
 workspace-operate-description = Züge, Weichen, Fahrstraßen und Signale steuern
 
 menu-bar = Menüleiste
+menu-explain = Erklärung anzeigen
+menu-dismiss-explanation = Erklärung schließen
 
 menu-file = Datei
 

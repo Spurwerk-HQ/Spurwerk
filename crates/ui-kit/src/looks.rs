@@ -47,9 +47,9 @@ use crate::text_field::FieldAccess;
 use crate::text_field::TextField;
 use crate::toast::Toast;
 
-fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
+fn item(label: &'static str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
     MenuItem {
-        command: CommandId::new("test"),
+        command: CommandId::new(label),
         label: label.to_owned(),
         shortcut: shortcut.map(|text| ItemShortcut {
             keys: "F5".parse().unwrap(),
@@ -117,7 +117,7 @@ fn menu() {
         },
     ];
     let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
-        MenuBar::new("menu", "Menu bar", &menus).show(ui, kit);
+        MenuBar::new("menu", "Menu bar", &menus, "Explain", "Close").show(ui, kit);
     });
     for key in [Key::F10, Key::ArrowRight, Key::ArrowDown, Key::ArrowDown] {
         harness.key_press(key);

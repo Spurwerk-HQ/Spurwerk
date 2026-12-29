@@ -210,7 +210,13 @@ fn widgets(kit: &Kit) -> Widgets {
             ..control(ColourToken::SurfacePanel, border, text)
         },
         inactive: control(ColourToken::SurfaceRaised, border, text),
-        hovered: control(ColourToken::SurfaceHover, border, text),
+        hovered: {
+            let mut visuals = control(ColourToken::SurfaceHover, border, text);
+            if kit.theme().uses_system_colours() {
+                visuals.bg_stroke = kit.stroke(LengthToken::StrokeHover, ColourToken::BorderHover);
+            }
+            visuals
+        },
         active: control(ColourToken::SurfacePressed, border, text),
         open: control(ColourToken::SurfacePressed, border, text),
     }

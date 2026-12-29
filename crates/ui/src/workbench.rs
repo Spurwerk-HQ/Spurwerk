@@ -253,9 +253,8 @@ impl Workbench {
         self.update_title(ui);
         self.project.guard_closing(ui);
         self.views.follow(self.project.state());
-        let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
-        if self.platform_menus.is_some() {
+        let command = if self.platform_menus.is_some() {
             let reach = if is_modal {
                 MenuReach::BehindDialog
             } else if self.types_beside || ui.text_edit_focused() {
@@ -263,13 +262,15 @@ impl Workbench {
             } else {
                 MenuReach::Everything
             };
-            command = self.follow_platform_menus(ui, reach);
+            self.follow_platform_menus(ui, reach)
         } else {
-            if !is_modal {
-                command = self.pressed_command(ui);
+            let chosen = self.menu_bar(ui);
+            if is_modal {
+                chosen
+            } else {
+                chosen.or_else(|| self.pressed_command(ui))
             }
-            command = self.menu_bar(ui).or(command);
-        }
+        };
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
         if answer == Some(FloatingNotice::Unwanted) {
             self.preferences.floating_notice = FloatingNotice::Unwanted;

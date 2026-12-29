@@ -1,8 +1,8 @@
 # ADR-0076 — Use Flieder UI 0.5.0 for shared controls and print
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
+> **Doc type:** Decision record — Superseded by ADR-0077. Last reviewed: 2026-12-29.
 
-- **Status:** Accepted by @greluc. Supersedes rules 1 and 2 of [ADR-0075](0075-flieder-menu-release.md).
+- **Status:** Superseded by [ADR-0077](0077-flieder-menu-explanations.md). Supersedes rules 1 and 2 of [ADR-0075](0075-flieder-menu-release.md).
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** R-UI-14 to R-UI-17, R-UI-21 to R-UI-27, ADR-0022, ADR-0033, ADR-0071, O-107, O-111

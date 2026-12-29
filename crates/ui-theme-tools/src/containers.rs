@@ -61,7 +61,9 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     stage.poses(ui, MessageId::new("gallery-menu-bar"), |ui, kit, name| {
         let menus = [menu.clone()];
         stage.boxed(ui, MENU_HEIGHT, |ui| {
-            MenuBar::new("menu", name, &menus).show(ui, kit);
+            let explain = stage.text(MessageId::new("menu-explain"));
+            let dismiss = stage.text(MessageId::new("menu-dismiss-explanation"));
+            MenuBar::new("menu", name, &menus, &explain, &dismiss).show(ui, kit);
         });
     });
     stage.poses(ui, MessageId::new("gallery-tabs"), |ui, kit, name| {
@@ -82,10 +84,10 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
 /// A menu with every kind of item.
 pub(crate) fn menu(stage: Stage<'_>) -> Menu {
     let obstacle = stage.text(MessageId::new("gallery-obstacle"));
-    let item = |label, mark, availability| {
+    let item = |label: MessageId, mark, availability| {
         let is_unavailable = availability == Availability::Unavailable;
         MenuEntry::Item(MenuItem {
-            command: CommandId::new("gallery"),
+            command: CommandId::new(label.as_str()),
             label: stage.text(label).into_owned(),
             shortcut: None,
             mark,

@@ -23,7 +23,12 @@ impl Workbench {
     pub(super) fn menu_bar(&mut self, ui: &mut Ui) -> Option<Command> {
         let menus = self.menus(ui, MenuReach::Everything);
         let label = self.translator.text(MessageId::new("menu-bar"));
-        let chosen = MenuBar::new("menu-bar", &label, &menus).show(ui, &self.kit)?;
+        let explain = self.translator.text(MessageId::new("menu-explain"));
+        let dismiss = self
+            .translator
+            .text(MessageId::new("menu-dismiss-explanation"));
+        let chosen =
+            MenuBar::new("menu-bar", &label, &menus, &explain, &dismiss).show(ui, &self.kit)?;
         self.command(chosen)
     }
 

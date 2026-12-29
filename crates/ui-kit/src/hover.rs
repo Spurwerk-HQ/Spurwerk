@@ -75,17 +75,14 @@ mod tests {
 
     #[test]
     fn every_control_shows_the_pointer_without_a_fill() {
-        let menus = [Menu {
-            title: "File".to_owned(),
-            entries: Vec::new(),
-        }];
+        let menus = [crate::menu_bar::tests::file_menu()];
         let more = Menu {
             title: "More".to_owned(),
             entries: Vec::new(),
         };
         let kit = test_kit::system_contrast(Colour::opaque(0, 0, 0), HIGHLIGHT);
         let mut harness = test_kit::harness_with(kit, (), |ui, kit, ()| {
-            MenuBar::new("menu", "Menu bar", &menus).show(ui, kit);
+            MenuBar::new("menu", "Menu bar", &menus, "Explain", "Close").show(ui, kit);
             let id = Id::unique("more");
             MenuButton { id, menu: &more }.show(ui, kit);
             Button::new("save", "Save").show(ui, kit);
