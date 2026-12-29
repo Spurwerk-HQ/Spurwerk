@@ -10,6 +10,7 @@ use spwk_testkit::api::FakeStation;
 
 use super::*;
 use crate::fault_injection::rig::Interrupted;
+use crate::fault_injection::rig::Situation;
 
 /// The command station in memory.
 fn station() -> FakePeer {
@@ -174,10 +175,16 @@ fn the_control_on_the_screen_stops_the_layout_under_every_fault() {
 fn whoever_agrees_to_quit_stops_the_layout() {
     for situation in [Situation::Running, Situation::Unknown] {
         for fault in [None, Some(Fault::HungRuntime), Some(Fault::HighLoad)] {
-            let result = check_quit(station, situation, fault);
+            let result = check_quit(station, Question::Confirm { situation, fault });
             assert_eq!(result, Ok(()), "{situation:?} {fault:?}");
         }
     }
+}
+
+#[test]
+fn the_runtime_watchdog_stops_the_layout_while_the_quit_question_is_open() {
+    let result = check_quit(station, Question::Unanswered);
+    assert_eq!(result, Ok(()));
 }
 
 #[test]

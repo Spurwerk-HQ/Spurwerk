@@ -3,6 +3,8 @@
 
 //! The main window of the program at an operation, on no desktop.
 
+use std::cell::OnceCell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use eframe::App;
@@ -14,6 +16,9 @@ use eframe::egui::ViewportEvent;
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
+use spwk_emergency_stop::api::LatchState;
+use spwk_emergency_stop::api::Stop;
+use spwk_emergency_stop::api::StopNumber;
 use spwk_l10n::api::Languages;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
@@ -22,10 +27,15 @@ use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileQuestion;
 use spwk_ports_platform::api::Place;
 use spwk_ports_platform::api::PlatformLook;
+use spwk_runtime::api::Request;
+use spwk_runtime::api::Snapshot;
+use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::Guide;
 use spwk_ui::api::GuideState;
 use spwk_ui::api::GuideTopic;
 use spwk_ui::api::MessageRecord;
+use spwk_ui::api::OperationBusy;
+use spwk_ui::api::OperationDesk;
 use spwk_ui::api::Places;
 use spwk_ui::api::PlatformLooks;
 use spwk_ui::api::PreferenceStore;
@@ -38,10 +48,16 @@ use spwk_ui::api::RecordProblem;
 use spwk_ui::api::RecordStore;
 use spwk_ui::api::SaveState;
 use spwk_ui::api::Setup;
+use spwk_ui::api::StopDesk;
 
+use crate::fault_injection::Failure;
+use crate::fault_injection::fault;
+use crate::fault_injection::hang::Hang;
 use crate::operation::Operation;
 use crate::operation::operation_end::OperationEnd;
+use crate::runtime_thread::RuntimeThread;
 use crate::session_end::WindowsEnd;
+use crate::stop_path::StopPath;
 use crate::system_clock::SystemClock;
 use crate::workspaces;
 
@@ -72,12 +88,76 @@ impl Answer {
     }
 }
 
-/// The main window, which shows the operation that it got.
-///
-/// The fields are dropped in their order, so that the end of the operation comes after the window.
+/// The resources loaded before the operation starts its watchdogs.
+pub(super) struct Resources {
+    languages: Languages,
+    theme: InstalledTheme,
+}
+
+/// The main window and the first stop that reached its view of the latch.
 pub(super) struct Window {
     harness: Harness<'static, Content>,
-    _end: OperationEnd<SystemClock>,
+    first: Rc<OnceCell<Stop>>,
+    pending: Rc<Pause>,
+}
+
+/// The window owns the runtime handle after the first frame.
+#[derive(Debug, Default)]
+struct Pause {
+    requested: OnceCell<Hang>,
+    outcome: OnceCell<Result<(), Failure>>,
+}
+
+#[derive(Debug)]
+struct WindowRuntime {
+    runtime: RuntimeThread,
+    pending: Rc<Pause>,
+}
+
+impl OperationDesk for WindowRuntime {
+    fn snapshot(&mut self) -> &Snapshot {
+        if self.pending.outcome.get().is_none()
+            && let Some(hang) = self.pending.requested.get()
+        {
+            let paused = fault::hang_up(hang, &mut self.runtime);
+            if paused.is_ok() {
+                fault::ask_to_start(&mut self.runtime);
+            }
+            self.pending
+                .outcome
+                .set(paused)
+                .expect("one pause per window");
+        }
+        self.runtime.snapshot()
+    }
+
+    fn may_run_on(&self) -> bool {
+        self.runtime.may_run_on()
+    }
+
+    fn ask(&mut self, request: Request) -> Result<(), OperationBusy> {
+        self.runtime.ask(request)
+    }
+}
+
+#[derive(Debug)]
+struct ObservedDesk {
+    path: StopPath,
+    first: Rc<OnceCell<Stop>>,
+}
+
+impl StopDesk for ObservedDesk {
+    fn state(&mut self) -> &LatchState {
+        let state = self.path.state();
+        if let Some(stop) = state.stop {
+            self.first.get_or_init(|| stop);
+        }
+        state
+    }
+
+    fn release(&mut self, number: StopNumber) {
+        self.path.release(number);
+    }
 }
 
 /// What the window shows.
@@ -93,23 +173,41 @@ impl App for Content {
     }
 }
 
-impl Window {
-    /// Gives `operation` to a new window.
-    pub(super) fn open(operation: Operation<SystemClock>) -> Self {
+impl Resources {
+    pub(super) fn load() -> Self {
+        Self {
+            languages: Languages::bundled().expect("bundled languages"),
+            theme: spwk_theme::api::default_theme().expect("default theme"),
+        }
+    }
+
+    /// Keep the end alive until the window has gone and the runtime can return.
+    pub(super) fn attach(
+        self,
+        operation: Operation<SystemClock>,
+    ) -> (OperationEnd<SystemClock>, impl FnOnce() -> Window) {
         let layout = operation.runtime.layout();
+        let first = Rc::new(OnceCell::new());
+        let pending = Rc::new(Pause::default());
         let setup = Setup {
-            languages: Languages::bundled().unwrap(),
-            themes: (spwk_theme::api::default_theme().unwrap(), Vec::new()),
+            languages: self.languages,
+            themes: (self.theme, Vec::new()),
             workspaces: (workspaces::FIRST, workspaces::others()),
             preferences: Preferences::default(),
             notices: Vec::new(),
             store: Box::new(Nothing),
             desk: Box::new(EmptyDesk::default()),
             last_stop: Box::new(WindowsEnd::new(operation.trigger.clone(), layout)),
-            operation: Box::new(operation.runtime),
+            operation: Box::new(WindowRuntime {
+                runtime: operation.runtime,
+                pending: Rc::clone(&pending),
+            }),
             messages: Box::new(operation.messages),
             records: Box::new(Nothing),
-            stop: Box::new(operation.stop),
+            stop: Box::new(ObservedDesk {
+                path: operation.stop,
+                first: Rc::clone(&first),
+            }),
             stop_trigger: Arc::new(operation.trigger),
             supervision: Box::new(operation.windows),
             chooser: Box::new(Nothing),
@@ -122,11 +220,32 @@ impl Window {
         let build = |creation: &mut eframe::CreationContext<'_>| {
             Content(spwk_ui::api::content(setup, &creation.egui_ctx).unwrap())
         };
-        let harness = Harness::builder().build_eframe(build);
-        Self {
-            harness,
-            _end: operation.end,
-        }
+        let open = move || Window {
+            harness: Harness::builder().build_eframe(build),
+            first,
+            pending,
+        };
+        (operation.end, open)
+    }
+}
+
+impl Window {
+    /// Hangs the runtime in a backend call before any close event reaches the window.
+    pub(super) fn pause(&mut self, hang: &Hang) -> Result<(), Failure> {
+        self.pending
+            .requested
+            .set(hang.clone())
+            .expect("one pause per window");
+        self.harness.step();
+        self.pending
+            .outcome
+            .get()
+            .copied()
+            .ok_or(Failure::NoFault)?
+    }
+
+    pub(super) fn first_stop(&self) -> Option<Stop> {
+        self.first.get().copied()
     }
 
     /// Lets the user close the window.

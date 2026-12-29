@@ -12,13 +12,16 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
+use spwk_emergency_stop::api::Stop;
+use spwk_emergency_stop::api::StopCause;
 use spwk_emergency_stop::api::Watched;
 use spwk_hal::api::CONNECTION_LIMIT;
+use spwk_shared_kernel::api::Timestamp;
 use spwk_testkit::api::BackendFixture;
 use spwk_testkit::api::measure_alone;
 
 use crate::fault_injection::fault::Fault;
-use crate::fault_injection::rig::Situation;
+use crate::fault_injection::rig::Question;
 use crate::fault_injection::sabotage::Sabotage;
 use crate::fault_injection::screen::Screen;
 
@@ -89,6 +92,14 @@ enum Failure {
     WrongEnd,
     /// The layout stopped although nobody wanted that.
     Unwanted,
+    /// A peer or window had already seen this stop before the user answered.
+    BeforeAnswer(Stop),
+    /// The latch recorded a different first stop, or one before its cause.
+    WrongStop {
+        expected: StopCause,
+        earliest: Timestamp,
+        observed: Stop,
+    },
     /// The stop did not arrive in [`ARRIVAL_LIMIT`].
     Lost,
     /// A track kept its power although the stop had arrived.
@@ -175,15 +186,14 @@ fn check_cause<F: Peer>(
     judge(latencies?)
 }
 
-/// Quits the program again and again through the question of its window while the layout is in
-/// `situation` and `fault` is broken, each time with new peers from `create`.
-fn check_quit<F: Peer>(
-    create: impl Fn() -> F,
-    situation: Situation,
-    fault: Option<Fault>,
-) -> Result<(), Failure> {
-    let run = |_| rig::quit([&create(), &create()], situation, fault);
-    let latencies: Result<Vec<_>, _> = measure_alone(|| (0..RUNS).map(run).collect());
+/// Measures the stop while quitting, with a new pair of peers for each run.
+fn check_quit<F: Peer>(create: impl Fn() -> F, question: Question) -> Result<(), Failure> {
+    let runs = match question {
+        Question::Confirm { .. } => RUNS,
+        Question::Unanswered => SILENT_RUNS,
+    };
+    let run = |_| rig::quit([&create(), &create()], question);
+    let latencies: Result<Vec<_>, _> = measure_alone(|| (0..runs).map(run).collect());
     judge(latencies?)
 }
 

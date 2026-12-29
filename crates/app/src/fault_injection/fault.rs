@@ -133,7 +133,7 @@ impl Drop for Injection {
 
 /// Lets a call of the runtime into the backend hang, right after one that went through: the last
 /// sign of life of the runtime comes between them.
-fn hang_up(hang: &Hang, runtime: &mut RuntimeThread) -> Result<(), Failure> {
+pub(super) fn hang_up(hang: &Hang, runtime: &mut RuntimeThread) -> Result<(), Failure> {
     let passed_at = hang.passed_at();
     ask_until(runtime, || hang.passed_at() > passed_at)?;
     hang.arm();
@@ -154,7 +154,7 @@ fn ask_until(runtime: &mut RuntimeThread, is_reached: impl Fn() -> bool) -> Resu
 }
 
 /// Asks for what an emergency stop has to void.
-fn ask_to_start(runtime: &mut RuntimeThread) {
+pub(super) fn ask_to_start(runtime: &mut RuntimeThread) {
     for request in [drive(), request(TrackPower::On)] {
         let _taken = runtime.ask(request);
     }

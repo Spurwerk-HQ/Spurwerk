@@ -20,6 +20,7 @@ use crate::fault_injection::Watch;
 use crate::fault_injection::fault::Injection;
 use crate::fault_injection::hang::Hang;
 pub(super) use crate::fault_injection::rig::quiet_peer::fall_silent;
+pub(super) use crate::fault_injection::rig::quitting::Question;
 pub(super) use crate::fault_injection::rig::quitting::Situation;
 pub(super) use crate::fault_injection::rig::quitting::quit;
 pub(super) use crate::fault_injection::rig::quitting::stay;

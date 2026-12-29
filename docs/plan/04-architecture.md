@@ -1775,7 +1775,13 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   without a desktop, and the question that it asks: whoever agrees stops tracks with power and
   tracks that no peer has told about, also beside a runtime that hangs and under load, and the
   window closes only afterwards; whoever does not agree, or quits without track power, stops
-  nothing. At least 95 % of the stops have to reach every peer that can be reached, and to take the
+  nothing. The test loads the bundled languages and default theme before the operation starts.
+  The fault is in force before the user asks to close the window. For a confirmed quit the first
+  stop recorded by the latch must come from the quit input at or after confirmation. A stop before
+  the answer fails the run. In a separate test the user leaves the question open. The runtime
+  watchdog must then trigger the first stop. Both peers must receive it within the bound measured
+  from the watchdog deadline.
+  At least 95 % of the stops have to reach every peer that can be reached, and to take the
   power from its track, within 50 ms of the input, the budget itself; each peer notes both times; a peer that returns after the release gets
   the stop within the same bound. On the hosted runners with macOS the bound is 500 ms: these
   virtual machines woke a waiting thread up to 200 ms late, so there the suite only shows that
