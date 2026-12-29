@@ -91,6 +91,13 @@ Use `disabled_with_tooltip` and localise `Bar::reason_actions` for menu entries
 with reasons. Offer F1 and a help button when the tooltip cannot fit.
 Escape must dismiss just the explanation and restore the same menu entry.
 
+[ADR-0078](../adr/0078-flieder-menu-accessibility.md) accepts standard AccessKit
+activation on main menu titles. Check both transitions of the expanded state.
+The workbench keeps its own context menu. Test `Bar::context_menu_for` on
+the separate trial branch until a stable release exposes the whole `Menu`
+rectangle at the pointer and at the object in focus. Verify the visible
+bounds and the containment of the entries with enough vertical space.
+
 Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). Use `tiles::hosted`
 with `PanelLayout` and the existing window manager. Keep focus traversal,
 title rows, panel IDs, tear-off and the protected drawing bounds in the host.
