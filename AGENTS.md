@@ -312,6 +312,17 @@ Details and the crate map: [`04-architecture.md`](docs/plan/04-architecture.md).
   thread. Emergency stop, interlocking logic, track power, safety limits, the Project format and
   the sandbox stay closed to them. Packages of data hold no code, and a Project never contains
   code.
+- **Flieder UI first** ([ADR-0071](docs/adr/0071-flieder-ui.md)). Read the
+  [integration rules](docs/design/shared-components.md) and check existing Flieder UI APIs
+  before any UI work. Implement, test and document every new or changed UI component,
+  custom widget, variant, UX pattern, theme, Fluent or accessibility helper in Flieder UI
+  first, even for one consumer. Extend its public API where needed. Never copy, fork, patch or
+  override a component locally to bypass it. Until a compatible release passes review,
+  prepare the integration without shipping the new behaviour.
+  Spurwerk composes the components and supplies domain data, product copy and system
+  adapters. Preserve all four common modes, Dimmed, System contrast and user packs.
+  Keep safety decisions and the independent emergency-stop path in Spurwerk.
+  Follow the [repository checks](docs/development.md#shared-ui-and-repository-checks).
 - **UI look only from design tokens** (R-UI-14, ADR-0010): view and drawing code names tokens
   through the typed token IDs, never a colour, size or font literal; the `theme` crate is the only
   place for values. A theme never weakens the safety tokens or replaces the emergency-stop and
@@ -397,8 +408,10 @@ comments; both short and precise, describing only the current state.
   PowerShell route. Multi-line text for a command goes through a file.
 - **Worktrees and temporary files** only under `D:\Coding\Agents`, in each agent's own folder:
   worktrees in `D:\Coding\Agents\Worktrees\<agent>\SPWK\<name>`, temporary files in
-  `D:\Coding\Agents\Temp\<agent>\<task>`. Clean up what you created; never touch another agent's
-  folder.
+  `D:\Coding\Agents\Temp\<agent>\<task>`. Use `codex` for Codex and `claude` for Claude.
+  Pass the task folder explicitly to tools that create temporary files. Remove it when the
+  task ends and remove a worktree once its branch is merged or abandoned. Keep other agents'
+  folders untouched.
 - **Subagents** get only their prompt: name the files and `docs/` sections that cover the task and
   pass on the hard rules that apply (real hardware, third-party code, privacy).
 - **Review and verification:** review the diff for requirement and ADR coverage, privacy and
@@ -497,9 +510,10 @@ are in [04](docs/plan/04-architecture.md) §12; check the tree before relying on
   date checked at the source, the writer's conformance tests and validator; a PDF document kind →
   the document model, alternative texts in `en-GB` and `de-DE`, the PDF/A-4, PDF/UA-2 and WTPDF
   validation (ADR-0013);
-- a UI element, pattern or interaction → the design system in `docs/design/` first, then its
-  `ui-kit` component, its accessibility nodes and tests, the gallery; a change of the conformance
-  target → O-36, ADR-0012, R-UI-21, R-UI-24 and the conformance statement;
+- a UI element, pattern or interaction → specify it in `docs/design/`, implement and test it
+  in Flieder UI, then compose it through `ui-kit` and check its accessibility nodes and gallery
+  entry. A change of the conformance target → O-36, ADR-0012, R-UI-21, R-UI-24 and the
+  conformance statement;
 - the logo, the app icon or another brand asset → the design system first, the files in
   `branding/` under CC BY-SA 4.0 with their SPDX lines (ADR-0022 rule 1, O-77);
 - the emergency-stop path, its crates or a backend's priority lane → ADR-0011, the fault-injection

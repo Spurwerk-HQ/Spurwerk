@@ -1,12 +1,17 @@
 # Design system
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-28.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
 the [research](../research/README.md) and its [synthesis](../research/05-synthesis.md); each rule
 names the section of the research it rests on. The `theme` crate holds the values, `ui-kit`
-implements the components, and the gallery shows them (R-UI-17).
+implements the components by composing Flieder UI widgets, and the gallery shows them (R-UI-17).
+
+The [Flieder UI integration rules](../shared-components.md) apply even to a component
+used only by Spurwerk (ADR-0071). Specify it here, implement and test its behaviour in
+Flieder UI, then integrate the reviewed release. Dimmed, System contrast and safety
+controls retain their own rules alongside the four common modes.
 
 ## Versions
 

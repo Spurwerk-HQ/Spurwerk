@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -56,7 +56,7 @@ of the research.
 | Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |
 | Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead, and the language-pack check flags a label wider than the toolbar allows |
 | Motion | None; the triggered state appears at once and never blinks |
-| egui | A widget of our own in `ui-kit` in the top layer; its input goes to the latch's own channel (ADR-0011 rule 6), never through the command queue |
+| egui | A Flieder UI variant that activates on press, composed in the top layer by `ui-kit`. Spurwerk routes input directly to the latch's own channel (ADR-0011 rule 6), never through the command queue. |
 | Tests | Accessibility-tree test; gallery entries for idle, hover, focused and triggered in every theme; smallest-window test; the fault-injection suite of ADR-0011 for the on-screen input |
 | Sources | O-80; ADR-0011 rules 5 and 6; R-SAFE-8, R-SAFE-10; part 01 §8; part 04 §2.6 |
 
@@ -84,7 +84,7 @@ have set, against §9 and [02](02-design-tokens.md) §7.*
 | Platform profile | None |
 | Text | Fluent messages for every state label; the control shows the reported state, never the requested one |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, in the same top layer as the emergency stop |
+| egui | A Flieder UI toggle that activates on release inside the control. `ui-kit` places it in the same top layer as the emergency stop. |
 | Tests | Accessibility-tree test; gallery entries for every state in every theme; smallest-window test |
 | Sources | R-SAFE-2, R-SAFE-4, R-SAFE-10; ADR-0011 rule 5; synthesis §2.3 |
 

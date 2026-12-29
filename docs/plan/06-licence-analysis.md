@@ -1,6 +1,6 @@
 # Licence analysis: freedom to offer what other tools offer
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
 
 The question (asked by @greluc on 2026-12-07): which licence gives the project the greatest freedom
 to offer the ideas and functions of other model railway tools? This document is the analysis behind
@@ -358,6 +358,7 @@ files disagree with each other is not cleared.
 | Noto Sans, tag `NotoSans-v2.015` (2024-11-20) of `notofonts/latin-greek-cyrillic` | `OFL-1.1`: `OFL.txt` at the tag, "Copyright 2022 The Noto Project Authors", no Reserved Font Name | The font files, bundled and subset (O-82) | 2026-12-09 | Claude, for @greluc |
 | Noto Sans Mono, tag `NotoSansMono-v2.014` (2023-09-30) of the same repository | `OFL-1.1`: `OFL.txt` at the tag, same notice, no Reserved Font Name | The font files, bundled and subset (O-82) | 2026-12-09 | Claude, for @greluc |
 | Tabler Icons, tag `v3.56.0` (2026-12-07) of `tabler/tabler-icons` | `MIT`: `LICENSE` at the tag, "Copyright (c) 2020-2026 Paweł Kuna"; the SVG sources carry no licence header | Icon files, bundled with their notice (design system version 1b) | 2026-12-09 | Claude, for @greluc |
+| [Flieder 0.2.0](https://github.com/greluc/flieder/tree/v0.2.0), commit `26b9c1e81831521227ca95ffd87f74f6ce4ed1e8d07a950d8aeb3f745042a097` | `MIT` chosen from `MIT OR Apache-2.0` for the stylesheets. The release README and `LICENSE-MIT` name the terms and "Copyright (c) 2026 the Flieder UI contributors". Neither stylesheet declares different terms. | [`web/tokens.css`](https://github.com/greluc/flieder/blob/v0.2.0/web/tokens.css) and [`web/flieder.css`](https://github.com/greluc/flieder/blob/v0.2.0/web/flieder.css) with the notice and licence, local font URLs and SPDX headers. The Noto rows govern the actual fonts. | 2026-12-29 | Codex, for @greluc |
 | Cantarell Regular, version 0.05, as embedded in the crate `sctk-adwaita` 0.10.1 (`src/title/Cantarell-Regular.ttf`, SHA-256 `d15f25bcdaba2e25f54c32d4e29e68fedeb1b7a1d8fbc83f7c4475916e93b55f`) | `OFL-1.1`: the font file's own name table, "Copyright (c) 2009-2011, Understanding Limited" and "Copyright (c) 2010-2011, Jakub Steiner", no Reserved Font Name; the crate itself (MIT) carries no licence file for the font | The unmodified font inside the Linux programs, for the window title that `winit` draws under Wayland without server-side decorations (04 §10) | 2026-12-23 | Claude, for @greluc |
 | msi-path-guard, tag `v0.2.0` (2026-12-25) of `greluc/msi-path-guard`, release asset `msi-path-guard-0.2.0-wix.zip` | `MIT OR Apache-2.0`: `LICENSE-MIT` ("Copyright (c) 2026 the P4KX contributors") and `LICENSE-APACHE` at the tag, and the SPDX lines of `wix/path-guard.wxi` and `wix/Set-PathGuardPackageCode.ps1` | Those two files, unchanged, from the release archive that CI downloads pinned by SHA-256; never committed (ADR-0043 rule 2) | 2026-12-25 | Claude, for @greluc |
 | Compact-ICC-Profiles, commit `bdd8466` (2023-06-07) of `saucecontrol/Compact-ICC-Profiles`, which has no release | `CC0-1.0`: the file `license` at the commit, and the README says it for every profile | `sRGB-v4.icc` (480 bytes, SHA-256 `c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353`), unchanged with its licence text, as the output intent of the PDFs of `export-print` | 2026-12-24 | Claude, for @greluc |
@@ -367,8 +368,9 @@ The Noto files were bundled on 2026-12-23, unchanged: `hinted/ttf` of `NotoSans-
 (SHA-256 `0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5`) and of
 `NotoSansMono-v2.014.zip` (`090cf6c5e03f337a755630ca888b1fef463e64ae7b33ee134e9309c05f978732`),
 with the `OFL.txt` that both archives share. The name tables of the four files state the same
-copyright notice and OFL 1.1, and their embedding permission is unrestricted. No source of the
-program's code is cleared yet; msi-path-guard's two WiX files above serve only the Windows MSI.
+copyright notice and OFL 1.1, and their embedding permission is unrestricted.
+The Flieder row covers the two web stylesheets only. Review Rust packages through
+the dependency checks of [04 §12](04-architecture.md). The two WiX files serve only the Windows MSI.
 Likely candidates from §2, with the version clause as checked on
 2026-12-08 at the URLs of §2:
 
