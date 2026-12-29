@@ -6,7 +6,7 @@
 </h1>
 
 Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
-This trial also uses the Flieder context menu. Its complete accessible bounds remain unverified.
+In a long context menu, scroll with the wheel or press End to reach the last command.
 On Windows and Linux, press F1 on an unavailable menu command to read
 a long explanation when its tooltip does not fit. Escape returns to the command.
 The desktop follows system colours by default. Choose a fixed theme, including Dimmed,

@@ -85,12 +85,13 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 | [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted, in part superseded by ADR-0072 | – |
 | [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted, in part superseded by ADR-0073 | – |
-| [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted, in part superseded by ADR-0074 | – |
+| [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted, in part superseded by ADR-0074 and ADR-0079 | – |
 | [0074](0074-portable-theme-profiles.md) | Use one portable theme profile per identity | Accepted, in part superseded by ADR-0075 | – |
 | [0075](0075-flieder-menu-release.md) | Pin Flieder UI 0.4.1 for accessible menu integration | Accepted, in part superseded by ADR-0076 | – |
 | [0076](0076-flieder-controls.md) | Use Flieder UI 0.5.0 for shared controls and print | Superseded by ADR-0077 | – |
-| [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Partly superseded by ADR-0078 | – |
-| [0078](0078-flieder-menu-accessibility.md) | Keep the full context menu accessible | Accepted | – |
+| [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Partly superseded by ADR-0078 and ADR-0079 | – |
+| [0078](0078-flieder-menu-accessibility.md) | Keep the full context menu accessible | Partly superseded by ADR-0079 | – |
+| [0079](0079-flieder-context-menu.md) | Adopt Flieder UI 0.6.0 and the accessible context menu | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

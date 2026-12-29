@@ -217,3 +217,70 @@ fn the_explanation_preserves_the_context_target() {
         Some("delete")
     );
 }
+
+#[test]
+fn the_last_command_is_reachable_at_each_window_edge() {
+    for scale in [1.0, 1.5] {
+        for corner in [
+            Rect::left_top,
+            Rect::right_top,
+            Rect::left_bottom,
+            Rect::right_bottom,
+        ] {
+            for method in [Navigation::End, Navigation::Wheel] {
+                let mut harness = window();
+                harness.set_pixels_per_point(scale);
+                harness.run();
+                assert!((harness.ctx.pixels_per_point() - scale).abs() < f32::EPSILON);
+                harness.set_size(eframe::egui::vec2(400.0, 132.0));
+                harness.run();
+                let screen = harness.ctx.content_rect();
+                click(
+                    &mut harness,
+                    corner(&screen.shrink(8.0)),
+                    PointerButton::Secondary,
+                );
+                let bounds = harness.get_by_role(Role::Menu).rect();
+                assert!(screen.contains_rect(bounds), "{screen:?} {bounds:?}");
+                let first = harness.get_by_label("Cut").rect();
+                let second = harness.get_by_label("Paste").rect();
+                let tolerance = 1.0 / scale;
+                assert!(first.height() >= 48.0 - tolerance, "{first:?}");
+                let gap = second.top() - first.bottom();
+                assert!((gap - 4.0).abs() <= tolerance, "{scale}: {gap}");
+                let last = harness.get_by_label("Delete").rect();
+                assert!(
+                    !bounds.contains_rect(last),
+                    "{method:?} {scale} {screen:?} {bounds:?} {first:?} {last:?}"
+                );
+                match method {
+                    Navigation::End => press(&mut harness, Modifiers::NONE, Key::End),
+                    Navigation::Wheel => {
+                        harness.hover_at(bounds.center());
+                        harness.event(Event::MouseWheel {
+                            unit: eframe::egui::MouseWheelUnit::Point,
+                            delta: eframe::egui::vec2(0.0, -screen.height()),
+                            phase: eframe::egui::TouchPhase::Move,
+                            source: eframe::egui::MouseWheelSource::Unknown,
+                            modifiers: Modifiers::NONE,
+                        });
+                        harness.run();
+                    }
+                }
+                let area = harness.get_by_role(Role::Menu).rect();
+                let last = harness.get_by_label("Delete").rect();
+                assert!(
+                    area.contains_rect(last),
+                    "{method:?} {scale} {area:?} {last:?}"
+                );
+                assert!(harness.state().chosen.is_none());
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+enum Navigation {
+    End,
+    Wheel,
+}

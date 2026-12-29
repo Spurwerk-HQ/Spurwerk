@@ -103,7 +103,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Purpose | The actions for the object under the pointer or in focus. Never the only way to an action |
 | Anatomy | As a menu, without a menu bar; at most 15 items |
 | Variants | One; its items depend on the object and the active tool ([14](14-plan-canvas.md) §3) |
-| Sizes | As a menu |
+| Sizes | Keep the menu target height and use a 4 dip gap between entries only ([ADR-0079](../../adr/0079-flieder-context-menu.md)). |
 | States | As a menu |
 | Component tokens | The `component.menu.*` tokens |
 | Keyboard | Shift+F10 or the Menu key opens it at the focused element; otherwise as a menu |
@@ -113,6 +113,6 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
 | Motion | As a menu |
-| egui | On this trial branch test Flieder UI `Bar::context_menu_for` with the original owner, input source and stable command keys. Require the complete accessible menu bounds before adoption ([ADR-0078](../../adr/0078-flieder-menu-accessibility.md)). |
+| egui | Use Flieder UI `Bar::context_menu_for` with the original owner, input source and stable command keys. Expose the entire visible menu rectangle and keep the target when reading an explanation. |
 | Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
 | Sources | Part 02 §7 and §8 item 14 |

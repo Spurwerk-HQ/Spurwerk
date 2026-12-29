@@ -3,11 +3,11 @@
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
-On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Use the arrow keys
-to move to a grey command in the main menu or a context menu. You can also rest the
-pointer on it to find out why it is unavailable. If
-the explanation does not fit in the tooltip, press F1 or use the help button. Scroll through
-the explanation and press Escape to return to the same command.
+On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Open a context
+menu with a secondary click or Shift+F10. Scroll with the wheel or press End to reach the
+last command. To find out why a command is grey, use the arrow keys to reach it or rest
+the pointer on it. If the explanation does not fit in the tooltip, press F1 or use the help
+button. Scroll through the explanation and press Escape to return to the same command.
 
 In standard drop-down lists, press Down on the last option to reach the first. Press Up on the
 first option to reach the last. To dismiss the list without choosing an option, press Escape or
