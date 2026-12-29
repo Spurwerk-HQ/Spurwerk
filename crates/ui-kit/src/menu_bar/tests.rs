@@ -194,6 +194,32 @@ fn an_unavailable_item_does_nothing() {
     assert!(is_open(&harness, "File"));
 }
 
+fn file_menu_opened_by_pointer() -> Harness<'static, Chosen> {
+    let mut harness = bar();
+    title(&harness, "File").click();
+    harness.run();
+    assert!(is_open(&harness, "File"));
+    assert_focused(&harness, "File");
+    harness
+}
+
+#[test]
+fn enter_on_the_title_runs_no_command() {
+    let mut harness = file_menu_opened_by_pointer();
+    press(&mut harness, Key::Enter);
+    assert_eq!(harness.state().as_slice(), []);
+}
+
+#[test]
+fn the_first_arrow_selects_a_command_after_pointer_opening() {
+    let mut harness = file_menu_opened_by_pointer();
+    press(&mut harness, Key::ArrowDown);
+    assert_focused(&harness, "New");
+    press(&mut harness, Key::Enter);
+    assert_eq!(harness.state().as_slice(), [NEW]);
+    assert!(!is_open(&harness, "File"));
+}
+
 #[test]
 fn a_click_chooses_and_a_click_outside_closes() {
     let mut harness = bar();
