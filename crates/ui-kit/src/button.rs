@@ -98,7 +98,8 @@ impl<'a> Button<'a> {
     pub(crate) fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let font = kit.font(TextToken::Body);
         let label = text::line(ui, self.label, font, f32::INFINITY);
-        label.size().x + 2.0 * kit.length(LengthToken::Space3)
+        (label.size().x + 2.0 * kit.length(LengthToken::Space3))
+            .max(kit.length(LengthToken::SizeTargetMin))
     }
 
     /// Adds the button to `ui`; the response tells when it was activated.
@@ -172,7 +173,10 @@ pub(crate) fn place(ui: &mut Ui, kit: &Kit, id: Id, label: &str) -> (Response, A
     let label = text::line(ui, label, kit.font(TextToken::Body), f32::INFINITY);
     let padding = kit.length(LengthToken::Space3);
     let height = kit.length(LengthToken::SizeControl);
-    let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));
+    let (_, rect) = ui.allocate_space(vec2(
+        (label.size().x + 2.0 * padding).max(kit.length(LengthToken::SizeTargetMin)),
+        height,
+    ));
     let response = ui.interact(rect, id, Sense::click());
     if response.clicked() {
         response.request_focus();

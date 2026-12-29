@@ -42,6 +42,10 @@ pub(super) fn open_with_gap(preferences: Preferences) -> Window {
 
 impl Window {
     pub(super) fn click_on(&mut self, role: Role, label: &str) {
+        self.harness
+            .get_by_role_and_label(role, label)
+            .scroll_to_me();
+        self.harness.run();
         self.harness.get_by_role_and_label(role, label).click();
         self.harness.run();
     }

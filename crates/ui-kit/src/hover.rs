@@ -101,6 +101,7 @@ mod tests {
             TextField::new("name", "Name").show(ui, kit, "Siding");
             Tabs::new("tabs", "Views", &["Track", "Notes"]).show(ui, kit, 0, |_, _| {});
         });
+        harness.fit_contents();
         harness.run();
         assert_eq!(outlines(&harness), 0);
         for name in ["File", "More", "Save", "Show grid", "Side", "Name", "Notes"] {

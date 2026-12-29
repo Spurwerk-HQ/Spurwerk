@@ -293,7 +293,11 @@ impl<'a, A> Dialog<'a, A> {
         let free = ui.content_rect().height() - distance - opened.frame_height;
         let free = free.max(kit.length(LengthToken::SizeControl));
         let least = match self.kind {
-            DialogKind::Pages => free.min(PAGES_DIALOG_HEIGHT.get() * kit.text_growth()),
+            DialogKind::Pages => {
+                let density_scale =
+                    kit.density.target() / flieder_egui::Density::Comfortable.target();
+                free.min(PAGES_DIALOG_HEIGHT.get() * kit.text_growth() * density_scale.max(1.0))
+            }
             DialogKind::Input
             | DialogKind::List
             | DialogKind::Preview

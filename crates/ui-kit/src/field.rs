@@ -186,7 +186,7 @@ pub(crate) fn field_box(ui: &mut Ui, kit: &Kit, id: Id, error: Option<&str>) -> 
     }
     FieldBox {
         response,
-        place: rect.shrink2(vec2(kit.length(LengthToken::Space2), 0.0)),
+        place: rect.shrink2(vec2(kit.inset(), 0.0)),
         colour: kit.colour(content),
     }
 }

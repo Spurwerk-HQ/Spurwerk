@@ -2400,6 +2400,10 @@ msgid "Paper and scale"
 msgstr "Papier und Maßstab"
 
 #: src/export.md
+msgid "For PDF, SVG and PNG, _Document colours_ sets the colours of the preview and the file. The default is _Dark (screen)_. Choose _Light (paper)_ for printing. Both have a high contrast option. The track plan keeps its white background and scale in every edition."
+msgstr "Bei PDF, SVG und PNG legst du unter _Dokumentfarben_ die Farben der Vorschau und der Datei fest. Voreingestellt ist _Dunkel (Bildschirm)_. Wähle zum Drucken _Hell (Papier)_. Beide Varianten gibt es auch mit hohem Kontrast. Der Gleisplan behält in jeder Ausgabe seinen weißen Hintergrund und seinen Maßstab."
+
+#: src/export.md
 msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ starts with the largest scale in which the whole plan fits on one page. The plan shows all visible layers, its dimensions, the grid and a legend. If several layers are visible, each has a number, on the plan and in the legend, so that you can tell them apart without colour."
 msgstr "Wähle Größe und Ausrichtung des Papiers. Beim Gleisplan steht unter _Maßstab_ zuerst der größte, in dem der ganze Plan auf eine Seite passt. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende. Sind mehrere Ebenen sichtbar, hat jede eine Nummer, im Plan und in der Legende, damit du sie auch ohne Farbe unterscheiden kannst."
 
@@ -2436,8 +2440,8 @@ msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts k
 msgstr "Linien, Formen und Texte, die du im Plan gezeichnet hast, gehören dazu. Texte behalten ihre maßstäbliche Größe, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und nennt darunter die Texte der Notizen, gefolgt von den Bildern, die du angehängt hast. Wenn du die Bilder nicht willst, schalte _Bilder der Notizen_ aus. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
 
 #: src/export.md
-msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
-msgstr "Schalte _Ebenen in ihren Farben_ für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz."
+msgid "For a black and white proof, choose _Light with high contrast_ and switch _Layers in their colours_ off. All track then appears in black. For a PDF, also switch _Images of the notes_ off."
+msgstr "Wähle für einen Schwarz-Weiß-Probedruck _Hell mit hohem Kontrast_ und schalte _Ebenen in ihren Farben_ aus. Dann erscheinen alle Gleise in Schwarz. Schalte bei einer PDF auch _Bilder der Notizen_ aus."
 
 #: src/export.md
 msgid "The track for other programs"
@@ -2624,12 +2628,12 @@ msgid "**Language:** English and German come with the program. Every language is
 msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
 
 #: src/languages.md
-msgid "**Follow the look of the system** is on by default. Spurwerk follows the light, dark and high contrast settings your system reports. You can choose a _Light theme_ and a _Dark theme_. On Windows, Spurwerk also follows the colours of a contrast theme. If your system reports no preference, Spurwerk uses _Theme_, initially _Dark_."
-msgstr "**Dem Aussehen des Systems folgen** ist zunächst eingeschaltet. Spurwerk übernimmt die Einstellungen für Hell, Dunkel und hohen Kontrast, die dein System meldet. Du kannst ein *Helles Theme* und ein *Dunkles Theme* wählen. Unter Windows übernimmt Spurwerk auch die Farben eines Kontrastdesigns. Meldet dein System keine Vorliebe, verwendet Spurwerk die Auswahl unter *Theme*, zunächst *Dunkel*."
+msgid "**Follow the look of the system** is on by default. When your system reports a preference for light or dark, you can choose a _Light theme_ and a _Dark theme_. With no preference, Spurwerk uses the setting under _Theme_, initially _Dark_. A system request for high contrast takes priority. On Windows, Spurwerk also uses the colours of the system contrast theme."
+msgstr "**Dem Aussehen des Systems folgen** ist zunächst eingeschaltet. Meldet dein System eine Vorliebe für Hell oder Dunkel, kannst du ein *Helles Theme* und ein *Dunkles Theme* wählen. Ohne diese Angabe gilt die Auswahl unter *Theme*, zunächst *Dunkel*. Fordert das System hohen Kontrast an, hat das Vorrang. Unter Windows übernimmt Spurwerk auch die Farben des Kontrastdesigns."
 
 #: src/languages.md
-msgid "**Theme** sets a fixed palette when you switch off _Follow the look of the system_. Choose _Dark_ or _Light_, _Dimmed_ for a dark layout room, or one of the two high contrast themes."
-msgstr "**Theme** legt die Farben fest, wenn du *Dem Aussehen des Systems folgen* ausschaltest. Wähle *Dunkel* oder *Hell*, *Gedimmt* für einen dunklen Anlagenraum oder eines der beiden Themes mit hohem Kontrast."
+msgid "**Theme** sets a fixed palette when you switch off _Follow the look of the system_. Choose _Dark_, _Light_, _Dimmed_, _High contrast dark_ or _High contrast light_. Spurwerk keeps your choice even if the system changes its contrast setting."
+msgstr "**Theme** legt die Farben fest, wenn du *Dem Aussehen des Systems folgen* ausschaltest. Wähle *Dunkel*, *Hell*, *Gedimmt*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell*. Spurwerk behält deine Auswahl auch dann bei, wenn sich die Kontrasteinstellung des Systems ändert."
 
 #: src/languages.md
 msgid "**Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks for it."
@@ -2662,6 +2666,10 @@ msgstr "Wähle _Installieren_, oder _Ersetzen_, wenn du schon eine andere Versio
 #: src/languages.md
 msgid "Choose the theme or the language in the settings."
 msgstr "Wähle das Theme oder die Sprache in den Einstellungen."
+
+#: src/languages.md
+msgid "If your theme uses the same ID as a bundled theme, Spurwerk reports the conflict and skips your theme. Your files stay unchanged."
+msgstr "Hat dein Theme dieselbe Kennung wie ein mitgeliefertes Theme, meldet Spurwerk den Konflikt und überspringt dein Theme. Deine Dateien bleiben unverändert."
 
 #: src/languages.md
 msgid "Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so."

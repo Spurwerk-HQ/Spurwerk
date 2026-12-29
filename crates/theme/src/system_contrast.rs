@@ -154,7 +154,7 @@ pub fn system_contrast(
     dark: &InstalledTheme,
     light: &InstalledTheme,
 ) -> Result<SystemContrast, ThemeError> {
-    let (first, second) = if colours.window.luminance() < MID_GREY.luminance() {
+    let (first, second) = if colours.window.contrast_with_black() < MID_GREY.contrast_with_black() {
         (dark, light)
     } else {
         (light, dark)

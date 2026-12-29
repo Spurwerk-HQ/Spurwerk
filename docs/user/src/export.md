@@ -25,6 +25,10 @@ that the scale on the paper is right.
 
 ## Paper and scale {#paper}
 
+For PDF, SVG and PNG, *Document colours* sets the colours of the preview and the file. The default is
+*Dark (screen)*. Choose *Light (paper)* for printing. Both have a high contrast option. The track plan
+keeps its white background and scale in every edition.
+
 Choose the size and the orientation of the paper. For the track plan, *Scale* starts with the
 largest scale in which the whole plan fits on one page. The plan shows all visible layers, its
 dimensions, the grid and a legend. If several layers are visible, each has a number, on the plan and in
@@ -52,7 +56,8 @@ never too small to read. A PDF gives each note a number on the plan and lists th
 below it, followed by the images that you attached to them. If you do not want the images, switch *Images
 of the notes* off. SVG and PNG hold only one page and leave the notes out.
 
-Switch *Layers in their colours* off for a printer without colour. All track is black then.
+For a black and white proof, choose *Light with high contrast* and switch *Layers in their colours* off.
+All track then appears in black. For a PDF, also switch *Images of the notes* off.
 
 ## The track for other programs {#omrif}
 

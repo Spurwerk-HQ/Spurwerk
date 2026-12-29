@@ -11,6 +11,8 @@
     reason = "a helper that fails has to fail its test"
 )]
 
+mod geometry;
+
 use std::path::Path;
 
 use spwk_attachment::api::Attachment;
@@ -264,66 +266,6 @@ fn every_kind_of_document_becomes_a_pdf() {
     for (name, document) in &documents {
         let file = Path::new(&folder).join(name).with_extension("pdf");
         std::fs::write(file, exporter.export(document).unwrap()).unwrap();
-    }
-}
-
-/// The straight lines on the pages of `file`, with their widths and their lengths in millimetres.
-fn straight_lines(file: &[u8]) -> Vec<(f64, f64)> {
-    const MILLIMETRES_PER_POINT: f64 = 25.4 / 72.0;
-    const START: &[u8] = b"stream\n";
-    let starts = file.windows(START.len()).enumerate();
-    let starts = starts.filter(|(_, bytes)| *bytes == START);
-    let streams = starts.filter_map(|(place, _)| {
-        let bytes = file.get(place + START.len()..)?;
-        let content = miniz_oxide::inflate::decompress_to_vec_zlib(bytes).ok()?;
-        String::from_utf8(content).ok()
-    });
-    let mut found = Vec::new();
-    for content in streams {
-        let (mut width, mut at) = (0.0, None);
-        for line in content.lines() {
-            let mut words: Vec<_> = line.split_whitespace().collect();
-            let operator = words.pop();
-            let numbers: Vec<f64> = words.iter().filter_map(|word| word.parse().ok()).collect();
-            match (operator, numbers.as_slice()) {
-                (Some("w"), [points]) => width = points * MILLIMETRES_PER_POINT,
-                (Some("m"), [x, y]) => at = Some((*x, *y)),
-                (Some("l"), [x, y]) => {
-                    if let Some((from_x, from_y)) = at {
-                        let length = f64::hypot(x - from_x, y - from_y);
-                        found.push((width, length * MILLIMETRES_PER_POINT));
-                    }
-                    at = Some((*x, *y));
-                }
-                _ => {}
-            }
-        }
-    }
-    found
-}
-
-/// A length measured with a ruler on the paper is right to within a tenth of a millimetre.
-#[test]
-fn a_length_on_paper_is_that_of_the_plan() {
-    const TOLERANCE: f64 = 0.1;
-    let exporter = PdfExporter::new(Languages::bundled().unwrap());
-    let request = request("en-GB", Paper::A4);
-    // The straight of the first Project is 230 mm long, those of the second 200 mm.
-    for (project, length) in [(sample_project(), 230.0), (sample_layers(), 200.0)] {
-        for ratio in [1.0, 5.0, 10.0] {
-            let options = PlanOptions {
-                scale: Scale::new(ratio).unwrap(),
-                style: PlanStyle::default(),
-            };
-            let file = exporter
-                .export(&track_plan(&project, &request, options))
-                .unwrap();
-            let lines = straight_lines(&file);
-            let is_right = |(width, found): &(f64, f64)| {
-                *width > 0.4 && (found - length / ratio).abs() < TOLERANCE
-            };
-            assert!(lines.iter().any(is_right), "1:{ratio}: {lines:?}");
-        }
     }
 }
 

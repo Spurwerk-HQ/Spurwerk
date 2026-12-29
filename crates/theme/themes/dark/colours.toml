@@ -2,31 +2,18 @@
 # SPDX-FileCopyrightText: The Spurwerk contributors
 
 [palette]
-grey-1 = "#121315"
 grey-2 = "#141518"
-grey-3 = "#17181A"
-grey-4 = "#1D1F22"
+grey-3 = "#14121B"
 grey-5 = "#1E2023"
-grey-6 = "#26292D"
-grey-7 = "#2E3136"
 grey-8 = "#2F3237"
-grey-9 = "#373A40"
 grey-10 = "#3A3E44"
 grey-11 = "#6A6F76"
-grey-12 = "#767B83"
-grey-13 = "#A8ACB2"
 grey-14 = "#B0B5BC"
-grey-15 = "#E8E9EB"
 white = "#FFFFFF"
-violet-deep = "#3C1F66"
-violet = "#8E63DB"
 red-strong = "#DA1A32"
 red = "#E5484D"
-red-light = "#FF9592"
 yellow = "#D6A11F"
-yellow-light = "#F2C94C"
 green = "#3DA35D"
-green-light = "#7BD88F"
 orange = "#E8833A"
 turquoise = "#2BB3C0"
 
@@ -34,69 +21,69 @@ turquoise = "#2BB3C0"
 # The frame of the window, around the docked panels.
 window = "palette.grey-3"
 # Docked panels, dialogs and pages.
-panel = "palette.grey-4"
+panel = "#1F1C29"
 # Menus, popovers and tooltips, which lie above the rest.
-raised = "palette.grey-6"
+raised = "#2C2838"
 # The inside of input fields and wells.
-sunken = "palette.grey-1"
+sunken = "#2C2838"
 # The fill of a control or row under the pointer.
-hover = "palette.grey-7"
+hover = "#322745"
 # The fill of a control or row while it is pressed.
-pressed = "palette.grey-9"
+pressed = "#1F1C29"
 
 [border]
 # Separators between panels and rows, which carry no meaning.
 hairline = "palette.grey-8"
 # The outline of a control and of a menu or popover.
-control = "palette.grey-12"
+control = "#9E97AE"
 # The outline of what is under the pointer or pressed, drawn with the width `stroke.hover`.
-hover = "accent.edge"
+hover = "#AB91CE"
 
 [text]
 # Content and labels.
-primary = "palette.grey-15"
+primary = "#F8F6FF"
 # Supporting text, such as hints and the status bar.
-secondary = "palette.grey-13"
+secondary = "#CDC8DB"
 # Labels of controls that are not available; never information that is needed.
-disabled = "palette.grey-11"
+disabled = "#CDC8DB"
 # Links, which are always underlined.
-link = "text.primary"
+link = "#AB91CE"
 
 [accent]
 # The fill of the primary action, the active tool and what the user switched on.
-fill = "palette.violet-deep"
+fill = "#58279C"
 # Text and symbols on `accent.fill`.
-on-fill = "palette.white"
+on-fill = "#FFFFFF"
 # Lines in the accent colour: the edge of the primary button, the marker of the active tool.
-edge = "palette.violet"
+edge = "#AB91CE"
 
 [selection]
 # The background of selected rows and items.
-fill = "palette.violet-deep"
+fill = "#322745"
 # Text and symbols on `selection.fill`.
-on-fill = "palette.white"
+on-fill = "#F8F6FF"
 # The bar at the leading edge of a selected row and the outline of a selected object.
-indicator = "palette.violet"
+indicator = "#AB91CE"
 
 [focus]
 # The outer tone of the focus indicator.
-ring = "palette.violet"
+ring = "#AB91CE"
 # The inner tone of the focus indicator, between the ring and the element.
 inner = "palette.white"
 
 [status]
 # Symbols, borders and bars of an error.
-error = "palette.red"
+error = "#FFB1BA"
 # Words of an error.
-error-text = "palette.red-light"
+error-text = "#FFB1BA"
 # Symbols, borders and bars of a warning.
-warning = "palette.yellow"
+warning = "#FFCF7B"
 # Words of a warning.
-warning-text = "palette.yellow-light"
+warning-text = "#FFCF7B"
 # Symbols, borders and bars of a success.
-success = "palette.green"
+success = "#74E3B5"
 # Words of a success.
-success-text = "palette.green-light"
+success-text = "#74E3B5"
 
 [safety]
 # The fill of the emergency-stop control.

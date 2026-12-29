@@ -5,6 +5,7 @@
 
 use glam::DVec2;
 use spwk_document::api::Block;
+use spwk_document::api::Document;
 use spwk_document::api::LEGEND_COLUMN;
 use spwk_document::api::LEGEND_ROW;
 use spwk_document::api::LEGEND_SAMPLE;
@@ -16,8 +17,8 @@ use spwk_document::api::PageFormat;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_theme::api::LinePattern;
-use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
+use spwk_theme::api::PrintPalette;
 use spwk_theme::api::PrintText;
 
 use crate::element::Element;
@@ -51,7 +52,9 @@ pub(crate) const TOLERANCE: f64 = 1e-6;
 pub(crate) struct Flow<'a> {
     pub(crate) fonts: &'a Fonts,
     pub(crate) wording: &'a Wording<'a>,
-    pub(crate) format: PageFormat,
+    format: PageFormat,
+    margin: f64,
+    pub(crate) content_size: DVec2,
     pages: Vec<Page>,
     page: Page,
     /// How much of the page is used in millimetres.
@@ -63,13 +66,20 @@ pub(crate) struct Flow<'a> {
 }
 
 impl<'a> Flow<'a> {
-    pub(crate) fn new(format: PageFormat, fonts: &'a Fonts, wording: &'a Wording<'a>) -> Self {
+    pub(crate) fn new(
+        document: &Document,
+        palette: PrintPalette,
+        fonts: &'a Fonts,
+        wording: &'a Wording<'a>,
+    ) -> Self {
         Self {
             fonts,
             wording,
-            format,
+            format: document.page,
+            margin: document.margin().millimetres(),
+            content_size: document.content_size(),
             pages: Vec::new(),
-            page: Page::default(),
+            page: Page::new(palette),
             used: 0.0,
             elements: vec![Element {
                 role: Role::Document,
@@ -133,16 +143,17 @@ impl<'a> Flow<'a> {
     }
 
     pub(crate) fn width(&self) -> f64 {
-        self.format.content_size().x
+        self.content_size.x
     }
 
     /// Begins a new page unless `height` millimetres are free or the page is empty.
     pub(crate) fn make_room(&mut self, height: f64) -> Room {
-        let is_full = self.used + height > self.format.content_size().y + TOLERANCE;
+        let is_full = self.used + height > self.content_size.y + TOLERANCE;
         if !is_full || self.used == 0.0 {
             return Room::SamePage;
         }
-        self.pages.push(std::mem::take(&mut self.page));
+        let next = Page::new(self.page.palette);
+        self.pages.push(std::mem::replace(&mut self.page, next));
         self.used = 0.0;
         Room::NewPage
     }
@@ -157,7 +168,7 @@ impl<'a> Flow<'a> {
 
     /// The place `x` millimetres from the left margin at the height that is reached.
     pub(crate) fn place(&self, x: f64) -> DVec2 {
-        DVec2::splat(self.format.margin().millimetres()) + DVec2::new(x, self.used)
+        DVec2::splat(self.margin) + DVec2::new(x, self.used)
     }
 
     /// Writes one line of text whose left end is `x` millimetres from the margin.
@@ -166,7 +177,7 @@ impl<'a> Flow<'a> {
             return;
         }
         let at = self.place(x) + DVec2::Y * font::baseline(style);
-        let run = TextRun::new(at, text, style, PrintColour::Ink.colour());
+        let run = TextRun::new(at, text, style, self.page.palette.ink);
         self.draw(owner, Mark::Text(run));
     }
 
@@ -180,7 +191,7 @@ impl<'a> Flow<'a> {
         let line = Line {
             path,
             width: PrintLine::Fine.millimetres(),
-            colour: PrintColour::InkSecondary.colour(),
+            colour: self.page.palette.secondary,
             pattern: LinePattern::Solid,
         };
         self.draw(Owner::Artifact(Artifact::Layout), Mark::Line(line));

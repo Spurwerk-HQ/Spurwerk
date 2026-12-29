@@ -7,6 +7,7 @@ use eframe::egui::AsIdSalt;
 use eframe::egui::Context;
 use eframe::egui::Id;
 use eframe::egui::Rect;
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
 use eframe::egui::accesskit::Role;
@@ -128,7 +129,26 @@ impl<'a> PanelGroup<'a> {
             name: active.title,
         };
         group.show(ui, |ui| {
-            self.header(ui, kit, (active.id, header), &mut input);
+            let first = self.panels.first().unwrap_or(active);
+            let area = UiBuilder::new()
+                .scope_id(first.id.with("header"))
+                .max_rect(header);
+            ui.scope_builder(area, |ui| {
+                let gap = kit.length(LengthToken::Space2);
+                let target = kit.length(LengthToken::SizeTargetMin);
+                let least = self
+                    .panels
+                    .iter()
+                    .fold(header.height(), |width, _| width + target + gap);
+                ScrollArea::horizontal()
+                    .min_scrolled_width(target)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        let mut row = ui.available_rect_before_wrap();
+                        row.set_width(header.width().max(least));
+                        self.header(ui, kit, (active.id, row), &mut input);
+                    });
+            });
             let mut below = rect;
             below.min.y = header.max.y;
             let inside = UiBuilder::new()
@@ -165,7 +185,8 @@ impl<'a> PanelGroup<'a> {
             pointer: TabPointer::ClickAndDrag,
             line: StripLine::Row,
         };
-        let (titles, button) = place.split_left_right_at_x(place.max.x - place.height());
+        let (mut titles, button) = place.split_left_right_at_x(place.max.x - place.height());
+        titles.max.x -= kit.length(LengthToken::Space2);
         let on_strip = ui.scope_builder(UiBuilder::new().max_rect(titles), |ui| {
             strip.show(ui, kit, self.active)
         });

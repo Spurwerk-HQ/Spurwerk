@@ -115,7 +115,10 @@ fn moves_focus(event: &Event) -> bool {
 
 /// Starts to follow how the user moves the focus in `context`.
 pub(crate) fn install(context: &Context) {
-    context.add_plugin(FocusKeeper::default());
+    if context.plugin_opt::<FocusKeeper>().is_none() {
+        flieder_egui::appearance::install(context);
+        context.add_plugin(FocusKeeper::default());
+    }
 }
 
 /// The element that has the focus.

@@ -171,3 +171,64 @@ fn a_press_on_empty_space_enters_the_panel() {
     hold(&mut harness, corner);
     assert!(harness.state().entered);
 }
+
+#[test]
+fn narrow_headers_keep_touch_targets_and_keyboard_focus() {
+    let mut harness = group(&["Objects", "Findings", "Layers"]);
+    harness.set_size(vec2(160.0, 300.0));
+    harness.run();
+    tab(&harness, "Objects").focus();
+    harness.run();
+    for title in ["Findings", "Layers"] {
+        harness.key_press(Key::ArrowRight);
+        harness.run();
+        let current = tab(&harness, title);
+        assert!(current.is_focused());
+        let target = current.rect();
+        let menu = harness
+            .get_by_role_and_label(Role::Button, "Panel menu")
+            .rect();
+        assert!(
+            target.width() >= 48.0 && target.height() >= 48.0,
+            "{target:?}"
+        );
+        assert!(
+            harness.ctx.content_rect().contains_rect(target)
+                && target.right() + 12.0 <= menu.left() + 0.5,
+            "{target:?} beside {menu:?}"
+        );
+    }
+}
+
+#[test]
+fn the_first_tab_settles_at_a_fractional_panel_edge() {
+    let panels = [PanelTab::new("objects", "Objects")];
+    let menu = menu();
+    let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
+        let mut clip = ui.max_rect();
+        clip.min.x += 0.25;
+        ui.shrink_clip_rect(clip);
+        PanelGroup::new("Panels", &panels, 0, &menu).show(ui, kit, |_| {});
+    });
+    harness.get_by_role(Role::Tab).focus();
+    harness.run();
+    assert!(harness.get_by_role(Role::Tab).is_focused());
+}
+
+#[test]
+fn narrowing_a_panel_keeps_the_focused_tab_in_view() {
+    let mut harness = group(&["Objects", "Findings", "Layers"]);
+    tab(&harness, "Objects").focus();
+    harness.run();
+    press(&mut harness, Key::End);
+    let initial = tab(&harness, "Layers");
+    assert!(initial.is_focused());
+    let before = initial.rect();
+    harness.set_size(vec2(160.0, 300.0));
+    harness.run();
+    let current = tab(&harness, "Layers");
+    assert!(current.is_focused());
+    let content = harness.ctx.content_rect();
+    assert!(!content.contains_rect(before));
+    assert!(content.contains_rect(current.rect()));
+}

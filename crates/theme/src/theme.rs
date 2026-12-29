@@ -6,6 +6,9 @@
 use std::convert::Infallible;
 use std::time::Duration;
 
+use flieder_design::Mode as BrandMode;
+use flieder_design::Palette;
+
 use crate::colour::Colour;
 use crate::error::ThemeError;
 use crate::manifest::Mode;
@@ -67,7 +70,7 @@ impl Theme {
     #[must_use]
     pub fn is_light(&self) -> bool {
         let [ground, text] = [ColourToken::SurfaceWindow, ColourToken::TextPrimary]
-            .map(|token| self.colour(token).luminance());
+            .map(|token| self.colour(token).contrast_with_black());
         ground > text
     }
 
@@ -113,6 +116,37 @@ impl Theme {
             durations,
             ..self.clone()
         }
+    }
+
+    /// The matching Flieder mode when all shared roles agree with its palette.
+    #[must_use]
+    pub fn brand_mode(&self) -> Option<BrandMode> {
+        let mode = match self.mode {
+            Mode::Light => BrandMode::Light,
+            Mode::Dark => BrandMode::Dark,
+            Mode::HighContrast if self.is_light() => BrandMode::LightContrast,
+            Mode::HighContrast => BrandMode::DarkContrast,
+        };
+        let p = Palette::brand(mode);
+        let roles = [
+            (ColourToken::SurfaceWindow, p.canvas),
+            (ColourToken::SurfacePanel, p.panel),
+            (ColourToken::SurfaceSunken, p.control),
+            (ColourToken::SelectionFill, p.selection),
+            (ColourToken::TextPrimary, p.text),
+            (ColourToken::TextSecondary, p.secondary),
+            (ColourToken::BorderControl, p.border),
+            (ColourToken::TextLink, p.accent),
+            (ColourToken::AccentFill, p.accent_fill),
+            (ColourToken::AccentOnFill, p.on_accent),
+            (ColourToken::StatusWarningText, p.warning),
+            (ColourToken::StatusErrorText, p.error),
+            (ColourToken::StatusSuccessText, p.success),
+        ];
+        roles
+            .into_iter()
+            .all(|(role, rgb)| self.colour(role) == Colour::opaque(rgb.red, rgb.green, rgb.blue))
+            .then_some(mode)
     }
 
     /// The colour of `token`.
@@ -163,8 +197,8 @@ mod tests {
         let large = dark.with_text_scale(2.0);
         let body = large.text_style(TextToken::Body);
         assert_eq!([body.size, body.line_height], [28.0, 40.0].map(Dip::new));
-        assert_eq!(large.length(LengthToken::SizeControl), Dip::new(48.0));
-        assert_eq!(large.length(LengthToken::SizeRowDense), Dip::new(44.0));
+        assert_eq!(large.length(LengthToken::SizeControl), Dip::new(56.0));
+        assert_eq!(large.length(LengthToken::SizeRowDense), Dip::new(56.0));
         for token in [LengthToken::Space3, LengthToken::SizeIcon] {
             assert_eq!(large.length(token), dark.length(token), "{}", token.name());
         }
@@ -179,7 +213,7 @@ mod tests {
             assert!(style.size >= TextStyle::FLOOR, "{}", token.name());
         }
         assert_eq!(small.text_style(TextToken::Speed).size, Dip::new(16.0));
-        assert_eq!(small.length(LengthToken::SizeRowDense), Dip::new(24.0));
+        assert_eq!(small.length(LengthToken::SizeRowDense), Dip::new(36.0));
     }
 
     #[test]

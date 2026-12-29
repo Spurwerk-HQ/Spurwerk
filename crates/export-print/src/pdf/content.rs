@@ -50,17 +50,18 @@ pub(super) struct PageContent {
     pub(super) owners: Vec<ElementId>,
 }
 
-/// Draws `page`, which is `height` millimetres high, and notes what it needs in `resources`.
+/// Draws a page of the given size in millimetres and records its resources.
 pub(super) fn draw(
     page: &Page,
-    height: f64,
+    size: DVec2,
     resources: &mut Resources,
 ) -> Result<PageContent, PdfError> {
     let mut pen = Pen {
         content: Content::new(),
-        height,
+        height: size.y,
         resources,
     };
+    pen.background(size, page.palette.paper);
     let mut owners = Vec::new();
     for items in page.items.chunk_by(|one, other| one.owner == other.owner) {
         let Some(first) = items.first() else {
@@ -118,6 +119,21 @@ struct Pen<'a> {
 }
 
 impl Pen<'_> {
+    fn background(&mut self, size: DVec2, colour: Colour) {
+        let [red, green, blue] = channels(colour);
+        {
+            let mut marked = self
+                .content
+                .begin_marked_content_with_properties(Name(b"Artifact"));
+            marked.properties().artifact().kind(ArtifactType::Layout);
+        }
+        self.content
+            .set_fill_rgb(red, green, blue)
+            .rect(0.0, 0.0, points(size.x), points(size.y))
+            .fill_nonzero()
+            .end_marked_content();
+    }
+
     fn place(&self, point: DVec2) -> [f32; 2] {
         [points(point.x), points(self.height - point.y)]
     }

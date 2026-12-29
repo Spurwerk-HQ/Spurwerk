@@ -71,9 +71,10 @@ pub(crate) fn show(
         }
     });
     let painter = ui.painter_at(paper);
-    painter.rect_filled(paper, 0.0, screen_colour(PrintColour::Paper.colour()));
+    painter.rect_filled(paper, 0.0, screen_colour(page.palette.paper));
     let sheet = Sheet {
         painter: &painter,
+        frame: screen_colour(page.palette.secondary),
         place: TSTransform::new(paper.min.to_vec2(), zoom),
     };
     for item in &page.items {
@@ -118,6 +119,7 @@ fn alternatives(layout: &Layout, page: &Page) -> String {
 #[derive(Clone, Copy)]
 struct Sheet<'a> {
     painter: &'a Painter,
+    frame: Color32,
     place: TSTransform,
 }
 
@@ -192,7 +194,7 @@ impl Sheet<'_> {
             return;
         }
         let width = self.length(PrintLine::Fine.millimetres());
-        let stroke = Stroke::new(width, screen_colour(PrintColour::InkSecondary.colour()));
+        let stroke = Stroke::new(width, self.frame);
         self.painter
             .rect_stroke(place, 0.0, stroke, StrokeKind::Inside);
     }

@@ -26,17 +26,17 @@ use crate::pose::Pose;
 use crate::text;
 
 impl Shown<'_> {
-    /// Draws the rows of which `viewport` is in view at `body`.
+    /// Draws the rows in `viewport` at the table body.
     ///
     /// The places of the rows are taken from the first one in view, because the height of a long
     /// table leaves an `f32` too few digits for even rows.
     pub(super) fn show_rows(
-        &self,
+        &mut self,
         ui: &mut Ui,
-        body: Rect,
         viewport: Rect,
         kept: &mut Kept,
     ) -> Option<TableRequest> {
+        let body = self.body;
         let height = self.kit.length(LengthToken::SizeRowDense);
         let count = self.rows.count();
         #[expect(clippy::cast_precision_loss, reason = "egui scrolls in f32")]
@@ -104,7 +104,7 @@ impl Shown<'_> {
         };
         for (index, column) in self.table.columns.iter().enumerate() {
             let cell = self.cell(rect, index);
-            let place = cell.shrink2(vec2(kit.length(LengthToken::Space2), 0.0));
+            let place = cell.shrink2(vec2(kit.inset(), 0.0));
             let font = kit.font(match column.kind {
                 ColumnKind::Text => TextToken::Body,
                 ColumnKind::Number => TextToken::Number,
@@ -119,17 +119,28 @@ impl Shown<'_> {
     }
 
     /// Brings the current row into view once after it became the current one, and shows the focus.
-    fn reveal(&self, ui: &Ui, kept: &mut Kept, place: impl Fn(usize) -> Rect) {
+    fn reveal(&mut self, ui: &Ui, kept: &mut Kept, place: impl Fn(usize) -> Rect) {
         let Line::Row(row) = self.line else {
+            kept.revealed = None;
             return;
         };
         let id = self.rows.id(row);
-        if kept.revealed != Some(id) {
+        let rect = place(row);
+        let changed = kept.revealed != Some(id);
+        if changed {
             kept.revealed = Some(id);
-            ui.scroll_to_rect(place(row), None);
+            if !self.body.contains_rect(rect) {
+                ui.scroll_to_rect(rect, None);
+            }
+        }
+        if self.entered() || changed && self.response.has_focus() {
+            let first = self.body.top();
+            let last = (self.body.bottom() - rect.height()).max(first);
+            let top = rect.top().clamp(first, last);
+            self.panel_target = Some(rect.translate(vec2(0.0, top - rect.top())));
         }
         if self.shows_focus(ui, self.line, self.column) {
-            focus::paint_ring(ui, self.kit, self.cell(place(row), self.column));
+            focus::paint_ring(ui, self.kit, self.cell(rect, self.column));
         }
     }
 }

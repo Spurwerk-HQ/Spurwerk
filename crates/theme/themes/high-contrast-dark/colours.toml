@@ -6,43 +6,43 @@
 [surface]
 window = "#000000"
 panel = "#000000"
-raised = "#000000"
-sunken = "#000000"
-hover = "#141414"
-pressed = "#1F1F1F"
+raised = "#101010"
+sunken = "#101010"
+hover = "#191322"
+pressed = "#000000"
 
 [border]
 hairline = "#FFFFFF"
 control = "#FFFFFF"
-hover = "#FFFFFF"
+hover = "#B69FD5"
 
 [text]
 primary = "#FFFFFF"
 secondary = "#FFFFFF"
-disabled = "#A0A0A0"
-link = "#FFFFFF"
+disabled = "#FFFFFF"
+link = "#B69FD5"
 
 [accent]
-fill = "#3C1F66"
+fill = "#58279C"
 on-fill = "#FFFFFF"
-edge = "#FFFFFF"
+edge = "#B69FD5"
 
 [selection]
-fill = "#3C1F66"
+fill = "#191322"
 on-fill = "#FFFFFF"
-indicator = "#FFFFFF"
+indicator = "#B69FD5"
 
 [focus]
-ring = "#FFFFFF"
+ring = "#B69FD5"
 inner = "#000000"
 
 [status]
-error = "#FF6B6B"
-error-text = "#FF8C8C"
-warning = "#FFD24D"
-warning-text = "#FFD24D"
-success = "#5BE38A"
-success-text = "#5BE38A"
+error = "#FFC3CD"
+error-text = "#FFC3CD"
+warning = "#FFE885"
+warning-text = "#FFE885"
+success = "#8FFFC9"
+success-text = "#8FFFC9"
 
 [safety]
 stop-fill = "#FF7070"

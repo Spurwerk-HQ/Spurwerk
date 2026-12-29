@@ -41,8 +41,10 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use glam::DVec2;
+    use spwk_shared_kernel::api::Length;
     use spwk_shared_kernel::api::LengthUnit;
     use spwk_shared_kernel::api::MessageId;
+    use spwk_shared_kernel::api::Scale;
 
     use super::*;
     use crate::document::Block;
@@ -50,6 +52,7 @@ mod tests {
     use crate::document::FigureContent;
     use crate::document::Section;
     use crate::drawing::Drawing;
+    use crate::page::Edition;
     use crate::page::PageFormat;
     use crate::pixel_density::PixelDensity;
     use crate::text::Text;
@@ -71,10 +74,33 @@ mod tests {
             scale: None,
             lengths: LengthUnit::Millimetres,
             page: PageFormat::default(),
+            edition: Edition::default(),
             density: PixelDensity::default(),
             blocks,
             data: None,
         }
+    }
+
+    #[test]
+    fn fixed_editions_keep_the_paper_and_technical_margins_distinct() {
+        let mut sheet = document("Harbour", Some("en-GB"), Vec::new());
+        assert_eq!(sheet.edition, Edition::Dark);
+        assert_eq!(Edition::PAPER, Edition::Light);
+        assert_eq!(sheet.margin(), Length::from_millimetres(20.0));
+        let prose = sheet.content_size();
+        sheet.scale = Some(Scale::FULL_SIZE);
+        for edition in Edition::ALL {
+            sheet.edition = edition;
+            assert_eq!(sheet.margin(), Length::from_millimetres(15.0));
+            assert_eq!(sheet.content_size(), sheet.page.content_size());
+            assert_eq!(sheet.content_size() - prose, DVec2::splat(10.0));
+        }
+        sheet.scale = None;
+        sheet.blocks.push(Block::Section(Section {
+            heading: Text::Plain("Plan".to_owned()),
+            blocks: vec![figure(Alternative::Decorative)],
+        }));
+        assert_eq!(sheet.margin(), sheet.page.margin());
     }
 
     #[test]

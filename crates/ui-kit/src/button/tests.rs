@@ -98,7 +98,7 @@ fn an_unavailable_button_neither_answers_nor_takes_the_focus() {
 #[test]
 fn is_as_high_as_a_control() {
     let harness = buttons(true);
-    assert_eq!(harness.get_by_label("Save").rect().height(), 28.0);
+    assert_eq!(harness.get_by_label("Save").rect().height(), 48.0);
 }
 
 #[test]

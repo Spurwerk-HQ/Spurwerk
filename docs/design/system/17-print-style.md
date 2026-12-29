@@ -18,6 +18,14 @@ marks and reference length of existing drawings. Never shrink a full-size templa
 Keep line styles and labels when colour is unavailable. The technical plate on white below
 also defines the separate monochrome proof. Layer and polarity colours are optional.
 
+The export dialog offers **Document colours** after orientation. PDF, SVG and PNG
+use the same edition as the preview. File export starts in Dark. Choose Light for
+printing. For a monochrome proof choose Light with high contrast, switch off
+layer colours and omit the images attached to notes in a PDF. A technical drawing
+occupies a white plate within the page in all four editions,
+so polarity, dimensions and calibrated ink retain their meaning. The desktop currently
+exports files. It does not send print jobs to a printer.
+
 ## 2. Tokens
 
 The following technical inks are independent of personal theme packs.

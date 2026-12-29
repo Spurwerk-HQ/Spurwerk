@@ -9,7 +9,6 @@ use std::sync::Arc;
 
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
-use eframe::egui::vec2;
 use spwk_collection::api::Collection;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
@@ -35,9 +34,6 @@ use crate::layout_views::ViewContext;
 use crate::situation::Ability;
 use crate::vehicle_form::VehicleForm;
 use crate::vehicle_text::VehicleText;
-
-/// The titles and the rows that the table shows at least; without room for them the panel scrolls.
-const LEAST_ROWS: f32 = 4.0;
 
 /// What the user wants with the vehicles.
 #[derive(Clone, Debug)]
@@ -119,10 +115,7 @@ impl VehicleList {
         }
 
         let order = (self.sorted_by, self.direction);
-        let least = LEAST_ROWS * kit.length(LengthToken::SizeRowDense);
-        let room = vec2(ui.available_width(), ui.available_height().max(least));
-        let table = ui.allocate_ui(room, |ui| self.table(ui, context, &rows));
-        let request = table.inner;
+        let request = context.table_space(ui, |ui| self.table(ui, context, &rows));
         let followed = request.and_then(|request| self.follow(request, &rows));
         if order == (self.sorted_by, self.direction) {
             self.rows = Some(rows);

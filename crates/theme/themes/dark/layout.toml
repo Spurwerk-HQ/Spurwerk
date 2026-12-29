@@ -19,13 +19,13 @@
 
 [size]
 # The height of buttons, fields, drop-downs and list rows.
-control = 28
+control = 36
 # The height of rows in tables that are mostly read, and in the object list.
-row-dense = 24
-# The smallest pointer target anywhere.
-target-min = 24
-# Targets of the control panel and the throttles when used by touch.
-touch-target = 40
+row-dense = 36
+# Minimum target for regular precise input.
+target-min = 36
+# Targets with touch, mixed or unknown input.
+touch-target = 48
 # The smallest side of the emergency-stop and track-power controls.
 safety-min = 48
 # A cell of the control-panel grid at a zoom of 100 %.
@@ -41,7 +41,7 @@ icon-large = 24
 
 [radius]
 # The corners of buttons, fields, drop-downs, check boxes, chips and tooltips.
-control = 2
+control = 6
 # The corners of panels, tables, canvases, menus, popovers and the selection.
 none = 0
 
@@ -58,8 +58,8 @@ focus = 2
 selection-indicator = 3
 # The borders of menus, popovers and tooltips under high contrast.
 contrast-border = 2
-# The stroke of every icon at every size.
-icon = 1.5
+# Outline width on the 24-unit icon grid.
+icon = 2
 
 [pattern]
 # Shunting routes on the control panel and polarity B on the plan canvas: dash, gap.

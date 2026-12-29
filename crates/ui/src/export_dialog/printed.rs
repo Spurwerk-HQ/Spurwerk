@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_document::api::Argument;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::PageFormat;
 use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
@@ -45,6 +46,7 @@ pub(super) struct PrintJob {
     /// The tag of the language of the document.
     pub(super) language: String,
     pub(super) page: PageFormat,
+    pub(super) edition: Edition,
     pub(super) density: PixelDensity,
     pub(super) scale: Option<Scale>,
     /// How many pages the file can hold.
@@ -60,7 +62,7 @@ impl PartialEq for PrintJob {
     /// The same state of the Project, of the prices and of the opened list is the same object.
     fn eq(&self, other: &Self) -> bool {
         let choices = |one: &Self| {
-            let paper = (one.page, one.density, one.pages);
+            let paper = (one.page, one.edition, one.density, one.pages);
             (one.content, paper, one.scale, one.style)
         };
         let list = |one: &Self| one.listed.as_ref().map(Arc::as_ptr);
@@ -115,6 +117,7 @@ impl Printed {
                 track_plan(&job.project, &request, options)
             }
         };
+        document.edition = job.edition;
         document.density = job.density;
         if let Some(title) = &job.title {
             document.title.clone_from(title);

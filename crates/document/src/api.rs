@@ -28,6 +28,7 @@ pub use crate::drawing::Stroke;
 pub use crate::export_check::ExportFinding;
 pub use crate::legend::LegendEntry;
 pub use crate::legend::LegendWidth;
+pub use crate::page::Edition;
 pub use crate::page::LEGEND_COLUMN;
 pub use crate::page::LEGEND_ROW;
 pub use crate::page::LEGEND_SAMPLE;

@@ -5,6 +5,9 @@
 //!
 //! The crates of the UI share egui's types, since a component draws into an egui `Ui`.
 
+pub use flieder_egui::Density;
+pub use flieder_egui::design::Input;
+
 pub use crate::button::Button;
 pub use crate::button::ButtonVariant;
 pub use crate::check_box::CheckBox;
@@ -14,6 +17,7 @@ pub use crate::context_menu::MenuOutcome;
 pub use crate::context_menu::MenuPlace;
 pub use crate::control_panel::SignalAspect;
 pub use crate::control_panel::TrackState;
+pub use crate::control_panel::paint_pattern;
 pub use crate::control_panel::paint_signal;
 pub use crate::control_panel::paint_track;
 pub use crate::dialog::ActionKind;

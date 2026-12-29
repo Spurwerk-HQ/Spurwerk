@@ -186,6 +186,8 @@ struct Shown<'a> {
     rows: &'a dyn TableRows,
     columns: Columns,
     response: Response,
+    body: Rect,
+    panel_target: Option<Rect>,
     line: Line,
     column: usize,
 }
@@ -261,12 +263,14 @@ impl<'a> Table<'a> {
         let (header, body) = rect.split_top_bottom_at_y(rect.top() + row_height);
         let current = focused.unwrap_or_default();
         let is_in_header = kept.is_in_header || rows.count() == 0;
-        let shown = Shown {
+        let mut shown = Shown {
             table: self,
             kit,
             rows,
             columns: Columns::share(self.columns, header.x_range(), kit),
             response,
+            body,
+            panel_target: None,
             line: if is_in_header {
                 Line::Header
             } else {
@@ -285,11 +289,16 @@ impl<'a> Table<'a> {
         let mut ui = ui.new_child(builder);
         let area = ScrollArea::vertical().auto_shrink(false);
         let asked = area.show_viewport(&mut ui, |ui, viewport| {
-            shown.show_rows(ui, body, viewport, &mut kept)
+            shown.show_rows(ui, viewport, &mut kept)
         });
         request = request.or(asked.inner);
-        if self.focus == TableFocus::Taken || shown.response.gained_focus() {
+        let entered = shown.entered();
+        if entered && rect.height() <= ui.clip_rect().height() {
             ui.scroll_to_rect(rect, None);
+        } else if let Some(target) = shown.panel_target {
+            ui.scroll_to_rect(target, None);
+        } else if entered || kept.is_in_header && !is_in_header {
+            ui.scroll_to_rect(header, None);
         }
         state::keep(&ui, id, kept);
         request
@@ -297,6 +306,10 @@ impl<'a> Table<'a> {
 }
 
 impl Shown<'_> {
+    fn entered(&self) -> bool {
+        self.table.focus == TableFocus::Taken || self.response.gained_focus()
+    }
+
     /// The ID of a row, which stays with its object.
     fn row_id(&self, row: usize) -> Id {
         self.response.id.with(("row", self.rows.id(row)))

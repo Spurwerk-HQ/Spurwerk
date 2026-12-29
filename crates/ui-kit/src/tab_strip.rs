@@ -13,6 +13,8 @@ use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Orientation;
 use eframe::egui::accesskit::Role;
+use eframe::egui::emath::GuiRounding;
+use eframe::egui::style::ScrollAnimation;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -141,7 +143,7 @@ impl TabStrip<'_> {
 
     /// Draws the tabs and follows the pointer on them.
     fn tabs(&self, ui: &mut Ui, kit: &Kit, current: usize) -> StripInput {
-        ui.spacing_mut().item_spacing = Vec2::ZERO;
+        ui.spacing_mut().item_spacing = Vec2::splat(kit.length(LengthToken::Space2));
         let room = match self.line {
             StripLine::Row => self.room(ui, kit, current),
             StripLine::Column(width) => {
@@ -158,8 +160,17 @@ impl TabStrip<'_> {
             dragged: None,
         };
         let mut focused = None;
+        // The scroll area snaps its content to physical pixels, while a dock edge can be fractional.
+        let scale = ui.pixels_per_point();
+        let visible = ui.clip_rect().round_to_pixels(scale).x_range();
         for (index, tab) in self.tabs.iter().enumerate() {
             let response = self.tab(ui, kit, *tab, room, index == current);
+            let target = response.rect.round_to_pixels(scale);
+            if response.has_focus()
+                && (!visible.contains(target.left()) || !visible.contains(target.right()))
+            {
+                response.scroll_to_me_animation(None, ScrollAnimation::none());
+            }
             if index == current && kit.shows_focus(ui, &response) {
                 focused = Some(response.rect);
             }
@@ -192,9 +203,16 @@ impl TabStrip<'_> {
             let font = kit.font(self.style(index == current));
             text::line(ui, tab.name, font, f32::INFINITY).size().x
         };
+        let paddings = [LengthToken::Space3, LengthToken::Space1].map(|token| kit.length(token));
+        let target = kit.length(LengthToken::SizeTargetMin);
+        let gap = kit.length(LengthToken::Space2);
+        let space = self
+            .tabs
+            .iter()
+            .skip(1)
+            .fold(ui.available_width(), |rest, _| rest - gap);
         let labels = self.tabs.iter().enumerate().map(width).collect();
-        let paddings = [LengthToken::Space3, LengthToken::Space2].map(|token| kit.length(token));
-        TabRoom::share(ui.available_width(), labels, paddings)
+        TabRoom::share(space, labels, paddings, target)
     }
 
     fn tab(
@@ -208,10 +226,11 @@ impl TabStrip<'_> {
         let padding = room.padding;
         let font = kit.font(self.style(is_selected));
         let label = text::line(ui, name, font, room.max_label);
-        let is_cut = label.elided;
+        let mut is_cut = label.elided;
         let height = kit.length(LengthToken::SizeControl);
         let width = match self.line {
-            StripLine::Row => label.size().x + 2.0 * padding,
+            StripLine::Row => (label.size().x.min(room.max_label) + 2.0 * padding)
+                .max(kit.length(LengthToken::SizeTargetMin)),
             StripLine::Column(width) => width,
         };
         let (_, rect) = ui.allocate_space(vec2(width, height));
@@ -238,12 +257,18 @@ impl TabStrip<'_> {
         } else {
             ColourToken::TabLabelRest
         };
-        text::paint_line(
-            ui,
-            rect.shrink2(vec2(padding, 0.0)),
-            label,
-            kit.colour(content),
-        );
+        let place = rect.shrink2(vec2(padding, 0.0)).intersect(ui.clip_rect());
+        if place.width() >= kit.length(LengthToken::SizeIconSmall) {
+            let visible = if label.size().x > place.width() {
+                is_cut = true;
+                text::line(ui, name, kit.font(self.style(is_selected)), place.width())
+            } else {
+                label
+            };
+            text::paint_line(ui, place, visible, kit.colour(content));
+        } else {
+            is_cut = true;
+        }
         if is_selected {
             let mut bar = rect;
             let thickness = kit.length(LengthToken::StrokeSelectionIndicator);
@@ -273,7 +298,7 @@ struct TabRoom {
 impl TabRoom {
     /// Shares `available` among `labels` with the first of `paddings` at which nothing is cut, or
     /// else with the last one, where the longest labels are cut to the same width.
-    fn share(available: f32, mut labels: Vec<f32>, paddings: [f32; 2]) -> Self {
+    fn share(available: f32, mut labels: Vec<f32>, paddings: [f32; 2], target: f32) -> Self {
         labels.sort_by(f32::total_cmp);
         let mut room = Self {
             padding: 0.0,
@@ -288,11 +313,12 @@ impl TabRoom {
             let mut waiting = labels.iter().fold(0.0, |count, _| count + 1.0);
             for label in &labels {
                 let share = rest / waiting;
-                if *label > share {
-                    room.max_label = share;
+                let requested = label.max(target - 2.0 * padding);
+                if requested > share {
+                    room.max_label = share.max(0.0);
                     break;
                 }
-                rest -= label;
+                rest -= requested;
                 waiting -= 1.0;
             }
             if room.max_label.is_infinite() {
@@ -309,7 +335,7 @@ mod tests {
 
     #[test]
     fn a_narrow_row_first_takes_padding_and_then_cuts_the_longest_labels() {
-        let share = |available| TabRoom::share(available, vec![50.0, 10.0, 40.0], [12.0, 8.0]);
+        let share = |available| TabRoom::share(available, vec![50.0, 10.0, 40.0], [12.0, 8.0], 0.0);
         for (available, padding, max_label) in [
             (172.0, 12.0, f32::INFINITY),
             (171.0, 8.0, f32::INFINITY),

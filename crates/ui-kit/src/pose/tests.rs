@@ -35,7 +35,7 @@ fn shown(pose: Option<Pose>) -> Harness<'static> {
 fn drawn_in(harness: &Harness<'_>, token: ColourToken) -> usize {
     let colour = test_kit::kit(Platform::Windows).colour(token);
     let shapes = harness.output().shapes.iter();
-    let is_drawn = |shape: &Shape| matches!(shape, Shape::Rect(rect) if rect.fill == colour || rect.stroke.color == colour);
+    let is_drawn = |shape: &Shape| matches!(shape, Shape::Rect(rect) if rect.rect != harness.ctx.content_rect() && (rect.fill == colour || rect.stroke.color == colour));
     shapes.filter(|shape| is_drawn(&shape.shape)).count()
 }
 

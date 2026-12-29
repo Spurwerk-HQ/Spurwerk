@@ -4,6 +4,7 @@
 //! The fields for the paper and for how a plan looks on it.
 
 use eframe::egui::Ui;
+use spwk_document::api::Edition;
 use spwk_document::api::Orientation;
 use spwk_document::api::Paper;
 use spwk_document::api::PixelDensity;
@@ -39,6 +40,19 @@ impl ExportDialog {
             Choice::new(label).show(ui, context.look(), orientations, self.page.orientation)
         {
             self.page.orientation = chosen;
+        }
+        let editions = Edition::ALL.map(|edition| {
+            let name = match edition {
+                Edition::Dark => MessageId::new("export-edition-dark"),
+                Edition::Light => MessageId::new("export-edition-light"),
+                Edition::DarkContrast => MessageId::new("export-edition-dark-contrast"),
+                Edition::LightContrast => MessageId::new("export-edition-light-contrast"),
+            };
+            (text(name), edition)
+        });
+        let field = Choice::new(MessageId::new("export-edition"));
+        if let Some(chosen) = field.show(ui, context.look(), editions, self.edition) {
+            self.edition = chosen;
         }
         self.picture_size(ui, context);
     }

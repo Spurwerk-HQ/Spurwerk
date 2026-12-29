@@ -74,9 +74,11 @@ pub(super) fn open(language: &str, project: ProjectState, scale: UiScale) -> Win
 
 impl Window {
     fn names(&self) -> Vec<String> {
-        let cells = self.cells();
-        let rows = cells.chunks(5).filter_map(<[String]>::first);
-        rows.cloned().collect()
+        self.harness
+            .query_all_by_role(Role::GridCell)
+            .filter(|cell| cell.accesskit_node().data().column_index() == Some(0))
+            .map(|cell| cell.accesskit_node().label().unwrap_or_default())
+            .collect()
     }
 
     fn select_cell(&mut self, label: &str) {

@@ -1,13 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The print style: one value per token, which no theme changes (design system 17).
+//! Fixed document palettes and technical inks, independent of user themes (design system 17).
+
+use flieder_design::Mode;
+use flieder_design::Palette;
+use flieder_design::Rgb;
 
 use crate::colour::Colour;
 use crate::value::Typeface;
 use crate::value::Weight;
 
-/// The colours on paper (design system 17 §2).
+/// Inks for the words and furniture surrounding a technical plate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PrintPalette {
+    /// The full page background.
+    pub paper: Colour,
+    /// Headings and body text.
+    pub ink: Colour,
+    /// Supporting text, table rules and pagination.
+    pub secondary: Colour,
+}
+
+impl PrintPalette {
+    /// Resolves the edition without personal accents or platform overrides.
+    #[must_use]
+    pub fn new(mode: Mode) -> Self {
+        let palette = Palette::brand(mode);
+        let colour = |rgb: Rgb| Colour::opaque(rgb.red, rgb.green, rgb.blue);
+        Self {
+            paper: if mode.is_dark() {
+                colour(palette.canvas)
+            } else {
+                PrintColour::Paper.colour()
+            },
+            ink: colour(palette.text),
+            secondary: colour(palette.secondary),
+        }
+    }
+}
+
+/// The technical inks on white (design system 17 §2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PrintColour {
     /// `print.paper`: the page.
@@ -65,9 +99,9 @@ impl PrintText {
     #[must_use]
     pub const fn points(self) -> f64 {
         match self {
-            Self::Title => 14.0,
-            Self::Heading => 12.0,
-            Self::Body | Self::TableHeading | Self::Number => 10.0,
+            Self::Title => 20.0,
+            Self::Heading => 16.0,
+            Self::Body | Self::TableHeading | Self::Number => 12.0,
             Self::Label => 8.0,
         }
     }
@@ -75,7 +109,10 @@ impl PrintText {
     /// The distance between two baselines as a multiple of the size.
     #[must_use]
     pub const fn line_height(self) -> f64 {
-        1.4
+        match self {
+            Self::Label => 1.4,
+            Self::Body | Self::TableHeading | Self::Number | Self::Heading | Self::Title => 1.5,
+        }
     }
 }
 
@@ -102,6 +139,25 @@ impl PrintLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_editions_meet_their_text_floor() {
+        for mode in Mode::ALL {
+            let palette = PrintPalette::new(mode);
+            for ink in [palette.ink, palette.secondary] {
+                assert!(
+                    ink.contrast_on(palette.paper) >= mode.text_minimum(),
+                    "{mode:?}"
+                );
+            }
+            if !mode.is_dark() {
+                assert_eq!(palette.paper, PrintColour::Paper.colour());
+            }
+        }
+        let body = PrintText::Body;
+        assert!((body.points() - 12.0).abs() < f64::EPSILON);
+        assert!((body.points() * body.line_height() - 18.0).abs() < f64::EPSILON);
+    }
 
     #[test]
     fn text_is_readable_on_paper() {

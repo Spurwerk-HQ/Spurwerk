@@ -150,4 +150,20 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn only_the_four_standard_palettes_use_the_brand_adapter() {
+        use flieder_design::Mode;
+        let actual: Vec<_> = all().iter().map(|pack| pack.theme().brand_mode()).collect();
+        assert_eq!(
+            actual,
+            [
+                Some(Mode::Dark),
+                Some(Mode::Light),
+                None,
+                Some(Mode::DarkContrast),
+                Some(Mode::LightContrast),
+            ]
+        );
+    }
 }

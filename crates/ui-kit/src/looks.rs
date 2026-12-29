@@ -86,6 +86,7 @@ fn controls() {
             CheckBox::new("grid", "Show grid").show(ui, kit, Marked::Yes);
         });
     });
+    harness.fit_contents();
     for _ in 0..2 {
         harness.key_press(Key::Tab);
         harness.run();
@@ -137,6 +138,7 @@ fn dialog() {
                 DropDown::new("format", "Format", &["PDF", "SVG"]).show(ui, kit, 0);
             });
     });
+    harness.set_size(eframe::egui::vec2(480.0, 480.0));
     harness.key_press(Key::Tab);
     harness.run();
     harness

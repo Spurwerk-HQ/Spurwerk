@@ -5,6 +5,7 @@
 
 use glam::DVec2;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::Ink;
 use spwk_document::api::LineKind;
 use spwk_document::api::LineWeight;
@@ -19,6 +20,8 @@ use spwk_theme::api::Colour;
 use spwk_theme::api::LinePattern;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
+use spwk_theme::api::PrintMode;
+use spwk_theme::api::PrintPalette;
 use spwk_theme::api::PrintText;
 
 use crate::element::Element;
@@ -62,10 +65,21 @@ impl Layout {
 }
 
 /// A page with its marks, the lowest first and those of the structure in reading order.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Page {
+    /// The fixed page background and text colours.
+    pub palette: PrintPalette,
     /// The marks.
     pub items: Vec<Item>,
+}
+
+impl Page {
+    pub(crate) const fn new(palette: PrintPalette) -> Self {
+        Self {
+            palette,
+            items: Vec::new(),
+        }
+    }
 }
 
 /// A mark with what it belongs to.
@@ -210,7 +224,13 @@ pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, L
     } else {
         wording.pair(MessageId::new("print-title"), &document.title, &kind)
     };
-    let mut flow = Flow::new(document.page, &fonts, &wording);
+    let mode = match document.edition {
+        Edition::Dark => PrintMode::Dark,
+        Edition::Light => PrintMode::Light,
+        Edition::DarkContrast => PrintMode::DarkContrast,
+        Edition::LightContrast => PrintMode::LightContrast,
+    };
+    let mut flow = Flow::new(document, PrintPalette::new(mode), &fonts, &wording);
     flow.title(&title);
     flow.blocks(&document.blocks)?;
     let (mut pages, elements) = flow.finish();

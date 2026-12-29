@@ -67,16 +67,9 @@ fn lengths(ui: &mut Ui, stage: Stage<'_>) {
     stage.section(ui, MessageId::new("gallery-patterns"), |ui| {
         stage.cells(ui, PatternToken::ALL, |ui, token| {
             let place = stage.space(ui, 1.0);
-            let pattern = stage.kit.theme().pattern(token);
             let stroke = stage.kit.stroke(LengthToken::StrokeFocus, ink);
             let ends = [place.left_center(), place.right_center()];
-            let (dash, gap) = (pattern.dash.get(), pattern.gap.get());
-            let radius = stroke.width / 2.0;
-            ui.painter().extend(if dash > 0.0 {
-                Shape::dashed_line(&ends, stroke, dash, gap)
-            } else {
-                Shape::dotted_line(&ends, stroke.color, gap, radius)
-            });
+            spwk_ui_kit::api::paint_pattern(ui.painter(), stage.kit, ends, stroke, token);
             name(ui, stage, token.name());
         });
     });

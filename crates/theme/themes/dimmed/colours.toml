@@ -13,27 +13,27 @@ pressed = "#232528"
 
 [border]
 hairline = "#24262A"
-control = "#62666C"
-hover = "#7E58C8"
+control = "#8A8E94"
+hover = "#B9BCC1"
 
 [text]
 primary = "#B9BCC1"
 secondary = "#8A8E94"
-disabled = "#55595F"
+disabled = "#8A8E94"
 link = "#B9BCC1"
 
 [accent]
-fill = "#3C1F66"
+fill = "#58279C"
 on-fill = "#C9CCD0"
-edge = "#7E58C8"
+edge = "#B9BCC1"
 
 [selection]
 fill = "#3C1F66"
 on-fill = "#C9CCD0"
-indicator = "#7E58C8"
+indicator = "#B9BCC1"
 
 [focus]
-ring = "#7E58C8"
+ring = "#B9BCC1"
 inner = "#C9CCD0"
 
 [status]

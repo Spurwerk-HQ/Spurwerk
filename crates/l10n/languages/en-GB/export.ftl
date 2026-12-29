@@ -11,6 +11,16 @@ export-what = What to export
 export-format = Format
 # Label of the choice of the size of the paper, such as A4.
 export-paper = Paper
+# Choice of colours for the document and its preview, independent of the window theme.
+export-edition = Document colours
+# Default edition for reading on screen.
+export-edition-dark = Dark (screen)
+# White page for routine printing.
+export-edition-light = Light (paper)
+# White text on a black page.
+export-edition-dark-contrast = Dark with high contrast
+# Black text on a white page.
+export-edition-light-contrast = Light with high contrast
 # Label of the choice how the paper is held.
 export-orientation = Orientation
 # The longer side of the paper is upright.

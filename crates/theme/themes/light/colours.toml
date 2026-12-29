@@ -4,45 +4,45 @@
 # The comments of the theme Dark say what each token is for.
 
 [surface]
-window = "#ECEDEF"
-panel = "#F7F8F9"
-raised = "#FFFFFF"
-sunken = "#FFFFFF"
-hover = "#EEF0F2"
-pressed = "#E2E5E8"
+window = "#F6F5FA"
+panel = "#FFFFFF"
+raised = "#EFEDF5"
+sunken = "#EFEDF5"
+hover = "#DCD4E9"
+pressed = "#FFFFFF"
 
 [border]
 hairline = "#D9DCE0"
-control = "#7A7F87"
-hover = "#3C1F66"
+control = "#716A82"
+hover = "#58279C"
 
 [text]
-primary = "#1A1C1F"
-secondary = "#53585F"
-disabled = "#9A9EA5"
-link = "#3C1F66"
+primary = "#1E192A"
+secondary = "#4B465B"
+disabled = "#4B465B"
+link = "#58279C"
 
 [accent]
-fill = "#3C1F66"
+fill = "#58279C"
 on-fill = "#FFFFFF"
-edge = "#3C1F66"
+edge = "#58279C"
 
 [selection]
-fill = "#E6DFF2"
-on-fill = "#1A1C1F"
-indicator = "#3C1F66"
+fill = "#DCD4E9"
+on-fill = "#1E192A"
+indicator = "#58279C"
 
 [focus]
-ring = "#3C1F66"
+ring = "#58279C"
 inner = "#FFFFFF"
 
 [status]
-error = "#C9302C"
-error-text = "#B42318"
-warning = "#B7791F"
-warning-text = "#7E5300"
-success = "#2F855A"
-success-text = "#1F6B43"
+error = "#931436"
+error-text = "#931436"
+warning = "#6B3C00"
+warning-text = "#6B3C00"
+success = "#00553C"
+success-text = "#00553C"
 
 [safety]
 stop-fill = "#DA1A32"

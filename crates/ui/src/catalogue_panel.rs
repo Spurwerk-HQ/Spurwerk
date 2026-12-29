@@ -295,7 +295,8 @@ impl CataloguePanel {
             articles,
             translator,
         };
-        match table.show(ui, context.kit, &rows, self.focused)? {
+        let show = |ui: &mut Ui| table.show(ui, context.kit, &rows, self.focused);
+        match context.table_space(ui, show)? {
             TableRequest::Focus(row) | TableRequest::Extend { focused: row, .. } => {
                 self.focused = Some(row);
                 None

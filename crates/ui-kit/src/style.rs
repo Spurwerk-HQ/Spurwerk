@@ -20,6 +20,8 @@ use eframe::egui::style::Spacing;
 use eframe::egui::style::TextCursorStyle;
 use eframe::egui::style::WidgetVisuals;
 use eframe::egui::style::Widgets;
+use flieder_egui::Motion;
+use flieder_egui::appearance;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
@@ -40,17 +42,31 @@ pub(crate) fn apply_theme(context: &Context, kit: &Kit) {
 }
 
 fn style(kit: &Kit) -> Style {
-    Style {
+    let seconds = kit.seconds(DurationToken::MotionFast);
+    let motion = if seconds == 0.0 {
+        Motion::Reduced
+    } else {
+        Motion::Standard
+    };
+    let mut style = Style {
         text_styles: text_styles(kit),
-        spacing: spacing(kit),
         interaction: Interaction {
             tooltip_delay: kit.seconds(DurationToken::DelayTooltip),
             ..Interaction::default()
         },
-        visuals: visuals(kit),
-        animation_time: kit.seconds(DurationToken::MotionFast),
         ..Style::default()
+    };
+    if let Some(mode) = kit.theme().brand_mode() {
+        let _palette = appearance::brand(&mut style, mode, kit.density, motion);
+        let cursor = &mut style.visuals.text_cursor.stroke;
+        cursor.width = cursor.width.max(kit.cursor_width());
+    } else {
+        appearance::layout(&mut style, kit.density, motion);
+        style.visuals = visuals(kit);
+        style.animation_time = seconds;
     }
+    style.spacing = spacing(kit);
+    style
 }
 
 fn text_styles(kit: &Kit) -> BTreeMap<egui::TextStyle, FontId> {
@@ -112,7 +128,7 @@ fn visuals(kit: &Kit) -> Visuals {
         window_fill: kit.colour(ColourToken::SurfaceRaised),
         window_stroke: kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl),
         menu_corner_radius: square,
-        panel_fill: kit.colour(ColourToken::SurfacePanel),
+        panel_fill: kit.colour(ColourToken::SurfaceWindow),
         popup_shadow: Shadow::NONE,
         disabled_alpha: 1.0,
         text_cursor: TextCursorStyle {
@@ -166,13 +182,13 @@ mod tests {
         let style = context.global_style();
         assert_eq!(
             style.visuals.panel_fill,
-            kit.colour(ColourToken::SurfacePanel)
+            kit.colour(ColourToken::SurfaceWindow)
         );
         assert_eq!(style.visuals.window_shadow, Shadow::NONE);
         assert_eq!(style.visuals.popup_shadow, Shadow::NONE);
-        assert_eq!(style.spacing.interact_size.y, 28.0);
+        assert_eq!(style.spacing.interact_size.y, 48.0);
         let button = style.spacing.button_padding.y * 2.0 + 20.0;
-        assert_eq!(button, 28.0, "a button is as high as a control");
+        assert_eq!(button, 48.0, "a button is as high as a control");
     }
 
     #[test]
@@ -187,6 +203,40 @@ mod tests {
             let is_dark = context.global_style().visuals.dark_mode;
             let expected = !["light", "high-contrast-light"].contains(&theme.id());
             assert_eq!(is_dark, expected, "{}", theme.id());
+        }
+    }
+
+    #[test]
+    fn the_window_uses_its_own_surface_in_every_mode() {
+        let dark = spwk_theme::api::default_theme().unwrap();
+        let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+        for theme in std::iter::once(dark).chain(bundled) {
+            let kit = Kit::new(theme.theme().clone(), Platform::Windows);
+            assert_eq!(
+                style(&kit).visuals.panel_fill,
+                kit.colour(ColourToken::SurfaceWindow),
+                "{}",
+                theme.id(),
+            );
+        }
+    }
+
+    #[test]
+    fn compact_requires_precise_input() {
+        use flieder_egui::Density;
+        use flieder_egui::design::Input;
+        for (requested, input, target, gap) in [
+            (Density::Comfortable, Input::Precise, 36.0, 8.0),
+            (Density::Compact, Input::Precise, 28.0, 6.0),
+            (Density::Compact, Input::Touch, 48.0, 12.0),
+        ] {
+            let kit = kit().with_density(requested, input);
+            let style = style(&kit);
+            assert_eq!(style.spacing.interact_size, Vec2::splat(target));
+            assert_eq!(style.spacing.item_spacing, Vec2::splat(gap));
+            assert_eq!(style.animation_time, 0.12);
+            assert_eq!(kit.length(LengthToken::RadiusControl), 6.0);
+            assert_eq!(kit.length(LengthToken::SizeRowDense), target);
         }
     }
 

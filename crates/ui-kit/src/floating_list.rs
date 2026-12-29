@@ -81,7 +81,7 @@ fn show_popup<T>(
         .close_behavior(PopupCloseBehavior::IgnoreClicks)
         .frame(frame(kit))
         .show(|ui| {
-            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space2);
             list.show(ui, rows)
         })?;
     let outside = ui.input(|input| {
@@ -145,7 +145,7 @@ impl Row<'_> {
         let shortcut = self
             .shortcut
             .map_or(0.0, |part| kit.length(LengthToken::Space6) + measure(part));
-        text_offset(kit) + measure(self.label) + shortcut + kit.length(LengthToken::Space2)
+        text_offset(kit) + measure(self.label) + shortcut + kit.inset()
     }
 
     /// Draws the row; `sense` tells whether it can have the focus.
@@ -177,7 +177,7 @@ impl Row<'_> {
 
         place = rect;
         place.min.x += text_offset(kit);
-        place.max.x -= kit.length(LengthToken::Space2);
+        place.max.x -= kit.inset();
         let font = kit.font(TextToken::Body);
         let label = text::line(ui, self.label, font.clone(), place.width());
         text::paint_line(ui, place, label, kit.colour(content));

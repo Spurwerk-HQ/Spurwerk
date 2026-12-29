@@ -162,7 +162,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | Lasting states of the whole app: the backend label, warnings such as a missing external stop input, the last message, the pointer's coordinates |
 | Anatomy | Segments separated by hairlines |
 | Variants | One per window that has a toolbar |
-| Sizes | Height `size.row-dense`; text `type.caption`, numbers `type.number-caption` |
+| Sizes | Non-interactive segments use the line height of `type.caption` or `type.number-caption` with `space.1` padding. Keep full targets for actions and scroll the workspace separately from status and safety controls. |
 | States | A segment with a warning shows the warning symbol and text |
 | Component tokens | `component.status-bar.fill` → `surface.window`; `component.status-bar.text` → `text.secondary`; a warning segment's text → `text.primary` |
 | Keyboard | Its links and buttons are in the Tab order of the window's last region |

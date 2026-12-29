@@ -5,6 +5,11 @@
   </picture>
 </h1>
 
+Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
+The desktop follows system colours by default. Choose a fixed theme, including Dimmed,
+to keep your colours when the system changes. [Print and export](docs/user/src/export.md)
+offers four independent document colours for screen and paper.
+
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's

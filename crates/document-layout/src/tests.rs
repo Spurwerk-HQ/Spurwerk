@@ -12,6 +12,7 @@ use spwk_document::api::Cutout;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
 use spwk_document::api::Drawing;
+use spwk_document::api::Edition;
 use spwk_document::api::Figure;
 use spwk_document::api::FigureContent;
 use spwk_document::api::Ink;
@@ -59,6 +60,7 @@ fn document(blocks: Vec<Block>) -> Document {
         scale: None,
         lengths: LengthUnit::Millimetres,
         page: PageFormat::default(),
+        edition: Edition::default(),
         density: PixelDensity::default(),
         blocks,
         data: None,
@@ -156,13 +158,35 @@ fn a_long_table_repeats_its_header_row_outside_the_structure() {
 }
 
 #[test]
+fn every_page_keeps_its_edition_without_reflow() {
+    let mut list = document(vec![table(120)]);
+    let reference = set(&list).unwrap();
+    assert!(reference.pages.len() > 1);
+    for edition in Edition::ALL {
+        list.edition = edition;
+        let layout = set(&list).unwrap();
+        assert_eq!(layout.elements, reference.elements);
+        assert_eq!(layout.pages.len(), reference.pages.len());
+        let palette = layout.pages.first().unwrap().palette;
+        for page in &layout.pages {
+            assert_eq!(page.palette, palette);
+            for item in &page.items {
+                if let Mark::Text(run) = &item.mark {
+                    assert!([palette.ink, palette.secondary].contains(&run.colour));
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn everything_stays_between_the_margins() {
     let long = "A very long text about track ".repeat(300);
     let blocks = vec![Block::Paragraph(plain(&long)), table(90)];
     let document = document(blocks);
     let layout = set(&document).unwrap();
-    let margin = document.page.margin().millimetres();
-    let content_end = margin + document.page.content_size().y;
+    let margin = document.margin().millimetres();
+    let content_end = margin + document.content_size().y;
     for item in layout.pages.iter().flat_map(|page| &page.items) {
         if let Mark::Text(run) = &item.mark {
             assert!(run.at.x >= margin && run.at.y >= margin, "{run:?}");

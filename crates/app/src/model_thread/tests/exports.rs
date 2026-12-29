@@ -5,6 +5,7 @@
 
 use spwk_document::api::Block;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::PageFormat;
 use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
@@ -56,6 +57,7 @@ fn a_document_is_written_as_the_user_saw_it() {
         scale: None,
         lengths: LengthUnit::Millimetres,
         page: PageFormat::default(),
+        edition: Edition::default(),
         density: PixelDensity::default(),
         blocks: vec![Block::Paragraph(Text::Plain("No parts".to_owned()))],
         data: None,

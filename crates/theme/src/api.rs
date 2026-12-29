@@ -33,6 +33,7 @@ pub use crate::pack::Pack;
 pub use crate::pack::PackSource;
 pub use crate::print::PrintColour;
 pub use crate::print::PrintLine;
+pub use crate::print::PrintPalette;
 pub use crate::print::PrintText;
 pub use crate::system_contrast::SystemColours;
 pub use crate::system_contrast::SystemContrast;
@@ -55,6 +56,7 @@ pub use crate::value::Easing;
 pub use crate::value::TextStyle;
 pub use crate::value::Typeface;
 pub use crate::value::Weight;
+pub use flieder_design::Mode as PrintMode;
 
 /// Smallest inner width of the main window (design system 05 §7), which no theme changes.
 pub const MIN_WINDOW_WIDTH: Dip = Dip::new(800.0);
@@ -95,3 +97,6 @@ pub const MIN_PANEL_WINDOW: [Dip; 2] = [Dip::new(400.0), Dip::new(300.0)];
 /// Inner width and height with which a panel begins to float (design system 12 §1), which no theme
 /// changes.
 pub const NEW_PANEL_WINDOW: [Dip; 2] = [Dip::new(480.0), Dip::new(360.0)];
+
+/// Stroke in dip for protected railway and safety artwork.
+pub const RAILWAY_STROKE: f32 = 1.5;

@@ -235,13 +235,7 @@ fn the_list_counts_a_layer_or_the_selection() {
     window.pick_text("Parts for", "Selection");
     assert!(window.shows("No track is selected."));
     window.press(Modifiers::COMMAND, Key::Num1);
-    {
-        let list = window.harness.get_all_by_role(Role::GridCell);
-        let mut cells =
-            list.filter(|cell| cell.accesskit_node().label().as_deref() == Some("Yard"));
-        cells.next_back().unwrap().click();
-    }
-    window.harness.run();
+    window.click_on(Role::GridCell, "Yard");
     assert_eq!(window.selected_pieces(), 1);
     window.press(Modifiers::COMMAND, Key::Num3);
     assert_eq!(window.cells(), row);

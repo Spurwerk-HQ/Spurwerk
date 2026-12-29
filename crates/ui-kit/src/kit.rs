@@ -8,6 +8,8 @@ use eframe::egui::Context;
 use eframe::egui::CornerRadius;
 use eframe::egui::FontId;
 use eframe::egui::Stroke;
+use flieder_egui::Density;
+use flieder_egui::design::Input;
 use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::DurationToken;
@@ -27,6 +29,7 @@ use crate::style;
 #[derive(Clone, Debug)]
 pub struct Kit {
     theme: Theme,
+    pub(crate) density: Density,
     platform: Platform,
     /// The smallest width of the text cursor in points.
     cursor_width: f32,
@@ -42,6 +45,7 @@ impl Kit {
         Self {
             theme,
             platform,
+            density: Density::Touch,
             cursor_width: 0.0,
             text_growth: 1.0,
             pose: None,
@@ -119,10 +123,36 @@ impl Kit {
         screen_colour(self.theme.colour(token))
     }
 
+    /// Sets the requested density for known simultaneous input capabilities.
+    /// Without a capability report the kit keeps touch targets.
+    #[must_use]
+    pub const fn with_density(self, preference: Density, input: Input) -> Self {
+        Self {
+            density: preference.for_input(input),
+            ..self
+        }
+    }
+
+    /// The inset inside a field or table cell, independent of the gap between controls.
+    pub(crate) fn inset(&self) -> f32 {
+        self.theme.length(LengthToken::Space2).get()
+    }
+
     /// The length of `token` in points.
     #[must_use]
     pub fn length(&self, token: LengthToken) -> f32 {
-        self.theme.length(token).get()
+        let length = self.theme.length(token).get();
+        if matches!(
+            token,
+            LengthToken::SizeTargetMin | LengthToken::SizeRowDense | LengthToken::SizeControl
+        ) {
+            let extra = (length - Density::Comfortable.target()).max(0.0);
+            self.density.target() + extra
+        } else if token == LengthToken::Space2 {
+            self.density.gap()
+        } else {
+            length
+        }
     }
 
     /// The font of `token`.

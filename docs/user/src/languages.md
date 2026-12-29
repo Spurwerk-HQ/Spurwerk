@@ -9,12 +9,13 @@ A change takes effect at once and is kept for the next start.
 
 - **Language:** English and German come with the program. Every language is listed in itself, with
   the share of the texts that it has. A text that is missing appears in English.
-- **Follow the look of the system** is on by default. Spurwerk follows the light, dark and
-  high contrast settings your system reports. You can choose a *Light theme* and a *Dark theme*.
-  On Windows, Spurwerk also follows the colours of a contrast theme. If your system reports
-  no preference, Spurwerk uses *Theme*, initially *Dark*.
+- **Follow the look of the system** is on by default. When your system reports a preference
+  for light or dark, you can choose a *Light theme* and a *Dark theme*. With no preference,
+  Spurwerk uses the setting under *Theme*, initially *Dark*. A system request for high contrast
+  takes priority. On Windows, Spurwerk also uses the colours of the system contrast theme.
 - **Theme** sets a fixed palette when you switch off *Follow the look of the system*.
-  Choose *Dark* or *Light*, *Dimmed* for a dark layout room, or one of the two high contrast themes.
+  Choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or *High contrast light*.
+  Spurwerk keeps your choice even if the system changes its contrast setting.
 - **Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks
   for it.
 - **Scale:** the size of everything in the window, from 80 % to 200 %. If you have set larger text in
@@ -28,6 +29,9 @@ A change takes effect at once and is kept for the next start.
 3. Read what Spurwerk found. Errors keep it from being installed, warnings do not.
 4. Choose *Install*, or *Replace* if you have another version of it.
 5. Choose the theme or the language in the settings.
+
+If your theme uses the same ID as a bundled theme, Spurwerk reports the conflict and skips your
+theme. Your files stay unchanged.
 
 Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout
 safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see,

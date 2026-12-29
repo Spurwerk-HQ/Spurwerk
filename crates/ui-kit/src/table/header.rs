@@ -27,7 +27,7 @@ use crate::text;
 
 /// Whether every title shows in full in its place, also while the rows are sorted by it.
 pub(super) fn shows_titles(ui: &Ui, kit: &Kit, columns: &[Column<'_>], places: &Columns) -> bool {
-    let around = 2.0 * kit.length(LengthToken::Space2) + kit.length(LengthToken::SizeIconSmall);
+    let around = 2.0 * kit.inset() + kit.length(LengthToken::SizeIconSmall);
     let mut columns = columns.iter().enumerate();
     columns.all(|(index, column)| {
         let font = kit.font(TextToken::CaptionStrong);
@@ -47,7 +47,7 @@ impl Shown<'_> {
         let kit = self.kit;
         for (index, column) in self.table.columns.iter().enumerate() {
             let cell = self.cell(rect, index);
-            let mut place = cell.shrink2([kit.length(LengthToken::Space2), 0.0].into());
+            let mut place = cell.shrink2([kit.inset(), 0.0].into());
             let sorting = self.table.sorting.filter(|sorting| sorting.column == index);
             let colour = kit.colour(ColourToken::TableHeader);
             if let Some(sorting) = sorting {

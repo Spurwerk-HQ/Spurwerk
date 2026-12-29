@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use spwk_document::api::Date;
+use spwk_document::api::Edition;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_ports_component::api::ComponentDescriptor;
@@ -261,6 +262,32 @@ fn the_chosen_exporter_writes_the_chosen_file() {
 }
 
 #[test]
+fn a_pdf_uses_the_edition_selected_for_the_preview() {
+    for language in LANGUAGES {
+        let mut window = open(language);
+        let label = window.text("export-edition");
+        let choices = [
+            "export-edition-dark",
+            "export-edition-light",
+            "export-edition-dark-contrast",
+            "export-edition-light-contrast",
+        ];
+        let names = choices.map(|id| window.text(id));
+        assert_eq!(window.value(Role::ComboBox, &label).as_ref(), names.first());
+        assert_eq!(window.options("export-edition"), names);
+        for id in choices.into_iter().skip(1) {
+            window.pick("export-edition", id);
+            assert_eq!(window.value(Role::ComboBox, &label), Some(window.text(id)));
+        }
+        window.choose_file();
+        window.answer_with("pdf", "/plans/Harbour.pdf");
+        window
+            .files
+            .change(|content| assert_eq!(content.edition, Some(Edition::LightContrast)));
+    }
+}
+
+#[test]
 fn a_list_as_pdf_can_hold_its_data() {
     let mut window = open("en-GB");
     let label = window.text("export-data");
@@ -447,12 +474,12 @@ fn only_a_format_with_several_pages_has_the_notes() {
 fn every_page_of_a_long_list_can_be_seen() {
     let mut window = open_with(titled(&parts::many_articles(80)), "en-GB", smallest(1.0));
     window.pick("export-what", "export-parts-list");
-    assert_eq!(window.preview().0, "Preview of page 1 of 2");
+    assert_eq!(window.preview().0, "Preview of page 1 of 3");
     let field = window.text("export-shown-page");
-    window.pick_text(&field, "2 of 2");
-    assert_eq!(window.preview().0, "Preview of page 2 of 2");
-    window.pick("export-orientation", "export-landscape");
+    window.pick_text(&field, "2 of 3");
     assert_eq!(window.preview().0, "Preview of page 2 of 3");
+    window.pick("export-orientation", "export-landscape");
+    assert_eq!(window.preview().0, "Preview of page 2 of 4");
 }
 
 #[test]
