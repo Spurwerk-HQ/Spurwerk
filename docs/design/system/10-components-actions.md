@@ -80,7 +80,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Purpose | Every command of the app, findable in one place (part 02 §8 item 2) |
 | Anatomy | Menu bar with menu titles; menus with items, separators, check and radio items, submenu items; each item has a label, an optional shortcut and an optional access key |
 | Variants | In-window menu bar on Windows and Linux; the global menu bar on macOS |
-| Layout | Wrap in-window menu titles. When wrapping leaves too little room to expose one complete control in the workspace, use a single horizontally scrolling row that follows keyboard focus. Keep target sizes, spacing and the independent safety strip. Apply this change only with a stable Flieder menu bar that supports it ([O-107](../../open-points.md)). |
+| Layout | Wrap in-window menu titles. When wrapping leaves too little room to expose one complete control in the workspace, use a single horizontally scrolling row that follows keyboard focus. Keep target sizes, spacing and the independent safety strip. Use Flieder UI `Bar::responsive_menu_bar` ([O-107](../../open-points.md)). |
 | Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
 | States | Item rest, hover, focused, disabled (kept visible), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
@@ -88,7 +88,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Tab order | The in-window bar has one Tab stop in both directions. Keep the focus return point for keyboard, access-key and pointer entry. The native macOS menu follows ADR-0056. |
 | Alt handling | Ignore right Alt, AltGr, repeats and modified Alt. Cancel a pending left Alt on any other key, pointer button, text input, wheel input or loss of focus. Releasing Alt afterwards must leave the bar alone. |
 | Pointer and touch | Opening the menu bar or a context menu by mouse or touch selects no command. Enter cannot activate a command until the user selects an item. Clicking or tapping an available item activates it on release. |
-| Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. On macOS AppKit exposes the native menu bar itself |
+| Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. Standard AccessKit activation toggles the title and updates its expanded state. On macOS AppKit exposes the native menu bar itself |
 | Announcements | None |
 | Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056) |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
@@ -114,6 +114,6 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
 | Motion | As a menu |
-| egui | A Flieder UI context menu with Spurwerk commands |
+| egui | Require the full visible menu rectangle at the pointer or focused object before adopting Flieder UI `Bar::context_menu_for` in the workbench ([ADR-0078](../../adr/0078-flieder-menu-accessibility.md)). |
 | Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
 | Sources | Part 02 §7 and §8 item 14 |
