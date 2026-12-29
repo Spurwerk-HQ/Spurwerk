@@ -7,7 +7,8 @@ share one reading layout. The [Flieder 0.2.0 handbook](https://github.com/greluc
 and [web styles](https://github.com/greluc/flieder/tree/v0.2.0/web) supply the colours, type,
 native controls, focus and motion. The [licence register](../plan/06-licence-analysis.md)
 records the revision. The build supplies the default theme tokens and the same local Noto Sans and
-Noto Sans Mono files as the app (ADR-0019). Keep both licences with the files.
+Noto Sans Mono files as the app (ADR-0019). Keep the licences for
+Flieder, Noto and Tabler Icons with the guide and link all three in the chapter footer.
 
 ## Reading and navigation
 

@@ -215,6 +215,8 @@ pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(),
     }
     let licence = repository.root().join("crates/theme/fonts/OFL.txt");
     copy(&licence, &folder.join("OFL.txt"))?;
+    let icons = repository.root().join(crate::package::TABLER_LICENCE);
+    copy(&icons, &folder.join("tabler-icons.txt"))?;
     let theme = spwk_theme::api::default_theme()?;
     let style = style::style_sheet(theme.theme());
     write(&folder.join(TOKENS), style.as_bytes())?;

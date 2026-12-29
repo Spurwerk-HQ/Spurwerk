@@ -325,8 +325,14 @@ pre {
     display: table-header-group;
   }
 
-  tr {
+  tr,
+  .version {
     break-inside: avoid;
+  }
+
+  .version .actions a {
+    min-block-size: 0;
+    min-inline-size: 0;
   }
 
   h1,

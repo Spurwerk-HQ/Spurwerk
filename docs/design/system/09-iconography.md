@@ -17,6 +17,11 @@ Tabler Icons in [06](../../plan/06-licence-analysis.md) §7.
 - Distribute icons as SVG files in the `theme` crate, in the restricted subset of R-UI-20, and
   name them by symbol tokens ([02](02-design-tokens.md) §3), never by file name in view code.
 
+The desktop kit draws the bundled Tabler paths on its existing painter grid.
+The [original outlines](../../../crates/theme/icons/) carry their MIT notice in
+every package and the guide. The filled radio indicator and the unknown state
+belong to the component. The product and railway symbols remain independent.
+
 ## 2. Grid, sizes and stroke
 
 Tabler draws on a grid of 24 units with a stroke of 2 units and round caps and joins, in the
