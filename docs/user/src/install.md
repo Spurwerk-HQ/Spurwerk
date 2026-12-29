@@ -1,4 +1,4 @@
-# Install Spurwerk
+# Install Spurwerk {#install-spurwerk}
 
 ## What you need {#requirements}
 

@@ -1,4 +1,4 @@
-# Projects
+# Projects {#projects}
 
 A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can
 copy, move and back up like any other file.
@@ -54,7 +54,7 @@ interrupts a rail, the joint is insulated.
 Heights come along, and with them the grades; so does track that is hidden or lies on a bridge or on roadbed. See
 [Heights and grades](plan.md#heights).
 
-### Plans from WinTrack
+### Plans from WinTrack {#plans-from-wintrack}
 
 *Import layout…* also opens plans of WinTrack with the ending `.tra`. Spurwerk reads the format 7.1. If
 a plan has another one, a message names it.
@@ -69,7 +69,7 @@ a plan has another one, a message names it.
   that place on the plan. The *Inspector* shows the number under *Imported from*. You can move or delete a marker
   like other drawings.
 
-### Plans from AnyRail
+### Plans from AnyRail {#plans-from-anyrail}
 
 *Import layout…* also opens plans of AnyRail with the ending `.any`. If AnyRail saved a plan in a version of its
 format that Spurwerk does not read, a message names it.
@@ -85,7 +85,7 @@ format that Spurwerk does not read, a message names it.
 - Lines and areas that let the plan shine through become opaque. Electrical sections and the pictures in areas
   are left out.
 
-### Plans in the format OMRIF
+### Plans in the format OMRIF {#plans-in-the-format-omrif}
 
 Several programs export plans with the ending `.omrif`, AnyRail for example. *Import layout…* opens them. The
 pieces keep their shape, joints and heights, but the file names no articles, so all of them become free
@@ -94,7 +94,7 @@ section of the track ends, the joint is insulated.
 
 You can also [export your Project](export.md#omrif) in this format.
 
-### Drawings and notes
+### Drawings and notes {#drawings-and-notes}
 
 Lines, areas and texts keep their shape, colour, width and layer. Each becomes a drawing object of its own.
 On the plan, dark colours look lighter on a dark background, so that you can see them.

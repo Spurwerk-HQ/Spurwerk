@@ -1,4 +1,4 @@
-# Print and export
+# Print and export {#print-and-export}
 
 *File* › *Export…* writes the track plan or the parts list as a file for paper, for other people or for
 other programs. The Project itself stays as it is. A Project that is open as read-only cannot be

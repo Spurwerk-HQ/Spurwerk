@@ -1,4 +1,4 @@
-# Articles of track
+# Articles of track {#articles-of-track}
 
 An article is a product, such as a straight, a curve or a turnout of one maker. The Catalogue holds
 the articles you can plan with. It belongs to this computer and serves all your Projects.
@@ -16,14 +16,14 @@ This version asks for the path of the file; see [Projects](projects.md#files).
 
 The panel *Catalogue* then lists the articles. [Place articles](plan.md#place) says how to lay them.
 
-### Parameter files of XTrackCAD
+### Parameter files of XTrackCAD {#parameter-files-of-xtrackcad}
 
 XTrackCAD brings parameter files with the track of many makers. If it is installed on your computer,
 Spurwerk can read them. The files have the ending `.xtp` and are in the folder `params` of XTrackCAD.
 Articles that you made in XTrackCAD yourself are in a file with the ending `.cus`; Spurwerk reads that one, too.
 The list tells the line of each entry that is left out. If a file names another one, import that file as well.
 
-### Plans of AnyRail
+### Plans of AnyRail {#plans-of-anyrail}
 
 A plan of AnyRail with the ending `.any` holds the shape of all its track. Each article in it comes in once, with
 its number and the short name of its library in place of the maker. Three things are left out:
@@ -35,7 +35,7 @@ its number and the short name of its library in place of the maker. Three things
 If a plan holds only a cut piece of an article, Spurwerk cannot tell. Compare the measures in the list with those
 of the maker.
 
-### Terms of these files
+### Terms of these files {#terms-of-these-files}
 
 **What you may do with these files:** their authors decide that, not Spurwerk. Reading a file from your own
 installation for your own layout is what it is made for. Spurwerk keeps what it read on your computer and puts no

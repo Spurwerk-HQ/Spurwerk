@@ -1,4 +1,4 @@
-# Create a theme
+# Create a theme {#create-a-theme}
 
 A theme uses one Flieder profile called `profile.theme.toml`. It contains four palettes and can
 include settings just for Spurwerk. Keep the file within 512 KiB.

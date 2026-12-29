@@ -1,4 +1,4 @@
-# Add a language
+# Add a language {#add-a-language}
 
 A language is a folder with text files, which you can translate with any text editor. A text that you
 leave out appears in another language, so you can begin small.

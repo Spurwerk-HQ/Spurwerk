@@ -1,4 +1,4 @@
-# Languages
+# Languages {#languages}
 
 ## Choose language, theme, scale and control size {#choose}
 

@@ -1,4 +1,4 @@
-# Your vehicles
+# Your vehicles {#your-vehicles}
 
 The Collection holds the vehicles that you own. It belongs to you and not to a Project, so every
 Project shows the same one.

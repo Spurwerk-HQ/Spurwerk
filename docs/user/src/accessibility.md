@@ -1,4 +1,4 @@
-# Accessibility
+# Accessibility {#accessibility}
 
 Spurwerk is made to be used without a mouse, with a screen reader and with little or no sight for colours.
 
