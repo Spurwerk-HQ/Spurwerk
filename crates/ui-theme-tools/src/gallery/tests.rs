@@ -3,6 +3,7 @@
 
 #[cfg(windows)]
 mod looks;
+mod size_previews;
 
 use std::collections::BTreeSet;
 
@@ -17,6 +18,7 @@ use egui_kittest::HarnessBuilder;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 use spwk_l10n::api::Languages;
+use spwk_ports_platform::api::{ControlSize, InputCapabilities};
 use spwk_theme::api::InstalledTheme;
 use spwk_ui_kit::api::Platform;
 
@@ -42,9 +44,20 @@ fn open_with(
     theme: &InstalledTheme,
     language: &str,
 ) -> Harness<'static, Bench> {
+    open_with_input(builder, page, theme, language, InputCapabilities::Unknown)
+}
+
+fn open_with_input(
+    builder: HarnessBuilder<Bench>,
+    page: Page,
+    theme: &InstalledTheme,
+    language: &str,
+    input: InputCapabilities,
+) -> Harness<'static, Bench> {
     let translator = translator(language);
     let name = theme.name(language).to_owned();
-    let kit = Kit::new(theme.theme().clone(), Platform::Windows);
+    let kit = Kit::new(theme.theme().clone(), Platform::Windows)
+        .with_control_size(ControlSize::Automatic, input);
     let installed = kit.clone();
     let builder = builder
         .with_max_steps(16)
@@ -109,27 +122,6 @@ fn every_state_of_a_control_has_its_name() {
         ] {
             assert!(labels.contains(state), "{page:?} {state}");
         }
-    }
-}
-
-#[test]
-fn the_control_size_example_names_every_choice_and_the_effective_size() {
-    for (language, choices) in [
-        (
-            "en-GB",
-            ["Automatic · Touch", "Compact", "Comfortable", "Touch"],
-        ),
-        (
-            "de-DE",
-            ["Automatisch · Touch", "Kompakt", "Komfortabel", "Touch"],
-        ),
-    ] {
-        let harness = open(Page::Controls, TALL, language);
-        let names = labels(&harness);
-        for choice in choices {
-            assert!(names.contains(choice), "{language} {choice}");
-        }
-        assert_eq!(harness.state().answers, []);
     }
 }
 

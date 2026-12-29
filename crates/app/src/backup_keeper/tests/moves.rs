@@ -21,7 +21,7 @@ const PROJECT_CONTENT: &[u8] =
     include_bytes!("../../../../../docs/spec/project/1/examples/small-layout/project.json");
 
 /// What the filled data root holds: a file and its content.
-const DATA: [(&str, &str); 10] = [
+const DATA: [(&str, &str); 9] = [
     (
         "settings/settings.toml",
         "schema = 1\nlanguage = \"de-AT\"\ntheme = \"night\"\n",
@@ -45,12 +45,8 @@ const DATA: [(&str, &str); 10] = [
         include_str!("../../../../../docs/spec/language-pack/1/examples/de-AT/texts.ftl"),
     ),
     (
-        "themes/night/theme.toml",
-        include_str!("../../../../../docs/spec/theme-pack/1/examples/night/theme.toml"),
-    ),
-    (
-        "themes/night/colours.toml",
-        include_str!("../../../../../docs/spec/theme-pack/1/examples/night/colours.toml"),
+        "themes/night/profile.theme.toml",
+        include_str!("../../../../../docs/spec/theme-pack/2/examples/night/profile.theme.toml"),
     ),
     (
         "themes/night/Lies mich.txt",

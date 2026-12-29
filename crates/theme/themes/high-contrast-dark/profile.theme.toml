@@ -1,9 +1,28 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: The Spurwerk contributors
 
+schema = 2
+id = "high-contrast-dark"
+name = "High contrast dark"
+accent = "#58279C"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+required = false
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "high-contrast"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[extensions."org.spurwerk.spurwerk".data.names]
+de-DE = "Hoher Kontrast, dunkel"
+
 # The comments of the theme Dark say what each token is for.
 
-[surface]
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
 window = "#000000"
 panel = "#000000"
 raised = "#101010"
@@ -11,32 +30,32 @@ sunken = "#101010"
 hover = "#191322"
 pressed = "#000000"
 
-[border]
+[extensions."org.spurwerk.spurwerk".data.tokens.border]
 hairline = "#FFFFFF"
 control = "#FFFFFF"
 hover = "#B69FD5"
 
-[text]
+[extensions."org.spurwerk.spurwerk".data.tokens.text]
 primary = "#FFFFFF"
 secondary = "#FFFFFF"
 disabled = "#FFFFFF"
 link = "#B69FD5"
 
-[accent]
+[extensions."org.spurwerk.spurwerk".data.tokens.accent]
 fill = "#58279C"
 on-fill = "#FFFFFF"
 edge = "#B69FD5"
 
-[selection]
+[extensions."org.spurwerk.spurwerk".data.tokens.selection]
 fill = "#191322"
 on-fill = "#FFFFFF"
 indicator = "#B69FD5"
 
-[focus]
+[extensions."org.spurwerk.spurwerk".data.tokens.focus]
 ring = "#B69FD5"
 inner = "#000000"
 
-[status]
+[extensions."org.spurwerk.spurwerk".data.tokens.status]
 error = "#FFC3CD"
 error-text = "#FFC3CD"
 warning = "#FFE885"
@@ -44,18 +63,18 @@ warning-text = "#FFE885"
 success = "#8FFFC9"
 success-text = "#8FFFC9"
 
-[safety]
+[extensions."org.spurwerk.spurwerk".data.tokens.safety]
 stop-fill = "#FF7070"
 stop-on-fill = "#000000"
 
-[canvas]
+[extensions."org.spurwerk.spurwerk".data.tokens.canvas]
 background = "#000000"
 grid-minor = "#3A3A3A"
 grid-major = "#6E6E6E"
 polarity-a = "#FF9F55"
 polarity-b = "#4FE3F0"
 
-[control-panel]
+[extensions."org.spurwerk.spurwerk".data.tokens.control-panel]
 track-free = "#909090"
 route = "#FFFFFF"
 occupied = "#FFFFFF"
@@ -65,7 +84,7 @@ signal-stop = "#FF6B6B"
 signal-proceed = "#5BE38A"
 signal-caution = "#FFD24D"
 
-[scene]
+[extensions."org.spurwerk.spurwerk".data.tokens.scene]
 background = "#000000"
 ground = "#000000"
 grid = "#6E6E6E"

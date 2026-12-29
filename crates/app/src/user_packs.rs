@@ -22,11 +22,7 @@ use spwk_theme::api::InstalledTheme;
 #[cfg(feature = "desktop")]
 use spwk_theme::api::Pack as ThemePack;
 #[cfg(feature = "desktop")]
-use spwk_theme::api::PackSource as ThemeSource;
-#[cfg(feature = "desktop")]
 use spwk_theme::api::ThemeError;
-#[cfg(feature = "desktop")]
-use spwk_theme::api::TokenFile;
 use spwk_user_packs::api::PackContent;
 use spwk_user_packs::api::PackFile;
 use spwk_user_packs::api::PackProblem;
@@ -67,7 +63,7 @@ pub(crate) const THEMES: PackShape = PackShape {
         ("txt", NOTE_SIZE),
         ("md", NOTE_SIZE),
     ],
-    files: spwk_theme::api::MAX_TOKEN_FILES + 1 + NOTES,
+    files: 1 + NOTES,
 };
 
 /// Why a pack of the user is not used.
@@ -224,29 +220,23 @@ pub(crate) fn with_language<T>(
 /// Reads a theme and names it by its ID.
 #[cfg(feature = "desktop")]
 pub(crate) fn theme(pack: &PackContent) -> Result<(String, ThemePack), PackRefusal> {
-    let pack = with_theme(pack, ThemePack::parse)??;
-    Ok((pack.manifest().id.clone(), pack))
+    let profile = with_theme(pack, ThemePack::parse)??;
+    spwk_user_packs::api::check_pack_names(&profile.manifest().id, &pack.files)?;
+    Ok((profile.manifest().id.clone(), profile))
 }
 
-/// Gives `use_it` the texts of a theme.
+/// Passes the sole profile document to the theme reader.
 #[cfg(feature = "desktop")]
 pub(crate) fn with_theme<T>(
     pack: &PackContent,
-    use_it: impl FnOnce(&ThemeSource<'_>) -> T,
+    use_it: impl FnOnce(&str) -> T,
 ) -> Result<T, PackProblem> {
-    let mut token_files = Vec::new();
-    for file in with_ending(pack, "toml") {
-        if file.name != spwk_theme::api::MANIFEST_NAME {
-            token_files.push(TokenFile {
-                name: &file.name,
-                text: file.text()?,
-            });
-        }
+    let name = spwk_theme::api::MANIFEST_NAME;
+    let profile = text_of(pack, name)?;
+    if with_ending(pack, "toml").any(|file| file.name != name) {
+        return Err(PackProblem::ExtraProfile);
     }
-    Ok(use_it(&ThemeSource {
-        manifest: text_of(pack, spwk_theme::api::MANIFEST_NAME)?,
-        token_files: &token_files,
-    }))
+    Ok(use_it(profile))
 }
 
 fn text_of<'a>(pack: &'a PackContent, name: &'static str) -> Result<&'a str, PackProblem> {

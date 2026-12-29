@@ -2644,6 +2644,10 @@ msgid "**Theme** sets a fixed palette when you switch off _Follow the look of th
 msgstr "**Theme** legt die Farben fest, wenn du *Dem Aussehen des Systems folgen* ausschaltest. Wähle *Dunkel*, *Hell*, *Gedimmt*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell*. Spurwerk behält deine Auswahl auch dann bei, wenn sich die Kontrasteinstellung des Systems ändert."
 
 #: src/languages.md
+msgid "**Profile mode** appears below _Theme_ when you choose a personal profile. _Profile default_ uses the profile's own settings. The other choices use its _Dark_, _Light_, _High contrast dark_ or _High contrast light_ palette. Press Tab to reach the list, Space to open it and the arrows to move. Enter applies the mode. Escape keeps the previous choice. Spurwerk remembers _Light theme mode_ and _Dark theme mode_ separately, even if you choose the same profile for both. Choosing a different profile in a field resets its mode to _Profile default_."
+msgstr "**Profilmodus** erscheint unter *Theme*, wenn du ein persönliches Profil wählst. *Profilvorgabe* übernimmt die Einstellungen des Profils. Du kannst auch seine Farbpalette *Dunkel*, *Hell*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell* wählen. Mit Tab erreichst du die Liste, mit der Leertaste öffnest du sie und mit den Pfeiltasten bewegst du dich darin. Die Eingabetaste übernimmt den Modus. Escape behält die bisherige Auswahl bei. Spurwerk speichert *Modus für das helle Theme* und *Modus für das dunkle Theme* getrennt, auch wenn du für beide dasselbe Profil wählst. Wählst du in einem Feld ein anderes Profil, wechselt sein Modus zur *Profilvorgabe*."
+
+#: src/languages.md
 msgid "**Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks for it."
 msgstr "**Bewegung reduzieren:** Nichts im Programm bewegt sich. Spurwerk macht das von selbst, wenn das System es verlangt."
 
@@ -2696,8 +2700,8 @@ msgid "Choose _File > Themes and languages_, then _Install_."
 msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_."
 
 #: src/languages.md
-msgid "Choose the ZIP file. If you have a folder instead, choose the file `theme.toml` or `language.toml` in it."
-msgstr "Wähle die ZIP-Datei. Hast du stattdessen einen Ordner, wähle darin die Datei `theme.toml` oder `language.toml`."
+msgid "Choose the ZIP file. If you have a folder instead, choose the file `profile.theme.toml` or `language.toml` in it."
+msgstr "Wähle die ZIP-Datei. Hast du stattdessen einen Ordner, wähle darin die Datei `profile.theme.toml` oder `language.toml`."
 
 #: src/languages.md
 msgid "Read what Spurwerk found. Errors keep it from being installed, warnings do not."
@@ -2712,12 +2716,12 @@ msgid "Choose the theme or the language in the settings."
 msgstr "Wähle das Theme oder die Sprache in den Einstellungen."
 
 #: src/languages.md
-msgid "If your theme uses the same ID as a bundled theme, Spurwerk reports the conflict and skips your theme. Your files stay unchanged."
-msgstr "Hat dein Theme dieselbe Kennung wie ein mitgeliefertes Theme, meldet Spurwerk den Konflikt und überspringt dein Theme. Deine Dateien bleiben unverändert."
+msgid "Choose a unique theme ID. Spurwerk refuses IDs reserved for bundled themes or differing from an installed ID only in letter case. If the destination profile is unreadable or has changed since the check, Spurwerk leaves it untouched. Check the files before trying again."
+msgstr "Wähle eine eindeutige Theme-ID. Spurwerk lehnt reservierte IDs und IDs ab, die sich nur durch Groß- und Kleinschreibung von einer installierten ID unterscheiden. Ist das Profil im Zielordner unlesbar oder hat es sich seit der Prüfung geändert, bleibt es unverändert. Prüfe die Dateien, bevor du es erneut versuchst."
 
 #: src/languages.md
-msgid "Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so."
-msgstr "Themes und Sprachen enthalten keine Programme, nur Farben und Texte. Ein Theme kann nicht verbergen, was eine Anlage sicher hält: Sind seine Farben für den Not-Halt, für Fehler oder für besetztes Gleis zu schlecht zu sehen, nimmt Spurwerk die des Themes, auf dem es aufbaut, und sagt es dir."
+msgid "Themes and languages contain data only. If the colours for emergency stop, errors or occupied track are hard to see, Spurwerk uses colours from the base theme and tells you which ones it replaced."
+msgstr "Themes und Sprachen enthalten nur Daten. Sind die Farben für den Nothalt, für Fehler oder für belegte Gleise schwer zu erkennen, verwendet Spurwerk Farben aus dem Basistheme und zeigt dir, welche es ersetzt hat."
 
 #: src/languages.md
 msgid "Languages that are written from right to left are not shown in the right order yet."
@@ -2736,8 +2740,8 @@ msgid "You can also make a theme or a language yourself: [Create a theme](themes
 msgstr "Du kannst ein Theme oder eine Sprache auch selbst machen: [Ein Theme erstellen](themes.md), [Eine Sprache hinzufügen](translations.md)."
 
 #: src/themes.md
-msgid "A theme is a folder with text files. It names a theme that it is based on and sets only what should look different, so a theme with one colour is complete."
-msgstr "Ein Theme ist ein Ordner mit Textdateien. Es nennt ein Theme, auf dem es aufbaut, und legt nur fest, was anders aussehen soll. Ein Theme mit einer einzigen Farbe ist also vollständig."
+msgid "A theme uses one Flieder profile called `profile.theme.toml`. It contains four palettes and can include settings just for Spurwerk. Keep the file within 512 KiB."
+msgstr "Ein Theme besteht aus einem Flieder-Profil namens `profile.theme.toml`. Es enthält vier Farbpaletten und kann eigene Einstellungen für Spurwerk enthalten. Die Datei darf höchstens 512 KiB groß sein."
 
 #: src/themes.md src/translations.md
 msgid "Begin with the template"
@@ -2748,36 +2752,36 @@ msgid "Choose _File > Themes and languages_, then _Theme template_, and a folder
 msgstr "Wähle _Datei > Themes und Sprachen_, dann _Vorlage für ein Theme_ und einen Ordner. Spurwerk legt darin den Ordner `mein-theme` an, den du umbenennen kannst."
 
 #: src/themes.md
-msgid "Open `theme.toml` in a text editor. Give the theme an ID, a name, your name as its author and the theme it is based on, such as `dark` or `light`."
-msgstr "Öffne `theme.toml` in einem Texteditor. Gib dem Theme eine ID, einen Namen, deinen Namen als Autor und das Theme, auf dem es aufbaut, zum Beispiel `dark` oder `light`."
+msgid "Open `profile.theme.toml` in a text editor. Enter a unique ID and a name. Give the folder the same name as the ID. Set `accent` to the colour you want for the four palettes."
+msgstr "Öffne `profile.theme.toml` in einem Texteditor. Gib eine eindeutige ID und einen Namen ein. Benenne den Ordner nach der ID. Lege unter `accent` die gewünschte Akzentfarbe für alle vier Paletten fest."
 
 #: src/themes.md
-msgid "Open the file with what you want to change. Every value stands there with a comment that says what it is for. Remove the `#` before its name and write your value behind the `=`."
-msgstr "Öffne die Datei mit dem, was du ändern willst. Jeder Wert steht dort mit einem Kommentar, der sagt, wofür er da ist. Entferne das `#` vor seinem Namen und schreibe deinen Wert hinter das `=`."
+msgid "In the Spurwerk section, enter your name under `author`. Choose a base such as `dark` or `light`. To change a value, remove the leading `#` and enter the value after `=`."
+msgstr "Trage im Spurwerk-Abschnitt unter `author` deinen Namen ein. Wähle eine Basis wie `dark` oder `light`. Um einen Wert zu ändern, entferne das `#` am Zeilenanfang und trage den Wert hinter dem `=` ein."
 
 #: src/themes.md
-msgid "This makes the background of the window black:"
-msgstr "So wird der Hintergrund des Fensters schwarz:"
+msgid "For a black window background, set `window` in the existing surface table."
+msgstr "Für einen schwarzen Fensterhintergrund setze `window` in der vorhandenen Tabelle für die Flächen."
 
 #: src/themes.md
-msgid "```toml\n[surface]\nwindow = \"#000000\"\n```"
-msgstr "```toml\n[surface]\nwindow = \"#000000\"\n```"
+msgid "```toml\n[extensions.\"org.spurwerk.spurwerk\".data.tokens.surface]\nwindow = \"#000000\"\n```"
+msgstr "```toml\n[extensions.\"org.spurwerk.spurwerk\".data.tokens.surface]\nwindow = \"#000000\"\n```"
 
 #: src/themes.md
-msgid "You can delete files in which you change nothing."
-msgstr "Dateien, in denen du nichts änderst, kannst du löschen."
+msgid "Choose _Profile default_ in the settings to use your Spurwerk values. You can also select any of the four palettes there."
+msgstr "Wähle in den Einstellungen _Profilvorgabe_, um deine Spurwerk-Werte zu verwenden. Du kannst dort auch eine der vier Farbpaletten auswählen."
 
 #: src/themes.md src/translations.md
 msgid "Check and install it"
 msgstr "Prüfen und installieren"
 
 #: src/themes.md
-msgid "Choose _File > Themes and languages_, then _Install_, and choose your `theme.toml`."
-msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_, und wähle deine `theme.toml`."
+msgid "Choose _File > Themes and languages_, then _Install_, and choose your `profile.theme.toml`."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_, und wähle deine `profile.theme.toml`."
 
 #: src/themes.md
-msgid "Spurwerk lists what it found, with file and line. Correct the errors and begin again."
-msgstr "Spurwerk listet auf, was es gefunden hat, mit Datei und Zeile. Behebe die Fehler und beginne von vorn."
+msgid "Read the findings for each mode. Spurwerk shows the file and line when it can identify the source. If the profile default uses Dark directly, both names share one warning. Correct any errors and try again."
+msgstr "Lies die Hinweise für jeden Modus. Spurwerk nennt Datei und Zeile, wenn sich der Ursprung bestimmen lässt. Verwendet die Profilvorgabe direkt die Palette Dunkel, stehen beide Namen in derselben Warnung. Behebe die Fehler und versuche es erneut."
 
 #: src/themes.md
 msgid "Choose _Install_, then the theme in the settings."
@@ -2792,8 +2796,8 @@ msgid "Change it while you see it"
 msgstr "Ändern und gleich ansehen"
 
 #: src/themes.md
-msgid "The installed theme is in the folder `themes` of your [data folder](data.md#content). Change the files there and choose _Read again_ in _File > Themes and languages_. If a file has an error, Spurwerk keeps the look from before and shows the reason in the list."
-msgstr "Das installierte Theme liegt im Ordner `themes` deines [Datenordners](data.md#content). Ändere dort die Dateien und wähle unter _Datei > Themes und Sprachen_ die Schaltfläche _Neu einlesen_. Hat eine Datei einen Fehler, behält Spurwerk das Aussehen von vorher und zeigt den Grund in der Liste."
+msgid "Find your theme under `themes` in your [data folder](data.md#content). Edit `profile.theme.toml` there and choose _Read again_ in _File > Themes and languages_. If Spurwerk finds an error, it keeps the current look and shows the reason."
+msgstr "Du findest dein Theme unter `themes` in deinem [Datenordner](data.md#content). Bearbeite dort `profile.theme.toml` und wähle unter _Datei > Themes und Sprachen_ den Eintrag _Neu einlesen_. Bei einem Fehler behält Spurwerk das aktuelle Aussehen bei und zeigt den Grund an."
 
 #: src/themes.md
 msgid "See it everywhere"
@@ -2808,8 +2812,8 @@ msgid "Share it"
 msgstr "Weitergeben"
 
 #: src/themes.md
-msgid "Pack the folder into a ZIP file and give that to others. They choose it under _File > Themes and languages_, then _Install_. You decide on the licence: name it in `theme.toml`. The template itself is under MIT or Apache 2.0, whose texts lie in the folder."
-msgstr "Packe den Ordner in eine ZIP-Datei und gib sie weiter. Andere wählen sie unter _Datei > Themes und Sprachen_ und dann _Installieren_. Über die Lizenz entscheidest du: Nenne sie in `theme.toml`. Die Vorlage selbst steht unter MIT oder Apache 2.0, deren Texte im Ordner liegen."
+msgid "Name your licence in `profile.theme.toml`. The template includes the MIT and Apache 2.0 licences. Pack the folder into a ZIP file. Others can open it with _File > Themes and languages_ and _Install_."
+msgstr "Gib deine Lizenz in `profile.theme.toml` an. Die Vorlage enthält die MIT- und die Apache-2.0-Lizenz. Packe den Ordner in eine ZIP-Datei. Andere können sie unter _Datei > Themes und Sprachen_ mit _Installieren_ öffnen."
 
 #: src/themes.md src/translations.md
 msgid "Bring it into Spurwerk"

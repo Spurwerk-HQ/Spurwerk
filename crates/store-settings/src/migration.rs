@@ -22,12 +22,16 @@ pub(crate) type Migration = fn(&mut Table) -> Result<(), MigrationFailed>;
 pub(crate) struct MigrationFailed;
 
 /// The migrations from the first schema version on, in order; each one raises the version by one.
-pub(crate) const MIGRATIONS: &[Migration] = &[|table| {
-    table
-        .entry(settings::CONTROL_SIZE)
-        .or_insert_with(|| settings::write_size(ControlSize::Automatic));
-    Ok(())
-}];
+pub(crate) const MIGRATIONS: &[Migration] = &[
+    |table| {
+        table
+            .entry(settings::CONTROL_SIZE)
+            .or_insert_with(|| settings::write_size(ControlSize::Automatic));
+        Ok(())
+    },
+    // An absent mode key selects the profile default.
+    |_| Ok(()),
+];
 
 /// The version of what the settings file holds.
 #[must_use]

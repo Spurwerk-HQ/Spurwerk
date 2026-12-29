@@ -18,6 +18,14 @@ A change takes effect at once and is kept for the next start.
 - **Theme** sets a fixed palette when you switch off *Follow the look of the system*.
   Choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or *High contrast light*.
   Spurwerk keeps your choice even if the system changes its contrast setting.
+- **Profile mode** appears below *Theme* when you choose a personal profile.
+  *Profile default* uses the profile's own settings. The other choices use its
+  *Dark*, *Light*, *High contrast dark* or *High contrast light* palette.
+  Press Tab to reach the list, Space to open it and the arrows to move.
+  Enter applies the mode. Escape keeps the previous choice.
+  Spurwerk remembers *Light theme mode* and *Dark theme mode* separately, even
+  if you choose the same profile for both. Choosing a different profile in a
+  field resets its mode to *Profile default*.
 - **Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks
   for it.
 - **Scale:** the size of everything in the window, from 80 % to 200 %. If you have set larger text in
@@ -54,18 +62,19 @@ larger on screen.
 ## Install a theme or a language {#install}
 
 1. Choose *File > Themes and languages*, then *Install*.
-2. Choose the ZIP file. If you have a folder instead, choose the file `theme.toml` or `language.toml`
+2. Choose the ZIP file. If you have a folder instead, choose the file `profile.theme.toml` or `language.toml`
    in it.
 3. Read what Spurwerk found. Errors keep it from being installed, warnings do not.
 4. Choose *Install*, or *Replace* if you have another version of it.
 5. Choose the theme or the language in the settings.
 
-If your theme uses the same ID as a bundled theme, Spurwerk reports the conflict and skips your
-theme. Your files stay unchanged.
+Choose a unique theme ID. Spurwerk refuses IDs reserved for bundled themes or differing from an
+installed ID only in letter case. If the destination profile is unreadable or has changed since
+the check, Spurwerk leaves it untouched. Check the files before trying again.
 
-Themes and languages hold no programs, only colours and texts. A theme cannot hide what keeps a layout
-safe: if its colours for the emergency stop, for errors or for occupied track are too hard to see,
-Spurwerk uses those of the theme it is based on and says so.
+Themes and languages contain data only. If the colours for emergency stop, errors or occupied
+track are hard to see, Spurwerk uses colours from the base theme and tells you which ones it
+replaced.
 
 Languages that are written from right to left are not shown in the right order yet.
 

@@ -10,11 +10,11 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_user_packs::api::PackShape;
 use spwk_user_packs::api::unpack;
 
-const LARGEST: u64 = 1 << 16;
+const LARGEST: u64 = spwk_theme::api::MAX_FILE_BYTES as u64;
 const SHAPE: PackShape = PackShape {
-    manifest: "theme.toml",
+    manifest: spwk_theme::api::MANIFEST_NAME,
     endings: &[("toml", ByteLimit::new(LARGEST))],
-    files: 4,
+    files: 1,
 };
 
 fuzz_target!(|archive: &[u8]| {
@@ -25,6 +25,9 @@ fuzz_target!(|archive: &[u8]| {
     assert!(pack.files.iter().any(|file| file.name == SHAPE.manifest));
     for file in pack.files {
         assert!(file.content.len() as u64 <= LARGEST);
+        if let Ok(text) = std::str::from_utf8(&file.content) {
+            let _result = spwk_theme::api::Pack::parse(text);
+        }
         assert!(!file.name.contains(['/', '\\']), "the name leads elsewhere");
     }
 });

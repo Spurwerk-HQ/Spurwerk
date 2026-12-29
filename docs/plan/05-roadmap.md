@@ -1043,13 +1043,12 @@ Dimmed, custom accents, motion, catalogue fallback and the independent stop wher
 For R-DOC-9 and R-IO-12 check each applicable screen edition and the light paper proof.
 Track native and assistive-technology evidence separately from automated contrast tests.
 
-For [O-105 and O-106](../open-points.md) exercise the first start, restart, interrupted
-writes, duplicate IDs and migration from version 1 with synthetic packs. Check that the
-original stays byte-identical, only one new copy is discoverable under its ID and the
-default mode survives. Switch palettes independently, round-trip personal values and
-unknown extensions, and verify warnings and protected fallbacks. For O-107 test both
+For [O-105 and O-106](../open-points.md) exercise schema 2 with fresh synthetic
+profiles. Test duplicate IDs, portable paths, size limits and an interrupted
+write. Switch palettes independently, round-trip personal values and unknown
+extensions, and verify warnings and protected fallbacks. For O-107 test both
 wrapped and scrolling menus with keyboard, touch and the accessibility tree at 400 × 300 dip.
-Review the released APIs before changing the loader or the menu bar.
+Check disabled commands, interrupted Alt presses and the single Tab stop before changing the menu bar.
 
 ## 4. Requirement coverage
 

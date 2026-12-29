@@ -15,13 +15,14 @@ use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 use spwk_theme::api::InstalledTheme;
-use spwk_theme::api::Pack as ThemePack;
+use spwk_theme::api::Manifest;
 use spwk_ui::api::CheckedPack;
 use spwk_ui::api::InstalledPack;
 use spwk_ui::api::LoadedPacks;
 use spwk_ui::api::PackFinding;
 use spwk_ui::api::PackKind;
 use spwk_ui::api::PackState;
+use spwk_user_packs::api::InstallTarget;
 use spwk_user_packs::api::MAX_ARCHIVE_SIZE;
 use spwk_user_packs::api::PackContent;
 use spwk_user_packs::api::PackFile;
@@ -44,7 +45,7 @@ pub(crate) enum PackFailure {
     #[error(transparent)]
     Pack(#[from] PackProblem),
     /// Nothing says whether the files are a theme or a language.
-    #[error("there is neither theme.toml nor language.toml")]
+    #[error("there is neither profile.theme.toml nor language.toml")]
     NoPack,
     /// The data root has no place for packs.
     #[error("the data folder cannot be used")]
@@ -88,6 +89,18 @@ pub(crate) struct ReadyPack {
     kind: PackKind,
     id: String,
     files: Vec<PackFile>,
+    original: Option<PackContent>,
+}
+
+fn target(kind: PackKind, original: Option<&PackContent>) -> InstallTarget<'_> {
+    match (kind, original) {
+        (PackKind::Language, _) => InstallTarget::Any,
+        (PackKind::Theme, None) => InstallTarget::New,
+        (PackKind::Theme, Some(original)) => InstallTarget::Replace {
+            shape: &THEMES,
+            original,
+        },
+    }
 }
 
 /// Every pack of the user, with what the window can choose from.
@@ -156,7 +169,11 @@ impl PackPlaces {
             }
         }
         kept.keep(&candidates);
-        let summaries = summaries(&candidates, theme_summary, PackKind::Theme);
+        let summaries = summaries(
+            &candidates,
+            |pack| theme_summary(pack.manifest()),
+            PackKind::Theme,
+        );
         let themes = [bundled.clone(), themes].concat();
         Ok(((default.clone(), themes), summaries))
     }
@@ -172,18 +189,49 @@ impl PackPlaces {
             PackKind::Theme => self.check_theme(&content, &library),
             PackKind::Language => self.check_language(&content, &library)?,
         };
+        let mut installed = library.installed.into_iter();
+        let old = pack
+            .as_ref()
+            .and_then(|pack| installed.find(|one| one.kind == kind && one.id == pack.id));
+        let mut original = None;
+        if let Some(theme) = pack.as_ref().filter(|_| kind == PackKind::Theme) {
+            let folder = self.folder(kind)?;
+            let previous = memory.themes.previous_profile(old.as_ref());
+            let checked = previous.and_then(|previous| {
+                spwk_user_packs::api::check_installation(
+                    folder,
+                    &theme.id,
+                    &content.files,
+                    target(kind, previous),
+                )?;
+                Ok(previous)
+            });
+            match checked {
+                Ok(previous) => original = previous.cloned(),
+                Err(problem) => {
+                    let (pack, findings) = unreadable(&problem);
+                    return Ok((
+                        CheckedPack {
+                            pack,
+                            findings,
+                            replaces: None,
+                        },
+                        None,
+                    ));
+                }
+            }
+        }
         let ready = pack.as_ref().map(|pack| ReadyPack {
             kind,
             id: pack.id.clone(),
             files: content.files,
-        });
-        let mut installed = library.installed.into_iter();
-        let old = pack.as_ref().and_then(|pack| {
-            installed.find(|one| one.kind == kind && one.id == pack.id && !one.version.is_empty())
+            original,
         });
         let checked = CheckedPack {
             pack,
-            replaces: old.map(|old| old.version),
+            replaces: old
+                .map(|old| old.version)
+                .filter(|version| !version.is_empty()),
             findings,
         };
         Ok((checked, ready))
@@ -203,8 +251,10 @@ impl PackPlaces {
             Ok(check) => check,
             Err(problem) => return unreadable(&problem),
         };
-        let pack = check.theme.and_then(|_| user_packs::theme(content).ok());
-        let pack = pack.map(|(_, pack)| theme_summary(&pack));
+        let pack = check
+            .theme
+            .as_ref()
+            .map(|theme| theme_summary(theme.manifest()));
         let findings = check.findings.into_iter().map(PackFinding::Theme);
         (pack, findings.collect())
     }
@@ -246,6 +296,7 @@ impl PackPlaces {
             folder,
             &pack.id,
             &pack.files,
+            target(pack.kind, pack.original.as_ref()),
         )?)
     }
 
@@ -322,12 +373,13 @@ fn summaries<T>(
     });
     summaries.collect()
 }
-fn theme_summary(pack: &ThemePack) -> InstalledPack {
-    let manifest = pack.manifest();
+fn theme_summary(manifest: &Manifest) -> InstalledPack {
+    let mut names = manifest.names.clone();
+    names.insert(String::new(), manifest.name.clone());
     InstalledPack {
         kind: PackKind::Theme,
         id: manifest.id.clone(),
-        names: manifest.name.clone(),
+        names,
         version: manifest.version.clone(),
         state: PackState::Used,
     }

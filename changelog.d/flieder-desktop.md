@@ -13,3 +13,9 @@
 - Personal themes report both safety colour substitutions and other contrast
   warnings in Settings. The pack check flags ratios just below the minimum
   even when both numbers round to the same value (R-UI-16).
+- Personal themes use one Flieder profile per ID. Choose the profile default
+  or one of four palettes in Settings (R-UI-15, ADR-0074).
+- The Flieder tiles adapter keeps panels in native floating windows
+  (R-UI-14, ADR-0033).
+- Installing a theme retains its licence files. Spurwerk leaves an unreadable
+  or changed destination untouched (R-UI-17).

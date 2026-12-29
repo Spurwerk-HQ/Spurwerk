@@ -23,7 +23,7 @@ fn compare(page: Page, theme: &str) {
 
 fn dimensions(page: Page) -> (&'static str, f32) {
     match page {
-        Page::Controls => ("controls", 3320.0),
+        Page::Controls => ("controls", 3460.0),
         Page::Fields => ("fields", 2200.0),
         Page::Containers => ("containers", 3320.0),
         Page::Plan => ("plan", 1020.0),

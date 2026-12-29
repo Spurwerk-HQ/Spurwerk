@@ -55,7 +55,7 @@ Spurwerk assigns the shared responsibilities to the crates in its architecture.
 | `ui-kit` | All widgets, variants, styles, keyboard handling, focus and accessible feedback from `flieder-egui` | The [component tables](system/08-component-format.md), localised names, command routing, accessible canvas alternative and tests of the complete workbench |
 | `platform-native` through `ports-platform` | Pass the resolved settings to the components | Reading changes to platform colours, text scale, reduced motion and keyboard conventions |
 
-## Host integration at 0.3.0
+## Host integration at 0.4.1
 
 [ADR-0073](../adr/0073-flieder-host-integration.md) governs role sizes and publication
 choices. Apply the full input report before resolving the saved size. Precise-only
@@ -67,22 +67,23 @@ Preserve the choice when capabilities change. Recompute layout for text size cha
 Use Flieder's public APIs where they cover the product contract. The collection
 API offers virtual rows and selection. Check the product's editing, focus, keyboard
 and accessibility behaviour before replacing each existing specialised view.
-In 0.3.0 `collections::Outcome` returns the response, opened object and sort request.
-The host also needs controlled selection, separate focus, choose, toggle, range and
-remove requests and, where offered, a context menu with its keyboard or pointer anchor.
-Exercise these transitions with stable row identities across sorting and filtering.
-Keep the context target only while its menu is open. Distinguish cancellation from
-a chosen command and dismiss the menu when the workspace changes.
-The overflow menu in `navigation::Bar` does not implement O-107. Retain the current
-titles until a released menu bar supports the [narrow layout](system/10-components-actions.md)
-and preserves focus, access keys and shortcut announcements. Test the single Tab
-stop in both directions, including after scrolling. Exercise left Alt cancellation
-and a disabled Save command with and without a localised reason. Check that Escape
-restores the preceding text field after keyboard and pointer entry.
+Review `Collection::show_external` with stable row identities across sorting
+and filtering. In views with a context menu, retain its target until selection
+or dismissal. Use `context_menu_outcome_at` to distinguish an open menu,
+cancellation and selection. Close the menu and clear its target on a change
+of workspace.
 
-Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). The 0.3.0 `dock` feature
-targets another library. Review the [hosted adapter](https://github.com/greluc/flieder/pull/5)
-when a stable release includes it.
+[ADR-0075](../adr/0075-flieder-menu-release.md) pins the responsive menu
+API for O-107. Use `MenuSpace` to reserve a whole work target. Test one
+Tab stop, left Alt cancellation, focusable unavailable commands, accessible
+reasons, shortcut announcements and focus return from every entry path.
+Compare the first item on pointer opening and the tooltip for an unavailable
+command with the host's rules before replacing existing menus.
+
+Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). Use `tiles::hosted`
+with `PanelLayout` and the existing window manager. Keep focus traversal,
+title rows, panel IDs, tear-off and the protected drawing bounds in the host.
+Leave the unrelated `dock` feature disabled.
 A general press recogniser that rejects modal or covered controls cannot implement
 the independent emergency stop. Preserve the dedicated path and the protected
 controls, including the third compact track-power caption and the fixed release.
@@ -91,28 +92,21 @@ The workbench loads all four standard modes and Dimmed, plus personal and system
 
 ## Previewing the control size
 
-For R-UI-17 and [O-108](../open-points.md), the gallery needs a separate example at
-rest, under the pointer, pressed, focused and unavailable. The 0.3.0 size picker
-responds to real interaction. It has no way to draw a chosen interaction state
-independently. The active examples look alike when idle. Treat image comparisons
-of this control as layout evidence only. Keep the gallery acceptance open until
-a stable preview API reproduces each state without changing the real keyboard
-focus, announcing a fictitious focus to assistive technology or saving a choice.
+For R-UI-17 and [O-108](../open-points.md) use `density_picker::preview` for
+five separate examples at rest, under the pointer, pressed, focused and
+unavailable. The illustrated state must leave the real keyboard focus,
+accessible focus and stored preference alone. Keep the interactive picker
+in the settings.
 
-## Personal theme migration
+## Personal theme profiles
 
-[O-105 and O-106](../open-points.md) distinguish the migration contract from the pack
-structure. Wait for a stable extensible schema and the owner's decision on the files.
-Keep the version 1 reader. On the first start after the switch prepare a separate copy
-beside each original outside the UI thread. Validate it before making it available.
-A retry must leave originals, unrelated neighbours and the last usable choice intact.
-A generated copy and its source represent one selectable identity.
-
-Preserve each ID and default mode, including Dimmed. Offer the other common palettes
-within the same profile. A conforming common palette must accompany the exact personal
-values in the Spurwerk extension. Retain contrast warnings and check safety fallbacks
-independently. Test inheritance, aliases, reserved IDs, unknown extensions, invalid
-data and the loader's size, depth and count limits before enabling the migration.
+[ADR-0074](../adr/0074-portable-theme-profiles.md) defines a single
+`profile.theme.toml` using [schema 2](https://github.com/greluc/flieder/blob/v0.4.1/docs/portable-themes.md).
+Use `flieder-design` with `theme-file` for parsing and writing. Validate
+the optional product data under `org.spurwerk.spurwerk`. Check the profile
+default, all four palettes, Dimmed, inheritance, aliases, reserved IDs,
+unrecognised extensions, size limits and safety substitutions. Apply contrast
+warnings separately from the non-negotiable safety checks.
 
 ## Shared Fluent runtime
 
@@ -174,7 +168,7 @@ the text edit style provider and uses the experimental theme API of egui 0.38.1.
 Recheck this dependency on upgrade. Apply the resolved palette with `appearance::apply`
 when the view's palette changes. Keep the system's scaling and motion preferences.
 
-Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.3.0/docs/components.md#selection-and-progress).
+Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.4.1/docs/components.md#selection-and-progress).
 Marked text uses the control colour on the resolved accent. Test the marked range against
 the field and check the outline of focused editable and read-only fields separately.
 Switch modes with focus and a selection in place. Check that the caret, range and layout
@@ -218,25 +212,27 @@ text styles intact.
 
 ## Source review on 29 December 2026
 
-[Flieder UI v0.3.0](https://github.com/greluc/flieder/tree/v0.3.0) is the common source.
-The signed tag points to `08ae457e77008c198e816a45b30e89f4d4bae7fd1218c5cfc8b25fc0479317dc`.
-The SHA-256 values below match the crates.io index, downloaded archives and application
-lockfiles. Checked all 131 packaged Rust files, original manifests, licence files and
-assets against that revision. The three libraries have no build scripts, native code,
-unsafe blocks or network clients. Use one egui 0.38.1 with the experimental style API.
+[Flieder UI v0.4.1](https://github.com/greluc/flieder/tree/v0.4.1) is the common source.
+The signed tag points to `0382b23e74a6cb5af9b30950c712d986fe7099ca7c7da97d6fa7875dc40384e2`.
+GitHub confirms the same verified commit and tree. The three crates.io archives
+have the following SHA-256 values. All 169 Rust files, original manifests, licence
+files and assets match the tag. None of the three packages contains build scripts,
+native code, unsafe blocks or network clients. Use one egui 0.38.1 with the
+experimental style API.
 
 | Package | Rust | Licence | SHA-256 |
 |---|---|---|---|
-| [flieder-design](https://crates.io/crates/flieder-design/0.3.0) | 1.99 | MIT OR Apache-2.0 | `9c29c655102d5be325d826ab4a465e08326c15fbbbde29214da23cee25583ae2` |
-| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.3.0) | 1.99 | MIT OR Apache-2.0 | `b6b4676813f67701d238f60856deb36185c1e3db45dbc7ce1b2f204c9de3fb77` |
-| [flieder-egui](https://crates.io/crates/flieder-egui/0.3.0) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `6ea11549cd7d97d61b5f099ebac6403b4d26d8443070398fb47fec5865738788` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.4.1) | 1.99 | MIT OR Apache-2.0 | `b6e034c0334cdb11e407073e78735b00618d8828037c2befc06290f46b074b5f` |
+| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.4.1) | 1.99 | MIT OR Apache-2.0 | `25e8aea58f584b8f5d39e58284315364dda39d1f948d35df798a2a0ae34228e8` |
+| [flieder-egui](https://crates.io/crates/flieder-egui/0.4.1) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `4587df0abd65e63d693d15a33e49f6e2e26219d91cbc32bec5d6a4ce335d289f` |
 
-The exception in O-104 covers only the verified Noto Sans Regular and SemiBold in
-`flieder-egui` 0.3.0. Review before changing version or by 31 March 2027. The two
-font files and OFL.txt are identical to the existing host copies. The 61 Tabler SVGs
-and MIT notice match the original 3.63.0 Outline archive. The adapter exposes 47
-typed icons. An isolated host rendered each at 16, 20 and 24 dip at 100 %, 150 %
-and 200 %. All 423 masks had the expected dimensions and visible ink.
+O-110 limits the OFL-1.1 exception to the two verified faces in `flieder-egui`
+0.4.1. Review before changing version or by 31 March 2027. Regular, SemiBold
+and OFL.txt are identical to the existing host copies. Leave the optional font
+bundle disabled. All 61 Tabler SVGs and the MIT notice match the original
+3.63.0 Outline archive. The 0.3.0 probe exercised all 47 public icons at 16,
+20 and 24 dip at 100 %, 150 % and 200 %. All 423 masks had the expected
+dimensions and visible ink.
 
 For the `icons` feature, checked the additional crates.io checksums, source entry points
 and licence files at the original revisions of
@@ -251,11 +247,7 @@ the desktop dependency tree contains only the 0.50.0 pair. The existing 0.51.0 p
 is used by the packaging tool in the application workspaces. Theme artwork remains
 subject to ADR-0010 rule 10. Review the two versions together.
 
-The isolated `theme-file` probe checked the four Harbour palettes, size and contrast
-failures, duplicate and unknown fields and an unsupported schema. It also confirmed
-that the shared loader accepts a product-reserved ID and rejects the existing host
-manifest. Keep the product format until a released extensible schema and a lossless
-migration cover the requirements of ADR-0010. Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.3.0/docs/design/host-acceptance.md)
+Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/host-acceptance.md)
 in each application. Source and simulated checks cannot establish hardware or
 screen-reader acceptance.
 

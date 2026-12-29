@@ -44,6 +44,18 @@ pub enum PackProblem {
     /// A name in the archive leads out of it, stands twice or does not work on every platform.
     #[error("the archive has a forbidden name")]
     ForbiddenName,
+    /// Another installed name differs only in case or is not a pack folder.
+    #[error("the name of the pack is already in use")]
+    NameConflict,
+    /// The destination no longer matches the state shown in the installation report.
+    #[error("the destination has changed. Check the pack again")]
+    TargetChanged,
+    /// A folder exists without a usable version for an explicit replacement.
+    #[error("the existing profile cannot be identified. Check its folder before replacing it")]
+    UnusableProfile,
+    /// A profile must be the only TOML document in its pack.
+    #[error("a theme pack must have just one TOML file")]
+    ExtraProfile,
     /// A file that should be a font is none, or the program cannot draw with it.
     #[error("{0} is no font that Spurwerk can draw with")]
     NoFont(String),

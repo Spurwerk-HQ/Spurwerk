@@ -13,6 +13,7 @@ use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
 use spwk_ports_platform::api::PlatformMotion;
 use spwk_ports_platform::api::PlatformScheme;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::InstalledTheme;
@@ -23,6 +24,7 @@ use spwk_ui_kit::api::Switch;
 use crate::look::Following;
 use crate::look::LookPreferences;
 use crate::look::Motion;
+use crate::profile_mode;
 use crate::settings_dialog::SettingsView;
 
 /// Shows the fields and returns the preferences after a change.
@@ -40,24 +42,30 @@ pub(crate) fn show(ui: &mut Ui, view: &SettingsView<'_>) -> Option<LookPreferenc
         let light = Slot {
             key: "light-theme",
             label: MessageId::new("settings-light-theme"),
+            mode: look.light_theme_mode,
+            mode_label: MessageId::new("settings-light-theme-mode"),
             scheme: Some(ColourScheme::Light),
             chosen: look.light_theme.as_deref().unwrap_or(LIGHT),
         };
-        if let Some(id) = theme_choice(ui, view, &light) {
+        if let Some((id, mode)) = theme_choice(ui, view, &light) {
             changed = Some(LookPreferences {
                 light_theme: Some(id),
+                light_theme_mode: mode,
                 ..look.clone()
             });
         }
         let dark = Slot {
             key: "dark-theme",
             label: MessageId::new("settings-dark-theme"),
+            mode: look.dark_theme_mode,
+            mode_label: MessageId::new("settings-dark-theme-mode"),
             scheme: Some(ColourScheme::Dark),
             chosen: look.dark_theme.as_deref().unwrap_or_default(),
         };
-        if let Some(id) = theme_choice(ui, view, &dark) {
+        if let Some((id, mode)) = theme_choice(ui, view, &dark) {
             changed = Some(LookPreferences {
                 dark_theme: Some(id),
+                dark_theme_mode: mode,
                 ..look.clone()
             });
         }
@@ -65,12 +73,15 @@ pub(crate) fn show(ui: &mut Ui, view: &SettingsView<'_>) -> Option<LookPreferenc
         let always = Slot {
             key: "theme",
             label: MessageId::new("settings-theme"),
+            mode: look.theme_mode,
+            mode_label: MessageId::new("settings-theme-mode"),
             scheme: None,
             chosen: look.theme.as_deref().unwrap_or_default(),
         };
-        if let Some(id) = theme_choice(ui, view, &always) {
+        if let Some((id, mode)) = theme_choice(ui, view, &always) {
             changed = Some(LookPreferences {
                 theme: Some(id),
+                theme_mode: mode,
                 ..look.clone()
             });
         }
@@ -178,17 +189,23 @@ struct Slot<'a> {
     scheme: Option<ColourScheme>,
     /// The ID of the theme; the default theme where there is none with it.
     chosen: &'a str,
+    mode: ProfileChoice,
+    mode_label: MessageId,
 }
 
-/// Lets the user pick a theme and returns its ID.
-fn theme_choice(ui: &mut Ui, view: &SettingsView<'_>, slot: &Slot<'_>) -> Option<String> {
+/// Gives the profile and mode chosen for this slot.
+fn theme_choice(
+    ui: &mut Ui,
+    view: &SettingsView<'_>,
+    slot: &Slot<'_>,
+) -> Option<(String, ProfileChoice)> {
     let translator = view.translator;
     let is_offered = |theme: &&InstalledTheme| {
         let is_light = theme.theme().is_light();
         let fits = slot
             .scheme
             .is_none_or(|scheme| (scheme == ColourScheme::Light) == is_light);
-        fits || theme.id() == slot.chosen
+        !theme.is_bundled() || fits || theme.id() == slot.chosen
     };
     let themes: Vec<_> = view.themes.iter().filter(is_offered).collect();
     let names = themes.iter().map(|theme| theme.name(translator.tag()));
@@ -196,15 +213,23 @@ fn theme_choice(ui: &mut Ui, view: &SettingsView<'_>, slot: &Slot<'_>) -> Option
     let current = themes.iter().position(|theme| theme.id() == slot.chosen);
     let current = current.unwrap_or_default();
     let shown = themes.get(current);
-    let warning = shown.and_then(|theme| theme_warning(theme, translator));
+    let warning = shown.and_then(|theme| theme_warning(theme, slot.mode, translator));
     let label = translator.text(slot.label);
     let mut field = DropDown::new(slot.key, &label, &names);
     if let Some(warning) = &warning {
         field = field.hint(warning);
     }
-    let chosen = field.show(ui, view.kit, current)?;
-    Some(themes.get(chosen)?.id().to_owned())
+    if let Some(chosen) = field.show(ui, view.kit, current) {
+        return Some((
+            themes.get(chosen)?.id().to_owned(),
+            ProfileChoice::AsProfile,
+        ));
+    }
+    let theme = shown.filter(|theme| !theme.is_bundled())?;
+    let mode = profile_mode::field(ui, view.kit, translator, slot.mode_label, slot.mode)?;
+    Some((theme.id().to_owned(), mode))
 }
+
 /// The technical names of `tokens` as a list.
 fn token_names(tokens: &[ColourToken]) -> String {
     let names: Vec<_> = tokens.iter().map(|token| token.name()).collect();
@@ -212,15 +237,21 @@ fn token_names(tokens: &[ColourToken]) -> String {
 }
 
 /// Says which colours of a theme are hard to see, once some are.
-fn theme_warning(theme: &InstalledTheme, translator: &Translator) -> Option<String> {
-    let count = theme.contrast_problems().len();
-    if theme.replaced().is_empty() {
+fn theme_warning(
+    theme: &InstalledTheme,
+    choice: ProfileChoice,
+    translator: &Translator,
+) -> Option<String> {
+    let mode = profile_mode::palette(choice);
+    let count = theme.contrast_problems_for(mode).len();
+    let replaced = theme.replaced_for(mode);
+    if replaced.is_empty() {
         let id = MessageId::new("settings-theme-low-contrast");
         return (count > 0).then(|| {
             translator.text_with(id, &Arguments::new().number("count", Number::whole(count)))
         });
     }
-    let tokens = token_names(theme.replaced());
+    let tokens = token_names(replaced);
     let arguments = Arguments::new().text("tokens", &tokens);
     if count == 0 {
         let id = MessageId::new("settings-theme-safety-colours");

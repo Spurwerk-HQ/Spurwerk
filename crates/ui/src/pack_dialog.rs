@@ -112,7 +112,7 @@ impl PackDialog {
         }
         let mut choice = None;
         let outcome = dialog.show(ui, kit, |ui| {
-            Paragraph::new("hint", &text(MessageId::new("packs-hint"))).show(ui, kit);
+            Paragraph::new("hint", &text(MessageId::new("packs-profile-hint"))).show(ui, kit);
             if packs.is_empty() {
                 Paragraph::new("empty", &text(MessageId::new("packs-empty"))).show(ui, kit);
             } else {

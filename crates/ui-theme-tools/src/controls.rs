@@ -6,7 +6,7 @@
 use eframe::egui::Ui;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
-use spwk_ports_platform::api::Marked;
+use spwk_ports_platform::api::{ControlSize, Marked};
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Button;
 use spwk_ui_kit::api::ButtonVariant;
@@ -26,7 +26,7 @@ pub(crate) fn show(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     buttons(ui, stage);
     marks(ui, stage, samples);
     choices(ui, stage, samples);
-    sizes(ui, stage, samples);
+    sizes(ui, stage);
 }
 
 fn buttons(ui: &mut Ui, stage: Stage<'_>) {
@@ -123,7 +123,7 @@ fn choices(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
     });
 }
 
-fn sizes(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
+fn sizes(ui: &mut Ui, stage: Stage<'_>) {
     let title = MessageId::new("settings-control-size");
     stage.states(ui, title, |ui, kit, name| {
         let picker = SizePicker {
@@ -134,8 +134,6 @@ fn sizes(ui: &mut Ui, stage: Stage<'_>, samples: &mut Samples) {
             touch: &stage.text(MessageId::new("settings-control-size-touch")),
             override_notice: &stage.text(MessageId::new("gallery-control-size-override")),
         };
-        if let Some(size) = picker.show(ui, kit, samples.size) {
-            samples.size = size;
-        }
+        picker.preview(ui, kit, ControlSize::Compact, ControlSize::Comfortable);
     });
 }

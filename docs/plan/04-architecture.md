@@ -820,7 +820,7 @@ writes (ADR-0024) are listed as well.
 | glTF | Khronos glTF 2.0; ISO/IEC 12113 | The current Khronos specification; ISO/IEC 12113:2022 is the approved subset | Verified when built | 3D export of the layout (R-SCN-8) and vehicle models (R-SCN-4) |
 | 3MF | 3MF Core Specification; ISO/IEC 25422 | Core 1.4.0 (2025-02); ISO/IEC 25422:2025 builds on Core 1.3.0 | Verified when built | 3D printing (R-BLD-11) |
 | STL | No specification by a standards body found | Verified when built; an ADR if none exists (rule 2 of ADR-0013) | – | 3D printing (R-BLD-11) |
-| TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, theme token files, manifests (ADR-0006, ADR-0010) |
+| TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, theme profiles, manifests (ADR-0006, ADR-0010) |
 | Fluent | Project Fluent syntax | Fluent Syntax 1.0 (2019-04-17), the current edition | The pack check (R-L10N-7) | Translation template (ADR-0006) |
 | OMRIF | DRail Software, omrif.com, with its JSON Schema | 1.0 (pages of 2026-12-02 and 2026-12-03), checked 2026-12-25 | The published schema in the tests | Track plans (R-IO-3) |
 | JMRI and Rocrail panel files, FPLedit | Their owners' published specifications | Verified when built | Verified when built | R-IO-9, R-IO-10 |
@@ -1030,8 +1030,9 @@ languages/
 
 Corrected 2026-12-29: the initial preference is System (ADR-0072). Dark is the base
 for token resolution. An explicit theme remains selected across changes in system
-colours. For the planned migration of personal packs see
-[O-105 and O-106](../open-points.md) and the [integration contract](../design/shared-components.md#personal-theme-migration).
+colours. [ADR-0074](../adr/0074-portable-theme-profiles.md) and the
+[profile contract](../design/shared-components.md#personal-theme-profiles)
+define the profile default and the four selectable common palettes.
 
 Control size is independent of the theme, text scale, zoom and available width
 (ADR-0073, [layout and density](../design/system/05-layout-and-density.md#choosing-the-control-size)).
@@ -1046,9 +1047,15 @@ one fresh request across all windows. The desktop retains Touch until the platfo
 confirms a touch device and then its removal. Neither the report nor this override
 is stored in a theme or a Project.
 
-The whole UI takes its look from design tokens, and every theme is a theme pack (ADR-0010): a
-folder with a manifest `theme.toml` (ID, names, version, base theme, mode, author, licence,
-optional fonts and icon set) and token files in TOML that set only what differs from the base.
+The UI takes its look from design tokens. A theme folder holds one
+`profile.theme.toml` in Flieder schema 2 with an ID, a name, an accent and
+four common palettes. The optional `org.spurwerk.spurwerk` extension carries
+versioned product metadata, a default mode, the base and token overrides.
+Its colours may produce warnings. The common palettes must pass the shared
+contrast checks. Use the same profile when transporting the folder by ZIP.
+Keep the identifier and its spelling. Reject collisions and names that are
+not portable before writing. A profile holds at most 512 KiB, including
+extension data. Never make a copy on startup.
 
 ```text
 themes/
@@ -1079,21 +1086,26 @@ themes/
   (R-UI-5, R-UI-16). A translucent colour is measured as it looks on its surface.
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
-  refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
-  files of 256 KiB, 4,096 values, 8 references in a row, 8 base themes) or shows a safety token on
+  refused with file, line and reason when it has an error, breaks a limit (256 themes, 512 KiB per
+  profile, 4,096 values, 8 references in a row, 8 base themes) or shows a safety token on
   a surface where the value of no base theme can be read either; its author then has to set that
-  token as well. The settings name the safety tokens that a base theme gives, and otherwise count
-  the pairs with too little contrast.
-- **Installing:** as for languages (§7.6), in the same dialog. Whoever removes the present theme gets a
-  bundled one. The format is in [`docs/spec/theme-pack/`](../spec/theme-pack/1/README.md). Fonts and
-  icon sets of ADR-0010 rule 3 are not read yet.
+  token as well. The settings show the safety substitutions alongside all other contrast
+  warnings for the selected mode. A failing ratio that rounds to the threshold is
+  labelled as just below it.
+- **Installing:** as for languages (§7.6), in the same dialog. A new profile needs a free
+  folder name. Only an explicit replacement may displace a readable profile of the same
+  ID. Check the installed profile and its companion files again before replacement. If
+  the folder appeared, disappeared or its pack changed after the report, stop and ask
+  the user to check the pack again. Removing the active theme selects a bundled one.
+  See [the theme pack format](../spec/theme-pack/2/README.md). Fonts and icon sets
+  of ADR-0010 rule 3 are not read yet.
 - **Token names:** the table of aliases in `theme` keeps every former name of the schema; the check
   names each that a theme still uses.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
-  (R-UI-17, R-UI-18). The template of `theme` is a manifest to fill in, both licence texts and every
-  token file of the default theme with its comments and without values. The check lists every finding
-  at once in the order of file and line: errors, unknown tokens, pairs with too little contrast and
-  safety tokens that a base theme gives.
+  (R-UI-17, R-UI-18). The template includes `profile.theme.toml` with commented examples
+  of every token, plus `LICENSE-MIT` and `LICENSE-APACHE`. A folder or ZIP installation
+  retains both licence texts. The check lists errors, unknown tokens, pairs with too little
+  contrast and inherited safety tokens in file and line order.
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in
   a Project are Project data; extensions reference tokens and set no colours of their own.
 
@@ -1335,7 +1347,12 @@ spikes.
 
 ### 8.1 Data root and the installation lifecycle
 
-The settings file in the data root uses schema 2. Its `control-size` key stores
+The settings file in the data root uses schema 3 (ADR-0074).
+The `theme-mode` key chooses a personal profile variant.
+Use `light-theme-mode` and `dark-theme-mode` for the two system choices.
+Omit a mode for the profile default. The other values are `dark`, `light`,
+`dark-contrast` and `light-contrast`. Keep the theme ID separate from its mode.
+The `control-size` key stores
 `automatic`, `compact`, `comfortable` or `touch`. A missing value means `automatic`.
 When upgrading from schema 1, keep a valid `control-size` value. If the key is
 missing or invalid, use `automatic`. Report an invalid value separately. Migrate
@@ -1639,10 +1656,11 @@ workspace with the features this table names and no others.
 | 3D assets | `gltf` | 1.4.1 | MIT OR Apache-2.0; no `unsafe` and no native code; without its default `import` feature, decided by @greluc on 2026-12-21, as it reads `file:` paths that an asset names; no release since 2024-05-10, with unreleased fixes on its main branch (read 2026-12-21) |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
-| Product catalogues | `flieder-i18n`, `unic-langid` | 0.3.0, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
-| TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
+| Theme documents | `flieder-design` with `theme-file` | 0.4.1 | MIT OR Apache-2.0. Renderer-independent validation of [portable profiles](../adr/0074-portable-theme-profiles.md). |
+| Product catalogues | `flieder-i18n`, `unic-langid` | 0.4.1, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
+| TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `profile.theme.toml` |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
-| Shared action icons | `flieder-egui` with `icons` | 0.3.0 | [Verified sources](../design/shared-components.md#source-review-on-29-december-2026). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
+| Shared UI and hosted tiles | `flieder-egui` with `icons` and `tiles` | 0.4.1 | [Verified sources](../design/shared-components.md#source-review-on-29-december-2026). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but

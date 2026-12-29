@@ -122,26 +122,26 @@ fallback, or a pack that corrects a few terms of a bundled language.
 
 ## Themes
 
-Every look of Spurwerk is a **theme pack**: a folder with a manifest `theme.toml` and token files
-in TOML that set the colours, fonts, sizes, patterns and icons of the workbench, the plan canvas,
-the control panel and the 3D view. The bundled themes (Dark, which the app starts with, Light,
-High contrast light, High contrast dark and Dimmed) are packs like any other, and the app switches
-themes at run time
-([ADR-0010](docs/adr/0010-themes-as-token-based-theme-packs.md),
+A **theme pack** contains one `profile.theme.toml` in Flieder schema 2 and its
+companion files. The four portable palettes share an ID. The optional Spurwerk
+section defines a base, a default mode and personal settings for the workbench,
+plan canvas, control panel and 3D view. System follows the operating system,
+falling back to Dark. You can also choose Light, either high-contrast palette
+or Dimmed at run time ([ADR-0074](docs/adr/0074-portable-theme-profiles.md),
 [04 §7.7](docs/plan/04-architecture.md)). The user guide shows every step in the
 chapter [Create a theme](docs/user/src/themes.md); the format is in
-[`docs/spec/theme-pack/`](docs/spec/theme-pack/1/README.md). There is no theme editor yet; a
+[`docs/spec/theme-pack/`](docs/spec/theme-pack/2/README.md). There is no theme editor yet; a
 theme begins with the template.
 
 **Creating a theme for yourself**
 
 1. Choose *File > Themes and languages*, then *Theme template*. The app writes a folder with every
-   token name and a comment that says where it is used, without values, and a manifest `theme.toml` to
-   fill in.
+   token name and a comment that says where it is used, without values, and the profile metadata in
+   `profile.theme.toml`.
 2. Set only the tokens you want to change; everything else comes from the base theme you name, so
    a theme that changes one colour is complete. A theme may cover only some areas, for example only
    the control panel.
-3. Choose *Install* in the same dialog, and there your `theme.toml` or a ZIP file with the folder.
+3. Choose *Install* in the same dialog, and there your `profile.theme.toml` or a ZIP file with the folder.
    Before anything is installed, the app lists syntax errors, unknown and obsolete tokens and contrast
    below WCAG 2.2 level AA, with file and line.
 4. Choose the theme in the settings and look at the result in the *Gallery*, which opens from the same

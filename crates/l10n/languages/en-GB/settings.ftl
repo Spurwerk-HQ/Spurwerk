@@ -64,6 +64,22 @@ settings-reduce-motion-unreported = This system does not report whether you want
 
 # Label of the list of themes, which set the colours of the program.
 settings-theme = Theme
+# Mode list directly after Theme when a personal profile is selected.
+settings-theme-mode = Profile mode
+# Mode list directly after Light theme, even if the same profile also serves Dark theme.
+settings-light-theme-mode = Light theme mode
+# Mode list directly after Dark theme, independent of the light choice.
+settings-dark-theme-mode = Dark theme mode
+# First profile mode. Use the profile author's own colours and settings.
+settings-mode-default = Profile default
+# Dark Flieder palette of the selected personal profile.
+settings-mode-dark = Dark
+# Light Flieder palette of the selected personal profile.
+settings-mode-light = Light
+# High-contrast Flieder palette with a dark background.
+settings-mode-dark-contrast = High contrast dark
+# High-contrast Flieder palette with a light background.
+settings-mode-light-contrast = High contrast light
 
 # Below the list of themes, for a theme that the user added. Its colours for the emergency stop, errors or occupied track are too hard to see, so those of the theme it is based on are used. $tokens lists the technical names, such as safety.stop-fill.
 settings-theme-safety-colours = Some safety colours of this theme are too hard to see. Spurwerk uses those of its base theme instead: { $tokens }

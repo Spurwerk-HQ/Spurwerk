@@ -150,6 +150,8 @@ mod tests {
 
     use super::*;
 
+    mod profile_modes;
+
     fn german() -> Settings {
         Settings {
             language: Some("de-DE".to_owned()),
@@ -207,7 +209,7 @@ mod tests {
             settings.control_size = size;
             store.save(&files, settings).unwrap();
             let saved = text(&files, FILE);
-            assert!(saved.contains("schema = 2"));
+            assert!(saved.contains("schema = 3"));
             assert!(saved.contains(&format!("control-size = \"{name}\"")));
             assert!(saved.contains("other = true"));
             let (loaded, problems) = SettingsStore::load(&files, folder());
@@ -240,7 +242,7 @@ mod tests {
         assert_eq!(store.settings(), &settings, "{original}");
         store.save(&files, settings).expect("save the chosen size");
         let saved = text(&files, FILE);
-        assert!(saved.contains("schema = 2"));
+        assert!(saved.contains("schema = 3"));
         assert!(saved.contains("other = true"));
         let (loaded, errors) = SettingsStore::load(&files, folder());
         assert_eq!(errors, []);
@@ -259,7 +261,7 @@ mod tests {
         let problems = [SettingsProblem::WrongValue {
             name: "control-size",
         }];
-        for schema in [1, 2] {
+        for schema in [1, 2, 3] {
             check_existing_size(schema, "small", ControlSize::Automatic, &problems);
         }
     }
@@ -274,7 +276,7 @@ mod tests {
         let (store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, []);
         assert_eq!(store.settings(), &german());
-        let expected = "control-size = \"automatic\"\nlanguage = \"de-DE\"\nscale = 125\nschema = 2\ntheme = \"dark\"\n\n\
+        let expected = "control-size = \"automatic\"\nlanguage = \"de-DE\"\nscale = 125\nschema = 3\ntheme = \"dark\"\n\n\
             [shortcuts]\nquit = \"\"\nsettings = \"Primary+K\"\n";
         assert_eq!(text(&files, FILE), expected);
     }
@@ -335,11 +337,11 @@ mod tests {
     #[test]
     fn a_newer_file_is_never_overwritten() {
         let files = FakeFileService::default();
-        write(&files, "schema = 3\n");
+        write(&files, "schema = 4\n");
         let (mut store, problems) = SettingsStore::load(&files, folder());
         assert_eq!(problems, [SettingsProblem::Newer]);
         assert_eq!(store.save(&files, german()), Err(SaveError::Protected));
-        assert_eq!(text(&files, FILE), "schema = 3\n");
+        assert_eq!(text(&files, FILE), "schema = 4\n");
     }
 
     #[test]

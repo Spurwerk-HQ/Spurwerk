@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ports_platform::api::Shortcut;
 use spwk_ports_platform::api::ShortcutError;
 use toml::Table;
@@ -19,9 +20,12 @@ use crate::problem::SettingsProblem;
 
 const LANGUAGE: &str = "language";
 const THEME: &str = "theme";
+const THEME_MODE: &str = "theme-mode";
 const FOLLOWS_SYSTEM: &str = "follows-system";
 const LIGHT_THEME: &str = "light-theme";
+const LIGHT_THEME_MODE: &str = "light-theme-mode";
 const DARK_THEME: &str = "dark-theme";
+const DARK_THEME_MODE: &str = "dark-theme-mode";
 const REDUCED_MOTION: &str = "reduced-motion";
 pub(crate) const CONTROL_SIZE: &str = "control-size";
 const SCALE: &str = "scale";
@@ -49,10 +53,16 @@ pub struct Settings {
     pub follows_system: Option<bool>,
     /// The ID of the theme where the program does not follow the platform.
     pub theme: Option<String>,
+    /// The personal profile mode for the fixed theme.
+    pub theme_mode: ProfileChoice,
     /// The ID of the theme for a platform that prefers light programs.
     pub light_theme: Option<String>,
+    /// The personal profile mode for a light system preference.
+    pub light_theme_mode: ProfileChoice,
     /// The ID of the theme for a platform that prefers dark programs.
     pub dark_theme: Option<String>,
+    /// The personal profile mode for a dark system preference.
+    pub dark_theme_mode: ProfileChoice,
     /// Whether nothing moves.
     pub reduced_motion: Option<bool>,
     /// The user's choice before accounting for the current input devices.
@@ -96,8 +106,13 @@ impl Settings {
             language: reader.value(LANGUAGE, text),
             follows_system: reader.value(FOLLOWS_SYSTEM, Value::as_bool),
             theme: reader.value(THEME, text),
+            theme_mode: reader.value(THEME_MODE, read_mode).unwrap_or_default(),
             light_theme: reader.value(LIGHT_THEME, text),
+            light_theme_mode: reader
+                .value(LIGHT_THEME_MODE, read_mode)
+                .unwrap_or_default(),
             dark_theme: reader.value(DARK_THEME, text),
+            dark_theme_mode: reader.value(DARK_THEME_MODE, read_mode).unwrap_or_default(),
             reduced_motion: reader.value(REDUCED_MOTION, Value::as_bool),
             control_size: reader.value(CONTROL_SIZE, read_size).unwrap_or_default(),
             scale: reader.value(SCALE, number),
@@ -136,8 +151,11 @@ impl Settings {
             (LANGUAGE, self.language.clone().map(Value::String)),
             (FOLLOWS_SYSTEM, self.follows_system.map(Value::Boolean)),
             (THEME, self.theme.clone().map(Value::String)),
+            (THEME_MODE, write_mode(self.theme_mode)),
             (LIGHT_THEME, self.light_theme.clone().map(Value::String)),
+            (LIGHT_THEME_MODE, write_mode(self.light_theme_mode)),
             (DARK_THEME, self.dark_theme.clone().map(Value::String)),
+            (DARK_THEME_MODE, write_mode(self.dark_theme_mode)),
             (REDUCED_MOTION, self.reduced_motion.map(Value::Boolean)),
             (CONTROL_SIZE, Some(write_size(self.control_size))),
             (SCALE, whole(self.scale)),
@@ -165,6 +183,27 @@ impl Settings {
             };
         }
     }
+}
+
+fn read_mode(value: &Value) -> Option<ProfileChoice> {
+    match value.as_str()? {
+        "dark" => Some(ProfileChoice::Dark),
+        "light" => Some(ProfileChoice::Light),
+        "dark-contrast" => Some(ProfileChoice::DarkContrast),
+        "light-contrast" => Some(ProfileChoice::LightContrast),
+        _ => None,
+    }
+}
+
+fn write_mode(choice: ProfileChoice) -> Option<Value> {
+    let name = match choice {
+        ProfileChoice::AsProfile => return None,
+        ProfileChoice::Dark => "dark",
+        ProfileChoice::Light => "light",
+        ProfileChoice::DarkContrast => "dark-contrast",
+        ProfileChoice::LightContrast => "light-contrast",
+    };
+    Some(Value::String(name.to_owned()))
 }
 
 fn read_size(value: &Value) -> Option<ControlSize> {

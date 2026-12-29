@@ -1,30 +1,33 @@
 # Create a theme
 
-A theme is a folder with text files. It names a theme that it is based on and sets only what should
-look different, so a theme with one colour is complete.
+A theme uses one Flieder profile called `profile.theme.toml`. It contains four palettes and can
+include settings just for Spurwerk. Keep the file within 512 KiB.
 
 ## Begin with the template {#template}
 
 1. Choose *File > Themes and languages*, then *Theme template*, and a folder. Spurwerk makes the folder
    `my-theme` in it, which you can rename.
-2. Open `theme.toml` in a text editor. Give the theme an ID, a name, your name as its author and the
-   theme it is based on, such as `dark` or `light`.
-3. Open the file with what you want to change. Every value stands there with a comment that says what
-   it is for. Remove the `#` before its name and write your value behind the `=`.
+2. Open `profile.theme.toml` in a text editor. Enter a unique ID and a name. Give the folder the
+   same name as the ID. Set `accent` to the colour you want for the four palettes.
+3. In the Spurwerk section, enter your name under `author`. Choose a base such as `dark` or `light`.
+   To change a value, remove the leading `#` and enter the value after `=`.
 
-This makes the background of the window black:
+For a black window background, set `window` in the existing surface table.
 
 ```toml
-[surface]
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
 window = "#000000"
 ```
 
-You can delete files in which you change nothing.
+Choose *Profile default* in the settings to use your Spurwerk values. You can also select any of
+the four palettes there.
 
 ## Check and install it {#check}
 
-1. Choose *File > Themes and languages*, then *Install*, and choose your `theme.toml`.
-2. Spurwerk lists what it found, with file and line. Correct the errors and begin again.
+1. Choose *File > Themes and languages*, then *Install*, and choose your `profile.theme.toml`.
+2. Read the findings for each mode. Spurwerk shows the file and line when it can identify the
+   source. If the profile default uses Dark directly, both names share one warning. Correct any
+   errors and try again.
 3. Choose *Install*, then the theme in the settings.
 
 A warning about contrast means that some people cannot read a text or see a line. At least 4.5 to 1 is
@@ -32,9 +35,9 @@ needed for text and 3 to 1 for symbols.
 
 ## Change it while you see it {#reload}
 
-The installed theme is in the folder `themes` of your [data folder](data.md#content). Change the files
-there and choose *Read again* in *File > Themes and languages*. If a file has an error, Spurwerk keeps
-the look from before and shows the reason in the list.
+Find your theme under `themes` in your [data folder](data.md#content). Edit `profile.theme.toml`
+there and choose *Read again* in *File > Themes and languages*. If Spurwerk finds an error, it
+keeps the current look and shows the reason.
 
 ## See it everywhere {#gallery}
 
@@ -44,9 +47,9 @@ Both change back when you close the gallery. The safety controls there do nothin
 
 ## Share it {#share}
 
-Pack the folder into a ZIP file and give that to others. They choose it under *File > Themes and
-languages*, then *Install*. You decide on the licence: name it in `theme.toml`. The template itself is
-under MIT or Apache 2.0, whose texts lie in the folder.
+Name your licence in `profile.theme.toml`. The template includes the MIT and Apache 2.0 licences.
+Pack the folder into a ZIP file. Others can open it with *File > Themes and languages* and
+*Install*.
 
 ## Bring it into Spurwerk {#contribute}
 

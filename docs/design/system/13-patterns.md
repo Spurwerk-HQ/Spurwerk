@@ -82,6 +82,25 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
 - Selecting is not an action: it never changes the layout, the Project or the hardware
   ([01](01-principles.md) §6).
 
+### Personal profile modes
+
+In Appearance, place a labelled [drop-down list](11-components-input.md#5-drop-down-list)
+immediately after each theme field that selects a personal profile. Offer **Profile default**,
+**Dark**, **Light**, **High contrast dark** and **High contrast light**. Profile default uses
+the profile's own settings. The other four choices use its corresponding Flieder palette.
+Do not show this list for built-in themes.
+
+Offer every personal profile for both system preferences. Name the mode field for the
+theme it belongs to. Remember the fixed, light and dark selections independently, even
+when they use the same profile. A different profile starts with Profile default. Reopening
+the same selection keeps its mode. A system contrast request takes precedence when
+following the system and leaves the saved choices intact.
+
+Tab reaches the mode field after its theme. The field exposes its name and current value,
+and the open list exposes each option and its selection. Space opens the list. Arrow keys
+move the focus, Enter applies the mode and Escape cancels. Return focus to the field
+after closing the list. Show contrast warnings for the selected mode.
+
 ## 6. Undo and confirmation
 
 - Every edit of a Project is a command with undo and redo and asks for no confirmation; the menu
@@ -326,8 +345,12 @@ updated and removed in the same way.
   "Earlier state". Below the table stands the reason for the selected entry.
 - "Install…" asks for a ZIP file or for the manifest in a folder. Nothing is installed before a second
   dialog has shown what was found: the name with its version, or both versions for an update, and a
-  table of all findings with their weight, file and line, errors first. Below the table stands the
-  whole text of the selected finding. With an error, the only button is "Close".
+  table of all findings with their weight and, where known, file and line, errors first. Below the
+  table stands the whole text of the selected finding. With an error, the only button is "Close".
+- For a theme, each safety colour replacement and contrast warning starts with the affected mode.
+  Check the profile default and all four common modes. Where the profile default uses the common
+  Dark palette directly, a single finding names both choices. Settings show only the findings for
+  the selected appearance.
 - "Remove…" asks first (§7). Whoever removes the theme or language in use gets a bundled theme, or the
   first fallback language.
 - For authors, "Theme template…" and "Language template…" write a new folder, and "Read again" takes
@@ -350,11 +373,11 @@ judged at one glance (R-UI-17).
   examples work, so that each can be tried by pointer and keyboard.
 - The controls for safety do nothing, and a sentence above them says so. When one is pressed, the
   gallery says it again. The throttles say that they drive nothing.
-- The control size example shows all four choices, the size determined for Automatic
-  and a notice when device capabilities override the sample. Changing the example
-  leaves the real preference and the size of the surrounding gallery alone.
-  Check the five separate states against real interaction. The preview of the size
-  picker awaits a stable shared API ([O-108](../../open-points.md)).
+- Use the shared preview API for all five states of the control size picker
+  ([O-108](../../open-points.md)). Show all four choices and the effective size
+  of Automatic. Select Compact in the illustration and pose Comfortable separately.
+  Explain any device override. Previews never change keyboard or accessible focus,
+  stored choices or the rest of the gallery. Use the real picker in Settings.
 - A component without an example fails `cargo xtask check`.
 
 ## 21. Settings

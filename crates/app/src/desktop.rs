@@ -196,19 +196,28 @@ mod tests {
         let version = ProgramVersion::new("1.0.0");
         let data_root = DataRoot::open(&NativeFileService, &folder.location(""), version).unwrap();
         let place = data_root.section(Section::Themes).unwrap();
-        for (name, id, tokens) in [
-            ("night", "night", "[surface]\nwindow = \"#000000\"\n"),
-            ("typo", "typo", "[surface]\nwindos = \"#000000\"\n"),
-            ("other", "night", ""),
+        for (name, id, token) in [
+            ("night", "night", "window"),
+            ("typo", "typo", "windos"),
+            ("other", "night", "window"),
         ] {
-            let manifest = format!(
-                "schema = 1\nid = \"{id}\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
-                 author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"Night\"\n"
+            let profile = format!(
+                r##"schema = 2
+id = "{id}"
+name = "Night"
+accent = "#008478"
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+[extensions."org.spurwerk.spurwerk".data]
+base = "dark"
+mode = "dark"
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
+{token} = "#000000"
+"##
             );
             let theme = place.join(name);
             fs::create_dir(theme.as_path()).unwrap();
-            fs::write(theme.join("theme.toml").as_path(), manifest).unwrap();
-            fs::write(theme.join("colours.toml").as_path(), tokens).unwrap();
+            fs::write(theme.join("profile.theme.toml").as_path(), profile).unwrap();
         }
         let dark = spwk_theme::api::default_theme().unwrap();
         let mut problems = Vec::new();
@@ -222,7 +231,7 @@ mod tests {
         let texts: Vec<_> = texts.collect();
         let expected = [
             "The theme other is not used: the folder must be called night",
-            "The theme typo is not used: colours.toml:2: there is no token `surface.windos`",
+            "The theme typo is not used: profile.theme.toml:11: there is no token `surface.windos`",
         ];
         assert_eq!(texts, expected);
     }

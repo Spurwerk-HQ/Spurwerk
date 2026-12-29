@@ -3,6 +3,8 @@
 
 //! Installing and removing themes and languages.
 
+mod theme_report;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -254,27 +256,33 @@ fn a_new_translation_is_shown_without_a_restart() {
 
 #[test]
 fn removing_the_active_theme_asks_and_returns_to_a_bundled_one() {
+    use spwk_ports_platform::api::ProfileChoice;
     let start = Start {
         preferences: Preferences {
-            look: always("light"),
+            look: LookPreferences {
+                theme_mode: ProfileChoice::DarkContrast,
+                ..always("own")
+            },
             ..Preferences::default()
         },
+        user_themes: vec![personal_themes::user_theme("surface.window = \"#010203\"")],
         ..Start::default()
     };
     let mut window = start.open();
-    let id = "light".to_owned();
-    let mut loaded = bundled(Vec::new());
+    let id = "own".to_owned();
+    let loaded = bundled(Vec::new());
     window.packs.0.borrow_mut().installed = vec![pack(PackKind::Theme, &id, "1")];
     window.list_packs();
-    loaded.themes.1.retain(|theme| theme.id() != id);
     window.packs.0.borrow_mut().loaded = Some(loaded);
     window.activate("packs-remove");
-    assert!(window.reads("My light"));
+    assert!(window.reads("My own"));
     assert_eq!(window.pack_requests().len(), 1);
     window.activate("pack-remove");
     let removed = PackRequest::Remove(PackKind::Theme, id);
     assert_eq!(window.pack_requests().last(), Some(&removed));
-    assert_eq!(window.harness.state().preferences.look.theme, None);
+    let look = &window.harness.state().preferences.look;
+    assert_eq!(look.theme, None);
+    assert_eq!(look.theme_mode, ProfileChoice::AsProfile);
 }
 
 #[test]
@@ -318,7 +326,8 @@ fn everything_fits_into_the_smallest_window_in_both_languages() {
     for language in LANGUAGES {
         for scale in UiScale::STEPS {
             let mut refused = pack(PackKind::Theme, "broken", "");
-            refused.state = PackState::Refused("theme.toml:4: `darkish` is no mode".to_owned());
+            refused.state =
+                PackState::Refused("profile.theme.toml:4: `darkish` is no mode".to_owned());
             let start = Start {
                 preferences: Preferences {
                     scale,
@@ -344,7 +353,7 @@ fn everything_fits_into_the_smallest_window_in_both_languages() {
 #[test]
 fn the_dialogs_look() {
     let mut refused = pack(PackKind::Theme, "broken", "");
-    refused.state = PackState::Refused("theme.toml:4: `darkish` is no mode".to_owned());
+    refused.state = PackState::Refused("profile.theme.toml:4: `darkish` is no mode".to_owned());
     let start = Start {
         preferences: in_language("de-DE"),
         size: Vec2::new(800.0, 640.0),

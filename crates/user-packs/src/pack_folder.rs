@@ -127,6 +127,36 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_keeps_the_template_licences() {
+        const PROFILE: &str = "profile.theme.toml";
+        const SHAPE_WITH_LICENCES: PackShape = PackShape {
+            manifest: PROFILE,
+            endings: &[("toml", ByteLimit::new(8)), ("txt", ByteLimit::new(8))],
+            files: 3,
+        };
+        let folder = TestFolder::new();
+        write(&folder, PROFILE, b"id");
+        write(&folder, "LICENSE-MIT", b"MIT");
+        write(&folder, "LICENSE-APACHE", b"Apache");
+        write(&folder, "LICENSE-other", b"ignored");
+        let pack = read_folder(&DiskFileService, &folder.location(""), &SHAPE_WITH_LICENCES)
+            .expect("the template fits the three-file limit");
+        let files: Vec<_> = pack
+            .files
+            .iter()
+            .map(|file| (file.name.as_str(), file.text().expect("text file")))
+            .collect();
+        assert_eq!(
+            files,
+            [
+                ("LICENSE-APACHE", "Apache"),
+                ("LICENSE-MIT", "MIT"),
+                (PROFILE, "id"),
+            ]
+        );
+    }
+
+    #[test]
     fn reads_the_files_of_each_pack_in_order() {
         let folder = TestFolder::new();
         write(&folder, "b/z.ftl", b"z");

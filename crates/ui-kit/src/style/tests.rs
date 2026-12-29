@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+use super::*;
+use crate::platform::Platform;
+use eframe::egui::Vec2;
+
+fn kit() -> Kit {
+    Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows)
+}
+
+#[test]
+fn portable_controls_keep_link_and_item_colours_distinct() {
+    let source = r##"schema = 2
+id = "independent"
+name = "Independent"
+accent = "#008478"
+[dark]
+selection = "#242029"
+item-fill = "#30243A"
+link = "#FFFFFF"
+"##;
+    let default = spwk_theme::api::default_theme().unwrap();
+    let bundled = spwk_theme::api::bundled_themes(&default).unwrap();
+    let pack = spwk_theme::api::Pack::parse(source).unwrap();
+    let (mut profiles, refused) = spwk_theme::api::install(&default, &bundled, vec![pack]);
+    assert!(refused.is_empty(), "{refused:?}");
+    let profile = profiles.pop().unwrap();
+    let theme = profile.theme();
+    let kit = Kit::new(theme.clone(), Platform::Windows);
+    let view = view(&kit).unwrap();
+    let controls = view.controls.unwrap();
+    assert_ne!(view.palette.selection, controls.selection.fill);
+    assert_ne!(view.palette.accent, controls.link);
+    assert_eq!(
+        view.palette.selection,
+        flieder_egui::design::Rgb::new(0x24, 0x20, 0x29)
+    );
+    assert_eq!(
+        Some(controls.selection.fill),
+        theme.colour(ColourToken::SelectionFill).opaque_rgb()
+    );
+    assert_eq!(
+        Some(controls.link),
+        theme.colour(ColourToken::TextLink).opaque_rgb()
+    );
+}
+
+#[test]
+fn egui_takes_its_look_from_the_theme() {
+    let context = Context::default();
+    let kit = kit();
+    apply_theme(&context, &kit);
+    let style = context.global_style();
+    assert_eq!(
+        style.visuals.panel_fill,
+        kit.colour(ColourToken::SurfaceWindow)
+    );
+    assert_eq!(style.visuals.window_shadow, Shadow::NONE);
+    assert_eq!(style.visuals.popup_shadow, Shadow::NONE);
+    assert_eq!(style.spacing.interact_size.y, 48.0);
+    let button = kit.length(LengthToken::SizeControl);
+    assert_eq!(button, 48.0, "a button is as high as a control");
+}
+
+#[test]
+fn a_theme_with_a_light_ground_is_light_for_egui_too() {
+    let dark = spwk_theme::api::default_theme().unwrap();
+    for theme in spwk_theme::api::bundled_themes(&dark).unwrap() {
+        let context = Context::default();
+        apply_theme(
+            &context,
+            &Kit::new(theme.theme().clone(), Platform::Windows),
+        );
+        let is_dark = context.global_style().visuals.dark_mode;
+        let expected = !["light", "high-contrast-light"].contains(&theme.id());
+        assert_eq!(is_dark, expected, "{}", theme.id());
+    }
+}
+
+#[test]
+fn the_window_uses_its_own_surface_in_every_mode() {
+    let dark = spwk_theme::api::default_theme().unwrap();
+    let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+    for theme in std::iter::once(dark).chain(bundled) {
+        let kit = Kit::new(theme.theme().clone(), Platform::Windows);
+        assert_eq!(
+            style(&kit).visuals.panel_fill,
+            kit.colour(ColourToken::SurfaceWindow),
+            "{}",
+            theme.id(),
+        );
+    }
+}
+
+#[test]
+fn compact_requires_precise_input() {
+    use crate::button::Button;
+    use crate::test_kit;
+    use flieder_egui::design::{Capabilities, ControlRole, DensityPreference};
+
+    for (requested, target, action, gap, label) in [
+        (DensityPreference::Automatic, 36.0, 36.0, 8.0, 14.0),
+        (DensityPreference::Comfortable, 36.0, 36.0, 8.0, 14.0),
+        (DensityPreference::Compact, 28.0, 32.0, 6.0, 13.0),
+        (DensityPreference::Touch, 48.0, 48.0, 12.0, 16.0),
+    ] {
+        for input in [
+            Capabilities::Hybrid,
+            Capabilities::Touch,
+            Capabilities::Unknown,
+        ] {
+            let kit = kit().with_density(requested, input);
+            assert_eq!(kit.length(LengthToken::Space2), 12.0);
+            assert_eq!(kit.length(LengthToken::SizeControl), 48.0);
+            assert_eq!(kit.length(LengthToken::SizeRowDense), 48.0);
+        }
+        let kit = kit().with_density(requested, Capabilities::Precise);
+        let style = style(&kit);
+        assert_eq!(style.spacing.interact_size, Vec2::splat(target));
+        assert_eq!(style.spacing.item_spacing, Vec2::splat(gap));
+        assert_eq!(style.animation_time, 0.12);
+        assert_eq!(kit.length(LengthToken::RadiusControl), 6.0);
+        assert_eq!(kit.length(LengthToken::SizeRowDense), target);
+        assert_eq!(kit.length(LengthToken::SizeControl), action);
+        let mut harness = test_kit::harness_with(kit, (), move |ui, kit, ()| {
+            let response = Button::new("save", "Save").show(ui, kit);
+            assert_eq!(response.rect.height(), action);
+            let search = flieder_egui::ControlLayout::new(ui, ControlRole::Search);
+            assert_eq!(search.font.size, label);
+            assert_eq!(search.size.target, action);
+        });
+        harness.run();
+    }
+}
+
+#[test]
+fn large_text_preserves_the_input_class_and_grows_the_measured_action() {
+    use crate::button::Button;
+    use crate::test_kit;
+    use flieder_egui::design::{Capabilities, ControlRole, DensityPreference};
+
+    let kit = kit()
+        .with_density(DensityPreference::Compact, Capabilities::Precise)
+        .with_text_scale(3.0);
+    let mut harness = test_kit::harness_with(kit, (), |ui, kit, ()| {
+        let action = flieder_egui::ControlLayout::new(ui, ControlRole::Action);
+        assert_eq!(action.size.gap, 6.0);
+        assert_eq!(action.font.size, 42.0);
+        assert!(Button::new("save", "Save").show(ui, kit).rect.height() >= action.minimum.y);
+    });
+    harness.run();
+}
+
+#[test]
+fn installed_profiles_drive_selection_and_interactive_surfaces() {
+    let dark = spwk_theme::api::default_theme().unwrap();
+    let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+    for pack in std::iter::once(dark).chain(bundled) {
+        let kit = Kit::new(pack.theme().clone(), Platform::Windows);
+        let view = view(&kit).expect("opaque profile");
+        view.controls
+            .expect("control roles")
+            .validate(&view.palette)
+            .unwrap_or_else(|error| panic!("{}: {error}", pack.id()));
+        let visuals = style(&kit).visuals;
+        let states = visuals.widgets;
+        for (colour, token) in [
+            (states.inactive.bg_fill, ColourToken::SurfaceRaised),
+            (states.hovered.bg_fill, ColourToken::SurfaceHover),
+            (states.active.bg_fill, ColourToken::SurfacePressed),
+            (visuals.selection.bg_fill, ColourToken::SelectionFill),
+            (visuals.selection.stroke.color, ColourToken::SelectionOnFill),
+            (visuals.hyperlink_color, ColourToken::TextLink),
+        ] {
+            assert_eq!(colour, kit.colour(token), "{} {token:?}", pack.id());
+        }
+    }
+}
+
+#[test]
+fn every_text_style_of_egui_has_a_font() {
+    let styles = text_styles(&kit());
+    for style in Style::default().text_styles.keys() {
+        assert!(styles.contains_key(style), "{style}");
+    }
+}
+
+#[test]
+fn each_weight_has_a_family_of_its_own() {
+    let kit = kit();
+    let body = kit.font(TextToken::Body);
+    let strong = kit.font(TextToken::BodyStrong);
+    assert_eq!(body.size, strong.size);
+    assert_ne!(body.family, strong.family);
+}

@@ -7,8 +7,8 @@
 command-packs = Themes and languages…
 # Title of the dialog, also the name of its list for screen readers.
 packs-title = Themes and languages
-# Text above the list. It holds what the user added, not what ships with the program.
-packs-hint = Choose a ZIP file, or the file theme.toml or language.toml in a folder. Spurwerk shows what it found before it installs anything.
+# Above the list of personal packs. Keep the two file names unchanged.
+packs-profile-hint = Choose a ZIP file, or choose profile.theme.toml or language.toml in a folder. Spurwerk shows what it found before it installs anything.
 # Shown instead of the list while it is empty.
 packs-empty = No theme and no language is added yet.
 # Title of the column with the name of the theme or language.
@@ -83,17 +83,19 @@ pack-error = Error
 pack-warning = Warning
 # In the column "Kind" of the findings: nothing is wrong, but something is left to do.
 pack-note = Note
-# In the column "Place". $file is the name of a file, such as colours.toml.
+# In the column "Place". $file is the name of a file, such as profile.theme.toml.
 pack-place = { $file }, line { $line }
 
-# Finding about a theme. $token is the technical name of a colour, such as safety.stop-fill.
-pack-colour-replaced = { $token } is too hard to see, so the colour of the base theme is used.
+# In the theme report when the common Dark palette also supplies the profile default.
+pack-default-and-dark = Profile default and Dark
+# In the theme report. $mode names the affected choice or choices. $token is the technical name of the replaced safety colour.
+pack-mode-colour-replaced = { $mode } — { $token } is hard to see. Spurwerk uses the base theme’s colour.
 # Finding about a theme. $former is the technical name of a token that is out of use, $token its name now.
 pack-renamed-token = { $former } is called { $token } now. It still works.
-# Finding about a theme. $foreground and $background are technical names of colours; $ratio is the contrast between them, such as 3.21, and $minimum the smallest one that can be read well.
-pack-low-contrast = { $foreground } on { $background } has a contrast of { $ratio } to 1; { $minimum } to 1 is needed.
-# In the theme pack check when rounding hides a shortfall. $foreground and $background are colour names and $minimum is the required contrast ratio.
-pack-just-below-contrast = The contrast of { $foreground } on { $background } is just below { $minimum } to 1, the minimum required.
+# In the theme report. $mode names the affected choice or choices. $foreground and $background are colour names. $ratio is the measured contrast and $minimum is the required contrast.
+pack-mode-low-contrast = { $mode } — { $foreground } on { $background } has a contrast of { $ratio } to 1. It needs at least { $minimum } to 1.
+# In the theme report when rounding hides a shortfall. $mode names the affected choice or choices. $foreground and $background are colour names. $minimum is the required contrast.
+pack-mode-just-below-contrast = { $mode } — The contrast of { $foreground } on { $background } is just below { $minimum } to 1, the minimum required.
 # Finding about a language. $family is the name of a font family, such as Noto Sans Georgian.
 pack-no-font = This computer has no font called { $family }. Characters that Spurwerk's own fonts lack show as boxes.
 # Finding about a language.

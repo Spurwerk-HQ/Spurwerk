@@ -20,6 +20,9 @@ mod line_pattern;
 mod manifest;
 mod pack;
 mod print;
+mod profile;
+#[cfg(test)]
+mod profile_tests;
 mod setting;
 mod system_contrast;
 mod template;

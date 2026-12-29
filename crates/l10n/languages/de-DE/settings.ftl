@@ -37,6 +37,14 @@ settings-reduce-motion-system = Das System verlangt das schon.
 settings-reduce-motion-unreported = Dieses System meldet nicht, ob du weniger Bewegung möchtest.
 
 settings-theme = Theme
+settings-theme-mode = Profilmodus
+settings-light-theme-mode = Modus für das helle Theme
+settings-dark-theme-mode = Modus für das dunkle Theme
+settings-mode-default = Profilvorgabe
+settings-mode-dark = Dunkel
+settings-mode-light = Hell
+settings-mode-dark-contrast = Hoher Kontrast, dunkel
+settings-mode-light-contrast = Hoher Kontrast, hell
 settings-theme-safety-colours = Einige Sicherheitsfarben dieses Themes sind zu schlecht zu sehen. Spurwerk verwendet stattdessen die seines Basis-Themes: { $tokens }
 settings-theme-low-contrast = { $count ->
     [one] { $count } Farbkombination dieses Themes hat zu wenig Kontrast.

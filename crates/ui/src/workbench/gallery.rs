@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use eframe::egui::Ui;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ui_theme_tools::api::Choices;
 use spwk_ui_theme_tools::api::Gallery;
 use spwk_ui_theme_tools::api::GalleryAnswer;
@@ -33,6 +34,7 @@ impl LookTrial {
             Some(theme) => Cow::Owned(LookPreferences {
                 following: Following::Off,
                 theme: Some(theme.clone()),
+                theme_mode: ProfileChoice::AsProfile,
                 ..preferences.clone()
             }),
         }

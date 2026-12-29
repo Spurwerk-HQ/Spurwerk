@@ -15,6 +15,7 @@ use spwk_ports_platform::api::ControlSize;
 use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ports_platform::api::Rgb;
 use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
@@ -29,6 +30,8 @@ use spwk_ui_kit::api::DisplayScale;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
 
+use crate::profile_mode;
+
 /// What the user chose about the look; no theme leaves the choice to the program.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LookPreferences {
@@ -37,10 +40,16 @@ pub struct LookPreferences {
     /// The ID of the theme where the look does not follow the platform, or the platform has no
     /// preference.
     pub theme: Option<String>,
+    /// The personal profile mode for the fixed theme.
+    pub theme_mode: ProfileChoice,
     /// The ID of the theme for a platform that prefers light programs.
     pub light_theme: Option<String>,
+    /// The personal profile mode for a light system preference.
+    pub light_theme_mode: ProfileChoice,
     /// The ID of the theme for a platform that prefers dark programs.
     pub dark_theme: Option<String>,
+    /// The personal profile mode for a dark system preference.
+    pub dark_theme_mode: ProfileChoice,
     /// The saved size of controls before accounting for the input devices.
     pub control_size: ControlSize,
     /// Whether things move.
@@ -202,7 +211,7 @@ impl Look {
         preferences: &LookPreferences,
     ) -> Option<&'a str> {
         match chosen_theme(default, themes, preferences, &self.platform()) {
-            ChosenTheme::Installed(theme) => Some(theme.id()),
+            ChosenTheme::Installed(theme, _) => Some(theme.id()),
             ChosenTheme::System(_) => None,
         }
     }
@@ -216,7 +225,7 @@ impl Look {
         preferences: &LookPreferences,
     ) -> Vec<ColourToken> {
         match chosen_theme(default, themes, preferences, &self.platform()) {
-            ChosenTheme::Installed(_) => Vec::new(),
+            ChosenTheme::Installed(..) => Vec::new(),
             ChosenTheme::System(built) => built.replaced,
         }
     }
@@ -242,7 +251,7 @@ impl Look {
 
 /// The theme in use.
 enum ChosenTheme<'a> {
-    Installed(&'a InstalledTheme),
+    Installed(&'a InstalledTheme, ProfileChoice),
     /// The contrast colours of the platform.
     System(Box<SystemContrast>),
 }
@@ -250,7 +259,7 @@ enum ChosenTheme<'a> {
 impl ChosenTheme<'_> {
     fn into_theme(self) -> Theme {
         match self {
-            Self::Installed(theme) => theme.theme().clone(),
+            Self::Installed(theme, mode) => theme.theme_for(profile_mode::palette(mode)).clone(),
             Self::System(built) => built.theme,
         }
     }
@@ -269,13 +278,19 @@ fn chosen_theme<'a>(
             .find(|theme| theme.id() == id)
     };
     let find_or_default = |id: &str| find(id).unwrap_or(default);
-    let chosen = |id: Option<&String>, usual: &str| {
-        let chosen = id.and_then(|id| find(id));
-        chosen.unwrap_or_else(|| find_or_default(usual))
+    let chosen = |id: Option<&String>, usual: &str, mode: ProfileChoice| {
+        let installed = id
+            .and_then(|id| find(id))
+            .unwrap_or_else(|| find_or_default(usual));
+        ChosenTheme::Installed(installed, mode)
     };
-    let always = chosen(preferences.theme.as_ref(), default.id());
+    let always = chosen(
+        preferences.theme.as_ref(),
+        default.id(),
+        preferences.theme_mode,
+    );
     if preferences.following == Following::Off {
-        return ChosenTheme::Installed(always);
+        return always;
     }
 
     let [dark, light] = [HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT].map(find_or_default);
@@ -285,19 +300,25 @@ fn chosen_theme<'a>(
     } else {
         dark
     };
-    let theme = match (look.contrast, scheme) {
+    let high = ChosenTheme::Installed(high, ProfileChoice::AsProfile);
+    match (look.contrast, scheme) {
         (PlatformContrast::Colours(colours), _) => {
             let theme = spwk_theme::api::system_contrast(&system_colours(colours), dark, light);
-            return theme.map_or(ChosenTheme::Installed(high), |theme| {
-                ChosenTheme::System(Box::new(theme))
-            });
+            theme.map_or(high, |theme| ChosenTheme::System(Box::new(theme)))
         }
         (PlatformContrast::High, _) => high,
-        (_, Some(ColourScheme::Light)) => chosen(preferences.light_theme.as_ref(), LIGHT),
-        (_, Some(ColourScheme::Dark)) => chosen(preferences.dark_theme.as_ref(), default.id()),
+        (_, Some(ColourScheme::Light)) => chosen(
+            preferences.light_theme.as_ref(),
+            LIGHT,
+            preferences.light_theme_mode,
+        ),
+        (_, Some(ColourScheme::Dark)) => chosen(
+            preferences.dark_theme.as_ref(),
+            default.id(),
+            preferences.dark_theme_mode,
+        ),
         (_, None) => always,
-    };
-    ChosenTheme::Installed(theme)
+    }
 }
 
 fn system_colours(colours: ContrastColours) -> SystemColours {
@@ -315,100 +336,4 @@ fn system_colours(colours: ContrastColours) -> SystemColours {
 }
 
 #[cfg(test)]
-mod tests {
-    use spwk_ports_platform::api::PlatformScheme;
-
-    use super::*;
-
-    const COLOURS: ContrastColours = ContrastColours {
-        window: [0x20, 0x20, 0x20],
-        window_text: [0xFF, 0xFF, 0xFF],
-        hot_light: [0x75, 0xE9, 0xFC],
-        grey_text: [0xA6, 0xA6, 0xA6],
-        highlight: [0x8E, 0xE3, 0xF0],
-        highlight_text: [0x26, 0x3B, 0x50],
-        button_face: [0x20, 0x20, 0x20],
-        button_text: [0xFF, 0xFF, 0xFF],
-    };
-
-    /// The ID of the bundled theme with these values, or `None` for a theme of its own.
-    fn chosen(preferences: &LookPreferences, look: PlatformLook) -> Option<String> {
-        let default = spwk_theme::api::default_theme().unwrap();
-        let others = spwk_theme::api::bundled_themes(&default).unwrap();
-        let theme = chosen_theme(&default, &others, preferences, &look).into_theme();
-        let mut all = std::iter::once(&default).chain(&others);
-        let found = all.find(|one| *one.theme() == theme)?;
-        Some(found.id().to_owned())
-    }
-
-    fn reporting(scheme: Option<ColourScheme>, contrast: PlatformContrast) -> PlatformLook {
-        PlatformLook {
-            scheme: scheme.map_or(PlatformScheme::NoPreference, PlatformScheme::Prefers),
-            contrast,
-            ..PlatformLook::default()
-        }
-    }
-
-    #[test]
-    fn the_theme_follows_the_platform() {
-        let light = Some(ColourScheme::Light);
-        let dark = Some(ColourScheme::Dark);
-        let preferences = LookPreferences {
-            theme: Some("dimmed".to_owned()),
-            ..LookPreferences::default()
-        };
-        for (scheme, contrast, expected) in [
-            (light, PlatformContrast::Normal, Some("light")),
-            (dark, PlatformContrast::Normal, Some("dark")),
-            (None, PlatformContrast::Normal, Some("dimmed")),
-            (light, PlatformContrast::High, Some("high-contrast-light")),
-            (dark, PlatformContrast::High, Some("high-contrast-dark")),
-            (None, PlatformContrast::High, Some("high-contrast-dark")),
-            (light, PlatformContrast::Colours(COLOURS), None),
-        ] {
-            let chosen = chosen(&preferences, reporting(scheme, contrast));
-            assert_eq!(chosen.as_deref(), expected, "{scheme:?} {contrast:?}");
-        }
-    }
-
-    #[test]
-    fn the_user_picks_the_light_and_the_dark_theme_or_one_for_always() {
-        let preferences = LookPreferences {
-            theme: Some("high-contrast-light".to_owned()),
-            light_theme: Some("not there".to_owned()),
-            dark_theme: Some("dimmed".to_owned()),
-            ..LookPreferences::default()
-        };
-        let choose = |preferences, scheme| {
-            chosen(
-                preferences,
-                reporting(Some(scheme), PlatformContrast::Normal),
-            )
-        };
-        let dark = choose(&preferences, ColourScheme::Dark);
-        assert_eq!(dark.as_deref(), Some("dimmed"));
-        let light = choose(&preferences, ColourScheme::Light);
-        assert_eq!(light.as_deref(), Some("light"));
-
-        let always = LookPreferences {
-            following: Following::Off,
-            ..preferences
-        };
-        let look = reporting(Some(ColourScheme::Dark), PlatformContrast::Colours(COLOURS));
-        assert_eq!(
-            chosen(&always, look).as_deref(),
-            Some("high-contrast-light")
-        );
-    }
-
-    #[test]
-    fn a_contrast_theme_gives_its_colours() {
-        let default = spwk_theme::api::default_theme().unwrap();
-        let others = spwk_theme::api::bundled_themes(&default).unwrap();
-        let look = reporting(None, PlatformContrast::Colours(COLOURS));
-        let theme =
-            chosen_theme(&default, &others, &LookPreferences::default(), &look).into_theme();
-        let window = theme.colour(ColourToken::SurfacePanel);
-        assert_eq!(window, Colour::opaque(0x20, 0x20, 0x20));
-    }
-}
+mod tests;

@@ -26,9 +26,9 @@ allow = [
 ]
 confidence-threshold = 0.93
 
-# Noto Sans only (ADR-0022, O-104). Recheck on upgrade or by 2027-03-31.
+# Noto Sans only (ADR-0022, O-110). Recheck on upgrade or by 2027-03-31.
 [[licenses.exceptions]]
-crate = "flieder-egui@0.3.0"
+crate = "flieder-egui@0.4.1"
 allow = ["OFL-1.1"]
 
 [bans]

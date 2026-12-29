@@ -130,7 +130,7 @@ mod tests {
     use super::*;
 
     const SHAPE: PackShape = PackShape {
-        manifest: "theme.toml",
+        manifest: "profile.theme.toml",
         endings: &[("toml", ByteLimit::new(100)), ("txt", ByteLimit::new(1000))],
         files: 3,
     };
@@ -159,43 +159,60 @@ mod tests {
     }
 
     #[test]
+    fn an_archive_keeps_the_template_licences() {
+        let pack = read(&[
+            ("night/profile.theme.toml", b"id"),
+            ("night/LICENSE-APACHE", b"Apache"),
+            ("night/LICENSE-MIT", b"MIT"),
+            ("night/LICENSE-other", b"ignored"),
+        ])
+        .expect("the template fits the three-file limit");
+        assert_eq!(
+            names(&pack),
+            ["LICENSE-APACHE", "LICENSE-MIT", "profile.theme.toml"]
+        );
+        assert_eq!(pack.files[0].text(), Ok("Apache"));
+        assert_eq!(pack.files[1].text(), Ok("MIT"));
+    }
+
+    #[test]
     fn a_pack_lies_in_the_archive_or_in_its_only_folder() {
         let pack = read(&[
-            ("theme.toml", b"id"),
+            ("profile.theme.toml", b"id"),
             ("LICENSE.txt", b"MIT"),
             ("picture.png", b"x"),
-            ("deeper/theme.toml", b"another"),
+            ("deeper/profile.theme.toml", b"another"),
         ])
         .unwrap();
         assert_eq!(
             (pack.name.as_str(), names(&pack)),
-            ("", vec!["LICENSE.txt", "theme.toml"])
+            ("", vec!["LICENSE.txt", "profile.theme.toml"])
         );
         assert_eq!(pack.files[1].text(), Ok("id"));
 
         let entries: [(&str, &[u8]); 4] = [
             ("night/", b""),
-            ("night/theme.toml", b"id"),
+            ("night/profile.theme.toml", b"id"),
             ("night/colours.toml", b""),
             ("__MACOSX/night.toml", b""),
         ];
         let pack = read(&entries).unwrap();
         assert_eq!(
             (pack.name.as_str(), names(&pack)),
-            ("night", vec!["colours.toml", "theme.toml"])
+            ("night", vec!["colours.toml", "profile.theme.toml"])
         );
     }
 
     #[test]
     fn an_archive_without_one_pack_is_refused() {
-        let missing = Err(PackProblem::NoManifest("theme.toml"));
+        let missing = Err(PackProblem::NoManifest("profile.theme.toml"));
         assert_eq!(read(&[("colours.toml", b"")]), missing);
-        assert_eq!(read(&[("a/b/theme.toml", b"")]), missing);
+        assert_eq!(read(&[("a/b/profile.theme.toml", b"")]), missing);
         assert_eq!(
-            read(&[("a/theme.toml", b""), ("b/theme.toml", b"")]),
+            read(&[("a/profile.theme.toml", b""), ("b/profile.theme.toml", b"")]),
             missing
         );
-        assert_eq!(read(&[("mytheme.toml", b"")]), missing);
+        assert_eq!(read(&[("myprofile.theme.toml", b"")]), missing);
         assert_eq!(unpack(b"no archive", &SHAPE), Err(PackProblem::NoArchive));
         assert_eq!(unpack(b"", &SHAPE), Err(PackProblem::NoArchive));
     }
@@ -208,9 +225,9 @@ mod tests {
             "C:/a.toml",
             "a\\b.toml",
             "a//b.toml",
-            "THEME.toml",
+            "PROFILE.THEME.toml",
         ] {
-            let refused = read(&[("theme.toml", b""), (name, b"")]);
+            let refused = read(&[("profile.theme.toml", b""), (name, b"")]);
             assert_eq!(refused, Err(PackProblem::ForbiddenName), "{name}");
         }
     }
@@ -220,8 +237,12 @@ mod tests {
     fn limits_hold_for_what_comes_out() {
         let bomb = vec![b' '; 100_000];
         let large = Err(PackProblem::File(FileError::TooLarge));
-        assert_eq!(read(&[("theme.toml", &bomb)]), large);
-        let many: Vec<_> = ["theme.toml", "a.toml", "b.toml", "c.toml"]
+        assert_eq!(read(&[("profile.theme.toml", &bomb)]), large);
+        for name in ["LICENSE-MIT", "LICENSE-APACHE"] {
+            let entries: [(&str, &[u8]); 2] = [("profile.theme.toml", b"id"), (name, &bomb)];
+            assert_eq!(read(&entries), large, "{name}");
+        }
+        let many: Vec<_> = ["profile.theme.toml", "a.toml", "b.toml", "c.toml"]
             .map(|name| (name, b"".as_slice()))
             .into();
         assert_eq!(read(&many), Err(PackProblem::TooManyFiles));
@@ -229,8 +250,8 @@ mod tests {
 
     #[test]
     fn a_damaged_file_is_refused() {
-        let mut archive = archive(&[("theme.toml", b"schema = 1 and more")]);
-        let content = 30 + "theme.toml".len() + 4;
+        let mut archive = archive(&[("profile.theme.toml", b"schema = 2 and more")]);
+        let content = 30 + "profile.theme.toml".len() + 4;
         archive[content] ^= 0x55;
         assert_eq!(unpack(&archive, &SHAPE), Err(PackProblem::NoArchive));
     }
