@@ -934,6 +934,11 @@ languages/
 
 ### 7.7 Themes
 
+Corrected 2026-12-29: the initial preference is System (ADR-0072). Dark is the base
+for token resolution. An explicit theme remains selected across changes in system
+colours. For the planned migration of personal packs see
+[O-105 and O-106](../open-points.md) and the [integration contract](../design/shared-components.md#personal-theme-migration).
+
 Control size is independent of the theme, text scale, zoom and available width
 (ADR-0073, [layout and density](../design/system/05-layout-and-density.md#choosing-the-control-size)).
 The desktop keeps the saved choice separate from the simultaneous input capabilities
@@ -948,8 +953,8 @@ optional fonts and icon set) and token files in TOML that set only what differs 
 
 ```text
 themes/
-├── dark/                bundled; the default theme: every token with a comment, end of every
-│                        chain, and the theme the app starts with
+├── dark/                bundled, every token with a comment, end of every base chain
+│                        and fallback when System receives no colour preference
 ├── light/               bundled
 ├── high-contrast-light/ bundled, WCAG level AAA for text
 ├── high-contrast-dark/  bundled, WCAG level AAA for text

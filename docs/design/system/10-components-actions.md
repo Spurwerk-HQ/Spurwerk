@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -80,6 +80,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Purpose | Every command of the app, findable in one place (part 02 §8 item 2) |
 | Anatomy | Menu bar with menu titles; menus with items, separators, check and radio items, submenu items; each item has a label, an optional shortcut and an optional access key |
 | Variants | In-window menu bar on Windows and Linux; the global menu bar on macOS |
+| Layout | Wrap in-window menu titles. When wrapping leaves too little room to expose one complete control in the workspace, use a single horizontally scrolling row that follows keyboard focus. Keep target sizes, spacing and the independent safety strip. Apply this change only with a stable Flieder menu bar that supports it ([O-107](../../open-points.md)). |
 | Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
 | States | Item rest, hover, focused, disabled (kept visible), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
@@ -91,7 +92,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
 | egui | A Flieder UI menu composed in `ui-kit` on Windows and Linux; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)), so the Flieder UI menu must set the roles above on those nodes (O-37) |
-| Tests | Standard, plus a test that every command of the key map is in a menu |
+| Tests | Standard, every command of the key map in a menu, focus tracking in both directions at 400 × 300 dip and return to wrapping after resize |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 
 ## 5. Context menu

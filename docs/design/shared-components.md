@@ -67,12 +67,35 @@ Preserve the choice when capabilities change. Recompute layout for text size cha
 Use Flieder's public APIs where they cover the product contract. The collection
 API offers virtual rows and selection. Check the product's editing, focus, keyboard
 and accessibility behaviour before replacing each existing specialised view.
+In 0.3.0 `collections::Outcome` returns the response, opened object and sort request.
+The host also needs controlled selection, separate focus, choose, toggle, range and
+remove requests and, where offered, a context menu with its keyboard or pointer anchor.
+Exercise these transitions with stable row identities across sorting and filtering.
+The overflow menu in `navigation::Bar` does not implement O-107. Retain the current
+titles until a released menu bar supports the [narrow layout](system/10-components-actions.md)
+and preserves focus, access keys and shortcut announcements.
+
 Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). The 0.3.0 `dock` feature
 targets another library. Review the [hosted adapter](https://github.com/greluc/flieder/pull/5)
 when a stable release includes it.
 A general press recogniser that rejects modal or covered controls cannot implement
 the independent emergency stop. Preserve the dedicated path and the protected
 controls, including the third compact track-power caption and the fixed release.
+
+## Personal theme migration
+
+[O-105 and O-106](../open-points.md) distinguish the migration contract from the pack
+structure. Wait for a stable extensible schema and the owner's decision on the files.
+Keep the version 1 reader. On the first start after the switch prepare a separate copy
+beside each original outside the UI thread. Validate it before making it available.
+A retry must leave originals, unrelated neighbours and the last usable choice intact.
+A generated copy and its source represent one selectable identity.
+
+Preserve each ID and default mode, including Dimmed. Offer the other common palettes
+within the same profile. A conforming common palette must accompany the exact personal
+values in the Spurwerk extension. Retain contrast warnings and check safety fallbacks
+independently. Test inheritance, aliases, reserved IDs, unknown extensions, invalid
+data and the loader's size, depth and count limits before enabling the migration.
 
 ## Shared Fluent runtime
 
