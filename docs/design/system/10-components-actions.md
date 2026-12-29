@@ -84,7 +84,9 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
 | States | Item rest, hover, focused, disabled (kept visible), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
-| Keyboard | F10 or Alt focuses the menu bar on Windows and Linux; arrows move; Enter activates; Escape closes one level; an access key jumps to its item |
+| Keyboard | On Windows and Linux, F10 or left Alt alone focuses the bar. Arrows move between titles and through items, including unavailable commands. Enter on an unavailable command keeps the menu open and runs nothing. Explain the reason visually and in the accessible description when the command supplies one. An access key jumps to its item. Escape closes one level and restores the previous focus on leaving the menu. |
+| Tab order | The existing in-window bar sits outside the Tab order. With the stable Flieder integration, the whole bar has one Tab stop in both directions. Keep the focus return point for keyboard, access-key and pointer entry. The native macOS menu follows ADR-0056. |
+| Alt handling | Ignore right Alt, AltGr, repeats and modified Alt. Cancel a pending left Alt on any other key, pointer button, text input, wheel input or loss of focus. Releasing Alt afterwards must leave the bar alone. |
 | Pointer and touch | An item acts on release |
 | Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. On macOS AppKit exposes the native menu bar itself |
 | Announcements | None |

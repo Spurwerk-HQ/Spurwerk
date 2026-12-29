@@ -71,9 +71,14 @@ In 0.3.0 `collections::Outcome` returns the response, opened object and sort req
 The host also needs controlled selection, separate focus, choose, toggle, range and
 remove requests and, where offered, a context menu with its keyboard or pointer anchor.
 Exercise these transitions with stable row identities across sorting and filtering.
+Keep the context target only while its menu is open. Distinguish cancellation from
+a chosen command and dismiss the menu when the workspace changes.
 The overflow menu in `navigation::Bar` does not implement O-107. Retain the current
 titles until a released menu bar supports the [narrow layout](system/10-components-actions.md)
-and preserves focus, access keys and shortcut announcements.
+and preserves focus, access keys and shortcut announcements. Test the single Tab
+stop in both directions, including after scrolling. Exercise left Alt cancellation
+and a disabled Save command with and without a localised reason. Check that Escape
+restores the preceding text field after keyboard and pointer entry.
 
 Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). The 0.3.0 `dock` feature
 targets another library. Review the [hosted adapter](https://github.com/greluc/flieder/pull/5)
