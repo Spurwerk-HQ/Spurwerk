@@ -20,10 +20,35 @@ Use a 4 dip grid for layout. Strokes, corner radii and compact gaps have their o
 
 ## 2. Density and targets
 
-ADR-0072 sets the minimum target and gap in both axes. With a precise pointer use
-36/8 dip, or 28/6 only when the user explicitly asks for Compact. Use 48/12 for touch,
-mixed input and unknown capabilities. A mouse event alone cannot establish precise-only
-input. Increase controls to fit scaled text. Safety distances take precedence.
+Under ADR-0073, resolve the input capability before laying out a view. A mouse event
+alone cannot establish precise-only input. A narrow window changes the layout, never
+the minimum target. Grow controls for scaled text and preserve safety clearance.
+
+| Effective size | Actions, toggles and search | Toolbar, segments and rows | Label | Gap between independent targets |
+|---|---|---|---|---|
+| Comfortable, precise input | 36 | 32 visible in a 36 target | 14 | 8 |
+| Compact, explicit and precise only | 32 | 28 | 13 | 6 |
+| Touch, mixed or unknown | 48 | 48 | 16 | 12 |
+
+All sizes are in dip. The hybrid override in the Flieder handbook does not apply to
+Spurwerk. In a connected group draw each shared edge once and round only the outer
+corners. Keep the full target, separate focus indication and keyboard access for each
+member. Test seams and focus rings at 100 %, 150 % and 200 % in all four palettes.
+
+### Choosing the control size
+
+Settings offers a labelled group with Automatic, Compact, Comfortable and Touch.
+Show the effective size next to Automatic. Keep the saved choice selected when a
+device change overrides it and explain when large targets apply. The Tab key enters
+the group once. Arrow keys move the focus and Enter applies the choice. Each option has its
+own accessible name, selected state and focus indication. Wrap the group inside the scrolling
+settings page without clipping a label or moving the safety controls.
+
+Apply the choice immediately in each application window. Automatic resolves to
+Comfortable with precise-only input and Touch otherwise. Retain the saved choice
+when a touch device is attached, detached or temporarily unavailable. Honour it again
+as soon as the platform reports precise-only input. Do not change the user's zoom,
+text size or theme. A new installation and an upgrade from schema 1 use Automatic.
 
 The table gives the regular values before input adjustment.
 

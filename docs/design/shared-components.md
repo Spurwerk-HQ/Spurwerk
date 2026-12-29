@@ -55,38 +55,48 @@ Spurwerk assigns the shared responsibilities to the crates in its architecture.
 | `ui-kit` | All widgets, variants, styles, keyboard handling, focus and accessible feedback from `flieder-egui` | The [component tables](system/08-component-format.md), localised names, command routing, accessible canvas alternative and tests of the complete workbench |
 | `platform-native` through `ports-platform` | Pass the resolved settings to the components | Reading changes to platform colours, text scale, reduced motion and keyboard conventions |
 
-## Implementation boundary at 0.2.0
+## Host integration at 0.3.0
 
-Flieder enables `NUMBER` and adds missing `egui-*` labels on construction. A product pack
-can therefore resolve a reference that should have failed and selected the next translation.
-Keep the existing concurrent Fluent renderer and its diagnostics. Use `flieder-i18n` only
-in compatibility tests until the shared catalogue supports a host-only namespace and
-opt-in built-ins. Repeat the invalid-reference and emergency-stop fallback tests on upgrade.
+[ADR-0073](../adr/0073-flieder-host-integration.md) governs role sizes and publication
+choices. Apply the full input report before resolving the saved size. Precise-only
+devices permit 36/8 and, on request, Compact. Compact uses 32 dip for standard
+actions, toggles and searches, 28 dip for other targets and 6 dip gaps. The product
+keeps 48/12 for mixed, touch and unknown input, overriding the hybrid option.
+Preserve the choice when capabilities change. Recompute layout for text size changes.
 
-## Target for the shared Fluent runtime
+Use Flieder's public APIs where they cover the product contract. The collection
+API offers virtual rows and selection. Check the product's editing, focus, keyboard
+and accessibility behaviour before replacing each existing specialised view.
+Keep native windows and `egui_tiles` 0.19.0 (ADR-0033). The 0.3.0 `dock` feature
+targets another library. Review the [hosted adapter](https://github.com/greluc/flieder/pull/5)
+when a stable release includes it.
+A general press recogniser that rejects modal or covered controls cannot implement
+the independent emergency stop. Preserve the dedicated path and the protected
+controls, including the third compact track-power caption and the fixed release.
 
-Use `flieder-i18n` directly in `l10n` alongside the renderer-independent `flieder-design`.
-The [headless build](../plan/07-modularity-and-extensibility.md) includes `l10n`, so
-neither dependency may pull in egui. Only `ui-kit` uses the widget adapter. Its optional
-`fluent` feature exposes the same runtime as `flieder_egui::i18n`. Pass the resolved
-messages to components and keep UI dependencies out of the operation runtime.
+## Shared Fluent runtime
 
-1. Check each local language pack before building a runtime catalogue. Keep the existing
-   limits on sizes, counts and nesting, the right-to-left script warning and the rules
-   for fonts and archives. Keep the parser tests and fuzz target.
-2. Build each catalogue from the pack's FTL resources using `Catalogue::try_new_with_options`.
-   Use the pack's language tag, the adapter's numeric formatter and its setting for
-   directional isolation. Keep dates, units and number conventions with the pack.
-3. Preserve the message lookup order of ADR-0006. A user override wins, followed by
-   the bundled pack of the same language, the pack's fallback languages and finally
-   `en-GB`. Link catalogues with `Options::fallback` for missing product IDs. If a
-   translation fails to format, is blank or exceeds the output limit, apply Spurwerk's
-   fallback checks before presenting it.
-4. Use `Catalogue::label` for shared keys. For existing product messages, including
-   `settings-language`, keep the typed ID and use `Catalogue::format`. Preserve
-   translator comments, user overrides and whole sentences with variables. A language
-   change keeps focus and control identities stable. Apply the pack's overrides to
-   shared labels before the runtime fills in missing labels from its built-in set.
+Use `flieder-i18n` directly in `l10n`. The [headless build](../plan/07-modularity-and-extensibility.md)
+can format a message without linking egui. Keep each pack's language tag, declarations,
+numeric conventions, translator diagnostics and text direction warning in Spurwerk.
+
+1. Preflight sizes, counts and nesting before parsing a resource. Validate canonical
+   tags using [unic-langid 0.9.6](https://github.com/zbraniecki/unic-locale/tree/4f37b35b55ab2354319abe11db6e84fe83abe895/unic-langid).
+   This is the version already used by fluent-bundle 0.16.0 and intl-memoizer 0.5.3.
+   Its registry checksum, manifest, library and MIT and Apache-2.0 licences matched
+   the source on 29 December 2026. It has no build script or native code.
+2. Use `Catalogue::loader` with `Builtins::None`, `SharedLabels::Separate`, named
+   in-memory resources, the host number formatter and directional isolation off.
+   An absent `egui-*` reference or an unregistered `NUMBER` function must fail.
+   Count a translation only when `Catalogue::location` supplies the product value.
+   A term or a tooltip alone cannot stand in for the command.
+3. Keep the ADR-0006 chain outside the individual catalogues. Resolve user overrides,
+   the bundled pack of that language, configured fallbacks and finally `en-GB`.
+   Format variables anew in the language of each candidate. On a missing, invalid,
+   blank or excessively long result try the next pack. Test this with the Stop command.
+4. Reserve `Catalogue::label` for explicitly shared controls. Product text uses typed
+   IDs with `Catalogue::format`. Preserve comments, complete sentences, selection,
+   focus and control identities when switching languages.
 
 ## Reading the same roles in different views
 
@@ -124,7 +134,7 @@ the text edit style provider and uses the experimental theme API of egui 0.38.1.
 Recheck this dependency on upgrade. Apply the resolved palette with `appearance::apply`
 when the view's palette changes. Keep the system's scaling and motion preferences.
 
-Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/main/docs/components.md#selection-and-progress).
+Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.3.0/docs/components.md#selection-and-progress).
 Marked text uses the control colour on the resolved accent. Test the marked range against
 the field and check the outline of focused editable and read-only fields separately.
 Switch modes with focus and a selection in place. Check that the caret, range and layout
@@ -168,26 +178,44 @@ text styles intact.
 
 ## Source review on 29 December 2026
 
-[Flieder v0.2.0](https://github.com/greluc/flieder/tree/v0.2.0) is the common source.
-The SHA-256 checksums in the crates.io index matched all three downloaded archives.
-The 29 Rust source files matched the tag after line-ending normalisation. The manifests
-disable build scripts. The libraries introduce no native code, unsafe blocks or network
-clients. The adapter enables egui 0.38.1 experimental styling. Leave its optional Fluent
-feature disabled while the catalogue is under test. The underlying versions are
-fluent-bundle 0.16.0, intl-memoizer 0.5.3 and unic-langid 0.9.6.
+[Flieder UI v0.3.0](https://github.com/greluc/flieder/tree/v0.3.0) is the common source.
+The signed tag points to `08ae457e77008c198e816a45b30e89f4d4bae7fd1218c5cfc8b25fc0479317dc`.
+The SHA-256 values below match the crates.io index, downloaded archives and application
+lockfiles. Checked all 131 packaged Rust files, original manifests, licence files and
+assets against that revision. The three libraries have no build scripts, native code,
+unsafe blocks or network clients. Use one egui 0.38.1 with the experimental style API.
 
-| Registry package | Licence | Minimum Rust |
-|---|---|---|
-| [flieder-design](https://crates.io/crates/flieder-design/0.2.0) | MIT OR Apache-2.0 | 1.99 |
-| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.2.0) | MIT OR Apache-2.0 | 1.99 |
-| [flieder-egui](https://crates.io/crates/flieder-egui/0.2.0) | (MIT OR Apache-2.0) AND OFL-1.1 | 1.100 |
+| Package | Rust | Licence | SHA-256 |
+|---|---|---|---|
+| [flieder-design](https://crates.io/crates/flieder-design/0.3.0) | 1.99 | MIT OR Apache-2.0 | `9c29c655102d5be325d826ab4a465e08326c15fbbbde29214da23cee25583ae2` |
+| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.3.0) | 1.99 | MIT OR Apache-2.0 | `b6b4676813f67701d238f60856deb36185c1e3db45dbc7ce1b2f204c9de3fb77` |
+| [flieder-egui](https://crates.io/crates/flieder-egui/0.3.0) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `6ea11549cd7d97d61b5f099ebac6403b4d26d8443070398fb47fec5865738788` |
 
-The OFL part covers the existing Noto Sans Regular and SemiBold files. Keep the
-version-specific permission of O-103 under review until 31 March 2027 at the latest.
-Shared styling does not supply a virtual table or tree with the product's keyboard and
-accessibility behaviour, the native menu bridge, or a press-to-stop action. Preserve the
-working controls until the upstream public API is available and the local suite passes.
-Source review alone confers no release or accessibility approval.
+The exception in O-104 covers only the verified Noto Sans Regular and SemiBold in
+`flieder-egui` 0.3.0. Review before changing version or by 31 March 2027. The two
+font files and OFL.txt are identical to the existing host copies. The 61 Tabler SVGs
+and MIT notice match the original 3.63.0 Outline archive. The adapter exposes 47
+typed icons. An isolated host rendered each at 16, 20 and 24 dip at 100 %, 150 %
+and 200 %. All 423 masks had the expected dimensions and visible ink.
+
+For the `icons` feature, checked the additional crates.io checksums, source entry points
+and licence files at the original revisions of
+[egui_extras 0.38.1](https://github.com/emilk/egui/tree/4c9460b644b27168d16fdadf646f4390aab2250f/crates/egui_extras),
+[enum-map 3.1.0](https://codeberg.org/sugar700/enum-map/src/commit/a09d924a4afde4e2864a1df7b1438a5e6cdf3e7e/enum-map),
+[enum-map-derive 1.0.1](https://codeberg.org/sugar700/enum-map/src/commit/ccf562d340723530d54f7bdfeb1782b4ded803a7/enum-map-derive)
+and [resvg and usvg 0.50.0](https://github.com/linebender/resvg/tree/5bdbae64eefadc4bf0caa56dcf91702037929086/crates).
+All allow MIT or Apache-2.0. None require a build script or native library.
+The array initialisation, slice conversion and iteration in enum-map use unsafe Rust.
+Use only embedded, reviewed outlines through this adapter. The product SVG reader
+retains its own 0.51.0 pair and input checks. Review the two versions together.
+
+The isolated `theme-file` probe checked the four Harbour palettes, size and contrast
+failures, duplicate and unknown fields and an unsupported schema. It also confirmed
+that the shared loader accepts a product-reserved ID and rejects the existing host
+manifest. Keep the product format until a released extensible schema and a lossless
+migration cover the requirements of ADR-0010. Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.3.0/docs/design/host-acceptance.md)
+in each application. Source and simulated checks cannot establish hardware or
+screen-reader acceptance.
 
 ## Isolated check on 2026-12-28
 
