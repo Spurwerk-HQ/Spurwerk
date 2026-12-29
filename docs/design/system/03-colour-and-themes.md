@@ -212,6 +212,12 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 
 ## 11. Measured contrast
 
+When an installed theme needs both safety substitutions and other contrast warnings,
+show the replaced tokens and the number of remaining failures together in the visible
+hint and its accessible description. Compare the original ratio with the minimum.
+If they would display as the same number, describe the contrast as just below the
+minimum. Keep the exact personal values in the source pack.
+
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-29 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
 meets its minimum.
