@@ -87,7 +87,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0074](0074-portable-theme-profiles.md) | Use one portable theme profile per identity | Accepted, in part superseded by ADR-0075 | – |
 | [0075](0075-flieder-menu-release.md) | Pin Flieder UI 0.4.1 for accessible menu integration | Accepted, in part superseded by ADR-0076 | – |
 | [0076](0076-flieder-controls.md) | Use Flieder UI 0.5.0 for shared controls and print | Superseded by ADR-0077 | – |
-| [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Accepted | – |
+| [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Partly superseded by ADR-0078 | – |
+| [0078](0078-flieder-menu-accessibility.md) | Keep the full context menu accessible | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

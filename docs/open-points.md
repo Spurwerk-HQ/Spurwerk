@@ -7,7 +7,7 @@ This is the single register of open owner decisions and open verifications ([`AG
 here by ID.
 
 - **IDs** (`O-<n>`) are stable and never reused. A new point takes the next free number; the highest
-  number in use is O-112. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
+  number in use is O-113. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
   in the open changes [#394](https://github.com/Spurwerk-HQ/Spurwerk/pull/394) and
   [#397](https://github.com/Spurwerk-HQ/Spurwerk/pull/397) as of that date.
 - **Decision map:** the issue [Spurwerk-HQ/Spurwerk#4](https://github.com/Spurwerk-HQ/Spurwerk/issues/4)
@@ -129,6 +129,7 @@ here by ID.
 | O-110 | Which version and reviewed fonts apply to the menu release? | decided 2026-12-29 (@greluc) | Use Flieder 0.4.1. Limit OFL-1.1 to the verified Noto Sans Regular and SemiBold in flieder-egui =0.4.1 only. Retain the single host copy. Review on any version change and by 2027-03-31. | [ADR-0075](adr/0075-flieder-menu-release.md), O-109, ADR-0022 |
 | O-111 | Which Flieder release and font permission apply to shared controls? | decided 2026-12-29 (@greluc) | Use 0.5.0. Limit OFL-1.1 to the two verified faces in flieder-egui =0.5.0. Recheck on version change and by 2027-03-31. Defer replacing menus that require a scrollable explanation and focus return. | [ADR-0076](adr/0076-flieder-controls.md), O-107, O-110 |
 | O-112 | Which release supplies scrollable explanations? | decided 2026-12-29 (@greluc) | Use Flieder UI 0.5.1. Limit OFL-1.1 to the two verified faces in flieder-egui =0.5.1. Review on upgrade and by 2027-03-31. Use the shared menus with focus return from the explanation. Supersedes O-111. | [ADR-0077](adr/0077-flieder-menu-explanations.md), O-107 |
+| O-113 | Which menu accessibility checks govern adoption? | decided 2026-12-29 (@greluc) | Accept standard AccessKit activation on main menu titles. Retain the workbench context menu until a stable Flieder release passes the whole-menu placement tests on the separate trial branch. | [ADR-0078](adr/0078-flieder-menu-accessibility.md), O-112 |
 
 ## Operational safety
 
