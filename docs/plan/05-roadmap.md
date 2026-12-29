@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-28.
+> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-29.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -1021,6 +1021,14 @@ the reference hardware (R-SAFE-11); every class of stop input that 1.0 supports 
 run on real equipment and its model is in the hardware compatibility list (O-69); no third-party
 data in any release artefact (O-23); install,
 update, uninstall and leftover checks passed on every platform and architecture.
+
+### Flieder acceptance across milestones
+
+For R-UI-10 and R-UI-14 to R-UI-27 check the [host and shared API boundary](../design/shared-components.md)
+at each UI milestone. Verify touch and precise input, fixed preferences, System, all four palettes,
+Dimmed, custom accents, motion, catalogue fallback and the independent stop where present.
+For R-DOC-9 and R-IO-12 check each applicable screen edition and the light paper proof.
+Track native and assistive-technology evidence separately from automated contrast tests.
 
 ## 4. Requirement coverage
 

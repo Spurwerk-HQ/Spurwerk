@@ -1,6 +1,6 @@
 # Flieder UI in Spurwerk
 
-> **Doc type:** Living reference — binding integration target. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — binding integration target. Last reviewed: 2026-12-29.
 
 [ADR-0071](../adr/0071-flieder-ui.md) sets [Flieder UI](https://github.com/greluc/flieder)
 and the four common modes as the target. All participating applications will take their themes
@@ -55,7 +55,15 @@ Spurwerk assigns the shared responsibilities to the crates in its architecture.
 | `ui-kit` | All widgets, variants, styles, keyboard handling, focus and accessible feedback from `flieder-egui` | The [component tables](system/08-component-format.md), localised names, command routing, accessible canvas alternative and tests of the complete workbench |
 | `platform-native` through `ports-platform` | Pass the resolved settings to the components | Reading changes to platform colours, text scale, reduced motion and keyboard conventions |
 
-## One Fluent runtime
+## Implementation boundary at 0.2.0
+
+Flieder enables `NUMBER` and adds missing `egui-*` labels on construction. A product pack
+can therefore resolve a reference that should have failed and selected the next translation.
+Keep the existing concurrent Fluent renderer and its diagnostics. Use `flieder-i18n` only
+in compatibility tests until the shared catalogue supports a host-only namespace and
+opt-in built-ins. Repeat the invalid-reference and emergency-stop fallback tests on upgrade.
+
+## Target for the shared Fluent runtime
 
 Use `flieder-i18n` directly in `l10n` alongside the renderer-independent `flieder-design`.
 The [headless build](../plan/07-modularity-and-extensibility.md) includes `l10n`, so
@@ -88,27 +96,17 @@ System contrast from platform colours at run time. It never saves System contras
 The workbench, plan canvas and control panel can each resolve their own theme. A shared
 component receives the roles for its view without changing another view's style.
 
-Represent Spurwerk's deep violet `#3C1F66` with
-`Theme::Custom(Rgb::new(0x3c, 0x1f, 0x66))` and compact density. The common Violet
-preset has its own seed. Preserve the chosen colour and density across mode changes.
-A personal profile takes precedence over a team profile, then the product default.
-An accent never indicates track occupancy or a signal aspect.
+[ADR-0072](../adr/0072-flieder-brand-and-media.md) applies the shared palettes to the
+four standard appearances. On first use follow System, with Dark as the fallback. Preserve
+a fixed personal choice, including the accent. Resolve platform contrast colours only in
+System. Keep the separate Dimmed profile. For ordinary controls use the mode's `accent` for
+links, edges and focus, `accent_fill` for primary commands and `on_accent` for their labels.
+A row uses `selection` with its own indicator. The deep brand field is reserved for identity.
+Do not infer safety or occupancy from any of these roles.
 
-Resolve the pack's tokens for each surface. On a primary [button](system/10-components-actions.md)
-in Dark, white text and a lighter violet outline keep the deep violet fill legible.
-
-| Shared palette role | Spurwerk mapping |
-|---|---|
-| `accent_fill` | `accent.fill` sets the primary action surface. Keep the resolved value of the current pack. |
-| `on_accent` | `accent.on-fill` sets the text and symbols on that surface. Check the pair together, including Dimmed. |
-| `accent` | Use `accent.edge` on a control outline. Resolve `text.link` and the [two-tone focus indicator](system/05-layout-and-density.md) separately wherever their colours differ. Keep the selection bar distinct from focus. |
-
-Use `Surfaces::for_mode` and `Profile::palette_with_surfaces` when supplying backgrounds
-before resolving a shared accent. Check the resulting roles with `Palette::validate` after
-any further mapping. Its common pairs supplement the pack's own checks. For example,
-`accent.edge` is an outline with a 3:1 minimum. It cannot automatically serve as the
-foreground of a link. Where roles differ, require separate inputs in Flieder UI before
-adopting the component.
+Use the branded style for the standard modes. For the other profiles pass the resolved
+surface and ink roles to the palette API. Respect any more specific host roles for safety,
+per-view alternatives, custom packs and two-tone focus. Verify each after compositing.
 
 A user pack with low contrast gets a warning. A failing safety token takes the first passing
 value up the base chain. For [safety controls](system/16-safety-controls.md), require
@@ -167,6 +165,29 @@ text styles intact.
    the 800 × 600 dip window and 320 dip panels at 100 % and 200 % in both languages.
    Switch to a partial `de-AT` pack and verify fallback to `de-DE` without changing stored
    values. Exercise the final `en-GB` fallback with an incomplete test pack.
+
+## Source review on 29 December 2026
+
+[Flieder v0.2.0](https://github.com/greluc/flieder/tree/v0.2.0) is the common source.
+The SHA-256 checksums in the crates.io index matched all three downloaded archives.
+The 29 Rust source files matched the tag after line-ending normalisation. The manifests
+disable build scripts. The libraries introduce no native code, unsafe blocks or network
+clients. The adapter enables egui 0.38.1 experimental styling. Leave its optional Fluent
+feature disabled while the catalogue is under test. The underlying versions are
+fluent-bundle 0.16.0, intl-memoizer 0.5.3 and unic-langid 0.9.6.
+
+| Registry package | Licence | Minimum Rust |
+|---|---|---|
+| [flieder-design](https://crates.io/crates/flieder-design/0.2.0) | MIT OR Apache-2.0 | 1.99 |
+| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.2.0) | MIT OR Apache-2.0 | 1.99 |
+| [flieder-egui](https://crates.io/crates/flieder-egui/0.2.0) | (MIT OR Apache-2.0) AND OFL-1.1 | 1.100 |
+
+The OFL part covers the existing Noto Sans Regular and SemiBold files. Keep the
+version-specific permission of O-103 under review until 31 March 2027 at the latest.
+Shared styling does not supply a virtual table or tree with the product's keyboard and
+accessibility behaviour, the native menu bridge, or a press-to-stop action. Preserve the
+working controls until the upstream public API is available and the local suite passes.
+Source review alone confers no release or accessibility approval.
 
 ## Isolated check on 2026-12-28
 

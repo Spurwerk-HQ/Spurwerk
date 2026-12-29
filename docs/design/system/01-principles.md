@@ -1,6 +1,6 @@
 # Principles
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-09.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 Every rule of the design system serves one of these principles; where two rules conflict, the
 principle earlier in this list wins, so safety always comes first (ADR-0011). The sources are the
@@ -38,8 +38,8 @@ The UI looks like an instrument, not like a poster.
 
 ## 5. The accent marks interaction only
 
-The deep violet marks the primary action, the selection, the focus, the active tool and links. It
-never marks a state, a status, a finding or a large surface, and it never decorates
+The accent distinguishes the primary action, selection, focus, active tool and links.
+Keep it separate from status, findings, large surfaces and decoration
 ([03](03-colour-and-themes.md) §5; synthesis §2.4).
 
 ## 6. One primary action per context
@@ -54,10 +54,10 @@ Edits are commands that can be undone. Only a consequential action that cannot b
 confirmation, and the dialog names the consequence in its button (synthesis §2.1; part 01 §2.3 of
 the research, SC 3.3.4).
 
-## 8. Dense, not cramped
+## 8. Size for the input device
 
-A desktop workbench shows much at once: compact rows by default, with targets of at least 24 dip
-and touch targets of at least 40 dip where the control panel and throttles are used by touch
+Use 36 dip targets for precise input and 48 dip for touch, mixed or unknown devices.
+Offer 28 dip compact controls only on request with precise input
 ([05](05-layout-and-density.md) §2).
 
 ## 9. One app with platform-shaped edges

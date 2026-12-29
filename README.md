@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+Spurwerk by greluc follows the [Flieder design system](docs/design/shared-components.md).
+
 > Planning phase: there is no code and no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's
