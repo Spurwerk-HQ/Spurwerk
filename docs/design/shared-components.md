@@ -206,8 +206,10 @@ and licence files at the original revisions of
 and [resvg and usvg 0.50.0](https://github.com/linebender/resvg/tree/5bdbae64eefadc4bf0caa56dcf91702037929086/crates).
 All allow MIT or Apache-2.0. None require a build script or native library.
 The array initialisation, slice conversion and iteration in enum-map use unsafe Rust.
-Use only embedded, reviewed outlines through this adapter. The product SVG reader
-retains its own 0.51.0 pair and input checks. Review the two versions together.
+Use only embedded, reviewed outlines through this adapter. Corrected 2026-12-29:
+the desktop dependency tree contains only the 0.50.0 pair. The existing 0.51.0 pair
+is used by the packaging tool in the application workspaces. Theme artwork remains
+subject to ADR-0010 rule 10. Review the two versions together.
 
 The isolated `theme-file` probe checked the four Harbour palettes, size and contrast
 failures, duplicate and unknown fields and an unsupported schema. It also confirmed
