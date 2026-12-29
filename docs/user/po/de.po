@@ -676,6 +676,10 @@ msgid "Choose _Float_ in the menu of the panel, for example to show it on a seco
 msgstr "Wähle im Menü des Panels _Eigenes Fenster_, zum Beispiel um es auf einem zweiten Monitor zu zeigen. Schließe das Fenster, um das Panel ins Hauptfenster zurückzuholen. Ein eigenes Fenster gehört zu seinem Arbeitsbereich und ist ausgeblendet, solange du in einem anderen arbeitest."
 
 #: src/workbench.md
+msgid "Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader."
+msgstr "Mit den Pfeiltasten wechselst du zwischen Tabellenzellen. Ob du die Zeilennummer und die Gesamtzahl der Zeilen hörst, hängt von deinem System und deinem Screenreader ab."
+
+#: src/workbench.md
 msgid "Screen readers cannot read a floating window yet. Keep panels in the main window if you use one."
 msgstr "Screenreader können ein eigenes Fenster noch nicht vorlesen. Lass die Panels im Hauptfenster, wenn du einen verwendest."
 

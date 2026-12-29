@@ -17,6 +17,9 @@ and safety colours.
 Settings show any safety colour replacements alongside other contrast warnings
 for personal themes.
 
+Tables report the current row position and total row count to assistive technology,
+including when you sort the rows.
+
 Choose the control size in Settings. Touch, mixed or unknown devices keep the
 larger targets. The offline guide offers separate screen and print colours and a
 choice of A4 portrait or landscape. The language link opens the same chapter even

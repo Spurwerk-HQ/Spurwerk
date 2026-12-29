@@ -97,6 +97,8 @@ Choose *Float* in the menu of the panel, for example to show it on a second moni
 window to bring the panel back into the main window. A floating window belongs to its workspace and
 is hidden while you work in another one.
 
+Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader.
+
 Screen readers cannot read a floating window yet. Keep panels in the main window if you use one.
 
 On Linux with Wayland, the desktop decides where a window appears, so Spurwerk cannot put windows
