@@ -281,7 +281,7 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 
 | Crate | Responsibility |
 |---|---|
-| `ui-kit` | Implements the design system (§7.8, R-UI-23) by composing Flieder UI widgets, including the table and tree (§10). Supplies the resolved theme, icons, object identities and accessible names. Renders the declared views and contributions of `ports-component`. Draws the menu bar in the window on Windows and Linux from the same description that `platform-native` turns into the macOS menu bar (ADR-0056). |
+| `ui-kit` | Implements the design system (§7.8, R-UI-23) with Flieder UI styling. Keep existing controls, including table and tree, until their Flieder variants cover the contracts (§10). Supplies the resolved theme, icons, object identities and accessible names. Renders the declared views and contributions of `ports-component`. Draws the menu bar in the window on Windows and Linux from the same description that `platform-native` turns into the macOS menu bar (ADR-0056). |
 | `ui-translator-tools` | The language selector with each language's completeness, template export, pack check and reload (R-L10N-6 to R-L10N-8), on top of `l10n`. |
 | `ui-theme-tools` | The theme selector, gallery, theme check and theme editor (R-UI-17, R-UI-18), on top of `theme`. |
 | `ui-canvas` | The 2D plan viewport (§7.2): wgpu paint callback, retained tessellation, level of detail, spatial index, tools and overlays. |
@@ -1099,14 +1099,13 @@ spikes.
   the deviations that egui forces.
   `ui-kit` implements its components by composition. The gallery (R-UI-17) shows them.
   A UI change that needs something new changes the design system first.
-- **[Flieder UI](../design/shared-components.md)** (ADR-0071, O-102): `theme`
-  uses the `flieder-design` themes. `l10n` uses the renderer-independent `flieder-i18n`
-  Fluent runtime with the language packs and per-message fallback of §7.6. Only `ui-kit`
-  binds `flieder-egui` widgets to the resolved Spurwerk profile. Keep the four common modes
-  alongside Dimmed and System contrast (§7.7), the local pack formats and the independent
-  safety controls. Implement and test all new or changed widgets, variants, interactions
-  and supporting APIs in Flieder UI before integration, including those for Spurwerk alone.
-  Each release passes the existing dependency review before adoption.
+- **[Flieder UI](../design/shared-components.md)** (ADR-0071, ADR-0072). The
+  `theme`, `l10n` and `ui-kit` boundaries take `flieder-design`, `flieder-i18n` and
+  `flieder-egui` respectively at the same reviewed version. The language binding stays test-only until
+  the shared catalogue can disable built-ins and automatic labels. System resolves to a standard
+  appearance or platform colours. A fixed choice can also be Dimmed or a user pack.
+  Use the shared component API first. The current controls retain their keyboard,
+  accessibility and safety contracts until the corresponding shared variants pass review.
 - **Accessibility layer:** AccessKit (R-UI-4) exposes every `ui-kit` component with name, role,
   state and value. The plan canvas and the control panel expose their objects as accessibility
   nodes, with focusable objects, an object list and the inspector as the accessible alternative
@@ -1114,7 +1113,7 @@ spikes.
   The M0 spike verified that it reaches the screen readers, with NVDA and Narrator on Windows and
   with Orca on Linux, with gaps in egui's own widgets that `ui-kit` fills through
   Flieder UI. On Linux, AccessKit's AT-SPI adapter does not yet pass a drop-down list's
-  choice and expanded state or a value text. Until it does, `ui-kit` uses Flieder UI to give
+  choice and expanded state or a value text. Until it does, `ui-kit` must give
   Orca the choice as a selected child of the field (O-37). macOS follows once a Mac is
   available (O-74).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where

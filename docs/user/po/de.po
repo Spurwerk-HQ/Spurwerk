@@ -88,6 +88,10 @@ msgid "This guide comes with the program and works without an internet connectio
 msgstr "Dieses Handbuch wird mit dem Programm geliefert und funktioniert ohne Internetverbindung. Spurwerk sendet nichts über das Netz, und das Handbuch auch nicht."
 
 #: src/index.md
+msgid "Open _Appearance_ to choose colours for this page. _System_ follows your browser on screen and uses a dark background in print preview. Select _Light paper_ to print on white."
+msgstr "Wähle unter *Darstellung* die Farben für diese Seite. *System* folgt am Bildschirm deinem Browser und verwendet in der Druckvorschau einen dunklen Hintergrund. Aktiviere *Helles Papier*, um auf Weiß zu drucken."
+
+#: src/index.md
 msgid "You want to"
 msgstr "Du möchtest"
 
@@ -2620,12 +2624,12 @@ msgid "**Language:** English and German come with the program. Every language is
 msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
 
 #: src/languages.md
-msgid "**Follow the look of the system:** light or dark and high contrast change with the settings of Windows or of your Linux desktop. You choose which theme stands for light and which for dark. With a contrast theme of Windows, Spurwerk uses its colours. On macOS, choose the theme yourself for now."
-msgstr "**Dem Aussehen des Systems folgen:** Hell oder Dunkel und hoher Kontrast wechseln mit den Einstellungen von Windows oder deines Linux-Desktops. Du wählst, welches Theme für Hell steht und welches für Dunkel. Mit einem Kontrastdesign von Windows verwendet Spurwerk dessen Farben. Unter macOS wählst du das Theme vorerst selbst."
+msgid "**Follow the look of the system** is on by default. Spurwerk follows the light, dark and high contrast settings your system reports. You can choose a _Light theme_ and a _Dark theme_. On Windows, Spurwerk also follows the colours of a contrast theme. If your system reports no preference, Spurwerk uses _Theme_, initially _Dark_."
+msgstr "**Dem Aussehen des Systems folgen** ist zunächst eingeschaltet. Spurwerk übernimmt die Einstellungen für Hell, Dunkel und hohen Kontrast, die dein System meldet. Du kannst ein *Helles Theme* und ein *Dunkles Theme* wählen. Unter Windows übernimmt Spurwerk auch die Farben eines Kontrastdesigns. Meldet dein System keine Vorliebe, verwendet Spurwerk die Auswahl unter *Theme*, zunächst *Dunkel*."
 
 #: src/languages.md
-msgid "**Theme:** the colours of the program. _Dark_ and _Light_ suit most rooms, _Dimmed_ a dark layout room. The two themes with high contrast make text and symbols as easy to see as they can be."
-msgstr "**Theme:** die Farben des Programms. _Dunkel_ und _Hell_ passen zu den meisten Räumen, _Gedimmt_ zu einem dunklen Anlagenraum. Die beiden Themes mit hohem Kontrast machen Text und Symbole so gut erkennbar wie möglich."
+msgid "**Theme** sets a fixed palette when you switch off _Follow the look of the system_. Choose _Dark_ or _Light_, _Dimmed_ for a dark layout room, or one of the two high contrast themes."
+msgstr "**Theme** legt die Farben fest, wenn du *Dem Aussehen des Systems folgen* ausschaltest. Wähle *Dunkel* oder *Hell*, *Gedimmt* für einen dunklen Anlagenraum oder eines der beiden Themes mit hohem Kontrast."
 
 #: src/languages.md
 msgid "**Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks for it."
@@ -2852,8 +2856,8 @@ msgid "**Scale** enlarges everything in the window up to 200 %. It adds to the s
 msgstr "**Skalierung** vergrößert alles im Fenster auf bis zu 200 %. Sie kommt zur Skalierung des Systems hinzu."
 
 #: src/accessibility.md
-msgid "**Theme** changes the colours."
-msgstr "**Theme** ändert die Farben."
+msgid "**Follow the look of the system** is on by default. Switch it off to choose a fixed _Theme_, such as _Dimmed_ for a dark room."
+msgstr "**Dem Aussehen des Systems folgen** ist zunächst eingeschaltet. Schalte es aus, um ein festes *Theme* zu wählen, etwa *Gedimmt* für einen dunklen Raum."
 
 #: src/accessibility.md
 msgid "**Mouse wheel zooms** lets you zoom without holding a key."

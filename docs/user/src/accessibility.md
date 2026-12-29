@@ -7,7 +7,8 @@ Spurwerk is made to be used without a mouse, with a screen reader and with littl
 Open the settings with *File > Settings*. On Linux, they are called *Preferences*.
 
 - **Scale** enlarges everything in the window up to 200 %. It adds to the scale of the system.
-- **Theme** changes the colours.
+- **Follow the look of the system** is on by default. Switch it off to choose a fixed
+  *Theme*, such as *Dimmed* for a dark room.
 - **Mouse wheel zooms** lets you zoom without holding a key.
 - **Shortcuts** gives every command the keys that you can reach.
 

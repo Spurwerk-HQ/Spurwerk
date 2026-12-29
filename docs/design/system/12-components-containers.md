@@ -8,6 +8,12 @@ tests of [10](10-components-actions.md). The notice band is in [16](16-safety-co
 Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to §2.9 and parts 01
 §7, 02 §7 and §8 and 03 §3 of the research.
 
+Apply the [density rules](05-layout-and-density.md#2-density-and-targets) to narrow
+groups. Keep the menu reachable and let an overflowing strip scroll to the focused tab.
+Use the full accessible name and tooltip for an abbreviated tab. A shared overflow
+chooser and responsive panes require a compatible Flieder UI release. Preserve the
+saved docking arrangement as the window changes size.
+
 ## 1. Window and docked panel
 
 | Field | Content |

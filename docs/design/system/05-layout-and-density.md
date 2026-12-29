@@ -1,13 +1,13 @@
 # Layout and density
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 Base unit, spacing, sizes, shape, lines and the rules for small windows. Sources: the
 [synthesis](../research/05-synthesis.md) §2.6 and §2.7.
 
 ## 1. Base unit and spacing
 
-Every position and size is a multiple of the base unit of 4 dip, except stroke widths.
+Use a 4 dip grid for layout. Strokes, corner radii and compact gaps have their own sizes.
 
 | Token | dip | Used for |
 |---|---|---|
@@ -20,14 +20,19 @@ Every position and size is a multiple of the base unit of 4 dip, except stroke w
 
 ## 2. Density and targets
 
-Compact by default, as a desktop workbench needs (decided by @greluc on 2026-12-09).
+ADR-0072 sets the minimum target and gap in both axes. With a precise pointer use
+36/8 dip, or 28/6 only when the user explicitly asks for Compact. Use 48/12 for touch,
+mixed input and unknown capabilities. A mouse event alone cannot establish precise-only
+input. Increase controls to fit scaled text. Safety distances take precedence.
+
+The table gives the regular values before input adjustment.
 
 | Token | dip | Used for |
 |---|---|---|
-| `size.control` | 28 | Height of buttons, fields, drop-downs and list rows at a UI scale of 100 % |
-| `size.row-dense` | 24 | Rows of read-mostly tables and the object list |
-| `size.target-min` | 24 | The smallest pointer target anywhere (WCAG 2.2 SC 2.5.8) |
-| `size.touch-target` | 40 | Targets of the control panel and the throttles when used by touch |
+| `size.control` | 36 | Height of buttons, fields, drop-downs and list rows at a UI scale of 100 % |
+| `size.row-dense` | 36 | Rows of read-mostly tables and the object list |
+| `size.target-min` | 36 | Regular pointer target |
+| `size.touch-target` | 48 | Every target with touch, mixed or unknown input |
 | `size.safety-min` | 48 | The smallest side of the emergency-stop and track-power controls |
 | `size.panel-cell` | 32 | A cell of the control-panel grid at a zoom of 100 % ([15](15-control-panel-and-throttle.md) §2) |
 | `size.handle` | 8 | The drawn size of a selection handle on a canvas; it is hit within `size.target-min` |
@@ -35,7 +40,7 @@ Compact by default, as a desktop workbench needs (decided by @greluc on 2026-12-
 - A control's height is its text's line height plus padding ([04](04-typography.md) §6); the
   values above are what that gives at 100 %.
 - WCAG 2.2 accepts a smaller target when enough space surrounds it; the design system uses no
-  target smaller than 24 dip, so the exception is never needed.
+  ordinary control smaller than 28 dip, so the exception is never needed.
 - The emergency stop and track power stand apart from the edges of the window and from other
   controls by at least `space.4`; [16](16-safety-controls.md) §2 places them.
 - Icon sizes and the icon stroke are in [09](09-iconography.md) §2.
@@ -44,7 +49,7 @@ Compact by default, as a desktop workbench needs (decided by @greluc on 2026-12-
 
 | Token | dip | Used for |
 |---|---|---|
-| `radius.control` | 2 | Buttons, fields, drop-downs, check boxes, chips, tooltips |
+| `radius.control` | 6 | Buttons, fields, drop-downs, check boxes, chips, tooltips |
 | `radius.none` | 0 | Panels, tables, canvases, menus, popovers, docked windows, the selection |
 
 Round shapes only where the shape carries meaning: radio buttons, signal lamps and round knobs.
