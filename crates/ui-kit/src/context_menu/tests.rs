@@ -123,6 +123,20 @@ fn a_secondary_click_opens_the_menu_at_the_pointer() {
 }
 
 #[test]
+fn a_secondary_click_leaves_enter_waiting_for_a_choice() {
+    let mut harness = window();
+    click(&mut harness, pos2(120.0, 60.0), PointerButton::Secondary);
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    assert!(has_menu(&harness));
+    assert!(harness.state().chosen.is_none());
+    press(&mut harness, Modifiers::NONE, Key::ArrowDown);
+    assert_eq!(focused(&harness).as_deref(), Some("Cut"));
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    assert_eq!(harness.state().chosen.map(CommandId::as_str), Some("cut"));
+    assert!(!has_menu(&harness));
+}
+
+#[test]
 fn keys_open_the_menu_at_the_object_in_focus() {
     let shift_f10 = (Modifiers::SHIFT, Key::F10);
     for (modifiers, key) in [shift_f10, (Modifiers::NONE, Key::Menu)] {
