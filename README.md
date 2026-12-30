@@ -28,6 +28,7 @@ including when you sort the rows.
 Flieder 0.9.0 distinguishes workspaces from local views. Choose the control size
 in Settings. Automatic starts at Comfortable and uses Touch on confirmed touch
 devices. On mixed devices you can also choose Compact or Comfortable.
+In narrow panels the throttle and accessory controls wrap to keep their full size.
 
 The offline guide and website keep a margin on narrow screens and wrap the
 header controls. Choose screen and print colours separately and print in A4

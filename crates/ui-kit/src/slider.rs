@@ -87,6 +87,12 @@ impl<'a> Slider<'a> {
         self
     }
 
+    /// Minimum diameter before Flieder adds the thumb outline.
+    pub(crate) fn throttle_minimum(kit: &Kit) -> f32 {
+        kit.length(LengthToken::SizeControl)
+            .max(kit.length(LengthToken::SizeTouchTarget))
+    }
+
     /// Draws the track and returns a proposed adjustment.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: f64) -> Option<f64> {
         let id = ui.make_persistent_id(self.key);
@@ -104,9 +110,7 @@ impl<'a> Slider<'a> {
             slider = slider.vertical();
         }
         if self.face == SliderFace::Throttle {
-            let diameter = kit
-                .length(LengthToken::SizeControl)
-                .max(kit.length(LengthToken::SizeTouchTarget));
+            let diameter = Self::throttle_minimum(kit);
             slider = slider
                 .external_labels()
                 .touch_thumb()

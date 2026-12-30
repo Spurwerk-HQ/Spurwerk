@@ -1,6 +1,6 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 How the control panel draws and operates the layout, how a throttle drives one locomotive or
 train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
@@ -117,6 +117,7 @@ has a shape, which a theme cannot change:
 | Purpose | Driving one locomotive, consist or train by hand (R-CTL-2, R-AUT-2). Not the emergency stop |
 | Anatomy | Header (name, address, control mode, backend label), a notice while the locomotive does not drive, speed control, speed readout, choice of the direction, stop button, function grid, the train-camera section when the vehicle, or one in its train, has a train camera, and "Let go" at the foot |
 | Variants | Speed control as a vertical slider (default) or a rotary knob, picked in the settings; both have one value and the same keys |
+| Narrow panels | Use Flieder’s responsive toolbar. Measure the slider including its outline and reserve space for the translated Stop button. If both cannot fit with their gap, place the readout, Stop and direction below the slider. Keep the same focus order and control sizes. |
 | Sizes | Speed readout `type.speed`; function buttons `size.control` with a pointer, `size.touch-target` with touch; the slider's thumb and the knob at least `size.touch-target` |
 | States | Manual: operable. Automatic: read-only, labelled "Driven by automation" (R-AUT-3). No vehicle: empty state with "Choose a locomotive". Lost connection: read-only with the error symbol and text |
 | Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions use the toggle button ([10](10-components-actions.md) §2), the direction the radio group ([11](11-components-input.md) §4) |
@@ -205,6 +206,7 @@ has a shape, which a theme cannot change:
 | Purpose | Switches one accessory with two positions by its DCC address and shows how it is set (R-HW-4). For testing and for layouts without a control panel; the control panel (§4) switches the Turnouts of a layout |
 | Anatomy | A framed card: name, state line, the buttons "Straight" and "Diverging", below them "Remove" |
 | Variants | None |
+| Narrow panels | Put each position in a separate Flieder toolbar group. When the measured labels and gap do not fit, move the second button below the first. Keep both targets at full size. |
 | Sizes | Ten control heights wide and never wider than the panel, as a throttle in the panel (§6); buttons `size.control` |
 | States | Reported: the position in words. Not reported: question mark and "Position unknown". Told and not reported yet: the busy symbol and both positions, "Reported: straight, told: diverging". Connection lost or emergency stop not released: the position buttons are disabled, "Remove" is not |
 | Component tokens | None of its own: `border.hairline` for the frame, `text.primary`, `text.secondary` for the symbol |

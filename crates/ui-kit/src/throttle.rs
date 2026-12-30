@@ -14,6 +14,7 @@ use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
+use flieder_egui::responsive::Toolbar;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -177,16 +178,34 @@ impl<'a> Throttle<'a> {
             });
         }
         let has_control = self.state.control == ThrottleControl::Full;
-        let ((speed, place), main) = ui
-            .horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space4);
-                let shown = match steered {
-                    Some(ThrottleInput::Speed(speed)) => speed,
-                    _ => self.state.speed,
+        let shown = match steered {
+            Some(ThrottleInput::Speed(speed)) => speed,
+            _ => self.state.speed,
+        };
+        let (place, input) = ui
+            .scope(|ui| {
+                let gap = kit.length(LengthToken::Space4);
+                ui.spacing_mut().item_spacing.x = gap;
+                let width = Slider::throttle_minimum(kit);
+                let room = ui.available_width();
+                let minimum = Button::new("stop", self.texts.stop).action_width(ui, kit);
+                let mut row = Toolbar::new(ui, id.with("controls"));
+                let (speed, place) = row.group(id.with("slider"), width, |ui| {
+                    let speed =
+                        ui.add_enabled_ui(has_control, |ui| self.show_speed(ui, kit, shown));
+                    (speed.inner, speed.response.rect)
+                });
+                let remaining = room - width.max(place.width()) - gap;
+                let main = if remaining >= minimum {
+                    remaining
+                } else {
+                    room
                 };
-                let speed = ui.add_enabled_ui(has_control, |ui| self.show_speed(ui, kit, shown));
-                let main = ui.vertical(|ui| self.show_main(ui, kit, id));
-                ((speed.inner, speed.response.rect), main.inner)
+                let controls = row.group(id.with("main"), main, |ui| {
+                    ui.vertical(|ui| self.show_main(ui, kit, id)).inner
+                });
+                let _layout = row.finish();
+                (place, speed.or(controls))
             })
             .inner;
         let buttons = ui.vertical(|ui| {
@@ -196,7 +215,7 @@ impl<'a> Throttle<'a> {
             functions.or(self.show_let_go(ui, kit, id))
         });
         Shown {
-            input: speed.or(main).or(buttons.inner),
+            input: input.or(buttons.inner),
             speed: place,
             buttons: buttons.response.rect,
         }

@@ -736,6 +736,10 @@ msgid "Enter the address of a locomotive in the field _Locomotive address_ and p
 msgstr "Gib die Adresse einer Lokomotive in das Feld _Lokadresse_ ein und drücke die Eingabetaste oder wähle _Fahren_. Füge für jede Lokomotive, die du fahren willst, einen Fahrregler hinzu. Alle arbeiten gleichzeitig."
 
 #: src/driving.md
+msgid "In a narrow panel, scroll below the speed control to find the speed, _Stop_ and the direction buttons."
+msgstr "Scrolle in einem schmalen Panel unter den Geschwindigkeitsregler. Dort findest du die Geschwindigkeit, _Halt_ und die Richtungstasten."
+
+#: src/driving.md
 msgid "Drive a locomotive"
 msgstr "Eine Lokomotive fahren"
 
@@ -850,6 +854,10 @@ msgstr "Weichen und anderes Zubehör schalten"
 #: src/driving.md
 msgid "Open the panel _Accessories_. Enter the address of a turnout, a signal or another accessory in the field _Accessory address_ and press Enter or choose _Add_. Then choose _Straight_ or _Diverging_. For a signal, _Straight_ means proceed and _Diverging_ means stop."
 msgstr "Öffne das Panel _Zubehör_. Gib die Adresse einer Weiche, eines Signals oder eines anderen Zubehörs in das Feld _Zubehöradresse_ ein und drücke die Eingabetaste oder wähle _Hinzufügen_. Wähle dann _Gerade_ oder _Abzweig_. Bei einem Signal bedeutet _Gerade_ Fahrt und _Abzweig_ Halt."
+
+#: src/driving.md
+msgid "If the panel is narrow, _Diverging_ appears below _Straight_."
+msgstr "In einem schmalen Panel steht _Abzweig_ unter _Gerade_."
 
 #: src/driving.md
 msgid "The line above the buttons shows the position that the command station has reported, not the one that you chose. Until the command station answers, it shows both. If no answer comes within three seconds, the position is unknown."

@@ -11,6 +11,8 @@ Enter the address of a locomotive in the field *Locomotive address* and press En
 *Drive*. Add a throttle for every locomotive that you want to drive. All of them work at the same
 time.
 
+In a narrow panel, scroll below the speed control to find the speed, *Stop* and the direction buttons.
+
 ## Drive a locomotive {#drive}
 
 Click the speed control or go into the throttle with Tab. Then the keys below work.
@@ -54,6 +56,8 @@ Bring the locomotive to a stop and choose *Let go* at the bottom of its throttle
 Open the panel *Accessories*. Enter the address of a turnout, a signal or another accessory in the
 field *Accessory address* and press Enter or choose *Add*. Then choose *Straight* or *Diverging*. For
 a signal, *Straight* means proceed and *Diverging* means stop.
+
+If the panel is narrow, *Diverging* appears below *Straight*.
 
 The line above the buttons shows the position that the command station has reported, not the one that
 you chose. Until the command station answers, it shows both. If no answer comes within three seconds,

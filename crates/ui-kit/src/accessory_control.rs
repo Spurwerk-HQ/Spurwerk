@@ -9,6 +9,7 @@ use eframe::egui::IdSalt;
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Live;
+use flieder_egui::responsive::Toolbar;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -149,15 +150,21 @@ impl<'a> AccessoryControl<'a> {
         let mut set = None;
         let mut has_focus = false;
         ui.add_enabled_ui(is_operable, |ui| {
-            ui.horizontal(|ui| {
-                for (position, label) in AccessoryPosition::ALL.iter().zip(self.texts.positions) {
-                    let button = Button::new(position, label).show(ui, kit);
-                    has_focus |= button.has_focus();
-                    if button.clicked() {
-                        set = Some(AccessoryInput::Set(*position));
-                    }
-                }
+            let id = ui.make_persistent_id("positions");
+            let buttons = self.texts.positions.map(|label| {
+                let action = Button::new("position", label);
+                let width = action.action_width(ui, kit);
+                (action, width)
             });
+            let mut row = Toolbar::new(ui, id);
+            for (position, (action, width)) in AccessoryPosition::ALL.iter().zip(buttons) {
+                let button = row.group(id.with(position), width, |ui| action.show(ui, kit));
+                has_focus |= button.has_focus();
+                if button.clicked() {
+                    set = Some(AccessoryInput::Set(*position));
+                }
+            }
+            let _layout = row.finish();
         });
         (set, has_focus)
     }
@@ -180,22 +187,50 @@ mod tests {
         inputs: Vec<AccessoryInput>,
     }
 
+    fn turnout_control() -> AccessoryControl<'static> {
+        let texts = AccessoryTexts {
+            name: "Accessory 5",
+            state: "Position unknown",
+            positions: ["Straight", "Diverging"],
+            remove: "Remove",
+        };
+        AccessoryControl::new(5, texts, AccessoryReport::Unknown)
+    }
+
     fn turnout(platform: crate::platform::Platform) -> Harness<'static, Turnout> {
         let turnout = Turnout {
             access: AccessoryAccess::Operable,
             inputs: Vec::new(),
         };
         test_kit::harness(platform, turnout, |ui, kit, turnout| {
-            let texts = AccessoryTexts {
-                name: "Accessory 5",
-                state: "Position unknown",
-                positions: ["Straight", "Diverging"],
-                remove: "Remove",
-            };
-            let control = AccessoryControl::new(5, texts, AccessoryReport::Unknown);
+            let control = turnout_control();
             let input = control.access(turnout.access).show(ui, kit);
             turnout.inputs.extend(input);
         })
+    }
+
+    #[test]
+    fn narrow_cards_keep_both_positions_at_touch_size_on_separate_lines() {
+        let harness = test_kit::harness_with(test_kit::touch_kit(), (), |ui, kit, ()| {
+            ui.set_width(96.0);
+            let control = turnout_control();
+            let _ = control.show(ui, kit);
+        });
+        let straight = harness
+            .get_by_role_and_label(Role::Button, "Straight")
+            .rect();
+        let other = harness
+            .get_by_role_and_label(Role::Button, "Diverging")
+            .rect();
+        assert!(
+            straight.width() >= 48.0 && other.width() >= 48.0,
+            "{straight:?} {other:?}"
+        );
+        assert_eq!(straight.left(), other.left());
+        assert!(
+            straight.bottom() + 12.0 <= other.top(),
+            "{straight:?} {other:?}"
+        );
     }
 
     #[test]
