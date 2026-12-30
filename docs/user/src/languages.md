@@ -15,7 +15,7 @@ A change takes effect at once and is kept for the next start.
   symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background
   just behind it. For fixed colours, choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or
   *High contrast light*. Your choice stays in effect when system colours change.
-  In Dark, Light and both high contrast themes, a lime button marks the primary action.
+  The primary button is lime in Dark and violet in Light and both high contrast themes.
   Moving focus keeps the button width steady.
   Dimmed and personal themes keep their own colours.
   With system contrast enabled, the pointer highlights the whole check box including its label.
