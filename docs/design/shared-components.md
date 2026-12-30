@@ -293,7 +293,33 @@ text styles intact.
    Switch to a partial `de-AT` pack and verify fallback to `de-DE` without changing stored
    values. Exercise the final `en-GB` fallback with an incomplete test pack.
 
-<a id="source-review-on-29-december-2026"></a>
+## Source review on 29 December 2026
+
+The [source register](../plan/06-licence-analysis.md) records the signed tags,
+licence notices and permitted uses for Flieder 0.4.0 through 0.6.0. These
+checksums identify the archives covered by the decisions of that date.
+The [current review](#source-review-on-30-december-2026) governs builds.
+
+Corrected 2026-12-30: restored the historical link target and checked each
+archived package against its crates.io index entry.
+
+| Package | SHA-256 |
+|---|---|
+| [flieder-design 0.4.0](https://crates.io/crates/flieder-design/0.4.0) | `e3c368a79bb66de963b57d8b4a9c75c5dfa39c052f4c2d4fb68008952bf3b0fc` |
+| [flieder-design 0.4.1](https://crates.io/crates/flieder-design/0.4.1) | `b6e034c0334cdb11e407073e78735b00618d8828037c2befc06290f46b074b5f` |
+| [flieder-design 0.5.0](https://crates.io/crates/flieder-design/0.5.0) | `09685a5cfce5e8ec7f8f9f99ff9d9c6413f68ffbffd06e605b8f84152826ca50` |
+| [flieder-design 0.5.1](https://crates.io/crates/flieder-design/0.5.1) | `b3c169d639bd15a8da1fea51491a24516a07895e05c48c30aea2ede7287a87bd` |
+| [flieder-design 0.6.0](https://crates.io/crates/flieder-design/0.6.0) | `58696be3d2db4bbba75c9a55ce4f9d0c97afc1d1e10e45fc0dd2cda5e7953cbe` |
+| [flieder-i18n 0.4.0](https://crates.io/crates/flieder-i18n/0.4.0) | `d06d8fb9c637107c85dfee504eb04e0ae15bca00bd275cfc56c7864b3d8d0801` |
+| [flieder-i18n 0.4.1](https://crates.io/crates/flieder-i18n/0.4.1) | `25e8aea58f584b8f5d39e58284315364dda39d1f948d35df798a2a0ae34228e8` |
+| [flieder-i18n 0.5.0](https://crates.io/crates/flieder-i18n/0.5.0) | `71fec6f63801568076c940931098fb2d2335e7923d27079657b1b2eb5d9725fd` |
+| [flieder-i18n 0.5.1](https://crates.io/crates/flieder-i18n/0.5.1) | `beff8c65cb546c2d90bdb5e7af0a770ce98996b0ad2cba7006acb9987d7a9363` |
+| [flieder-i18n 0.6.0](https://crates.io/crates/flieder-i18n/0.6.0) | `bd80302e1171ccda43bfd3d8ea6dcf31bfe3130348433a9ccc961caa6365bd9b` |
+| [flieder-egui 0.4.0](https://crates.io/crates/flieder-egui/0.4.0) | `bdec4f393412477080ef13fa75f9a670100db5a96fd5c05742d09a46eedef0d1` |
+| [flieder-egui 0.4.1](https://crates.io/crates/flieder-egui/0.4.1) | `4587df0abd65e63d693d15a33e49f6e2e26219d91cbc32bec5d6a4ce335d289f` |
+| [flieder-egui 0.5.0](https://crates.io/crates/flieder-egui/0.5.0) | `a08c4454e3467c095ccbc9d1bb5d1135cd8bde6c6c9414efb66d3ceba5cc00d7` |
+| [flieder-egui 0.5.1](https://crates.io/crates/flieder-egui/0.5.1) | `9889291c9af9eec33e7c41d32dd02fe501f42ba094e71cea71dd958c4bc54e96` |
+| [flieder-egui 0.6.0](https://crates.io/crates/flieder-egui/0.6.0) | `feee40608ffd1beb5de7500d05da63cd5c2c77da7400ad608a54e3201b4eb2c9` |
 
 ## Source review on 30 December 2026
 
