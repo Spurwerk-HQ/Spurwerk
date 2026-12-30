@@ -14,7 +14,6 @@ use crate::kit::Kit;
 #[derive(Debug, Default)]
 pub struct Toast {
     queue: status::Queue,
-    pending: usize,
 }
 
 /// Whether a message still needs the window.
@@ -39,13 +38,12 @@ impl Toast {
     /// Enqueues a separate announcement even for an identical message.
     pub fn push(&mut self, text: String) {
         self.queue.push(text);
-        self.pending += 1;
     }
 
     /// Whether there is no message to reach by keyboard.
     #[must_use]
-    pub const fn is_empty(&self) -> bool {
-        self.pending == 0
+    pub fn is_empty(&self) -> bool {
+        self.queue.is_empty()
     }
 
     /// Directs keyboard focus to the close action.
@@ -57,13 +55,7 @@ impl Toast {
     pub fn show(&mut self, ui: &Ui, kit: &Kit, close: &str) -> ToastOutcome {
         let id = Id::unique(("toast", ui.viewport_id()));
         let delay = kit.theme().duration(DurationToken::DelayToast);
-        let outcome = self.queue.show_toast(ui, id, close, delay);
-        if matches!(
-            outcome,
-            Some(status::ToastOutcome::Dismissed | status::ToastOutcome::Expired)
-        ) {
-            self.pending -= 1;
-        }
+        let _ = self.queue.show_toast(ui, id, close, delay);
         if self.is_empty() {
             ToastOutcome::Gone
         } else {
@@ -115,6 +107,25 @@ mod tests {
         wait(&mut harness, 1.0);
         assert!(harness.state().is_some());
         wait(&mut harness, 5.0);
+        assert!(harness.state().is_none());
+    }
+
+    #[test]
+    fn closing_one_of_two_identical_messages_keeps_the_other() {
+        let mut toast = Toast::new(TEXT.to_owned());
+        toast.push(TEXT.to_owned());
+        let mut harness = open(toast);
+        harness.state_mut().as_mut().unwrap().await_focus();
+        harness.run_steps(2);
+        harness.key_press(Key::Escape);
+        harness.run_steps(3);
+        assert!(
+            harness
+                .query_by_role_and_label(Role::Status, TEXT)
+                .is_some()
+        );
+        assert!(!harness.state().as_ref().unwrap().is_empty());
+        wait(&mut harness, 6.0);
         assert!(harness.state().is_none());
     }
 

@@ -103,16 +103,15 @@ impl<'a> DropDown<'a> {
                 Platform::Linux => Bridge::AtSpi,
                 Platform::Windows | Platform::MacOs => Bridge::Native,
             };
-            let was_open = eframe::egui::Popup::is_any_open(ui.ctx());
             let choice = Choices::new(id, self.label, &choices)
                 .bridge(bridge)
                 .with_hint(self.hint)
-                .combo(ui, selected);
-            focus::reveal_field(ui, id);
-            if choice.is_some() || was_open != eframe::egui::Popup::is_any_open(ui.ctx()) {
+                .combo_response(ui, Some(selected), "");
+            focus::reveal_input(ui, &choice.response);
+            if choice.opened || choice.confirmed.is_some() {
                 keys::take_activation(ui);
             }
-            return choice.filter(|choice| *choice != selected);
+            return choice.confirmed.filter(|choice| *choice != selected);
         }
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {

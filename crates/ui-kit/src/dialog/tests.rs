@@ -343,6 +343,23 @@ fn the_emergency_stop_does_not_cancel() {
 }
 
 #[test]
+fn confirming_a_list_choice_leaves_the_dialog_open() {
+    let mut harness = window(Platform::Windows, export);
+    press(&mut harness, Key::Tab);
+    for change in [false, true] {
+        press(&mut harness, Key::Enter);
+        assert!(harness.query_by_role(Role::ListBox).is_some());
+        if change {
+            press(&mut harness, Key::ArrowDown);
+        }
+        press(&mut harness, Key::Enter);
+        assert!(harness.query_by_role(Role::ListBox).is_none());
+        assert!(harness.state().is_open);
+        assert_eq!(harness.state().outcomes, []);
+    }
+}
+
+#[test]
 fn enter_commits_the_field_and_chooses_the_default() {
     let mut harness = window(Platform::Windows, export);
     harness.event(Event::Text("x".to_owned()));

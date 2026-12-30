@@ -62,12 +62,14 @@ impl<'a> CheckBox<'a> {
             let id = ui.make_persistent_id(self.key);
             let change = Setting::new(id, self.label)
                 .with_hint(self.hint)
-                .check(ui, toggled);
-            if change.is_some() {
-                focus::leave_other_field(ui, id);
+                .check_response(ui, toggled);
+            if change.inner.is_some() {
+                focus::leave_other_field(ui, &change.response);
             }
-            focus::reveal_field(ui, id);
-            return change.map(|enabled| if enabled { Marked::Yes } else { Marked::No });
+            focus::reveal_input(ui, &change.response);
+            return change
+                .inner
+                .map(|enabled| if enabled { Marked::Yes } else { Marked::No });
         }
         let id = ui.make_persistent_id(self.key);
         ui.vertical(|ui| {

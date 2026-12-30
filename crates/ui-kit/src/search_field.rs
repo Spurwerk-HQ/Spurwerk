@@ -51,9 +51,9 @@ impl<'a> SearchField<'a> {
     ) -> Option<SearchRequest> {
         let id = ui.make_persistent_id(self.key);
         let mut query = filter.to_owned();
-        let event = Field::search_with_results(ui, id, self.name, &mut query, self.clear, results);
-        crate::focus::reveal_field(ui, id);
-        match event? {
+        let event = Field::search_response(ui, id, self.name, &mut query, self.clear, results);
+        crate::focus::reveal_input(ui, &event.response);
+        match event.inner? {
             SearchEvent::Changed => Some(SearchRequest::Filter(query)),
             SearchEvent::EnterResults => Some(SearchRequest::EnterResults),
             SearchEvent::Left | _ => None,
