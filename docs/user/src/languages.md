@@ -15,6 +15,8 @@ A change takes effect at once and is kept for the next start.
   symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background
   just behind it. For fixed colours, choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or
   *High contrast light*. Your choice stays in effect when system colours change.
+  In Dark, Light and both high contrast themes, a lime button marks the primary action.
+  Dimmed and personal themes keep their own colours.
 - **Profile mode** appears below *Theme* when you choose a personal profile.
   *Profile default* uses the profile's own settings. The other choices use its
   *Dark*, *Light*, *High contrast dark* or *High contrast light* palette.

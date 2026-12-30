@@ -27,7 +27,7 @@ window = "#FFFFFF"
 panel = "#FFFFFF"
 raised = "#F8F8F8"
 sunken = "#F8F8F8"
-hover = "#E4DDEC"
+hover = "#E7DEFF"
 pressed = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.border]
@@ -38,29 +38,29 @@ control = "#000000"
 primary = "#000000"
 secondary = "#000000"
 disabled = "#000000"
-link = "#58279C"
+link = "#5400BA"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
-fill = "#58279C"
-on-fill = "#FFFFFF"
-edge = "#58279C"
+fill = "#B2EC5E"
+on-fill = "#3C1F66"
+edge = "#5400BA"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
-fill = "#E4DDEC"
+fill = "#E7DEFF"
 on-fill = "#000000"
-indicator = "#58279C"
+indicator = "#5400BA"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
-ring = "#58279C"
+ring = "#5400BA"
 inner = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]
-error = "#70001E"
-error-text = "#70001E"
-warning = "#502D00"
-warning-text = "#502D00"
-success = "#003C2B"
-success-text = "#003C2B"
+error = "#900014"
+error-text = "#900014"
+warning = "#703400"
+warning-text = "#703400"
+success = "#004F30"
+success-text = "#004F30"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.safety]
 stop-fill = "#B00020"

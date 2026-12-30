@@ -7,6 +7,7 @@ use flieder_design::ControlColours;
 use flieder_design::ControlSurfaces;
 use flieder_design::Mode;
 use flieder_design::Palette;
+use flieder_design::Rgb;
 use flieder_design::ThemeFile;
 
 use crate::bundled;
@@ -103,7 +104,8 @@ impl Common {
         let mode = |mode, base: &InstalledTheme| {
             let mut settings = base.settings().clone();
             self.apply(mode, &mut settings);
-            let mut resolved = Resolved::checked(base.theme().mode(), &mut settings, base)?;
+            let mut resolved =
+                Resolved::checked(base.theme().mode(), &mut settings, base, Some(mode))?;
             let (mut palette, controls) = *self.get(mode);
             // Spurwerk also draws error text over hover and pressed surfaces.
             palette.error = resolved
@@ -145,6 +147,7 @@ impl Resolved {
         mode: manifest::Mode,
         settings: &mut TokenSettings,
         base: &InstalledTheme,
+        portable: Option<Mode>,
     ) -> Result<Self, ThemeError> {
         let mut theme = Theme::resolve(mode, settings)?;
         let mut replaced = Vec::new();
@@ -152,8 +155,17 @@ impl Resolved {
             if contrast::is_readable(&theme, token, theme.colour(token)) {
                 continue;
             }
-            let mut colours = base.lineage().map(|source| source.colour(token));
-            let readable = colours.find(|colour| contrast::is_readable(&theme, token, *colour));
+            let personal = portable
+                .filter(|_| token == C::StatusErrorText)
+                .map(|mode| {
+                    let ink = Palette::new(mode, Rgb::VIOLET).error;
+                    Colour::opaque(ink.red, ink.green, ink.blue)
+                });
+            let readable = base
+                .lineage()
+                .map(|source| source.colour(token))
+                .chain(personal)
+                .find(|colour| contrast::is_readable(&theme, token, *colour));
             let colour = readable.ok_or(ThemeError::Unreadable(token.name()))?;
             settings.colours.replace(token, colour);
             theme = Theme::resolve(mode, settings)?;

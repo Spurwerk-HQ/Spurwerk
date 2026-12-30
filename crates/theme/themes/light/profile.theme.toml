@@ -23,44 +23,44 @@ de-DE = "Hell"
 # The comments of the theme Dark say what each token is for.
 
 [extensions."org.spurwerk.spurwerk".data.tokens.surface]
-window = "#F6F5FA"
+window = "#F1F2F4"
 panel = "#FFFFFF"
-raised = "#EFEDF5"
-sunken = "#EFEDF5"
-hover = "#DCD4E9"
+raised = "#FFFFFF"
+sunken = "#FFFFFF"
+hover = "#E1D2FF"
 pressed = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.border]
 hairline = "#D9DCE0"
-control = "#716A82"
+control = "#701FCE"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.text]
-primary = "#1E192A"
-secondary = "#4B465B"
-disabled = "#4B465B"
-link = "#58279C"
+primary = "#16092C"
+secondary = "#382354"
+disabled = "#382354"
+link = "#6400CE"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
-fill = "#58279C"
-on-fill = "#FFFFFF"
-edge = "#58279C"
+fill = "#B2EC5E"
+on-fill = "#3C1F66"
+edge = "#6400CE"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
-fill = "#DCD4E9"
-on-fill = "#1E192A"
-indicator = "#58279C"
+fill = "#E1D2FF"
+on-fill = "#16092C"
+indicator = "#6400CE"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
-ring = "#58279C"
+ring = "#6400CE"
 inner = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]
-error = "#931436"
-error-text = "#931436"
-warning = "#6B3C00"
-warning-text = "#6B3C00"
-success = "#00553C"
-success-text = "#00553C"
+error = "#B60018"
+error-text = "#B60018"
+warning = "#8C4100"
+warning-text = "#8C4100"
+success = "#006442"
+success-text = "#006442"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.safety]
 stop-fill = "#DA1A32"

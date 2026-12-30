@@ -1,6 +1,6 @@
 # Brand
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-30.
 
 The logo, the app icon and the other brand assets of Spurwerk: what they are, how they are built
 and how they are used. The files are in [`branding/`](../../../branding/README.md) under CC BY-SA
@@ -12,8 +12,9 @@ and how they are used. The files are in [`branding/`](../../../branding/README.m
 Lead with Spurwerk. Identify the sender in the introduction or footer with “by greluc”.
 When greluc stands alone, leave at least one em clear on every side. Keep the spelling,
 lower case and product artwork. Use Flieder for the design system and Flieder UI for its
-libraries. Reserve `#3C1F66` for brand fields and `#58279C` for the primary action.
-The [handbook](https://github.com/greluc/flieder/blob/v0.6.0/brand/handbook.md) and
+libraries. Use `#3C1F66` for brand fields. In all four standard modes, use
+`#B2EC5E` for the primary action with `#3C1F66` text (ADR-0080).
+The [handbook](https://github.com/greluc/flieder/blob/v0.7.0/brand/handbook.md) and
 [ADR-0072](../../adr/0072-flieder-brand-and-media.md) govern each medium. Logo swatches
 below belong to the approved files and stay independent of the interface tokens.
 
@@ -114,8 +115,7 @@ this element for READMEs ("Quickstart for writing on GitHub", GitHub Docs, check
 
 ## 9. What the brand never does
 
-- It adds no colour to the palette: the violet stays the accent of [03](03-colour-and-themes.md)
-  §5.
+- Keep the logo independent of the action colour in [03](03-colour-and-themes.md) §5.
 - No gradients, shadows, outlines, glows or textures; no rotating, stretching, cropping or
   recolouring.
 - The symbol never stands in for an icon of [09](09-iconography.md) and never marks a state, a

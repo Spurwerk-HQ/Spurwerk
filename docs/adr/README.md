@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-30.
 
 Every architecturally significant decision is recorded here before or with the change that
 depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open points").
@@ -82,14 +82,15 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
 | [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted, in part superseded by ADR-0072 | – |
-| [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted, in part superseded by ADR-0073 | – |
+| [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted, in part superseded by ADR-0073 and ADR-0080 | – |
 | [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted, in part superseded by ADR-0074 and ADR-0079 | – |
 | [0074](0074-portable-theme-profiles.md) | Use one portable theme profile per identity | Accepted, in part superseded by ADR-0075 | – |
 | [0075](0075-flieder-menu-release.md) | Pin Flieder UI 0.4.1 for accessible menu integration | Accepted, in part superseded by ADR-0076 | – |
 | [0076](0076-flieder-controls.md) | Use Flieder UI 0.5.0 for shared controls and print | Superseded by ADR-0077 | – |
 | [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Partly superseded by ADR-0078 and ADR-0079 | – |
 | [0078](0078-flieder-menu-accessibility.md) | Keep the full context menu accessible | Partly superseded by ADR-0079 | – |
-| [0079](0079-flieder-context-menu.md) | Adopt Flieder UI 0.6.0 and the accessible context menu | Accepted | – |
+| [0079](0079-flieder-context-menu.md) | Adopt Flieder UI 0.6.0 and the accessible context menu | Partly superseded by ADR-0080 | – |
+| [0080](0080-flieder-lime.md) | Adopt Flieder UI 0.7.0 and lime actions | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

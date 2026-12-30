@@ -21,7 +21,7 @@ de-DE = "Dunkel"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.palette]
 grey-2 = "#141518"
-grey-3 = "#14121B"
+grey-3 = "#16181C"
 grey-5 = "#1E2023"
 grey-8 = "#2F3237"
 grey-10 = "#3A3E44"
@@ -39,67 +39,67 @@ turquoise = "#2BB3C0"
 # The frame of the window, around the docked panels.
 window = "palette.grey-3"
 # Docked panels, dialogs and pages.
-panel = "#1F1C29"
+panel = "#22252A"
 # Menus, popovers and tooltips, which lie above the rest.
-raised = "#2C2838"
+raised = "#271443"
 # The inside of input fields and wells.
-sunken = "#2C2838"
+sunken = "#271443"
 # The fill of a control or row under the pointer.
-hover = "#322745"
+hover = "#350762"
 # The fill of a control or row while it is pressed.
-pressed = "#1F1C29"
+pressed = "#22252A"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.border]
 # Separators between panels and rows, which carry no meaning.
 hairline = "palette.grey-8"
 # The outline of a control and of a menu or popover.
-control = "#9E97AE"
+control = "#9652FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.text]
 # Content and labels.
-primary = "#F8F6FF"
+primary = "#FFFFFF"
 # Supporting text, such as hints and the status bar.
-secondary = "#CDC8DB"
+secondary = "#DADBDF"
 # Labels of controls that are not available; never information that is needed.
-disabled = "#CDC8DB"
+disabled = "#DADBDF"
 # Links, which are always underlined.
-link = "#AB91CE"
+link = "#A673FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
 # The fill of the primary action, the active tool and what the user switched on.
-fill = "#58279C"
+fill = "#B2EC5E"
 # Text and symbols on `accent.fill`.
-on-fill = "#FFFFFF"
+on-fill = "#3C1F66"
 # Lines in the accent colour: the edge of the primary button, the marker of the active tool.
-edge = "#AB91CE"
+edge = "#A673FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
 # The background of selected rows and items.
-fill = "#322745"
+fill = "#350762"
 # Text and symbols on `selection.fill`.
-on-fill = "#F8F6FF"
+on-fill = "#FFFFFF"
 # The bar at the leading edge of a selected row and the outline of a selected object.
-indicator = "#AB91CE"
+indicator = "#A673FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
 # The outer tone of the focus indicator.
-ring = "#AB91CE"
+ring = "#A673FF"
 # The inner tone of the focus indicator, between the ring and the element.
-inner = "palette.white"
+inner = "accent.on-fill"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]
 # Symbols, borders and bars of an error.
-error = "#FFB1BA"
+error = "#FF4C42"
 # Words of an error.
-error-text = "#FFB1BA"
+error-text = "#FF4C42"
 # Symbols, borders and bars of a warning.
-warning = "#FFCF7B"
+warning = "#FFB000"
 # Words of a warning.
-warning-text = "#FFCF7B"
+warning-text = "#FFB000"
 # Symbols, borders and bars of a success.
-success = "#74E3B5"
+success = "#00E681"
 # Words of a success.
-success-text = "#74E3B5"
+success-text = "#00E681"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.safety]
 # The fill of the emergency-stop control.
