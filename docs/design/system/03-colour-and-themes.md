@@ -70,7 +70,7 @@ keeps its own palette.
 
 ## 4. Surfaces, borders and text
 
-The [Flieder roles](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/README.md)
+The [Flieder roles](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/README.md)
 supply the four standard appearances. The window uses the canvas role, panels the panel role
 and inputs and raised surfaces the control role. Outline controls, give hover an edge and
 distinguish a pressed item from the persistent selection. Separate large groups with space.
@@ -172,22 +172,22 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 | `surface.panel` | `#202E39` | `#FFFFFF` | `#121314` | `#000000` | `#FFFFFF` |
 | `surface.raised` | `#202E39` | `#FFFFFF` | `#191A1C` | `#000000` | `#FFFFFF` |
 | `surface.sunken` | `#202E39` | `#FFFFFF` | `#0A0B0C` | `#000000` | `#FFFFFF` |
-| `surface.hover` | `#39295A` | `#EDE6F9` | `#1D1F22` | `#101418` | `#E5EBF1` |
+| `surface.hover` | `#362657` | `#EDE6F9` | `#1D1F22` | `#101418` | `#E5EBF1` |
 | `surface.pressed` | `#15212B` | `#E9EDF0` | `#232528` | `#000000` | `#FFFFFF` |
 | `border.hairline` | `#384955` | `#CED5DE` | `#24262A` | `#FFFFFF` | `#000000` |
 | `border.control` | `#708593` | `#78848F` | `#8A8E94` | `#FFFFFF` | `#000000` |
-| `border.hover` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
+| `border.hover` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
 | `text.primary` | `#F7F9FC` | `#19222D` | `#B9BCC1` | `#FFFFFF` | `#000000` |
 | `text.secondary` | `#C0CDD8` | `#4E5E6D` | `#8A8E94` | `#FFFFFF` | `#000000` |
 | `text.disabled` | `#C0CDD8` | `#4E5E6D` | `#8A8E94` | `#FFFFFF` | `#000000` |
-| `text.link` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
+| `text.link` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
 | `accent.fill` | `#B2EC5E` | `#40216D` | `#58279C` | `#3C1F66` | `#3C1F66` |
 | `accent.on-fill` | `#152305` | `#FFFFFF` | `#C9CCD0` | `#FFFFFF` | `#FFFFFF` |
 | `accent.edge` | `#B2EC5E` | `#40216D` | `#B9BCC1` | `#FFFFFF` | `#000000` |
-| `selection.fill` | `#39295A` | `#EDE6F9` | `#3C1F66` | `#101418` | `#E5EBF1` |
+| `selection.fill` | `#362657` | `#EDE6F9` | `#3C1F66` | `#101418` | `#E5EBF1` |
 | `selection.on-fill` | `#F7F9FC` | `#19222D` | `#C9CCD0` | `#FFFFFF` | `#000000` |
-| `selection.indicator` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
-| `focus.ring` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
+| `selection.indicator` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
+| `focus.ring` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
 | `focus.inner` | `#202E39` | `#FFFFFF` | `#C9CCD0` | `#000000` | `#FFFFFF` |
 | `status.error` | `#FF8C80` | `#B60018` | `#C8444A` | `#FF7A6B` | `#900014` |
 | `status.error-text` | `#FF8C80` | `#B60018` | `#E07D7A` | `#FF7A6B` | `#900014` |

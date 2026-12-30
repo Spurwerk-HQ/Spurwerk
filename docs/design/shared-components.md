@@ -55,33 +55,36 @@ Spurwerk assigns the shared responsibilities to the crates in its architecture.
 | `ui-kit` | All widgets, variants, styles, keyboard handling, focus and accessible feedback from `flieder-egui` | The [component tables](system/08-component-format.md), localised names, command routing, accessible canvas alternative and tests of the complete workbench |
 | `platform-native` through `ports-platform` | Pass the resolved settings to the components | Reading changes to platform colours, text scale, reduced motion and keyboard conventions |
 
-## Host integration at 0.9.0
+## Host integration at 0.10.0
 
 [ADR-0082](../adr/0082-flieder-workspaces.md) adopts
-[Design D](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/workspaces.md).
+[Design D](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/workspaces.md).
 Resolve Automatic to Comfortable (36/8) until touch is confirmed. Touch alone
 requires 48/12. On mixed input default to Touch but honour a desktop choice.
-In [Compact](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/density.md#measure-once-per-layout)
+In [Compact](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/density.md#measure-once-per-layout)
 allow 32 dip for actions, toggles and searches, 28 for other targets and 6 for gaps.
 Keep at least 48 dip for emergency stop and power in every density.
 Preserve the choice when capabilities change. Recompute layout for text size changes.
 
 Compose `workspace::header` with the project title and `Bar::tabs` when
-the measured labels, icons and project summary fit. Use `Bar::panel_tabs`
-for local views. Keep the existing strip for constrained widths and explicit
-gallery states. Keep the host container for tab contents until the shared
-panel exposes its bounding box to assistive technology. Check focus after
-a click inside a composite control, including Enter on the selected cell.
+the measured labels, icons and project summary fit. Use `workspace::dock_area`
+and `tiles::hosted` for the full remaining window. Place `Bar::panel_tabs_with`
+and `navigation::tab_panel` inside one `workspace::panel_viewport` per tile.
+Leave the menu transparent at rest. The shared header paints the whole row.
+Allow a separate row for the menu below the touch threshold of 48 + 12 dip
+plus its measured width. Keep 12 dip between the rows. Check 95, 96, 107 and
+108 dip with a 48 dip menu. Keep the previous renderer for explicit gallery
+states and profiles without a brand palette. See [ADR-0083](../adr/0083-flieder-docks-and-publications.md)
+for the inactive tab edge exception.
 
-The application owns the arrangement of native windows and movable panels.
-Keep the inspector detachable. The centred body for fixed pages cannot
-constrain the docking canvas. Review the shared full-area API before adopting it.
+The host owns the detachable inspector, native windows and safety controls.
+Keep stop and power outside the scrolling content.
 
 Use Flieder's public APIs where they cover the product contract. The collection
 API offers virtual rows and selection. Check the product's editing, focus, keyboard
 and accessibility behaviour before replacing each existing specialised view.
 Review `Collection::show_external` with stable row identities across sorting
-and filtering. Match [Flieder's virtual row positions](https://github.com/greluc/flieder/blob/v0.9.0/crates/flieder-egui/tests/collections.rs#L54-L71).
+and filtering. Match [Flieder's virtual row positions](https://github.com/greluc/flieder/blob/v0.10.0/crates/flieder-egui/tests/collections.rs#L54-L71).
 Check the first and last row and the position of a focused object after sorting.
 Use `cell_navigation` and `with_row_name` to expose the focused data cell
 and every populated cell of its row. Preserve the active column when moving
@@ -91,9 +94,9 @@ vertically. Keep the original row target while reading a
 Check weighted and equal columns, the translated selection description and
 the machine-readable state of rows and cells. Deselecting a row must clear
 the description. Use the borrowed single-selection projection in the findings list and the protocol monitor
-when all column targets and the scroll bar fit. Keep the existing table for
-narrow panels, custom palettes and specialised interactions until they pass
-the same workbench checks. Use Flieder's selection width and leading gap in
+even in narrow panels. Keep the same table identity, state and column
+schema across width changes. Preserve specialised interactions and custom
+palettes until they pass the same workbench checks. Use Flieder's selection width and leading gap in
 both paths. Preserve the numeric face and emphasise the first text identifier.
 
 Use `Action` for live commands and toggles with a portable palette.
@@ -152,7 +155,7 @@ in the settings.
 ## Personal theme profiles
 
 [ADR-0074](../adr/0074-portable-theme-profiles.md) defines a single
-`profile.theme.toml` using [schema 2](https://github.com/greluc/flieder/blob/v0.9.0/docs/portable-themes.md).
+`profile.theme.toml` using [schema 2](https://github.com/greluc/flieder/blob/v0.10.0/docs/portable-themes.md).
 Use `flieder-design` with `theme-file` for parsing and writing. Validate
 the optional product data under `org.spurwerk.spurwerk`. Check the profile
 default, all four palettes, Dimmed, inheritance, aliases, reserved IDs,
@@ -222,7 +225,7 @@ the text edit style provider and uses the experimental theme API of egui 0.38.1.
 Recheck this dependency on upgrade. Apply the resolved palette with `appearance::apply`
 when the view's palette changes. Keep the system's scaling and motion preferences.
 
-Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.9.0/docs/components.md#selection-and-progress).
+Follow the [Flieder UI component contract](https://github.com/greluc/flieder/blob/v0.10.0/docs/components.md#selection-and-progress).
 Marked text uses the control colour on the resolved accent. Test the marked range against
 the field and check the outline of focused editable and read-only fields separately.
 Switch modes with focus and a selection in place. Check that the caret, range and layout
@@ -269,7 +272,7 @@ text styles intact.
 The [source register](../plan/06-licence-analysis.md) records the signed tags,
 licence notices and permitted uses for Flieder 0.4.0 through 0.6.0. These
 checksums identify the archives covered by the decisions of that date.
-The [current review](#source-review-on-30-december-2026) governs builds.
+The [current review](#flieder-0100-source-review) governs builds.
 
 Corrected 2026-12-30: restored the historical link target and checked each
 archived package against its crates.io index entry.
@@ -292,9 +295,32 @@ archived package against its crates.io index entry.
 | [flieder-egui 0.5.1](https://crates.io/crates/flieder-egui/0.5.1) | `9889291c9af9eec33e7c41d32dd02fe501f42ba094e71cea71dd958c4bc54e96` |
 | [flieder-egui 0.6.0](https://crates.io/crates/flieder-egui/0.6.0) | `feee40608ffd1beb5de7500d05da63cd5c2c77da7400ad608a54e3201b4eb2c9` |
 
+## Flieder 0.10.0 source review
+
+On 30 December 2026 we checked [the signed release](https://github.com/greluc/flieder/tree/v0.10.0)
+at `bed13bce2703f435ea4e3db2e9fcaa82b2da1ad79bbe58b631e69e2e6f027bee`. Its tree matches the reviewed release branch.
+All 427 original files from the four registry archives matched byte for byte.
+The 72 egui assets include the verified Noto Sans Regular and SemiBold and
+their OFL.txt, identical to the host copies. The 67 Tabler Outline SVGs and
+the MIT notice match 3.63.0. Keep font embedding disabled in Flieder.
+The packages contain no build scripts, native code, unsafe blocks or network clients.
+
+| Package | Rust | Licence | SHA-256 |
+|---|---|---|---|
+| [flieder-design](https://crates.io/crates/flieder-design/0.10.0) | 1.99 | MIT OR Apache-2.0 | `aa8722efb6ae05726b9c15a43e5bfc2e9a07bf072acea2cdb2faf97ae619a05e` |
+| [flieder-egui](https://crates.io/crates/flieder-egui/0.10.0) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `a9c466883b804b600d73d1dd1f43f727e256bf344b48bd98c7787b793b4be29e` |
+| [flieder-i18n](https://crates.io/crates/flieder-i18n/0.10.0) | 1.100 | MIT OR Apache-2.0 | `fe2f01bd6ed900f116284dff480ea58ad1fbe8078ec3a9a1795621d78e56f481` |
+| [flieder-web](https://crates.io/crates/flieder-web/0.10.0) | 1.100 | MIT OR Apache-2.0 | `3c28664253bf012c3fa9021d56d4fc0b58811218bc3d7bc877434448051e7a58` |
+
+Use the first three packages on desktop. The web adapter is for browser hosts.
+Use the MIT-licensed local input bundle with the two web styles followed by
+`documents/site/layout.css` and `documents/site/publication.css`.
+The sample article's column widths belong to the sample only. In the absence
+of scripting or device reports use Comfortable until touch is confirmed.
+
 ## Source review on 30 December 2026
 
-[Flieder UI v0.9.0](https://github.com/greluc/flieder/tree/v0.9.0) is the common source.
+[Flieder UI v0.9.0](https://github.com/greluc/flieder/tree/v0.9.0) was the source for ADR-0082.
 The signed tag points to `75c8795b6f243627a2f9065d6ec3d545ae721e903df2c6c20e743db257ef2e00`.
 The merge and reviewed release branch have the same tree. All 383 original files
 in the three crates.io archives match the tag byte for byte, including
@@ -309,8 +335,9 @@ experimental style API.
 | [flieder-i18n](https://crates.io/crates/flieder-i18n/0.9.0) | 1.99 | MIT OR Apache-2.0 | `cd5b4670283eee0c97f3179b78431b8cda108a4af07d29c96c6cfe40b075e2f9` |
 | [flieder-egui](https://crates.io/crates/flieder-egui/0.9.0) | 1.100 | (MIT OR Apache-2.0) AND OFL-1.1 AND MIT | `62a6d4a3228e13275042e4d32c743f9d77e6c6fca0c4ea8d97c11ef6166f3444` |
 
-O-117 limits the OFL-1.1 exception to the two verified faces in `flieder-egui`
-0.9.0. Review before changing version or by 31 March 2027. Regular, SemiBold
+O-117 limited the OFL-1.1 exception to the two verified faces in `flieder-egui`
+0.9.0. [ADR-0083](../adr/0083-flieder-docks-and-publications.md) sets the
+current scope and review date. Regular, SemiBold
 and OFL.txt are identical to the existing host copies. Leave the optional font
 bundle disabled. All 61 Tabler SVGs and the MIT notice match the original
 3.63.0 Outline archive. The 0.3.0 probe exercised all 47 public icons at 16,
@@ -330,7 +357,7 @@ the desktop dependency tree contains only the 0.50.0 pair. The existing 0.51.0 p
 is used by the packaging tool in the application workspaces. Theme artwork remains
 subject to ADR-0010 rule 10. Review the two versions together.
 
-Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/host-acceptance.md)
+Recheck the [host acceptance matrix](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/host-acceptance.md)
 in each application. Source and simulated checks cannot establish hardware or
 screen-reader acceptance.
 
