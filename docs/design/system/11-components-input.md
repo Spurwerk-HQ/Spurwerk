@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -16,6 +16,11 @@ All input components share these rules:
 - Escape reverts the field's edit; changes in the inspector are commands with undo.
 - Fields are `size.control` high with `radius.control`, on `surface.sunken` with `border.control`.
 
+Corrected 2026-12-30: The [shared inputs](../shared-components.md)
+also handle system contrast. The shared read-only text field has a visible
+frame. Check selection and copying with the keyboard without committing
+a change.
+
 ## 1. Text field
 
 | Field | Content |
@@ -24,7 +29,7 @@ All input components share these rules:
 | Anatomy | Label, field, text, hint, error message |
 | Variants | Single line; multi-line for notes, which grows to a set number of lines and then scrolls |
 | Sizes | Height `size.control`; width from the layout, at least the expected length |
-| States | Rest, hover (border `text.secondary`), focused (focus ring), disabled, read-only (no border, text selectable), error |
+| States | Rest, hover (border `text.secondary`), focused (focus ring), disabled, read-only (selectable text, framed for shared fields), error |
 | Component tokens | `component.field.fill-rest` → `surface.sunken`; `component.field.border-rest` → `border.control`; `component.field.border-hover` → `text.secondary`; `component.field.border-error` → `status.error`; `component.field.text` → `text.primary`; `component.field.hint` → `text.secondary` |
 | Keyboard | The platform's text editing keys; Enter commits a single-line field; Escape reverts |
 | Pointer and touch | A click places the caret; a double click selects a word |
@@ -33,7 +38,7 @@ All input components share these rules:
 | Platform profile | Text editing keys come from the platform through egui |
 | Text | Label and hint from Fluent; user text as typed |
 | Motion | None |
-| egui | **Integration target.** A Flieder UI text field. **Current implementation.** egui's text edit without its frame, in a field of our own in `ui-kit` that draws the label, the states and the error; the error symbol is drawn by `ui-kit` until the icon set of [09](09-iconography.md) is bundled |
+| egui | Flieder `Edit::read_only` for a single line with its label above. Keep the product editor for live input and explicit submission of the address. |
 | Tests | Standard, plus input through an input method in the M0 spike |
 | Sources | Part 01 §7; part 03 §3.4 |
 
@@ -75,7 +80,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | The label states the option positively ("Show grid", not "Hide grid") |
 | Motion | None |
-| egui | Flieder `Setting::check` for standard controls. Keep the product renderer for system colours. |
+| egui | Flieder `Setting::check_response` with the hint and current state. |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -96,7 +101,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | Options are parallel phrases |
 | Motion | None |
-| egui | Flieder `Choices::radio` and `Choices::radio_wrapped` for standard controls. Keep the product renderer for system colours. |
+| egui | Flieder `Choices::radio` and `Choices::radio_wrapped`. Check the focus target and the bounds of the group after wrapping. |
 | Tests | Standard |
 | Sources | Part 02 §7; [05](05-layout-and-density.md) §3 (round only where the shape means something) |
 
@@ -120,7 +125,7 @@ Dark, below the 3:1 of [02](02-design-tokens.md) §4.*
 | Platform profile | None |
 | Text | Options from Fluent or from data. The list of languages gives each language its name in itself and its completeness in percent, "Deutsch (Deutschland), 100 %" (R-L10N-6) |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | Flieder `Choices::combo` for standard controls. Keep the product renderer for system colours. Use `Bridge::AtSpi` on Linux. Tab closes the list and keeps focus on its field. egui 0.38.0's combo box leaves the list unnamed, makes its options toggle buttons and sets no expanded state ([emilk/egui#9339](https://github.com/emilk/egui/issues/9339)), so `ui-kit` sets the list's name, the options' role and selected state and the field's expanded state. egui opens the list on Space or Enter but not on Alt+Down, leaves the focus on the field until Down enters the list at its first option, drops the focus when Escape closes the list, and closes the list on a choice only by pointer; `ui-kit` also opens it on Alt+Down, focuses the current choice in the frame after the list opens, closes it when Enter chooses, and returns the focus to the field. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, `ui-kit` gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. The expanded state reaches Orca only once a release maps it, but with the focus on the current choice Orca 48.1 announces the opened list as "Article List with 3 items, 24611 left" in GNOME on Wayland and on Xorg, reads only each option's name while the selected state follows the focus, and reads "Article combo box" with the choice when the list closes (O-37) |
+| egui | Flieder `Choices::combo_response` with `Bridge::AtSpi` on Linux. Tab closes the list and keeps focus on its field. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, the Linux bridge gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. The expanded state reaches Orca only once a release maps it, but with the focus on the current choice Orca 48.1 announces the opened list as "Article List with 3 items, 24611 left" in GNOME on Wayland and on Xorg, reads only each option's name while the selected state follows the focus, and reads "Article combo box" with the choice when the list closes (O-37) |
 | Tests | Standard, plus a tree test that on Linux the closed field has exactly one selected child with the current choice, and none while the list is open; and a keyboard test that Space, Enter and Alt+Down open the list with the focus and the selected state on the current choice, that the selected state follows the focus, and that Enter and Escape close the list with the focus on the field, Escape without changing the choice |
 | Sources | Part 02 §7; the [select-only combo box](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) of the WAI-ARIA Authoring Practices (page of 2025-08-12, read 2026-12-20): the highlighted option carries the selected state, and Escape keeps the value |
 
@@ -162,7 +167,7 @@ Dark, below the 3:1 of [02](02-design-tokens.md) §4.*
 | Platform profile | The shortcut of find ([13](13-patterns.md) §2) |
 | Text | Hint text inside the empty field is allowed here, because the symbol and the accessible name label it |
 | Motion | None |
-| egui | Flieder `Field::search_with_results` announces the count and supports Down to enter the results. |
+| egui | Flieder `Field::search_response` announces the count and supports Down to enter the results. |
 | Tests | Standard |
 | Sources | Part 03 §3.3 |
 
