@@ -6,7 +6,7 @@
 </h1>
 
 Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
-In the four standard modes, lime highlights the primary action.
+The primary button is lime in Dark and violet in Light and both high contrast themes.
 Moving focus keeps the button width steady. Dimmed and personal themes keep their own colours.
 An active toggle button has a line along its lower edge.
 With system contrast enabled, the pointer highlights the whole check box including its label.

@@ -18,7 +18,7 @@ A change takes effect at once and is kept for the next start.
 - **Theme** sets a fixed palette when you switch off *Follow the look of the system*.
   Choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or *High contrast light*.
   Spurwerk keeps your choice even if the system changes its contrast setting.
-  In Dark, Light and both high contrast themes, a lime button marks the primary action.
+  The primary button is lime in Dark and violet in Light and both high contrast themes.
   Moving focus keeps the button width steady.
   Dimmed and personal themes keep their own colours.
   With system contrast enabled, the pointer highlights the whole check box including its label.
