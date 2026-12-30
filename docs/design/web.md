@@ -16,7 +16,7 @@ Flieder, Noto and Tabler Icons with the guide and link all three in the chapter 
   direction of the document. Put the approved [logo](system/18-brand.md) on its own tile
   with the required clear space. Keep the wide violet field for the masthead. Lead with
   Spurwerk and credit greluc inline in the footer.
-- Start at the reading edge. Use 16 units at narrow widths and 32 where space permits. Body
+- Start at the reading edge. Use 16 units below 37.5 rem and 32 from that width. Body
   text uses 1 rem with 1.55 line spacing. Keep long passages near 66 characters per line.
   Use SemiBold for headings and Mono for code. Underline links. Mark the current page with
   both a visible indicator and `aria-current`.
