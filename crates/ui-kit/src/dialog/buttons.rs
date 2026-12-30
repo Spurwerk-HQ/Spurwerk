@@ -45,7 +45,7 @@ impl<'a, A> Dialog<'a, A> {
                     if let Answer::Action(index) = place {
                         activation::remember(ui, self.id, index, button.id(ui));
                     }
-                    let response = button.show(ui, kit);
+                    let response = button.show_fixed(ui, kit);
                     if response.has_focus()
                         && !ui.clip_rect().y_range().contains(response.rect.center().y)
                     {

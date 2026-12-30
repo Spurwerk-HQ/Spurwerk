@@ -37,8 +37,6 @@ pub(crate) enum Mark {
     Busy,
     /// A state is not known.
     Unknown,
-    /// Text filters a list.
-    Search,
 }
 
 /// Draws `mark` in the middle of `rect` at the size of small icons.
@@ -103,10 +101,6 @@ pub(crate) fn paint_turned(
                 at(12.0, 15.0),
             ]);
             painter.circle_filled(at(12.0, 19.0), stroke.width / 2.0, colour);
-        }
-        Mark::Search => {
-            painter.circle_stroke(at(10.0, 10.0), 7.0 * scale, stroke);
-            outline(&[at(21.0, 21.0), at(15.0, 15.0)]);
         }
         Mark::More => {
             for x in [5.0, 12.0, 19.0] {

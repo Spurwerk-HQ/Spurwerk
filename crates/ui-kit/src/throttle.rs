@@ -269,7 +269,7 @@ impl<'a> Throttle<'a> {
         let mut start = 0;
         let mut taken = 0.0;
         for (index, function) in self.functions.iter().enumerate() {
-            let width = Button::new(index, &function.label).width(ui, kit);
+            let width = ToggleButton::new(index, &function.label).width(ui, kit);
             if index > start && taken + width > room {
                 rows.push(start..index);
                 start = index;

@@ -81,12 +81,27 @@ keys. Exercise the product row model through `State::set_indexed` and
 `Collection::show_external` in `table/tests/indexed.rs`. Check the current
 cell, context target and external selection after reordering and filtering.
 Keep the product table active until the localised selection description
-is available alongside the selected state of each row and cell. Tables
+is available on each selected row alongside the machine-readable selected
+state of the row and its cells. Tables
 with weighted columns must also retain their relative widths.
 
-Commands can open a dialog without
-a persistent opener widget. Preserve that focus path and the host's default
-action handling when evaluating `dialog::form`.
+Use `Action` for live commands and toggles with a portable palette.
+Use the response for keyboard focus and the product's command routing.
+Preserve the host variant for shortcut announcements, system colours
+and passive action samples. A dialog row is measured as a unit.
+Keep all its captions together on the fixed path. At 480 × 360 with
+Touch in Dark, `Action::width` measures “Primary” at 83.125 and “Delete”
+at 72.65625 dip. The actions occupy 85.125 and 74.65625 dip respectively.
+Check that a trailing “Close” fits without splitting the word before
+switching the row. Preserve the focus identity of protected actions.
+
+Use `Edit::read_only` for single lines below a label. Editable fields need
+the actual input response to reveal keyboard focus. Preserve host logic
+for Enter, error announcements and the position of the label. Commands
+can open a dialog without a persistent opener widget. Check that focus
+returns after `dialog::form_at`. Retain the host's default action handling
+and make all actions reachable where a pinned footer would hide the form.
+Exercise the form with validation and focus return in `dialog/tests/shared.rs`.
 
 Use the shared inputs with system colours as well as the standard palettes.
 Check the additional pointer outline, simultaneous keyboard focus and the

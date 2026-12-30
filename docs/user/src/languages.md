@@ -56,6 +56,8 @@ larger on screen.
   other controls, with a gap of 6.
 - *Touch* gives you targets of 48 with a gap of 12.
 
+A line along the bottom of a toggle button shows that it is on. Press Space or Enter to switch it on or off.
+
 Context menus keep the target height for your chosen size. The gap between entries is always 4.
 
 ## Add a language {#add}

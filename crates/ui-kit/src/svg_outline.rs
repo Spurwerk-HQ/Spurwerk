@@ -15,7 +15,6 @@ fn shared(mark: Mark) -> Option<Icon> {
     match mark {
         Mark::Check => Some(Icon::Confirm),
         Mark::Expand => Some(Icon::Expand),
-        Mark::Search => Some(Icon::Search),
         Mark::More => Some(Icon::MoreActions),
         Mark::Radio | Mark::Busy | Mark::Error | Mark::Unknown => None,
     }
@@ -74,13 +73,14 @@ mod tests {
 
     #[test]
     fn shared_actions_use_nonempty_masks_at_each_display_scale() {
-        for mark in [Mark::Check, Mark::Expand, Mark::More, Mark::Search] {
-            let icon = shared(mark).expect("shared outline");
+        let actions = [Mark::Check, Mark::Expand, Mark::More]
+            .map(|mark| shared(mark).expect("shared outline"));
+        for icon in actions.into_iter().chain([Icon::Search]) {
             for (scale, pixels) in [(1.0, 16), (1.5, 24), (2.0, 32)] {
                 let image = icon
                     .rasterize(IconSize::Small, scale)
                     .expect("rasterised outline");
-                assert_eq!(image.resolution(), [pixels, pixels], "{mark:?} {scale}");
+                assert_eq!(image.resolution(), [pixels, pixels], "{icon:?} {scale}");
                 assert!(image.pixels().iter().any(|pixel| pixel.a() > 0));
             }
         }

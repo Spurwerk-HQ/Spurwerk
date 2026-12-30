@@ -222,7 +222,7 @@ impl<'a> StopBand<'a> {
                 }
                 let response = match caption {
                     Some(text) => button.show_caption(ui, kit, text),
-                    None => button.show(ui, kit),
+                    None => button.show_fixed(ui, kit),
                 };
                 // It appears where the button for the release was, under a pointer that may click
                 // twice.
