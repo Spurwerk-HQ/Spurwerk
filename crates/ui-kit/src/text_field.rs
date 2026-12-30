@@ -172,8 +172,6 @@ impl<'a> TextField<'a> {
             font: TextToken::Body,
             unit: None,
             placeholder: "",
-            mark: None,
-            space_at_end: 0.0,
         };
         line.show(ui, kit, id, buffer)
     }

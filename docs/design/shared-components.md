@@ -83,6 +83,16 @@ accessible cells pass the same checks. Commands can open a dialog without
 a persistent opener widget. Preserve that focus path and the host's default
 action handling when evaluating `dialog::form`.
 
+Use the shared inputs with system colours as well as the standard palettes.
+Check the additional pointer outline, simultaneous keyboard focus and the
+bounds of wrapped radio groups in AccessKit. The gallery uses `inputs::preview`
+for passive examples. A preview must not commit an action or take focus.
+Use `side_label` for choices and shortcuts beside their captions. Pass an
+absent choice and its localised fallback separately from the selectable rows.
+For forms mixing numbers and lists, let the shared list follow its own
+caption until shared label columns are available. The list and the number
+may start at different positions. Check the narrow layout with long labels.
+
 When a standard input receives keyboard focus, scroll the bounds from
 `ViewTheme::focus_rect` into view once. Use the actual response returned by
 the check box, switch, shortcut, search or combo box.

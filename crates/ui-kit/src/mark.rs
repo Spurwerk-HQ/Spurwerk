@@ -43,10 +43,6 @@ pub(crate) enum Mark {
     Information,
     /// A menu with more actions opens.
     More,
-    /// Text filters a list.
-    Search,
-    /// Something is taken away.
-    Close,
     /// Every train stops and track power goes off.
     EmergencyStop,
     /// Track power.
@@ -112,8 +108,6 @@ impl Frame {
             | Mark::Warning
             | Mark::Information
             | Mark::More
-            | Mark::Search
-            | Mark::Close
             | Mark::Unknown => kit.length(LengthToken::StrokeIcon) * self.scale,
         };
         Stroke::new(width, colour)
@@ -179,14 +173,6 @@ fn draw_path(painter: &Painter, frame: &Frame, stroke: Stroke, mark: Mark) {
                 at(12.0, 16.0),
                 at(13.0, 16.0),
             ]);
-        }
-        Mark::Search => {
-            painter.circle_stroke(at(10.0, 10.0), 7.0 * scale, stroke);
-            outline(&[at(21.0, 21.0), at(15.0, 15.0)]);
-        }
-        Mark::Close => {
-            outline(&[at(18.0, 6.0), at(6.0, 18.0)]);
-            outline(&[at(6.0, 6.0), at(18.0, 18.0)]);
         }
         Mark::EmergencyStop => {
             let [near, far] = [8.3, 15.7];

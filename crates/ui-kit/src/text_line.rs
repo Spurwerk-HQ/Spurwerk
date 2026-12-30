@@ -25,8 +25,6 @@ use crate::field;
 use crate::focus;
 use crate::hover;
 use crate::kit::Kit;
-use crate::mark;
-use crate::mark::Mark;
 use crate::text;
 use crate::text_field::FieldAccess;
 
@@ -48,10 +46,6 @@ pub(crate) struct TextLine<'a> {
     pub(crate) unit: Option<&'a str>,
     /// Shown while the line holds no text.
     pub(crate) placeholder: &'a str,
-    /// Shown before the text.
-    pub(crate) mark: Option<Mark>,
-    /// The width that stays free after the text for something else.
-    pub(crate) space_at_end: f32,
 }
 
 impl TextLine<'_> {
@@ -63,12 +57,7 @@ impl TextLine<'_> {
         id: Id,
         buffer: &mut dyn TextBuffer,
     ) -> Response {
-        let role = if self.mark == Some(Mark::Search) {
-            ControlRole::Search
-        } else {
-            ControlRole::Action
-        };
-        let layout = ControlLayout::new(ui, role);
+        let layout = ControlLayout::new(ui, ControlRole::Action);
         let border = border(ui, kit, id, self.access, self.error);
         let padding = kit.length(LengthToken::Space2) - border.width;
         let width = ui.available_width();
@@ -80,14 +69,6 @@ impl TextLine<'_> {
         if let Some(unit) = &unit {
             let end = padding + kit.length(LengthToken::Space1) + unit.size().x;
             margin.right = Margin::from(vec2(end, 0.0)).right;
-        }
-        if self.space_at_end > 0.0 {
-            margin.right = Margin::from(vec2(self.space_at_end, 0.0)).right;
-        }
-        let icon = kit.length(LengthToken::SizeIconSmall);
-        if self.mark.is_some() {
-            let start = padding + icon + kit.length(LengthToken::Space1);
-            margin.left = Margin::from(vec2(start, 0.0)).left;
         }
         let frame = Frame::NONE
             .fill(kit.colour(ColourToken::FieldFillRest))
@@ -130,13 +111,6 @@ impl TextLine<'_> {
             .response;
         if self.access == FieldAccess::Editable && kit.shows_hover(&response) {
             hover::paint_outline(ui, kit, response.rect);
-        }
-        if let Some(mark) = self.mark {
-            let mut place = response.rect;
-            place.min.x += border.width + padding;
-            place.max.x = place.min.x + icon;
-            let colour = kit.colour(ColourToken::FieldHint);
-            mark::paint(ui.painter(), kit, place, mark, colour);
         }
         if let Some(unit) = unit {
             let mut place = response.rect;

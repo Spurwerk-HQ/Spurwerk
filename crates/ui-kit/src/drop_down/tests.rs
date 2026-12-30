@@ -2,6 +2,10 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use eframe::egui::Event;
+use eframe::egui::Key;
+use eframe::egui::Modifiers;
+use eframe::egui::accesskit::HasPopup;
+use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::Node;
@@ -221,4 +225,33 @@ fn only_linux_holds_the_choice_in_a_child() {
         let open = harness.query_all_by_role(Role::MenuListOption).count();
         assert_eq!(open, 0, "{platform:?}");
     }
+}
+
+#[test]
+fn cancelling_a_mixed_choice_keeps_the_placeholder_out_of_the_list() {
+    let mut list = harness(Platform::Windows, OPTIONS.len(), |ui, kit, selected| {
+        let field = DropDown::new("article", LABEL, &OPTIONS)
+            .label_place(LabelPlace::Beside)
+            .no_choice("Mixed");
+        if let Some(next) = field.show(ui, kit, *selected) {
+            *selected = next;
+        }
+    });
+    field(&list).focus();
+    list.run();
+    list.key_press(Key::Enter);
+    list.run();
+    assert!(is_open(&list));
+    assert_eq!(
+        list.get_all_by_role(Role::ListBoxOption).count(),
+        OPTIONS.len()
+    );
+    assert!(
+        list.query_by_role_and_label(Role::ListBoxOption, "Mixed")
+            .is_none()
+    );
+    list.key_press(Key::Escape);
+    list.run();
+    assert_eq!(*list.state(), OPTIONS.len());
+    assert!(!is_open(&list));
 }

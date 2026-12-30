@@ -90,11 +90,6 @@ pub(crate) fn scrolled<T>(ui: &mut Ui, kit: &Kit, rows: impl FnOnce(&mut Ui) -> 
         .inner
 }
 
-/// The width of the rows in a list that is as wide as its anchor.
-pub(crate) fn row_width(kit: &Kit, anchor: &Response) -> f32 {
-    anchor.rect.width() - frame(kit).total_margin().sum().x
-}
-
 fn frame(kit: &Kit) -> Frame {
     Frame::NONE
         .fill(kit.colour(ColourToken::MenuFill))

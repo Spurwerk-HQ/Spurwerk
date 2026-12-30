@@ -100,7 +100,29 @@ mod tests {
             let nodes = harness.get_all_by_label(name);
             nodes.into_iter().find(is_control).unwrap().hover();
             harness.run();
-            assert_eq!(outlines(&harness), 1, "{name}");
+            if name == "Show grid" {
+                let row = harness.get_by_role(Role::CheckBox).rect();
+                let colour = crate::kit::screen_colour(HIGHLIGHT);
+                let mut outlines: Vec<_> = harness
+                    .output()
+                    .shapes
+                    .iter()
+                    .filter_map(|s| {
+                        let Shape::Rect(r) = &s.shape else {
+                            return None;
+                        };
+                        (r.stroke.color == colour).then_some(r.rect)
+                    })
+                    .collect();
+                outlines.sort_by(|a, b| a.width().total_cmp(&b.width()));
+                let [mark, control] = outlines.as_slice() else {
+                    panic!("Expected one mark and one control outline, got {outlines:?}");
+                };
+                assert_eq!(*control, row);
+                assert!(control.contains_rect(*mark) && mark.height() < control.height());
+            } else {
+                assert_eq!(outlines(&harness), 1, "{name}");
+            }
         }
     }
 }

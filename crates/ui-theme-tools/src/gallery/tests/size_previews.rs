@@ -45,20 +45,26 @@ fn the_control_size_example_names_every_choice_and_the_effective_size() {
 #[test]
 fn size_previews_leave_focus_and_selection_alone() {
     let mut harness = super::open(Page::Controls, TALL, "en-GB");
-    harness
-        .get_by_role_and_label(Role::Slider, "Focused")
-        .focus();
+    harness.get_by_role_and_label(Role::Button, "Close").focus();
+    harness.run();
+    harness.key_press_modifiers(eframe::egui::Modifiers::SHIFT, Key::Tab);
+    harness.run();
+    let before = harness
+        .ctx
+        .memory(|memory| memory.focused())
+        .expect("real control before Close");
+    assert!(
+        !harness
+            .get_by_role_and_label(Role::Slider, "Focused")
+            .is_focused()
+    );
     harness.run();
     for target in harness.query_all_by_role_and_label(Role::RadioButton, "Comfortable") {
         target.hover();
         target.click_accesskit();
     }
     harness.run();
-    assert!(
-        harness
-            .get_by_role_and_label(Role::Slider, "Focused")
-            .is_focused()
-    );
+    assert_eq!(harness.ctx.memory(|memory| memory.focused()), Some(before));
     harness.key_press(Key::Tab);
     harness.run();
     assert!(

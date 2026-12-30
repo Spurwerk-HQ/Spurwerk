@@ -43,17 +43,15 @@ fn drawn_in(harness: &Harness<'_>, token: ColourToken) -> usize {
 fn a_posed_component_looks_as_if_the_pointer_is_over_it() {
     assert_eq!(drawn_in(&shown(None), ColourToken::ButtonFillHover), 0);
     let hovered = shown(Some(Pose::Hovered));
-    // The button and the tab that is not selected share the colour.
-    assert_eq!(drawn_in(&hovered, ColourToken::ButtonFillHover), 2);
-    // The check box, the drop-down and the text field.
-    assert_eq!(drawn_in(&hovered, ColourToken::FieldBorderHover), 3);
+    assert_eq!(drawn_in(&hovered, ColourToken::ButtonFillHover), 4);
+    assert_eq!(drawn_in(&hovered, ColourToken::FieldBorderHover), 1);
 }
 
 #[test]
 fn a_posed_button_looks_pressed() {
     assert_eq!(drawn_in(&shown(None), ColourToken::ButtonFillPressed), 0);
     let pressed = shown(Some(Pose::Pressed));
-    assert_eq!(drawn_in(&pressed, ColourToken::ButtonFillPressed), 1);
+    assert_eq!(drawn_in(&pressed, ColourToken::ButtonFillPressed), 3);
 }
 
 #[test]

@@ -4,12 +4,9 @@
 //! What the fields have in common: the label above, the box, and the explanation below
 //! (design system 11).
 
-use eframe::egui::Color32;
 use eframe::egui::Id;
 use eframe::egui::Rect;
-use eframe::egui::Response;
 use eframe::egui::Sense;
-use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Invalid;
@@ -21,21 +18,11 @@ use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::focus;
-use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
 use crate::state;
 use crate::text;
-
-/// A box that shows a value which is not typed into it.
-pub(crate) struct FieldBox {
-    pub(crate) response: Response,
-    /// Where the value goes.
-    pub(crate) place: Rect,
-    /// The colour of the value.
-    pub(crate) colour: Color32,
-}
 
 /// Where the label of a field stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -157,44 +144,6 @@ pub(crate) fn border(ui: &Ui, error: Option<&str>, hovered: bool) -> ColourToken
         ColourToken::FieldBorderHover
     } else {
         ColourToken::FieldBorderRest
-    }
-}
-
-/// Adds the box of the field `id` over the whole width, for a value that is not typed.
-pub(crate) fn field_box(
-    ui: &mut Ui,
-    kit: &Kit,
-    id: Id,
-    error: Option<&str>,
-    content_height: f32,
-) -> FieldBox {
-    let height = kit.length(LengthToken::SizeControl).max(content_height);
-    let size = vec2(ui.available_width(), height);
-    let (_, rect) = ui.allocate_space(size);
-    let response = ui.interact(rect, id, Sense::click());
-    let content = if response.enabled() {
-        ColourToken::FieldText
-    } else {
-        ColourToken::TextDisabled
-    };
-    let border = border(ui, error, kit.shows_hover(&response));
-    ui.painter().rect(
-        rect,
-        kit.radius(LengthToken::RadiusControl),
-        kit.colour(ColourToken::FieldFillRest),
-        kit.stroke(LengthToken::StrokeControl, border),
-        StrokeKind::Inside,
-    );
-    if kit.shows_hover(&response) {
-        hover::paint_outline(ui, kit, rect);
-    }
-    if kit.shows_focus(ui, &response) {
-        focus::paint_ring(ui, kit, rect);
-    }
-    FieldBox {
-        response,
-        place: rect.shrink2(vec2(kit.inset(), 0.0)),
-        colour: kit.colour(content),
     }
 }
 

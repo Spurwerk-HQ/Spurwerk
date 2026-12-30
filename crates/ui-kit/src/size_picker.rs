@@ -7,13 +7,12 @@ use eframe::egui::{Id, Ui};
 use flieder_egui::Density;
 use flieder_egui::density_picker;
 use flieder_egui::design::{Capabilities, DensityPreference};
-use flieder_egui::segmented::{Preview, PreviewState};
+use flieder_egui::segmented::Preview;
 use flieder_egui::status;
 use spwk_ports_platform::api::{ControlSize, InputCapabilities};
 
 use crate::field;
 use crate::kit::Kit;
-use crate::pose::Pose;
 use crate::style;
 
 pub(crate) const fn preference(size: ControlSize) -> DensityPreference {
@@ -71,13 +70,7 @@ impl SizePicker<'_> {
 
     /// Illustrates the kit's pose on `target` without taking focus or accepting input.
     pub fn preview(&self, ui: &mut Ui, kit: &Kit, selected: ControlSize, target: ControlSize) {
-        let state = match (ui.is_enabled(), kit.pose()) {
-            (false, _) => PreviewState::Disabled,
-            (true, None | Some(Pose::Rest)) => PreviewState::Rest,
-            (true, Some(Pose::Hovered)) => PreviewState::Hovered,
-            (true, Some(Pose::Pressed)) => PreviewState::Pressed,
-            (true, Some(Pose::Focused)) => PreviewState::Focused,
-        };
+        let state = kit.preview_state(ui);
         let sample = Preview {
             selected: preference(selected),
             target: preference(target),
