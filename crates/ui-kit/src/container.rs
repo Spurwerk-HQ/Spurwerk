@@ -36,13 +36,6 @@ impl Container<'_> {
     }
 }
 
-/// Gives a shared group the location of its explicitly identified scope.
-pub(crate) fn locate(ui: &Ui, id: Id) {
-    if let Some(group) = ui.ctx().read_response(id) {
-        describe_bounds(ui, id, group.rect);
-    }
-}
-
 fn describe_bounds(ui: &Ui, id: Id, rect: eframe::egui::Rect) {
     ui.accesskit_node_builder(id, |node| {
         node.set_bounds(Rect {

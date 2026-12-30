@@ -17,6 +17,7 @@ A change takes effect at once and is kept for the next start.
   *High contrast light*. Your choice stays in effect when system colours change.
   In Dark, Light and both high contrast themes, a lime button marks the primary action.
   Dimmed and personal themes keep their own colours.
+  With system contrast enabled, the pointer highlights the whole check box including its label.
 - **Profile mode** appears below *Theme* when you choose a personal profile.
   *Profile default* uses the profile's own settings. The other choices use its
   *Dark*, *Light*, *High contrast dark* or *High contrast light* palette.

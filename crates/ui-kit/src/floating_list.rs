@@ -58,11 +58,6 @@ pub(crate) fn show<T>(
     Some((shown.inner, PressedOutside(outside)))
 }
 
-/// The width of the rows in a list that is as wide as its anchor.
-pub(crate) fn row_width(kit: &Kit, anchor: &Response) -> f32 {
-    anchor.rect.width() - frame(kit).total_margin().sum().x
-}
-
 fn frame(kit: &Kit) -> Frame {
     Frame::NONE
         .fill(kit.colour(ColourToken::MenuFill))
