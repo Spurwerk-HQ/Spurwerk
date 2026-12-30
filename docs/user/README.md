@@ -1,6 +1,6 @@
 # User guide
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-30.
 
 The source of the guide that ships with Spurwerk (ADR-0019, ADR-0063). This note is for people who
 write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
@@ -28,8 +28,11 @@ Keep layout rules in `guide.css`. The English
 and German interface labels belong to the guide theme (ADR-0019 rule 2).
 The build places the corresponding `theme/appearance.*.html` in the header of each
 reading page, including the website and specifications. Colours, control size and A4 layout
-work without scripts in browsers supporting `:has()`. Flieder’s local `input.js` reports confirmed capabilities. Without a report,
-Automatic uses Comfortable. The `appearance.js` script adds Escape,
+work without scripts in browsers supporting `:has()`. The local `flieder-input.js` reports confirmed capabilities.
+Verify the offline guide, website and specifications with and without scripts.
+Automatic starts at Comfortable without a device report. Confirm that the
+first touch completes on its original target before the layout changes.
+On a hybrid device, check the explicit Compact and Comfortable choices. The `appearance.js` script adds Escape,
 navigation markers and keyboard access to wide tables.
 
 The build supplies the language of each help redirect and the chapter file name in the
