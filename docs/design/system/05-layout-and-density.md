@@ -1,6 +1,6 @@
 # Layout and density
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Base unit, spacing, sizes, shape, lines and the rules for small windows. Sources: the
 [synthesis](../research/05-synthesis.md) §2.6 and §2.7.
@@ -20,21 +20,20 @@ Use a 4 dip grid for layout. Strokes, corner radii and compact gaps have their o
 
 ## 2. Density and targets
 
-Under ADR-0073, resolve the input capability before laying out a view. A mouse event
+Under ADR-0082, resolve the input capability before laying out a view. A mouse event
 alone cannot establish precise-only input. A narrow window changes the layout, never
 the minimum target. Grow controls for scaled text and preserve safety clearance.
 
 | Effective size | Actions, toggles and search | Toolbar, segments and rows | Label | Gap between independent targets |
 |---|---|---|---|---|
-| Comfortable, precise input | 36 | 32 visible in a 36 target | 14 | 8 |
-| Compact, explicit and precise only | 32 | 28 | 13 | 6 |
-| Touch, mixed or unknown | 48 | 48 | 16 | 12 |
+| Comfortable, desktop default | 36 | 32 visible in a 36 target | 14 | 8 |
+| Compact, explicit desktop choice | 32 | 28 | 13 | 6 |
+| Touch, confirmed | 48 | 48 | 16 | 12 |
 
 All sizes are in dip. Only context menu entries use a 4 dip gap at every
 density. Keep the row target heights above ([ADR-0079](../../adr/0079-flieder-context-menu.md)).
 
-The hybrid override in the Flieder handbook does not apply to
-Spurwerk. In a connected group draw each shared edge once and round only the outer
+In a connected group draw each shared edge once and round only the outer
 corners. Keep the full target, separate focus indication and keyboard access for each
 member. Test seams and focus rings at 100 %, 150 % and 200 % in all four palettes.
 
@@ -47,17 +46,16 @@ the group once. Arrow keys move focus. Enter selects the focused option. Each op
 own accessible name, selected state and focus indication. Wrap the group inside the scrolling
 settings page without clipping a label or moving the safety controls.
 
-Apply the choice immediately in each application window. Automatic resolves to
-Comfortable with precise-only input and Touch otherwise. Retain the saved choice
-when a touch device is attached, detached or temporarily unavailable. Honour it again
-as soon as the platform reports precise-only input. Process a press at the displayed
-positions even when a device report arrives in the same frame. A first touch in the
-main window or any floating window under a precise-only or unknown report, including
-before the initial report, requests a fresh report and keeps or enables Touch in all
-windows on the next draw. Keep the larger targets until a platform report
-confirms the touch device and a later one confirms its removal. Process those reports
-in order even when both arrive between frames. A mouse event, a
-colour change or the repeated precise-only report cannot clear the override.
+Apply the choice immediately in each application window. Automatic uses Comfortable
+without confirmed touch, including incomplete reports. Compact is opt-in. A saved
+Touch preference takes effect when touch is available. Touch alone forces Touch.
+With both touch and a precise device, use Touch automatically and honour explicit
+desktop sizes. Keep the saved choice through all transitions.
+
+Finish hit testing at the displayed positions. A first touch requests a fresh report
+and counts as touch in all windows from the next draw. Combine it with a confirmed
+precise device as mixed input. Keep the observation until the platform confirms
+touch and then its removal. Process reports in order even between frames.
 Keep the user's zoom, text size and theme.
 
 A new installation uses Automatic. When upgrading from schema 1, keep a valid
@@ -70,7 +68,7 @@ The table gives the regular values before input adjustment.
 | `size.control` | 36 | Height of buttons, fields, drop-downs and list rows at a UI scale of 100 % |
 | `size.row-dense` | 36 | Rows of read-mostly tables and the object list |
 | `size.target-min` | 36 | Regular pointer target |
-| `size.touch-target` | 48 | Every target with touch, mixed or unknown input |
+| `size.touch-target` | 48 | Every target at Touch density |
 | `size.safety-min` | 48 | The smallest side of the emergency-stop and track-power controls |
 | `size.panel-cell` | 32 | A cell of the control-panel grid at a zoom of 100 % ([15](15-control-panel-and-throttle.md) §2) |
 | `size.handle` | 8 | The drawn size of a selection handle on a canvas; it is hit within `size.target-min` |
@@ -87,7 +85,7 @@ The table gives the regular values before input adjustment.
 
 | Token | dip | Used for |
 |---|---|---|
-| `radius.control` | 6 | Buttons, fields, drop-downs, check boxes, chips, tooltips |
+| `radius.control` | 2 | Buttons, fields, drop-downs, check boxes, chips, tooltips |
 | `radius.none` | 0 | Panels, tables, canvases, menus, popovers, docked windows, the selection |
 
 Round shapes only where the shape carries meaning: radio buttons, signal lamps and round knobs.
@@ -100,7 +98,7 @@ Round shapes only where the shape carries meaning: radio buttons, signal lamps a
 | `stroke.control` | 1 | Outline of a control (`border.control`) and of the primary button (`accent.edge`) |
 | `stroke.hover` | 0 | Outline of what is under the pointer or pressed (`border.hover`); 2 dip in System contrast ([03](03-colour-and-themes.md) §3) |
 | `stroke.focus` | 2 | The focus ring (`focus.ring`), with a 1 dip inner line (`focus.inner`) between it and the element |
-| `stroke.selection-indicator` | 3 | The bar at the leading edge of a selected row (`selection.indicator`) |
+| `stroke.selection-indicator` | 3 | The tab marker. Table rows use `SELECTION_WIDTH` (4) and `SELECTION_GAP` (1) from Flieder. |
 | `stroke.contrast-border` | 2 | Borders of transient surfaces in the high-contrast and System contrast themes |
 
 | Token | Dash and gap (dip) | Used for |

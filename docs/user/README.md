@@ -1,6 +1,6 @@
 # User guide
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-30.
 
 The source of the guide that ships with Spurwerk (ADR-0019, ADR-0063). This note is for people who
 write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
@@ -18,8 +18,8 @@ because everything in them is shown to the reader: they are a living reference a
 
 The [web chapter](../design/web.md) also covers the website and specifications.
 Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens-radio.css`
-as `flieder-tokens.css`, `web/flieder.css` under its own name and `LICENSE-MIT` as
-`flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to both stylesheets and
+as `flieder-tokens.css`, `web/input.js` as `flieder-input.js`, `web/flieder.css` under its own name and `LICENSE-MIT` as
+`flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to the script and both stylesheets and
 point the two Noto Sans URLs at the local files beside them.
 Set `data-flieder-forced-colors="system-screen"` and `data-flieder-page="a4"` on
 the root element. Flieder supplies both orientations and the four independent print
@@ -28,7 +28,11 @@ Keep layout rules in `guide.css`. The English
 and German interface labels belong to the guide theme (ADR-0019 rule 2).
 The build places the corresponding `theme/appearance.*.html` in the header of each
 reading page, including the website and specifications. Colours, control size and A4 layout
-work without scripts in browsers supporting `:has()`. The `appearance.js` script adds Escape,
+work without scripts in browsers supporting `:has()`. The local `flieder-input.js` reports confirmed capabilities.
+Verify the offline guide, website and specifications with and without scripts.
+Automatic starts at Comfortable without a device report. Confirm that the
+first touch completes on its original target before the layout changes.
+On a hybrid device, check the explicit Compact and Comfortable choices. The `appearance.js` script adds Escape,
 navigation markers and keyboard access to wide tables.
 
 The build supplies the language of each help redirect and the chapter file name in the

@@ -95,4 +95,4 @@ settings-control-size-automatic = Automatisch
 settings-control-size-comfortable = Komfortabel
 settings-control-size-compact = Kompakt
 settings-control-size-touch = Touch
-settings-control-size-large = Die Größe „Touch“ gilt, bis ausschließlich präzise Eingabegeräte erkannt werden. Ihre Auswahl bleibt gespeichert.
+settings-control-size-touch-only = Nur Touch-Eingabe ist verfügbar. Ihre bevorzugte Größe bleibt gespeichert.

@@ -22,8 +22,8 @@ use spwk_ports_platform::api::MenuItem;
 
 use super::*;
 use crate::platform::Platform;
+use crate::test_kit;
 use crate::test_kit::focused;
-use crate::test_kit::harness;
 
 /// What lies on the area whose menu is under test.
 const OBJECT: Rect = Rect {
@@ -61,7 +61,11 @@ fn menu() -> Menu {
 
 /// A window whose whole area has a context menu.
 fn window<'a>() -> Harness<'a, Asked> {
-    harness(Platform::Windows, Asked::default(), |ui, _kit, asked| {
+    window_with(test_kit::kit(Platform::Windows))
+}
+
+fn window_with<'a>(kit: crate::kit::Kit) -> Harness<'a, Asked> {
+    test_kit::harness_with(kit, Asked::default(), |ui, _kit, asked| {
         let (_, rect) = ui.allocate_space(ui.available_size());
         let area = ui.interact(rect, ui.unique_id().with("area"), Sense::click());
         area.widget_info(|| WidgetInfo::labeled(Role::Grid, true, "Area"));
@@ -228,7 +232,7 @@ fn the_last_command_is_reachable_at_each_window_edge() {
             Rect::right_bottom,
         ] {
             for method in [Navigation::End, Navigation::Wheel] {
-                let mut harness = window();
+                let mut harness = window_with(test_kit::touch_kit());
                 harness.set_pixels_per_point(scale);
                 harness.run();
                 assert!((harness.ctx.pixels_per_point() - scale).abs() < f32::EPSILON);

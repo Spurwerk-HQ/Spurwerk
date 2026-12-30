@@ -58,9 +58,9 @@ fn egui_takes_its_look_from_the_theme() {
     );
     assert_eq!(style.visuals.window_shadow, Shadow::NONE);
     assert_eq!(style.visuals.popup_shadow, Shadow::NONE);
-    assert_eq!(style.spacing.interact_size.y, 48.0);
+    assert_eq!(style.spacing.interact_size.y, 36.0);
     let button = kit.length(LengthToken::SizeControl);
-    assert_eq!(button, 48.0, "a button is as high as a control");
+    assert_eq!(button, 36.0, "a button is as high as a control");
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn the_window_uses_its_own_surface_in_every_mode() {
 }
 
 #[test]
-fn compact_requires_precise_input() {
+fn desktop_sizes_fall_back_without_direct_touch() {
     use crate::button::Button;
     use crate::test_kit;
     use flieder_egui::design::{Capabilities, ControlRole, DensityPreference};
@@ -103,13 +103,10 @@ fn compact_requires_precise_input() {
         (DensityPreference::Automatic, 36.0, 36.0, 8.0, 14.0),
         (DensityPreference::Comfortable, 36.0, 36.0, 8.0, 14.0),
         (DensityPreference::Compact, 28.0, 32.0, 6.0, 13.0),
-        (DensityPreference::Touch, 48.0, 48.0, 12.0, 16.0),
+        (DensityPreference::Touch, 36.0, 36.0, 8.0, 14.0),
     ] {
-        for input in [
-            Capabilities::Hybrid,
-            Capabilities::Touch,
-            Capabilities::Unknown,
-        ] {
+        {
+            let input = Capabilities::Touch;
             let kit = kit().with_density(requested, input);
             assert_eq!(kit.length(LengthToken::Space2), 12.0);
             assert_eq!(kit.length(LengthToken::SizeControl), 48.0);
@@ -120,7 +117,10 @@ fn compact_requires_precise_input() {
         assert_eq!(style.spacing.interact_size, Vec2::splat(target));
         assert_eq!(style.spacing.item_spacing, Vec2::splat(gap));
         assert_eq!(style.animation_time, 0.12);
-        assert_eq!(kit.length(LengthToken::RadiusControl), 6.0);
+        assert_eq!(
+            kit.length(LengthToken::RadiusControl),
+            f32::from(flieder_egui::design::metrics::CONTROL_RADIUS)
+        );
         assert_eq!(kit.length(LengthToken::SizeRowDense), target);
         assert_eq!(kit.length(LengthToken::SizeControl), action);
         let mut harness = test_kit::harness_with(kit, (), move |ui, kit, ()| {
@@ -164,13 +164,26 @@ fn installed_profiles_drive_selection_and_interactive_surfaces() {
             .validate(&view.palette)
             .unwrap_or_else(|error| panic!("{}: {error}", pack.id()));
         let visuals = style(&kit).visuals;
-        let states = visuals.widgets;
+        let states = &visuals.widgets;
+        let (text_fill, text_ink) = if kit.theme().brand_mode().is_some() {
+            (ColourToken::TextLink, ColourToken::SurfaceSunken)
+        } else {
+            (ColourToken::SelectionFill, ColourToken::SelectionOnFill)
+        };
         for (colour, token) in [
             (states.inactive.bg_fill, ColourToken::SurfaceRaised),
             (states.hovered.bg_fill, ColourToken::SurfaceHover),
             (states.active.bg_fill, ColourToken::SurfacePressed),
-            (visuals.selection.bg_fill, ColourToken::SelectionFill),
-            (visuals.selection.stroke.color, ColourToken::SelectionOnFill),
+            (
+                visuals.table_selected_row_fill(),
+                ColourToken::SelectionFill,
+            ),
+            (
+                appearance::colour(view.controls.expect("control roles").selection.ink),
+                ColourToken::SelectionOnFill,
+            ),
+            (visuals.selection.bg_fill, text_fill),
+            (visuals.selection.stroke.color, text_ink),
             (visuals.hyperlink_color, ColourToken::TextLink),
         ] {
             assert_eq!(colour, kit.colour(token), "{} {token:?}", pack.id());
@@ -193,4 +206,54 @@ fn each_weight_has_a_family_of_its_own() {
     let strong = kit.font(TextToken::BodyStrong);
     assert_eq!(body.size, strong.size);
     assert_ne!(body.family, strong.family);
+}
+
+#[test]
+fn desktop_sizes_follow_the_confirmed_devices_for_every_bundled_profile() {
+    use spwk_ports_platform::api::{ControlSize, InputCapabilities};
+
+    let dark = spwk_theme::api::default_theme().unwrap();
+    let bundled = spwk_theme::api::bundled_themes(&dark).unwrap();
+    let compact = (32.0, 28.0, 6.0);
+    let comfortable = (36.0, 36.0, 8.0);
+    let touch = (48.0, 48.0, 12.0);
+    let mut checks = 0;
+    for pack in std::iter::once(dark).chain(bundled) {
+        let initial = Kit::new(pack.theme().clone(), Platform::Windows);
+        assert_eq!(initial.length(LengthToken::SizeControl), 36.0);
+        for (input, dimensions) in [
+            (
+                InputCapabilities::Unknown,
+                [comfortable, compact, comfortable, comfortable],
+            ),
+            (
+                InputCapabilities::Precise,
+                [comfortable, compact, comfortable, comfortable],
+            ),
+            (
+                InputCapabilities::Hybrid,
+                [touch, compact, comfortable, touch],
+            ),
+            (InputCapabilities::Touch, [touch; 4]),
+        ] {
+            let choices = [
+                ControlSize::Automatic,
+                ControlSize::Compact,
+                ControlSize::Comfortable,
+                ControlSize::Touch,
+            ];
+            for (choice, (expected, target, gap)) in choices.into_iter().zip(dimensions) {
+                let current = initial.clone().with_control_size(choice, input);
+                let actual = current.length(LengthToken::SizeControl);
+                assert_eq!(actual, expected, "{} {input:?} {choice:?}", pack.id());
+                assert_eq!(current.length(LengthToken::SizeRowDense), target);
+                assert_eq!(current.length(LengthToken::Space2), gap);
+                let spacing = style(&current).spacing;
+                assert_eq!(spacing.interact_size, Vec2::splat(target));
+                assert_eq!(spacing.item_spacing, Vec2::splat(gap));
+                checks += 1;
+            }
+        }
+    }
+    assert_eq!(checks, 80);
 }

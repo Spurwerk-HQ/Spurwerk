@@ -149,9 +149,17 @@ impl Theme {
         self.system_surfaces.is_some()
     }
 
-    /// The checked local ground for an otherwise unreadable safety ink on system colours.
+    /// The backing actually painted below a protected safety colour.
     #[must_use]
     pub fn safety_surface(&self, token: ColourToken) -> Option<Colour> {
+        if token == ColourToken::SafetyStopFill
+            && !self.uses_system_colours()
+            && self.colour(ColourToken::SurfacePanel).opaque_rgb()
+                == Some(Palette::brand(BrandMode::Dark).panel)
+        {
+            let header = Palette::brand(BrandMode::Dark).workspace().header;
+            return Some(Colour::opaque(header.red, header.green, header.blue));
+        }
         match self.protection(token)? {
             SafetySurface::Fill(ground) => Some(ground),
             SafetySurface::Symbol(symbol) => {

@@ -137,4 +137,4 @@ gallery-durations = Dauern
 gallery-seconds = { $seconds } s
 gallery-easings = Bewegungsverläufe
 
-gallery-control-size-override = Bei Touch, gemischter oder unbekannter Eingabe gilt im Beispiel die Größe „Touch“.
+gallery-control-size-touch-only = Das Beispiel verwendet „Touch“, weil nur Berührung verfügbar ist.

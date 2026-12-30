@@ -19,6 +19,7 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
+use eframe::egui::style::ScrollAnimation;
 use flieder_egui::ControlLayout;
 use flieder_egui::design::ControlRole;
 use spwk_theme::api::LengthToken;
@@ -35,6 +36,7 @@ mod header;
 mod keyboard;
 mod nodes;
 mod pointer;
+mod single;
 #[cfg(test)]
 mod tests;
 
@@ -176,8 +178,8 @@ struct Kept {
     is_in_header: bool,
     /// The row where a range of rows starts, with the ID that tells whether it still stands there.
     anchor: Option<(usize, u64)>,
-    /// The current row that was brought into view.
-    revealed: Option<u64>,
+    /// Selection can reflow the commands above the current row.
+    revealed: Option<(u64, bool)>,
     typed: TypeAhead,
 }
 
@@ -302,7 +304,7 @@ impl<'a> Table<'a> {
         if entered && rect.height() <= ui.clip_rect().height() {
             ui.scroll_to_rect(rect, None);
         } else if let Some(target) = shown.panel_target {
-            ui.scroll_to_rect(target, None);
+            ui.scroll_to_rect_animation(target, None, ScrollAnimation::none());
         } else if entered || kept.is_in_header && !is_in_header {
             ui.scroll_to_rect(header, None);
         }

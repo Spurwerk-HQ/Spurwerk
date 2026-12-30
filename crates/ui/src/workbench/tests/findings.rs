@@ -67,6 +67,7 @@ fn a_finding_in_the_list_selects_its_pieces_and_leads_to_the_plan() {
         .get_by_role_and_label(Role::GridCell, "Straight 2 and Straight 3");
     window.click_on(Role::GridCell, GAP);
     assert_eq!(window.selected(), 2);
+    assert_eq!(window.focused().as_deref(), Some(GAP));
     window.press(Modifiers::NONE, Key::Enter);
     assert_eq!(window.focused().as_deref(), Some("Track plan"));
 }

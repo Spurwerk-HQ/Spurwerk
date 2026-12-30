@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -52,6 +52,16 @@ window, and the choice stays until the user goes into or leaves full screen.
 
 ## 2. Tabs
 
+Use the shared Flieder workspace bar with a 3 dip navigation marker.
+In Dark this marker is lime. A local view uses a tinted surface and a
+separate 3 dip selection marker. Keep full names available on narrow strips.
+Use one header for identity, navigation and status where space permits.
+Protect the minimum size of safety controls before fitting any other content.
+Keep 240 dip for the project summary when sharing the header with navigation.
+Where the row cannot fit, keep the full title in the native window frame.
+Allow the docking area to occupy the remaining window on wide displays.
+The inspector keeps its own splitter and may move to another window.
+
 | Field | Content |
 |---|---|
 | Purpose | Switches between views of the same level inside a panel or dialog |
@@ -67,7 +77,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | Short nouns; when the row is still too narrow, the longest labels truncate with an ellipsis and show in full in the tooltip |
 | Motion | None |
-| egui | The settings pages use `Choices::pages` with vertical tabs or a named selector. Docked panels keep their own tab strip and native windows. |
+| egui | The settings pages use `Choices::pages` with vertical tabs or a named selector. Docked panels use shared panel tabs where they fit and retain native windows. |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -78,7 +88,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
 | Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both; with pages, which a page list (§2) names |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 384 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 448 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field, which in a dialog with pages is their list, or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
@@ -114,6 +124,11 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Sources | Part 03 §3.1; R-UI-25 |
 
 ## 5. Table and list
+
+Design D uses a 4 dip marker followed by 1 dip of space at the leading
+edge of selected rows. Reserve the same space in every row and the header.
+Emphasise the first text identifier. Expose both the selection state and
+the localised selection description, clearing both on deselection.
 
 | Field | Content |
 |---|---|

@@ -3,6 +3,8 @@
 
 "use strict";
 
+fliederInput(document.body);
+
 document.querySelector(".appearance")?.addEventListener("keydown", (event) => {
   const menu = event.currentTarget;
   if (event.key === "Escape" && menu.open) {

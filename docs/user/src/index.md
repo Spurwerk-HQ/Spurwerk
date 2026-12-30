@@ -14,8 +14,9 @@ Under *Print colours*, *Light* starts each page on white paper. You can also cho
 *Dark high contrast* or *Light high contrast*. The screen colours stay the same.
 For a dark PDF, choose *Dark* before saving.
 
-Use Tab to move between groups and the arrow keys to change a choice. *Control size* lets
-you choose *Compact* for precise pointers. Touch, mixed and unknown input always use *Touch*.
+Use Tab to move between groups and the arrow keys to change a choice. Without confirmed touch,
+*Automatic* uses *Comfortable*. With touch it uses *Touch*. On mixed devices
+you can choose *Compact* or *Comfortable* under *Control size*.
 Under *Page layout*, *A4 portrait* is selected by default. Choose *A4 landscape* for wide
 tables. These settings work without JavaScript. Check the orientation in print preview.
 

@@ -141,8 +141,11 @@ impl Look {
     /// What the platform reports.
     pub(crate) fn platform(&self) -> PlatformLook {
         let mut look = self.reported.unwrap_or_default();
-        if self.touch_pending && look.input == InputCapabilities::Precise {
-            look.input = InputCapabilities::Hybrid;
+        if self.touch_pending {
+            look.input = match look.input {
+                InputCapabilities::Unknown | InputCapabilities::Touch => InputCapabilities::Touch,
+                InputCapabilities::Precise | InputCapabilities::Hybrid => InputCapabilities::Hybrid,
+            };
         }
         look
     }

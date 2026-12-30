@@ -271,4 +271,4 @@ gallery-seconds = { $seconds } s
 gallery-easings = Easings
 
 # Below the control size example in the gallery when the available devices require larger targets.
-gallery-control-size-override = This example uses Touch for touch, mixed or unknown input.
+gallery-control-size-touch-only = This example uses Touch because only touch input is available.

@@ -84,7 +84,11 @@ mod tests {
     const OPTIONS: [&str; 3] = ["Backwards", "Neutral", "Forwards"];
 
     fn harness(line: RadioLine) -> Harness<'static, usize> {
-        test_kit::harness(Platform::Windows, 1, move |ui, kit, chosen| {
+        radio_with(test_kit::kit(Platform::Windows), line)
+    }
+
+    fn radio_with(kit: Kit, line: RadioLine) -> Harness<'static, usize> {
+        test_kit::harness_with(kit, 1, move |ui, kit, chosen| {
             let group = RadioGroup::new("direction", "Direction", &OPTIONS).line(line);
             *chosen = group.show(ui, kit, *chosen).unwrap_or(*chosen);
         })
@@ -116,7 +120,7 @@ mod tests {
 
     #[test]
     fn vertical_options_leave_the_touch_gap() {
-        let harness = harness(RadioLine::Vertical);
+        let harness = radio_with(test_kit::touch_kit(), RadioLine::Vertical);
         let rows = OPTIONS.map(|name| {
             harness
                 .get_by_role_and_label(Role::RadioButton, name)

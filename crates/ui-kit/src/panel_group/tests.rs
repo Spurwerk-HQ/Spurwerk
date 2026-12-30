@@ -19,6 +19,7 @@ use spwk_ports_platform::api::MenuItem;
 use super::*;
 use crate::button::Button;
 use crate::platform::Platform;
+use crate::test_kit;
 use crate::test_kit::focused;
 use crate::test_kit::harness;
 
@@ -54,8 +55,12 @@ fn menu() -> Menu {
 }
 
 fn group(titles: &'static [&'static str]) -> Harness<'static, Seen> {
+    group_with(test_kit::kit(Platform::Windows), titles)
+}
+
+fn group_with(kit: Kit, titles: &'static [&'static str]) -> Harness<'static, Seen> {
     let menu = menu();
-    harness(Platform::Windows, Seen::default(), move |ui, kit, seen| {
+    test_kit::harness_with(kit, Seen::default(), move |ui, kit, seen| {
         let tabs: Vec<_> = titles
             .iter()
             .map(|title| PanelTab::new(title, title))
@@ -174,7 +179,7 @@ fn a_press_on_empty_space_enters_the_panel() {
 
 #[test]
 fn narrow_headers_keep_touch_targets_and_keyboard_focus() {
-    let mut harness = group(&["Objects", "Findings", "Layers"]);
+    let mut harness = group_with(test_kit::touch_kit(), &["Objects", "Findings", "Layers"]);
     harness.set_size(vec2(160.0, 300.0));
     harness.run();
     tab(&harness, "Objects").focus();

@@ -21,7 +21,7 @@ de-DE = "Dunkel"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.palette]
 grey-2 = "#141518"
-grey-3 = "#16181C"
+grey-3 = "#10181E"
 grey-5 = "#1E2023"
 grey-8 = "#2F3237"
 grey-10 = "#3A3E44"
@@ -39,69 +39,69 @@ turquoise = "#2BB3C0"
 # The frame of the window, around the docked panels.
 window = "palette.grey-3"
 # Docked panels, dialogs and pages.
-panel = "#22252A"
+panel = "#202E39"
 # Menus, popovers and tooltips, which lie above the rest.
-raised = "#271443"
+raised = "#202E39"
 # The inside of input fields and wells.
-sunken = "#271443"
+sunken = "#202E39"
 # The fill of a control or row under the pointer.
-hover = "#350762"
+hover = "#39295A"
 # The fill of a control or row while it is pressed.
-pressed = "#22252A"
+pressed = "#15212B"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.border]
 # Separators between panels and rows, which carry no meaning.
-hairline = "palette.grey-8"
+hairline = "#384955"
 # The outline of a control and of a menu or popover.
-control = "#9652FF"
+control = "#708593"
 # The outline of what is under the pointer or pressed, drawn with the width `stroke.hover`.
-hover = "#A673FF"
+hover = "#CEB7FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.text]
 # Content and labels.
-primary = "#FFFFFF"
+primary = "#F7F9FC"
 # Supporting text, such as hints and the status bar.
-secondary = "#DADBDF"
+secondary = "#C0CDD8"
 # Labels of controls that are not available; never information that is needed.
-disabled = "#DADBDF"
+disabled = "#C0CDD8"
 # Links, which are always underlined.
-link = "#A673FF"
+link = "#CEB7FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
 # The fill of the primary action, the active tool and what the user switched on.
 fill = "#B2EC5E"
 # Text and symbols on `accent.fill`.
-on-fill = "#3C1F66"
+on-fill = "#152305"
 # Lines in the accent colour: the edge of the primary button, the marker of the active tool.
-edge = "#A673FF"
+edge = "#B2EC5E"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
 # The background of selected rows and items.
-fill = "#350762"
+fill = "#39295A"
 # Text and symbols on `selection.fill`.
-on-fill = "#FFFFFF"
+on-fill = "#F7F9FC"
 # The bar at the leading edge of a selected row and the outline of a selected object.
-indicator = "#A673FF"
+indicator = "#CEB7FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
 # The outer tone of the focus indicator.
-ring = "#A673FF"
+ring = "#CEB7FF"
 # The inner tone of the focus indicator, between the ring and the element.
-inner = "accent.on-fill"
+inner = "#202E39"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]
 # Symbols, borders and bars of an error.
-error = "#FF4C42"
+error = "#FF8C80"
 # Words of an error.
-error-text = "#FF4C42"
+error-text = "#FF8C80"
 # Symbols, borders and bars of a warning.
-warning = "#FFB000"
+warning = "#FFC472"
 # Words of a warning.
-warning-text = "#FFB000"
+warning-text = "#FFC472"
 # Symbols, borders and bars of a success.
-success = "#00E681"
+success = "#50DCAD"
 # Words of a success.
-success-text = "#00E681"
+success-text = "#50DCAD"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.safety]
 # The fill of the emergency-stop control.
@@ -111,11 +111,11 @@ stop-on-fill = "palette.white"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.canvas]
 # The ground of the plan canvas and the control panel.
-background = "palette.grey-2"
+background = "#15212B"
 # The fine lines of the grid.
-grid-minor = "palette.grey-8"
+grid-minor = "#253541"
 # The coarse lines of the grid.
-grid-major = "palette.grey-10"
+grid-major = "#384955"
 # The first polarity of the electrical overlay, drawn solid.
 polarity-a = "palette.orange"
 # The second polarity of the electrical overlay, drawn dashed.
@@ -141,11 +141,11 @@ signal-caution = "palette.yellow"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.scene]
 # The background of the 3D view.
-background = "canvas.background"
+background = "#15212B"
 # The ground plane of the 3D view.
 ground = "palette.grey-5"
 # The grid on the ground of the 3D view.
-grid = "canvas.grid-major"
+grid = "#384955"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.component.button]
 # The fill of a button at rest.
@@ -323,7 +323,7 @@ icon-large = 24
 
 [extensions."org.spurwerk.spurwerk".data.tokens.radius]
 # The corners of buttons, fields, drop-downs, check boxes, chips and tooltips.
-control = 6
+control = 2
 # The corners of panels, tables, canvases, menus, popovers and the selection.
 none = 0
 

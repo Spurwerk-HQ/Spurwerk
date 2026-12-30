@@ -4,38 +4,36 @@
 body.flieder {
   --gutter: var(--flieder-space-16);
   --measure: 66ch;
-  --control-label: var(--flieder-controls-touch-label);
   margin: 0;
   font-synthesis: none;
 }
 
 @media (width >= 37.5rem) {
-  body.flieder {
-    --gutter: var(--flieder-space-32);
-  }
+  body.flieder,
+body.flieder[data-input="hybrid"]:has(input[name="density"][value="comfortable"]:checked) {
+  --target: var(--flieder-target-comfortable);
+  --gap: var(--flieder-gap-comfortable);
+  --control-label: var(--flieder-controls-comfortable-label);
+  --action: var(--flieder-controls-comfortable-action-target);
+  --search: var(--flieder-controls-comfortable-search-target);
 }
-
-@media (any-pointer: fine) and (not (any-pointer: coarse)) {
-  body.flieder {
-    --control-label: var(--flieder-controls-comfortable-label);
-  }
-  body.flieder:has(input[name="density"][value="compact"]:checked) {
-    --target: var(--flieder-target-compact);
-    --gap: var(--flieder-gap-compact);
-    --control-label: var(--flieder-controls-compact-label);
-  }
-  .flieder:has(input[name="density"][value="compact"]:checked) button {
-    --target: var(--flieder-controls-compact-action-target);
-  }
-  .flieder:has(input[name="density"][value="compact"]:checked) input[type="search"] {
-    --target: var(--flieder-controls-compact-search-target);
-  }
-  body.flieder:has(input[name="density"][value="touch"]:checked) {
-    --target: var(--flieder-target-touch);
-    --gap: var(--flieder-gap-touch);
-    --control-label: var(--flieder-controls-touch-label);
-  }
+body.flieder:not([data-input="touch"]):has(input[name="density"][value="compact"]:checked) {
+  --target: var(--flieder-target-compact);
+  --gap: var(--flieder-gap-compact);
+  --control-label: var(--flieder-controls-compact-label);
+  --action: var(--flieder-controls-compact-action-target);
+  --search: var(--flieder-controls-compact-search-target);
 }
+body.flieder[data-input="touch"],
+body.flieder[data-input="hybrid"]:has(input[name="density"]:is([value="automatic"],[value="touch"]):checked) {
+  --target: var(--flieder-target-touch);
+  --gap: var(--flieder-gap-touch);
+  --control-label: var(--flieder-controls-touch-label);
+  --action: var(--flieder-controls-touch-action-target);
+  --search: var(--flieder-controls-touch-search-target);
+}
+.flieder button { --target: var(--action); }
+.flieder input[type="search"] { --target: var(--search); }
 .flieder :where(button, select, input[type="search"], summary, .preferences, #guide-search label) {
   font-size: var(--control-label);
 }

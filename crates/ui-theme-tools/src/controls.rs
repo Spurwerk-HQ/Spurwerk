@@ -132,7 +132,7 @@ fn sizes(ui: &mut Ui, stage: Stage<'_>) {
             comfortable: &stage.text(MessageId::new("settings-control-size-comfortable")),
             compact: &stage.text(MessageId::new("settings-control-size-compact")),
             touch: &stage.text(MessageId::new("settings-control-size-touch")),
-            override_notice: &stage.text(MessageId::new("gallery-control-size-override")),
+            override_notice: &stage.text(MessageId::new("gallery-control-size-touch-only")),
         };
         picker.preview(ui, kit, ControlSize::Compact, ControlSize::Comfortable);
     });

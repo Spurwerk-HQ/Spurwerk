@@ -68,8 +68,9 @@ fn style(kit: &Kit) -> Style {
     };
     if let Some(view) = view(kit) {
         view.apply(&mut style);
-        // Native text selection uses a different role from links.
-        style.visuals.selection = selection(kit);
+        if kit.theme().brand_mode().is_none() {
+            style.visuals.selection = selection(kit);
+        }
     } else {
         appearance::layout(&mut style, kit.density, motion);
         style.visuals = visuals(kit);
@@ -97,7 +98,11 @@ pub(crate) fn view(kit: &Kit) -> Option<ViewTheme> {
     let mut palette = Palette::brand(theme.display_mode());
     palette.canvas = colour(Role::SurfaceWindow)?;
     palette.panel = colour(Role::SurfacePanel)?;
-    palette.selection = palette.panel;
+    palette.selection = if theme.brand_mode().is_some() {
+        colour(Role::SelectionFill)?
+    } else {
+        palette.panel
+    };
     palette.control = colour(Role::SurfaceSunken)?;
     palette.border = colour(Role::BorderControl)?;
     palette.text = colour(Role::TextPrimary)?;

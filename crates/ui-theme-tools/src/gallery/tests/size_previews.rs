@@ -26,11 +26,16 @@ fn the_control_size_example_names_every_choice_and_the_effective_size() {
     for (language, choices) in [
         (
             "en-GB",
-            ["Automatic · Touch", "Compact", "Comfortable", "Touch"],
+            ["Automatic · Comfortable", "Compact", "Comfortable", "Touch"],
         ),
         (
             "de-DE",
-            ["Automatisch · Touch", "Kompakt", "Komfortabel", "Touch"],
+            [
+                "Automatisch · Komfortabel",
+                "Kompakt",
+                "Komfortabel",
+                "Touch",
+            ],
         ),
     ] {
         let harness = super::open(Page::Controls, TALL, language);
@@ -84,7 +89,7 @@ fn size_previews_leave_focus_and_selection_alone() {
             .query_all_by_role_and_label(Role::RadioGroup, state)
             .find(|group| group.query_by_label("Compact").is_some())
             .expect("size example with this state");
-        for name in ["Automatic · Touch", "Compact", "Comfortable", "Touch"] {
+        for name in ["Automatic · Comfortable", "Compact", "Comfortable", "Touch"] {
             let option = group.get_by_role_and_label(Role::RadioButton, name);
             let node = option.accesskit_node();
             assert!(node.is_disabled(), "{state} {name} is inert");
@@ -160,7 +165,7 @@ fn the_five_size_previews_show_distinct_feedback_in_every_theme() {
 }
 
 #[test]
-fn only_precise_input_restores_the_sample_choice_without_an_override_notice() {
+fn only_touch_input_overrides_the_compact_sample_choice() {
     let theme = theme::default_theme().expect("Dark");
     for input in [
         InputCapabilities::Precise,
@@ -170,18 +175,28 @@ fn only_precise_input_restores_the_sample_choice_without_an_override_notice() {
     ] {
         let builder = HarnessBuilder::default().with_size(TALL);
         let harness = super::open_with_input(builder, Page::Controls, &theme, "en-GB", input);
-        let precise = input == InputCapabilities::Precise;
-        let label = if precise {
+        let label = if matches!(
+            input,
+            InputCapabilities::Precise | InputCapabilities::Unknown
+        ) {
             "Automatic · Comfortable"
         } else {
             "Automatic · Touch"
         };
         let buttons = harness.query_all_by_role_and_label(Role::RadioButton, label);
         assert_eq!(buttons.count(), STATES.len(), "{input:?} {label}");
-        let notice = "This example uses Touch for touch, mixed or unknown input.";
+        let notice = "This example uses Touch because only touch input is available.";
         let notices = harness
             .query_all_by_role_and_label(Role::Status, notice)
             .count();
-        assert_eq!(notices, if precise { 0 } else { STATES.len() }, "{input:?}");
+        assert_eq!(
+            notices,
+            if input == InputCapabilities::Touch {
+                STATES.len()
+            } else {
+                0
+            },
+            "{input:?}"
+        );
     }
 }

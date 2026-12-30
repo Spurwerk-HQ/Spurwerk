@@ -84,6 +84,8 @@ impl Window {
     fn select_cell(&mut self, label: &str) {
         let cell = self.harness.get_by_role_and_label(Role::GridCell, label);
         cell.click();
+        // Selection changes the command row before the outer scroll can follow the cell.
+        self.harness.run_steps(2);
         self.harness.run();
     }
 }

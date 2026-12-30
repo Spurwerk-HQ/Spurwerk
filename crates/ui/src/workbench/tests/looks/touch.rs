@@ -31,7 +31,7 @@ fn touch(phase: TouchPhase, pos: Pos2) -> Event {
 
 #[test]
 fn a_touch_outweighs_a_stale_report_until_the_device_is_removed() {
-    for (initial, expected) in [(Some(PRECISE), 36.0), (Some(LIGHT), 48.0), (None, 48.0)] {
+    for (initial, expected) in [(Some(PRECISE), 36.0), (Some(LIGHT), 36.0), (None, 36.0)] {
         let mut window = Start {
             platform: Platform::Linux,
             look: initial,
@@ -117,7 +117,7 @@ fn a_report_arriving_with_a_touch_keeps_the_displayed_target_for_the_press() {
 }
 
 #[test]
-fn a_touch_in_a_floating_window_alone_changes_the_whole_desktop() {
+fn a_touch_in_a_floating_window_preserves_explicit_compact_on_hybrid() {
     let mut preferences = docking::objects_float();
     preferences.look.control_size = ControlSize::Compact;
     let (mut window, children) = desktop::open_with(Start {
@@ -136,10 +136,29 @@ fn a_touch_in_a_floating_window_alone_changes_the_whole_desktop() {
         .push(touch(TouchPhase::Start, Pos2::new(50.0, 50.0)));
     window.harness.step();
     window.harness.run();
-    assert_eq!(height(&window), 48.0);
+    assert_eq!(height(&window), 32.0);
     assert_eq!(window.looks.asks.get(), requests + 1);
     window.looks.intermediate.set(Some(HYBRID));
     window.harness.step();
     assert_eq!(height(&window), 32.0);
     assert!(window.saved.borrow().is_empty());
+}
+
+#[test]
+fn saved_touch_survives_without_touch_and_returns_after_confirmation() {
+    let mut host = start(LIGHT);
+    host.preferences.look.control_size = ControlSize::Touch;
+    let mut window = host.open();
+    assert_eq!(height(&window), 36.0);
+    for (report, target) in [
+        (PRECISE, 36.0),
+        (HYBRID, 48.0),
+        (LIGHT, 36.0),
+        (HYBRID, 48.0),
+        (PRECISE, 36.0),
+    ] {
+        window.report(report);
+        assert_eq!(height(&window), target);
+        assert!(window.saved.borrow().is_empty());
+    }
 }

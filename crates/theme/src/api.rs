@@ -74,7 +74,7 @@ pub const TABLE_DIALOG_WIDTH: Dip = Dip::new(480.0);
 pub const PAGES_DIALOG_WIDTH: Dip = Dip::new(640.0);
 /// The least height of such a page where the window has room for it, so that the dialog keeps its
 /// size from page to page (design system 12 §3).
-pub const PAGES_DIALOG_HEIGHT: Dip = Dip::new(384.0);
+pub const PAGES_DIALOG_HEIGHT: Dip = Dip::new(448.0);
 /// The width below which the list of pages gives way to a drop-down list (design system 12 §2).
 pub const MIN_PAGE_WIDTH: Dip = Dip::new(280.0);
 
@@ -88,6 +88,9 @@ pub const MAX_TOAST_WIDTH: Dip = Dip::new(360.0);
 /// Smallest width and height that the user can give a docked panel (design system 12 §1), which no
 /// theme changes.
 pub const MIN_PANEL_LENGTH: Dip = Dip::new(96.0);
+
+/// Minimum project summary width for a single-row Flieder workspace header.
+pub const WORKSPACE_SUMMARY_MIN: Dip = Dip::new(240.0);
 
 /// Smallest inner width and height of a floating panel window (design system 12 §1), which no
 /// theme changes.

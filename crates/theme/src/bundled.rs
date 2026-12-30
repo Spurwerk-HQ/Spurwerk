@@ -146,7 +146,13 @@ mod tests {
             for (cell, theme) in row[3..].iter().zip(&themes) {
                 let colour = |token| theme.theme().colour(token);
                 let ratios = tokens(row[0]).into_iter();
-                let ratios = ratios.map(|token| colour(token).contrast_on(colour(ground)));
+                let ratios = ratios.map(|token| {
+                    let behind = theme
+                        .theme()
+                        .safety_surface(token)
+                        .unwrap_or(colour(ground));
+                    colour(token).contrast_on(behind)
+                });
                 let ratio = (ratios.fold(0.0, f64::max) * 10.0).floor() / 10.0;
                 assert_eq!(format!("{ratio:.1}"), *cell, "{row:?} in {}", theme.id());
             }

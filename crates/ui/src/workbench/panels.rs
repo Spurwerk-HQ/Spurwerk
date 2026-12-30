@@ -9,6 +9,7 @@ use eframe::egui::Ui;
 use spwk_collection::api::CollectionCommand;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::Tabs;
+use spwk_ui_kit::api::WorkspaceIcon;
 
 use super::OpenDialog;
 use super::Workbench;
@@ -34,6 +35,16 @@ use crate::vehicle_list::VehicleRequest;
 use crate::view_request::ViewRequest;
 use crate::workspace::Workspace;
 
+fn workspace_icon(task: Workspace) -> WorkspaceIcon {
+    match task {
+        Workspace::Plan => WorkspaceIcon::Measure,
+        Workspace::Simulate => WorkspaceIcon::Record,
+        Workspace::Build => WorkspaceIcon::Layers,
+        Workspace::Manage => WorkspaceIcon::Grid,
+        Workspace::Operate => WorkspaceIcon::Settings,
+    }
+}
+
 impl Workbench {
     /// Shows the workspace tabs and returns events from their panels and floating windows.
     pub(super) fn workspace_tabs(
@@ -51,6 +62,12 @@ impl Workbench {
             .collect();
         let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
+        let icons: Vec<_> = self
+            .workspaces
+            .iter()
+            .copied()
+            .map(workspace_icon)
+            .collect();
         let label = translator.text(MessageId::new("workspaces"));
         let is_modal = self.has_dialog();
         let has_band = self.floating_notice != NoticeState::Closed;
@@ -83,14 +100,11 @@ impl Workbench {
         };
         let (docks, views) = (&mut self.docks, &mut self.views);
         let mut events = DockEvents::default();
-        let chosen = Tabs::new("workspaces", &label, &names).show(
-            ui,
-            &self.kit,
-            shown.unwrap_or_default(),
-            |ui, _| {
+        let chosen = Tabs::new("workspaces", &label, &names)
+            .workspace(&icons, &self.title)
+            .show(ui, &self.kit, shown.unwrap_or_default(), |ui, _| {
                 events = docks.show(ui, context, &mut |ui, panel| views.show(ui, panel, view));
-            },
-        );
+            });
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
             self.shown = *workspace;
         }

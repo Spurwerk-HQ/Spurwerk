@@ -210,6 +210,7 @@ pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(),
         "flieder-LICENCE.txt",
         "guide.css",
         "guide.js",
+        "flieder-input.js",
         "appearance.js",
     ] {
         copy(&source.join(file), &folder.join(file))?;

@@ -1037,13 +1037,14 @@ define the profile default and the four selectable common palettes.
 Control size is independent of the theme, text scale, zoom and available width
 (ADR-0073, [layout and density](../design/system/05-layout-and-density.md#choosing-the-control-size)).
 The desktop keeps the saved choice separate from the simultaneous input capabilities
-in the platform report. The UI kit resolves both again on every change. Only a
-precise-only report permits Comfortable or an explicitly chosen Compact size.
-Any other report, including no report, requires Touch. The desktop processes device
+in the platform report. The UI kit resolves both again on every change. Without confirmed
+touch the default is Comfortable and Compact is opt-in. Touch alone requires
+Touch. On hybrid devices Automatic chooses Touch and explicit desktop sizes apply.
+The desktop processes device
 reports in order. When a touch starts or a floating window has yet to supply its
 input, the desktop waits until all windows have finished hit testing for this frame.
 A first touch before detection or in conflict with a precise-only report triggers
-one fresh request across all windows. The desktop retains Touch until the platform
+one fresh request across all windows. The desktop retains the touch observation until the platform
 confirms a touch device and then its removal. Neither the report nor this override
 is stored in a theme or a Project.
 
@@ -1130,7 +1131,7 @@ spikes.
   the deviations that egui forces.
   `ui-kit` implements its components by composition. The gallery (R-UI-17) shows them.
   A UI change that needs something new changes the design system first.
-- **[Flieder UI](../design/shared-components.md)** (ADR-0071, ADR-0072, ADR-0073). The
+- **[Flieder UI](../design/shared-components.md)** (ADR-0071, ADR-0072, ADR-0073, ADR-0082). The
   `theme`, `l10n` and `ui-kit` boundaries take `flieder-design`, `flieder-i18n` and
   `flieder-egui` respectively at the same reviewed version. Build one strict catalogue per
   pack without implicit functions or injected labels. Keep the product fallback chain,
@@ -1659,11 +1660,11 @@ workspace with the features this table names and no others.
 | 3D assets | `gltf` | 1.4.1 | MIT OR Apache-2.0; no `unsafe` and no native code; without its default `import` feature, decided by @greluc on 2026-12-21, as it reads `file:` paths that an asset names; no release since 2024-05-10, with unreleased fixes on its main branch (read 2026-12-21) |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
-| Theme documents | `flieder-design` with `theme-file` | 0.8.0 | MIT OR Apache-2.0. Renderer-independent validation of [portable profiles](../adr/0074-portable-theme-profiles.md). |
-| Product catalogues | `flieder-i18n`, `unic-langid` | 0.8.0, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
+| Theme documents | `flieder-design` with `theme-file` | 0.9.0 | MIT OR Apache-2.0. Renderer-independent validation of [portable profiles](../adr/0074-portable-theme-profiles.md). |
+| Product catalogues | `flieder-i18n`, `unic-langid` | 0.9.0, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `profile.theme.toml` |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
-| Shared UI and hosted tiles | `flieder-egui` with `icons` and `tiles` | 0.8.0 | [Verified sources](../design/shared-components.md#source-review-on-30-december-2026). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
+| Shared UI and hosted tiles | `flieder-egui` with `icons` and `tiles` | 0.9.0 | [Verified sources](../design/shared-components.md#source-review-on-30-december-2026). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but

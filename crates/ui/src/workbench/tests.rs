@@ -810,7 +810,11 @@ fn text_beside_its_place(clipped: &ClippedShape, content: Rect) -> Option<&str> 
 fn assert_fits_in(window: &Window, content: Rect, case: &str) {
     let harness = &window.harness;
     if let Some(focused) = harness.query_by(is_focused) {
-        assert!(content.contains_rect(focused.rect()), "{case}: {focused:?}");
+        assert!(
+            content.contains_rect(focused.rect()),
+            "{case}: {focused:?} {:?} in {content:?}",
+            focused.rect()
+        );
     }
     let shapes = &harness.output().shapes;
     let is_background = |shape: &Shape| {

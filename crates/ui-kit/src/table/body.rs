@@ -12,7 +12,6 @@ use eframe::egui::Response;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use super::ColumnKind;
@@ -20,6 +19,7 @@ use super::Kept;
 use super::Line;
 use super::Shown;
 use super::TableRequest;
+use super::columns::Columns;
 use crate::focus;
 use crate::hover;
 use crate::pose::Pose;
@@ -88,14 +88,18 @@ impl Shown<'_> {
             shows_hover.then_some(ColourToken::TableRowHover)
         };
         if let Some(fill) = fill {
-            ui.painter().rect_filled(rect, 0.0, kit.colour(fill));
+            let mut area = rect;
+            if is_selected {
+                area.min.x = (area.min.x + Columns::leading(kit)).min(area.max.x);
+            }
+            ui.painter().rect_filled(area, 0.0, kit.colour(fill));
         }
         if shows_hover && !is_selected {
             hover::paint_outline(ui, kit, rect);
         }
         let colour = if is_selected {
             let mut bar = rect;
-            bar.set_width(kit.length(LengthToken::StrokeSelectionIndicator));
+            bar.set_width(Columns::marker(kit).min(rect.width()));
             let indicator = kit.colour(ColourToken::TableIndicator);
             ui.painter().rect_filled(bar, 0.0, indicator);
             ColourToken::TableTextSelected
@@ -106,6 +110,7 @@ impl Shown<'_> {
             let cell = self.cell(rect, index);
             let place = cell.shrink2(vec2(kit.inset(), 0.0));
             let mut font = kit.font(match column.kind {
+                ColumnKind::Text if is_selected && index == 0 => TextToken::BodyStrong,
                 ColumnKind::Text => TextToken::Body,
                 ColumnKind::Number => TextToken::Number,
             });
@@ -125,7 +130,7 @@ impl Shown<'_> {
             kept.revealed = None;
             return;
         };
-        let id = self.rows.id(row);
+        let id = (self.rows.id(row), self.rows.is_selected(row));
         let rect = place(row);
         let changed = kept.revealed != Some(id);
         if changed {

@@ -242,3 +242,26 @@ fn the_shared_number_uses_the_host_unit_and_decimal_separator() {
     app.run();
     assert_eq!(app.state().1, Some(NumberEvent::Commit(2.0)));
 }
+
+#[test]
+fn the_shared_number_keeps_a_missing_reading_empty() {
+    use flieder_egui::inputs::Number;
+
+    let mut app = harness(Platform::Windows, (), |ui, _, ()| {
+        let field = Number::try_stepped(Id::unique("radius"), "Radius", 0.5)
+            .expect("valid step")
+            .unit(Plain.unit())
+            .placeholder(MESSAGES.no_value);
+        field.read_only(ui, None, |value| Plain.write(value));
+    });
+    app.key_press(Key::Tab);
+    app.run();
+    app.key_press(Key::ArrowUp);
+    app.run();
+    let radius = app.get_by_role_and_label(Role::SpinButton, "Radius");
+    assert!(radius.is_focused());
+    let node = radius.accesskit_node().data();
+    assert!(node.is_read_only());
+    assert_eq!(node.numeric_value(), None);
+    assert_eq!(node.value(), Some(MESSAGES.no_value));
+}

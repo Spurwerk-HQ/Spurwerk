@@ -92,8 +92,8 @@ msgid "Open _Appearance_ to choose colours for this page. _System_ follows your 
 msgstr "Öffne *Darstellung*, um die Farben für diese Seite zu wählen. *System* folgt am Bildschirm deinem Browser. Unter *Druckfarben* ist *Hell* für weißes Papier voreingestellt. Du kannst auch *Dunkel*, *Dunkel mit hohem Kontrast* oder *Hell mit hohem Kontrast* wählen. Die Bildschirmfarben bleiben dabei gleich. Wähle für eine dunkle PDF vor dem Speichern *Dunkel*."
 
 #: src/index.md
-msgid "Use Tab to move between groups and the arrow keys to change a choice. _Control size_ lets you choose _Compact_ for precise pointers. Touch, mixed and unknown input always use _Touch_. Under _Page layout_, _A4 portrait_ is selected by default. Choose _A4 landscape_ for wide tables. These settings work without JavaScript. Check the orientation in print preview."
-msgstr "Wechsle mit der Tabulatortaste zwischen den Gruppen und ändere die Auswahl mit den Pfeiltasten. Bei präziser Zeigereingabe kannst du als *Bediengröße* auch *Kompakt* wählen. Bei Touch, gemischter oder unbekannter Eingabe gilt immer *Touch*. Unter *Seitenformat* ist *A4 Hochformat* voreingestellt. Wähle für breite Tabellen *A4 Querformat*. Diese Einstellungen funktionieren ohne JavaScript. Prüfe die Ausrichtung in der Druckvorschau."
+msgid "Use Tab to move between groups and the arrow keys to change a choice. Without confirmed touch, _Automatic_ uses _Comfortable_. With touch it uses _Touch_. On mixed devices you can choose _Compact_ or _Comfortable_ under _Control size_. Under _Page layout_, _A4 portrait_ is selected by default. Choose _A4 landscape_ for wide tables. These settings work without JavaScript. Check the orientation in print preview."
+msgstr "Wechsle mit der Tabulatortaste zwischen den Gruppen und ändere die Auswahl mit den Pfeiltasten. Ohne erkannte Touch-Eingabe gilt *Automatisch · Komfortabel*, bei Touch *Automatisch · Touch*. Bei gemischter Eingabe kannst du unter *Bediengröße* auch *Kompakt* oder *Komfortabel* wählen. Unter *Seitenformat* ist *A4 Hochformat* voreingestellt. Wähle für breite Tabellen *A4 Querformat*. Diese Einstellungen funktionieren ohne JavaScript. Prüfe die Ausrichtung in der Druckvorschau."
 
 #: src/index.md
 msgid "The choices above apply only to the open page. You can also [set the control size in Spurwerk](languages.md#control-size)."
@@ -2676,8 +2676,8 @@ msgid "_Automatic_ shows which size applies. On Windows, Spurwerk checks which p
 msgstr "*Automatisch* zeigt die jeweils gültige Größe an. Unter Windows prüft Spurwerk, welche Zeigegeräte das System meldet. Meldet es ausschließlich eine Maus, einen Stift oder beides, siehst du *Automatisch · Komfortabel*. Du kannst auch *Kompakt*, *Komfortabel* oder *Touch* wählen. Ein schmaleres Fenster schaltet nie von selbst auf *Kompakt* um."
 
 #: src/languages.md
-msgid "With a touchscreen, even alongside a mouse or pen, you see _Automatic · Touch_. The same applies if device information is incomplete or missing. Spurwerk uses _Touch_ and keeps any smaller choice you made. It applies that choice again once it detects only precise pointers."
-msgstr "Bei einem Touchscreen siehst du *Automatisch · Touch*, auch wenn du zusätzlich eine Maus oder einen Stift benutzt. Das gilt auch bei fehlenden oder unvollständigen Geräteangaben. Spurwerk verwendet dann *Touch* und behält deine Wahl einer kleineren Größe bei. Sobald es wieder ausschließlich präzise Zeigegeräte erkennt, gilt deine Wahl erneut."
+msgid "Without confirmed touch, _Automatic_ uses _Comfortable_. With a touchscreen you see _Automatic · Touch_. If you also use a mouse or pen, you can choose _Compact_ or _Comfortable_. With touch alone, Spurwerk keeps your choice and uses _Touch_ until a precise device is available again."
+msgstr "Ohne erkannte Touch-Eingabe gilt *Automatisch · Komfortabel*. Mit Touchscreen siehst du *Automatisch · Touch*. Wenn du auch eine Maus oder einen Stift benutzt, kannst du *Kompakt* oder *Komfortabel* wählen. Bei reiner Touch-Eingabe merkt sich Spurwerk deine Wahl und verwendet *Touch*, bis wieder ein präzises Zeigegerät verfügbar ist."
 
 #: src/languages.md
 msgid "The minimum target sizes and gaps below are in logical pixels. Scaling can make them larger on screen."
