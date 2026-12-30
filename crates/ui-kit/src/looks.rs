@@ -244,5 +244,19 @@ fn form() {
     harness.run();
     harness.key_press(Key::Tab);
     harness.run();
+    let left = harness
+        .get_by_role_and_label(Role::ComboBox, "Layer")
+        .rect()
+        .left();
+    for label in ["Right", "Up", "Radius"] {
+        let start = harness
+            .get_by_role_and_label(Role::SpinButton, label)
+            .rect()
+            .left();
+        assert!(
+            (start - left).abs() < 1.0,
+            "{label}: {start}, Layer: {left}"
+        );
+    }
     draw_alone(|| harness.snapshot("form"));
 }

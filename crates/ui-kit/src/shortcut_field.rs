@@ -77,10 +77,7 @@ impl<'a> ShortcutField<'a> {
         kit.input(ui, |ui| {
             let field =
                 inputs::ShortcutField::new(id, self.label.text, self.prompt).with_error(self.error);
-            let field = match self.label.place {
-                LabelPlace::Above => field,
-                LabelPlace::Beside | LabelPlace::Leading => field.side_label(),
-            };
+            let field = field.label_position(self.label.place.position());
             let event = field.show_response(ui, self.keys.unwrap_or_default(), |keys| {
                 shortcut_input::binding(keys.logical_key, keys.modifiers, kit.platform())
             });

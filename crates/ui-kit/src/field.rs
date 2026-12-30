@@ -13,6 +13,7 @@ use eframe::egui::accesskit::Invalid;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::LabelPosition;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -49,6 +50,17 @@ const LABEL_SHARE: f32 = 0.4;
 
 /// The same before a field with a short value.
 const LEADING_LABEL_SHARE: f32 = 0.6;
+
+impl LabelPlace {
+    /// Maps the form’s column share to a shared field layout.
+    pub(crate) const fn position(self) -> LabelPosition {
+        match self {
+            Self::Above => LabelPosition::Above,
+            Self::Beside => LabelPosition::Column(LABEL_SHARE),
+            Self::Leading => LabelPosition::Column(LEADING_LABEL_SHARE),
+        }
+    }
+}
 
 impl<'a> FieldLabel<'a> {
     pub(crate) const fn above(text: &'a str) -> Self {

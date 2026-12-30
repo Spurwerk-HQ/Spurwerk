@@ -78,10 +78,7 @@ impl<'a> DropDown<'a> {
             let list = Choices::new(id, self.label.text, &choices)
                 .bridge(bridge)
                 .with_hint(self.hint);
-            let list = match self.label.place {
-                LabelPlace::Above => list,
-                LabelPlace::Beside | LabelPlace::Leading => list.side_label(),
-            };
+            let list = list.label_position(self.label.place.position());
             let current = (selected < self.options.len()).then_some(selected);
             let choice = list.combo_response(ui, current, self.no_choice);
             focus::reveal_input(ui, &choice.response);

@@ -92,7 +92,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Partly superseded by ADR-0078 and ADR-0079 | – |
 | [0078](0078-flieder-menu-accessibility.md) | Keep the full context menu accessible | Partly superseded by ADR-0079 | – |
 | [0079](0079-flieder-context-menu.md) | Adopt Flieder UI 0.6.0 and the accessible context menu | Partly superseded by ADR-0080 | – |
-| [0080](0080-flieder-lime.md) | Adopt Flieder UI 0.7.0 and lime actions | Accepted | – |
+| [0080](0080-flieder-lime.md) | Adopt Flieder UI 0.7.0 and lime actions | Partly superseded by ADR-0081 | – |
+| [0081](0081-flieder-controls.md) | Adopt Flieder UI 0.8.0 for shared controls | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

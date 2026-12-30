@@ -252,7 +252,9 @@ impl<'a, A> Dialog<'a, A> {
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
-        let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
+        let widths = row
+            .iter()
+            .map(|(_, button)| button.action_width(ui, kit) + gap);
         let buttons = widths.sum::<f32>() + 2.0 * kit.length(LengthToken::Space6);
         let content = match self.kind {
             DialogKind::List => TABLE_DIALOG_WIDTH.get(),
@@ -327,17 +329,19 @@ impl<'a, A> Dialog<'a, A> {
         let gap = kit.length(LengthToken::Space2);
         ui.spacing_mut().item_spacing = vec2(gap, gap);
         let row = self.button_row(kit.platform());
-        let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
+        let widths = row
+            .iter()
+            .map(|(_, button)| button.action_width(ui, kit) + gap);
         let free = ui.available_width() + gap - widths.sum::<f32>();
         ui.horizontal_wrapped(|ui| {
             ui.add_space(free.max(0.0));
             let mut answer = None;
             for (place, button) in row {
+                let response = button.show(ui, kit);
                 if place == Answer::Cancel && focus == InitialFocus::Pending {
-                    let id = button.id(ui);
-                    ui.memory_mut(|memory| memory.request_focus(id));
+                    response.request_focus();
                 }
-                if button.show_in_dialog_row(ui, kit).clicked() {
+                if response.clicked() {
                     answer = Some(place);
                 }
             }

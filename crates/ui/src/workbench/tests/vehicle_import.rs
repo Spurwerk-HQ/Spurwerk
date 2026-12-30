@@ -338,5 +338,11 @@ fn the_choice_looks_as_designed() {
 #[test]
 fn the_choice_looks_as_designed_at_the_largest_scale() {
     let mut window = chooses("de-DE", three(), double());
+    let select = window
+        .harness
+        .get_by_role_and_label(Role::Button, "Alle auswählen");
+    let submit = window.harness.get_by_label("2 Fahrzeuge hinzufügen");
+    assert!(select.is_focused());
+    assert!(select.rect().bottom() <= submit.rect().top());
     draw_alone(|| window.harness.snapshot("vehicle-import-double"));
 }

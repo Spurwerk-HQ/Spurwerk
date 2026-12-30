@@ -55,11 +55,15 @@ impl View {
         rows.drawn.set(0);
         let columns = [
             Column::new("Name").sortable("Name, ascending", "Name, descending"),
-            Column::new("Length").numeric(),
+            Column::new("Length")
+                .numeric()
+                .try_weight(3.0)
+                .expect("positive column weight"),
         ];
         let result = Collection::table(Id::unique("objects"), "Objects", &columns)
             .cell_navigation()
             .with_menu()
+            .selected_description("Ausgewählt")
             .with_row_name(&|parts| parts.join(", "))
             .show_external(
                 ui,
@@ -118,7 +122,14 @@ fn a_flieder_cell_follows_its_object_through_sort_and_filter() {
         app.run();
         let row = app.get_by_role_and_label(Role::Row, "Track 1, 10 mm");
         assert_eq!(row.accesskit_node().data().is_selected(), Some(true));
+        assert_eq!(
+            row.accesskit_node().data().description(),
+            Some("Ausgewählt")
+        );
         let cell = app.get_by_role_and_label(Role::GridCell, "10 mm");
+        assert_eq!(cell.accesskit_node().data().is_selected(), Some(true));
+        let name = app.get_by_role_and_label(Role::GridCell, "Track 1");
+        assert!((cell.rect().width() - 3.0 * name.rect().width()).abs() < 1.0);
         assert!(cell.is_focused());
         assert_eq!(
             cell.accesskit_node().data().position_in_set(),
@@ -128,4 +139,9 @@ fn a_flieder_cell_follows_its_object_through_sort_and_filter() {
     app.key_press(Key::Menu);
     app.run();
     assert_eq!(app.state().menu, Some(1));
+    app.state_mut().desk.selected.clear();
+    app.run();
+    let row = app.get_by_role_and_label(Role::Row, "Track 1, 10 mm");
+    assert_eq!(row.accesskit_node().data().description(), None);
+    assert_eq!(row.accesskit_node().data().is_selected(), Some(false));
 }
