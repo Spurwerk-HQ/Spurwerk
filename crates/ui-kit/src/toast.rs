@@ -14,7 +14,6 @@ use crate::kit::Kit;
 #[derive(Debug, Default)]
 pub struct Toast {
     queue: status::Queue,
-    pending: usize,
 }
 
 /// Whether a message still needs the window.
@@ -39,13 +38,12 @@ impl Toast {
     /// Enqueues a separate announcement even for an identical message.
     pub fn push(&mut self, text: String) {
         self.queue.push(text);
-        self.pending += 1;
     }
 
     /// Whether there is no message to reach by keyboard.
     #[must_use]
-    pub const fn is_empty(&self) -> bool {
-        self.pending == 0
+    pub fn is_empty(&self) -> bool {
+        self.queue.is_empty()
     }
 
     /// Directs keyboard focus to the close action.
@@ -57,13 +55,7 @@ impl Toast {
     pub fn show(&mut self, ui: &Ui, kit: &Kit, close: &str) -> ToastState {
         let id = Id::unique(("toast", ui.viewport_id()));
         let delay = kit.theme().duration(DurationToken::DelayToast);
-        let outcome = self.queue.show_toast(ui, id, close, delay);
-        if matches!(
-            outcome,
-            Some(status::ToastOutcome::Dismissed | status::ToastOutcome::Expired)
-        ) {
-            self.pending -= 1;
-        }
+        let _ = self.queue.show_toast(ui, id, close, delay);
         if self.is_empty() {
             ToastState::Gone
         } else {

@@ -83,13 +83,18 @@ accessible cells pass the same checks. Commands can open a dialog without
 a persistent opener widget. Preserve that focus path and the host's default
 action handling when evaluating `dialog::form`.
 
-Use `Choices::combo` with `with_hint` for profiles. On macOS, ⌘-period
+When a standard input receives keyboard focus, scroll the bounds from
+`ViewTheme::focus_rect` into view once. Use the actual response returned by
+the check box, switch, shortcut, search or combo box.
+Use `Choices::combo_response` with `with_hint` for profiles. On macOS, ⌘-period
 closes the list first. Confirming the same profile ID retains its palette.
-Use `Field::search_with_results` for immediate filtering and delayed announcements.
+Use `Field::search_response` for immediate filtering and delayed announcements.
 Keep host validation, command dispatch, reserved shortcuts and units in Spurwerk.
 Use `Notice::show_actions` for persistent, non-safety notices and
-`Queue::show_toast` for short messages. Keep the initial focus and the
-close action independent of the order in which the notices arrive.
+`Queue::show_toast` for short messages. Read `Queue::is_empty` for keyboard
+traversal. Closing a message must leave an identical successor reachable.
+Keep the initial focus and the close action independent of the order in which
+the notices arrive.
 
 [ADR-0079](../adr/0079-flieder-context-menu.md) pins the responsive menu
 API for O-107. Use `MenuSpace` to reserve a whole work target. Test one

@@ -16,10 +16,12 @@ use eframe::egui::Memory;
 use eframe::egui::Plugin;
 use eframe::egui::RawInput;
 use eframe::egui::Rect;
+use eframe::egui::Response;
 use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
 use eframe::egui::ViewportId;
 use eframe::egui::accesskit::Action;
+use flieder_egui::ViewTheme;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 
@@ -178,14 +180,20 @@ pub fn hold(ui: &Ui, id: Id, keys: EventFilter) {
 }
 
 /// Commits a focused editor when an assistive click toggles another field.
-pub(crate) fn leave_other_field(ui: &Ui, id: Id) {
+pub(crate) fn leave_other_field(ui: &Ui, field: &Response) {
     if let Some(active) = focused(ui).and_then(|key| ui.ctx().read_response(key))
-        && let Some(field) = ui.ctx().read_response(id)
         && field.layer_id == active.layer_id
         && !field.rect.contains_rect(active.rect)
     {
         active.surrender_focus();
         ui.ctx().request_repaint();
+    }
+}
+
+/// Reveals the shared control and its outer keyboard focus ring.
+pub(crate) fn reveal_input(ui: &Ui, response: &Response) {
+    if response.has_focus() {
+        reveal(ui, ViewTheme::focus_rect(response));
     }
 }
 

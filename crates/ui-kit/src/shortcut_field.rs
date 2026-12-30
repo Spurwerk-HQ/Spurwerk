@@ -99,11 +99,11 @@ impl<'a> ShortcutField<'a> {
         if self.label.place == LabelPlace::Above && kit.uses_standard_inputs() {
             let field =
                 inputs::ShortcutField::new(id, self.label.text, self.prompt).with_error(self.error);
-            let event = field.show(ui, self.keys.unwrap_or_default(), |keys| {
+            let event = field.show_response(ui, self.keys.unwrap_or_default(), |keys| {
                 shortcut_input::binding(keys.logical_key, keys.modifiers, kit.platform())
             });
-            focus::reveal_field(ui, id);
-            return match event? {
+            focus::reveal_input(ui, &event.response);
+            return match event.inner? {
                 ShortcutEvent::Recorded(keys) => Some(ShortcutInput::Pressed(keys)),
                 ShortcutEvent::Cleared => Some(ShortcutInput::Removed),
                 ShortcutEvent::Rejected(error) => Some(ShortcutInput::Refused(error)),

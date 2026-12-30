@@ -83,10 +83,9 @@ impl<'a> SearchField<'a> {
         let id = ui.make_persistent_id(self.key);
         if kit.uses_standard_inputs() {
             let mut query = filter.to_owned();
-            let event =
-                Field::search_with_results(ui, id, self.name, &mut query, self.clear, results);
-            focus::reveal_field(ui, id);
-            return match event? {
+            let event = Field::search_response(ui, id, self.name, &mut query, self.clear, results);
+            focus::reveal_input(ui, &event.response);
+            return match event.inner? {
                 SearchEvent::Changed => Some(SearchRequest::Filter(query)),
                 SearchEvent::EnterResults => Some(SearchRequest::EnterResults),
                 SearchEvent::Left | _ => None,
