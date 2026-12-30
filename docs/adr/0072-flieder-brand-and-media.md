@@ -1,8 +1,8 @@
 # ADR-0072 — Apply Flieder across Spurwerk and its publications
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-30.
 
-- **Status:** Accepted by @greluc, partly superseded by ADR-0073 (rule 3). Supersedes the start and accent defaults of ADR-0010 rule 5 and ADR-0071 rule 1 where they differ.
+- **Status:** Accepted by @greluc, partly superseded by ADR-0073 (rule 3) and ADR-0080 (rule 1). Supersedes the start and accent defaults of ADR-0010 rule 5 and ADR-0071 rule 1 where they differ.
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** O-35 · O-77 to O-82 · O-102 · O-103 · R-UI-10 · R-UI-14 to R-UI-27 · R-DOC-9 · R-IO-12 · ADR-0011 · ADR-0012 · ADR-0019 · ADR-0022
