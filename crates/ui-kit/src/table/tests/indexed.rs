@@ -35,19 +35,6 @@ impl View {
     fn project(&mut self, count: usize, order: Direction) {
         self.desk.count = count;
         self.desk.is_reversed = order == Direction::Descending;
-        let index = move |i| match order {
-            Direction::Ascending => i,
-            Direction::Descending => count - 1 - i,
-        };
-        self.state.set_indexed(
-            count,
-            move |row| u64::try_from(index(row)).expect("row in test data"),
-            move |id| usize::try_from(id).ok().filter(|&i| i < count).map(index),
-            Some(Sort {
-                column: 0,
-                direction: order,
-            }),
-        );
     }
 
     fn show(&mut self, ui: &mut Ui) {
@@ -60,17 +47,35 @@ impl View {
                 .try_weight(3.0)
                 .expect("positive column weight"),
         ];
-        let result = Collection::table(Id::unique("objects"), "Objects", &columns)
+        let borrowed: &dyn TableRows = rows;
+        let key = |i| borrowed.id(i);
+        let position = |id| {
+            usize::try_from(id)
+                .ok()
+                .filter(|&i| i < borrowed.count())
+                .map(|_| rows.row_of(id))
+        };
+        let direction = if rows.is_reversed {
+            Direction::Descending
+        } else {
+            Direction::Ascending
+        };
+        let sort = Some(Sort {
+            column: 0,
+            direction,
+        });
+        let mut projection = self.state.indexed(borrowed.count(), &key, &position, sort);
+        let view = Collection::table(Id::unique("objects"), "Objects", &columns)
             .cell_navigation()
             .with_menu()
             .selected_description("Ausgewählt")
-            .with_row_name(&|parts| parts.join(", "))
-            .show_external(
-                ui,
-                &mut self.state,
-                |key| rows.is_selected(rows.row_of(key)),
-                |key, column| rows.text(rows.row_of(key), column),
-            );
+            .with_row_name(&|parts| parts.join(", "));
+        let result = projection.show_external(
+            ui,
+            view,
+            |key| borrowed.is_selected(rows.row_of(key)),
+            |key, column| borrowed.text(rows.row_of(key), column),
+        );
         assert!(rows.drawn.get() < 100, "only visible cells are read");
         for request in result.requests {
             let action = match request {
@@ -144,4 +149,56 @@ fn a_flieder_cell_follows_its_object_through_sort_and_filter() {
     let row = app.get_by_role_and_label(Role::Row, "Track 1, 10 mm");
     assert_eq!(row.accesskit_node().data().description(), None);
     assert_eq!(row.accesskit_node().data().is_selected(), Some(false));
+}
+
+fn single_table(count: usize) -> egui_kittest::Harness<'static, Desk> {
+    test_kit::harness(Platform::Windows, Desk::new(count), |ui, kit, rows| {
+        rows.drawn.set(0);
+        let current = rows.focused.map(|key| rows.row_of(key));
+        let table = crate::table::Table::new("single", "Objects", &super::COLUMNS, "Selected");
+        let request = table.show_single(ui, kit, rows, current, |key| {
+            usize::try_from(key)
+                .ok()
+                .filter(|&i| i < rows.count())
+                .map(|_| rows.row_of(key))
+        });
+        if let Some(request) = request {
+            rows.follow(request);
+        }
+        assert!(rows.drawn.get() < 100);
+    })
+}
+
+#[test]
+fn single_projection_keeps_the_selected_key_and_cell_after_reordering() {
+    let mut app = single_table(ROWS);
+    app.run();
+    for key in [Key::Tab, Key::ArrowDown, Key::Space, Key::ArrowRight] {
+        app.key_press(key);
+        app.run();
+    }
+    app.state_mut().is_reversed = true;
+    app.run();
+    let row = app.get_by_role_and_label(Role::Row, "Track 1, 10 mm");
+    assert_eq!(row.accesskit_node().data().description(), Some("Selected"));
+    assert_eq!(row.accesskit_node().data().is_selected(), Some(true));
+    assert!(
+        app.get_by_role_and_label(Role::GridCell, "10 mm")
+            .is_focused()
+    );
+}
+
+#[test]
+fn click_retains_the_focused_cell_for_enter() {
+    let mut app = single_table(4);
+    app.run();
+    app.get_by_role_and_label(Role::GridCell, "10 mm").click();
+    app.run();
+    assert!(
+        app.get_by_role_and_label(Role::GridCell, "10 mm")
+            .is_focused()
+    );
+    app.key_press(Key::Enter);
+    app.run();
+    assert_eq!(app.state().requests.last(), Some(&TableRequest::Open(1)));
 }

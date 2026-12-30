@@ -111,15 +111,17 @@ impl<'a> Button<'a> {
     }
 
     fn action(&self, ui: &Ui, kit: &Kit) -> Option<Action<'a>> {
-        if self.role == Role::DefaultButton {
-            return None;
-        }
         let view = action_view(kit)?;
         let id = self.id(ui);
         let action = match self.variant {
             ButtonVariant::Standard => Action::new(id, self.label),
             ButtonVariant::Primary => Action::primary(id, self.label, &view.palette),
             ButtonVariant::Destructive => Action::destructive(id, self.label),
+        };
+        let action = if self.role == Role::DefaultButton {
+            action.default_button()
+        } else {
+            action
         };
         Some(match self.shortcut {
             Some(caption) => action.shortcut(caption),

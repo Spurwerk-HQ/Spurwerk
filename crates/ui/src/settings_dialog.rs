@@ -143,7 +143,7 @@ fn choose_size(ui: &mut Ui, view: &SettingsView<'_>, saved: ControlSize) -> Opti
         comfortable: &translator.text(MessageId::new("settings-control-size-comfortable")),
         compact: &translator.text(MessageId::new("settings-control-size-compact")),
         touch: &translator.text(MessageId::new("settings-control-size-touch")),
-        override_notice: &translator.text(MessageId::new("settings-control-size-large")),
+        override_notice: &translator.text(MessageId::new("settings-control-size-touch-only")),
     }
     .show(ui, view.kit, saved)
 }

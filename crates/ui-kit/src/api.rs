@@ -8,6 +8,7 @@
 pub use flieder_egui::Density;
 pub use flieder_egui::design::Capabilities;
 pub use flieder_egui::design::DensityPreference;
+pub use flieder_egui::icons::Icon as WorkspaceIcon;
 pub use flieder_egui::system::DisplayScale;
 pub use flieder_egui::tiles;
 

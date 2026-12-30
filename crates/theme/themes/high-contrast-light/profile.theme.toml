@@ -25,9 +25,9 @@ de-DE = "Hoher Kontrast, hell"
 [extensions."org.spurwerk.spurwerk".data.tokens.surface]
 window = "#FFFFFF"
 panel = "#FFFFFF"
-raised = "#F8F8F8"
-sunken = "#F8F8F8"
-hover = "#E7DEFF"
+raised = "#FFFFFF"
+sunken = "#FFFFFF"
+hover = "#E5EBF1"
 pressed = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.border]
@@ -38,20 +38,20 @@ control = "#000000"
 primary = "#000000"
 secondary = "#000000"
 disabled = "#000000"
-link = "#5400BA"
+link = "#480088"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
-fill = "#B2EC5E"
-on-fill = "#3C1F66"
-edge = "#5400BA"
+fill = "#3C1F66"
+on-fill = "#FFFFFF"
+edge = "#000000"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
-fill = "#E7DEFF"
+fill = "#E5EBF1"
 on-fill = "#000000"
-indicator = "#5400BA"
+indicator = "#480088"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
-ring = "#5400BA"
+ring = "#480088"
 inner = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]
@@ -68,8 +68,8 @@ stop-on-fill = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.canvas]
 background = "#FFFFFF"
-grid-minor = "#C8C8C8"
-grid-major = "#8A8A8A"
+grid-minor = "#000000"
+grid-major = "#000000"
 polarity-a = "#8F3F00"
 polarity-b = "#005C63"
 

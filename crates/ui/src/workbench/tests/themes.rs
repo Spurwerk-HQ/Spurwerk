@@ -105,7 +105,7 @@ fn the_size_choice_returns_after_a_touch_device_disconnects() {
     window.press(Modifiers::NONE, Key::Enter);
     assert_eq!(height(&window), 32.0);
     reports.send(&mut window, hybrid);
-    assert_eq!(height(&window), 48.0);
+    assert_eq!(height(&window), 32.0);
     assert_eq!(window.focused().as_deref(), Some("Compact"));
     assert_eq!(
         window.saved.borrow().last().unwrap().control_size,

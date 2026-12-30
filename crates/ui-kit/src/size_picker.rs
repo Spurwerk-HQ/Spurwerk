@@ -43,7 +43,7 @@ pub struct SizePicker<'label> {
     pub comfortable: &'label str,
     /// Smaller desktop controls.
     pub compact: &'label str,
-    /// Large controls on all devices.
+    /// Large controls for confirmed touch input.
     pub touch: &'label str,
     /// Why a saved desktop size is overridden.
     pub override_notice: &'label str,
@@ -80,7 +80,7 @@ impl SizePicker<'_> {
             Some(view) => view.scope(ui, id.with("view"), picker).inner,
             None => picker(ui),
         };
-        if kit.input != Capabilities::Precise
+        if kit.input == Capabilities::Touch
             && matches!(saved, ControlSize::Compact | ControlSize::Comfortable)
         {
             status::show(ui, id.with("override"), self.override_notice);

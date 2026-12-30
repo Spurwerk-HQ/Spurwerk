@@ -234,7 +234,7 @@ fn a_throttle_fits_into_the_width_of_the_smallest_window() {
                 size: smallest(scale.factor()),
                 ..Start::default()
             };
-            let window = driving(&station, &[3], start);
+            let mut window = driving(&station, &[3], start);
             let panel = window.text("panel-throttles");
             let panel = window
                 .harness
@@ -255,6 +255,26 @@ fn a_throttle_fits_into_the_width_of_the_smallest_window() {
                     "{language} {scale:?} {id}: {part:?} in {panel:?}"
                 );
             }
+            let label = window.text("throttle-stop");
+            window
+                .harness
+                .get_by_role_and_label(Role::Button, &label)
+                .focus();
+            window.settle();
+            let panel = window
+                .harness
+                .get_by_role_and_label(Role::Group, &window.text("panel-throttles"))
+                .rect();
+            let stop = window.harness.get_by_role_and_label(Role::Button, &label);
+            assert!(
+                stop.is_focused(),
+                "{language} {scale:?} stop did not receive focus"
+            );
+            assert!(
+                panel.contains_rect(stop.rect()),
+                "{language} {scale:?} stop {:?} in {panel:?}",
+                stop.rect()
+            );
         }
     }
 }

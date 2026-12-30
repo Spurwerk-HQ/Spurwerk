@@ -14,6 +14,7 @@ use eframe::egui::UiBuilder;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Action;
 use eframe::egui::accesskit::Role;
+use flieder_egui::navigation::{Bar, Event, Item};
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 use spwk_theme::api::ColourToken;
@@ -197,7 +198,7 @@ impl<'a> PanelGroup<'a> {
                     let mut row = ui.available_rect_before_wrap();
                     row.set_width(width);
                     self.header(ui, kit, (active.id, row), input);
-                    if let Some(focused) = focus::focused(ui).and_then(|id| ui.read_response(id))
+                    if let Some(focused) = focused_control(ui)
                         && (focused.gained_focus() || resized)
                         && controls().any(|id| id == focused.id)
                         && !ui.clip_rect().contains_rect(focused.rect)
@@ -216,6 +217,56 @@ impl<'a> PanelGroup<'a> {
     }
 
     fn header(&self, ui: &mut Ui, kit: &Kit, (id, place): (Id, Rect), input: &mut PanelInput) {
+        let (mut titles, button) = place.split_left_right_at_x(place.max.x - place.height());
+        titles.max.x -= kit.length(LengthToken::Space2);
+        ui.scope_builder(UiBuilder::new().max_rect(titles), |ui| {
+            self.titles(ui, kit, id, input);
+        });
+
+        let menu = MenuButton {
+            id: id.with("menu"),
+            menu: self.menu,
+        };
+        let on_menu = ui.scope_builder(UiBuilder::new().max_rect(button), |ui| menu.show(ui, kit));
+        input.command = on_menu.inner;
+    }
+
+    fn titles(&self, ui: &mut Ui, kit: &Kit, id: Id, input: &mut PanelInput) {
+        let items: Vec<_> = self
+            .panels
+            .iter()
+            .map(|p| Item::tab(p.id, p.title))
+            .collect();
+        let group = self.panels.first().map_or(id, |panel| panel.id);
+        let bar = Bar::new(group.with("titles"), self.label, &items);
+        let remembered = group.with("shared-title-focus");
+        if kit.theme().brand_mode().is_some()
+            && bar.tabs_width(ui, id) <= ui.available_width().min(ui.clip_rect().width())
+        {
+            if let Some(key) = focus::focused(ui)
+                && self.panels.iter().any(|panel| panel.id == key)
+            {
+                bar.focus_item(ui, key);
+            }
+            let index = |key| self.panels.iter().position(|panel| panel.id == key);
+            match bar.panel_tabs(ui, id) {
+                Some(Event::Select(key)) if key != id => input.selected = index(key),
+                Some(Event::Drag(key)) => input.dragged = index(key),
+                _ => {}
+            }
+            if let Some(control) = focused_control(ui)
+                && control.layer_id == ui.layer_id()
+                && ui.min_rect().contains(control.rect.center())
+            {
+                state::keep(ui, remembered, control.id);
+            }
+            return;
+        }
+        if let Some(key) = state::take::<Id>(ui, remembered)
+            && focus::focused(ui) == Some(key)
+        {
+            focus::move_to(ui, id);
+        }
         let tabs: Vec<_> = self
             .panels
             .iter()
@@ -234,23 +285,19 @@ impl<'a> PanelGroup<'a> {
             },
             pointer: TabPointer::ClickAndDrag,
         };
-        let (mut titles, button) = place.split_left_right_at_x(place.max.x - place.height());
-        titles.max.x -= kit.length(LengthToken::Space2);
-        let on_strip = ui.scope_builder(UiBuilder::new().max_rect(titles), |ui| {
-            strip.show(ui, kit, self.active)
-        });
-        let on_strip = on_strip.inner;
+        let on_strip = strip.show(ui, kit, self.active);
         let selection = on_strip.clicked.unwrap_or(on_strip.current);
         input.selected = (selection != self.active).then_some(selection);
         input.dragged = on_strip.dragged;
-
-        let menu = MenuButton {
-            id: id.with("menu"),
-            menu: self.menu,
-        };
-        let on_menu = ui.scope_builder(UiBuilder::new().max_rect(button), |ui| menu.show(ui, kit));
-        input.command = on_menu.inner;
     }
+}
+
+// egui can surrender composite focus when reading a response during a click on its child.
+fn focused_control(ui: &Ui) -> Option<eframe::egui::Response> {
+    if ui.input(|input| input.pointer.any_click()) {
+        return None;
+    }
+    ui.read_response(focus::focused(ui)?)
 }
 
 /// Whether the pointer was pressed in `rect` or the focus moved into it in this pass.
@@ -260,9 +307,9 @@ fn is_entered(ui: &Ui, id: Id, rect: Rect) -> bool {
     let focused = focus::focused(ui);
     let before: Option<Option<Id>> = state::take(ui, id);
     state::keep(ui, id, focused);
-    let response = focused.and_then(|focused| ui.read_response(focused));
     let focus_came = before != Some(focused)
-        && response.is_some_and(|one| one.layer_id == ui.layer_id() && is_here(one.rect));
+        && focused_control(ui)
+            .is_some_and(|one| one.layer_id == ui.layer_id() && is_here(one.rect));
     let pressed_at = ui.input(|input| {
         let pointer = &input.pointer;
         pointer

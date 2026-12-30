@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -51,6 +51,16 @@ full screen after a restart. When the monitor is not recognised again, the windo
 window, and the choice stays until the user goes into or leaves full screen.
 
 ## 2. Tabs
+
+Use the shared Flieder workspace bar with a 3 dip navigation marker.
+In Dark this marker is lime. A local view uses a tinted surface and a
+separate 3 dip selection marker. Keep full names available on narrow strips.
+Use one header for identity, navigation and status where space permits.
+Protect the minimum size of safety controls before fitting any other content.
+Keep 240 dip for the project summary when sharing the header with navigation.
+Where the row cannot fit, keep the full title in the native window frame.
+Allow the docking area to occupy the remaining window on wide displays.
+The inspector keeps its own splitter and may move to another window.
 
 | Field | Content |
 |---|---|
@@ -114,6 +124,11 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Sources | Part 03 §3.1; R-UI-25 |
 
 ## 5. Table and list
+
+Design D uses a 4 dip marker followed by 1 dip of space at the leading
+edge of selected rows. Reserve the same space in every row and the header.
+Emphasise the first text identifier. Expose both the selection state and
+the localised selection description, clearing both on deselection.
 
 | Field | Content |
 |---|---|

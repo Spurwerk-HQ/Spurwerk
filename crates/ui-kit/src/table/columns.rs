@@ -4,6 +4,7 @@
 //! How wide the columns of a table are.
 
 use eframe::egui::Rangef;
+use flieder_egui::design::metrics;
 use spwk_theme::api::LengthToken;
 
 use super::Column;
@@ -16,9 +17,18 @@ pub(super) struct Columns {
 }
 
 impl Columns {
+    pub(super) fn marker(kit: &Kit) -> f32 {
+        kit.length(LengthToken::StrokeSelectionIndicator)
+            .max(f32::from(metrics::SELECTION_WIDTH))
+    }
+
+    pub(super) fn leading(kit: &Kit) -> f32 {
+        Self::marker(kit) + f32::from(metrics::SELECTION_GAP)
+    }
+
     /// Shares `width` among `columns`, less the room of the bar beside a selected row.
     pub(super) fn share(columns: &[Column<'_>], width: Rangef, kit: &Kit) -> Self {
-        let start = width.min + kit.length(LengthToken::StrokeSelectionIndicator);
+        let start = width.min + Self::leading(kit);
         let shares: f32 = columns.iter().map(|column| column.share).sum();
         let unit = (width.max - start).max(0.0) / shares.max(f32::MIN_POSITIVE);
         let mut left = start;
@@ -58,7 +68,8 @@ mod tests {
             share,
         };
         let kit = kit(Platform::Windows);
-        let bar = kit.length(LengthToken::StrokeSelectionIndicator);
+        let bar = f32::from(metrics::SELECTION_WIDTH + metrics::SELECTION_GAP);
+        assert_eq!(Columns::marker(&kit), 4.0);
         let width = Rangef::new(10.0, 310.0 + bar);
         let columns = Columns::share(&[column(2.0), column(1.0)], width, &kit);
         assert!((columns.range(0).span() - 200.0).abs() < 1e-3);

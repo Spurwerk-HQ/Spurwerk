@@ -1,6 +1,6 @@
 # Principles
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Every rule of the design system serves one of these principles; where two rules conflict, the
 principle earlier in this list wins, so safety always comes first (ADR-0011). The sources are the
@@ -56,8 +56,8 @@ the research, SC 3.3.4).
 
 ## 8. Size for the input device
 
-Use 36 dip targets for precise input and 48 dip for touch, mixed or unknown devices.
-Offer Compact only on request with precise input. Use 32 dip for standard actions,
+Start at 36 dip. Use 48 dip for confirmed touch. On mixed devices honour
+a chosen desktop size. Offer Compact only on request. Use 32 dip for standard actions,
 toggles and searches, 28 dip for other targets
 ([05](05-layout-and-density.md) §2).
 

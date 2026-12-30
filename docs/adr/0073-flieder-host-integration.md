@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
 
-- **Status:** Accepted by @greluc, partly superseded by ADR-0074 (version and settings schema) and ADR-0079 (context menu gaps). Supersedes the compact target rule in ADR-0072 rule 3.
+- **Status:** Accepted by @greluc, partly superseded by ADR-0074 (version and settings schema) and ADR-0079 (context menu gaps). Supersedes the compact target rule in ADR-0072 rule 3. Partly superseded by [ADR-0082](0082-flieder-workspaces.md).
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** O-104 · R-UI-10 · R-UI-14 to R-UI-27 · R-L10N-1 · R-DOC-9 · ADR-0006 · ADR-0011 · ADR-0019 · ADR-0022 · ADR-0033 · ADR-0071 · ADR-0072

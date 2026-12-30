@@ -34,6 +34,7 @@ mod header;
 mod keyboard;
 mod nodes;
 mod pointer;
+mod single;
 #[cfg(test)]
 mod tests;
 

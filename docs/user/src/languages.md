@@ -44,10 +44,10 @@ the system reports. If it reports only a mouse, a pen or both, you see *Automati
 You can also choose *Compact*, *Comfortable* or *Touch*. Narrowing the window never selects
 *Compact* for you.
 
-With a touchscreen, even alongside a mouse or pen, you see *Automatic · Touch*. The same
-applies if device information is incomplete or missing. Spurwerk uses *Touch* and keeps
-any smaller choice you made. It applies that choice again once it detects only precise
-pointers.
+Without confirmed touch, *Automatic* uses *Comfortable*. With a touchscreen you
+see *Automatic · Touch*. If you also use a mouse or pen, you can choose *Compact*
+or *Comfortable*. With touch alone, Spurwerk keeps your choice and uses *Touch*
+until a precise device is available again.
 
 The minimum target sizes and gaps below are in logical pixels. Scaling can make them
 larger on screen.

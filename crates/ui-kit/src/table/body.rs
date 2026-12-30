@@ -20,6 +20,7 @@ use super::Kept;
 use super::Line;
 use super::Shown;
 use super::TableRequest;
+use super::columns::Columns;
 use crate::focus;
 use crate::text;
 
@@ -78,14 +79,18 @@ impl Shown<'_> {
             hovered.map(|_| ColourToken::TableRowHover)
         };
         if let Some(fill) = fill {
-            ui.painter().rect_filled(rect, 0.0, kit.colour(fill));
+            let mut area = rect;
+            if is_selected {
+                area.min.x = (area.min.x + Columns::leading(kit)).min(area.max.x);
+            }
+            ui.painter().rect_filled(area, 0.0, kit.colour(fill));
         }
         if hovered.is_some() {
             crate::hover::paint_outline(ui, kit, rect);
         }
         let colour = if is_selected {
             let mut bar = rect;
-            bar.set_width(kit.length(LengthToken::StrokeSelectionIndicator));
+            bar.set_width(Columns::marker(kit).min(rect.width()));
             let indicator = kit.colour(ColourToken::TableIndicator);
             ui.painter().rect_filled(bar, 0.0, indicator);
             ColourToken::TableTextSelected
@@ -96,6 +101,7 @@ impl Shown<'_> {
             let cell = self.cell(rect, index);
             let place = cell.shrink2(vec2(kit.length(LengthToken::Space2), 0.0));
             let mut font = kit.font(match column.kind {
+                ColumnKind::Text if is_selected && index == 0 => TextToken::BodyStrong,
                 ColumnKind::Text => TextToken::Body,
                 ColumnKind::Number => TextToken::Number,
             });

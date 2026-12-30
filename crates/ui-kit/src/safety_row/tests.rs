@@ -7,7 +7,6 @@ use egui_kittest::kittest::Queryable;
 use super::*;
 use crate::emergency_stop_control::EmergencyStopControl;
 use crate::emergency_stop_control::StopState;
-use crate::platform::Platform;
 use crate::test_kit;
 use crate::track_power_control::PowerLabel;
 use crate::track_power_control::PowerState;
@@ -22,7 +21,7 @@ const LABELS: [(&str, [&str; 6]); 2] = [
 fn full_size_short_labels_fit_the_smallest_main_window() {
     for (stop, states) in LABELS {
         for (index, state) in PowerState::ALL.into_iter().enumerate() {
-            let kit = test_kit::kit(Platform::Windows).with_text_scale(3.0);
+            let kit = test_kit::touch_kit().with_text_scale(3.0);
             let name = "Emergency stop active";
             let labels = move |power| {
                 let position = PowerState::ALL

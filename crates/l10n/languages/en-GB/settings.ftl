@@ -91,5 +91,5 @@ settings-control-size-comfortable = Comfortable
 settings-control-size-compact = Compact
 # The largest targets in Control size, including hybrid input.
 settings-control-size-touch = Touch
-# Explanation below Control size while a saved desktop size cannot be applied.
-settings-control-size-large = Touch size applies until only precise input devices are detected. Your choice is saved.
+# Explanation below Control size when touch is the only confirmed input.
+settings-control-size-touch-only = Only touch input is available. Your preferred size is saved.

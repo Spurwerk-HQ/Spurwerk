@@ -3,8 +3,8 @@
 > **Doc type:** Living spec — current. Last reviewed: 2026-12-30.
 
 The pages of [spurwerk.org](../site/README.md) and the [offline guide](../user/README.md)
-share one reading layout. The [Flieder 0.8.0 handbook](https://github.com/greluc/flieder/blob/v0.8.0/brand/handbook.md)
-and [web styles](https://github.com/greluc/flieder/tree/v0.8.0/web) supply the colours, type,
+share one reading layout. The [Flieder 0.9.0 handbook](https://github.com/greluc/flieder/blob/v0.9.0/brand/handbook.md)
+and [web styles](https://github.com/greluc/flieder/tree/v0.9.0/web) supply the colours, type,
 native controls, focus and motion. The [licence register](../plan/06-licence-analysis.md)
 records the revision. The build supplies the default theme tokens and the same local Noto Sans and
 Noto Sans Mono files as the app (ADR-0019). Keep the licences for
@@ -42,16 +42,16 @@ system palette only in System on screen. Always allow browser-enforced colours a
 overrides. Keep choices on the open page. No preference, search text or identifier goes to
 storage or a URL.
 
-Automatic uses Comfortable (36 units with 8 between targets) when the only pointers are precise.
-Only an explicit Compact choice with precise input allows 28 with 6 between targets. Standard actions, switches
-and search retain at least 32 in Compact. Use labels of at least 13, 14 and 16 units in Compact,
-Comfortable and Touch respectively. Touch, mixed and unknown input always use Touch (48 with
-12 between targets), even after an explicit smaller choice. This overrides Flieder's hybrid
-rule. Keep the selected size ready for a return to precise input.
+Use Comfortable (36/8) without confirmed touch, including script-free pages.
+Use Touch (48/12) on touch-only devices and by default on hybrid devices.
+Honour explicit Compact or Comfortable on hybrid devices. Compact uses 32 for
+standard actions, switches and search, 28 for other controls and 6 between them.
+Minimum label sizes are 13, 14 and 16 for Compact, Comfortable and Touch.
+Use the local Flieder input adapter and preserve the reader's preference.
 
 ## Printing
 
-Use the [Flieder 0.8.0 print rules](https://github.com/greluc/flieder/blob/v0.8.0/web/print.html)
+Use the [Flieder 0.9.0 print rules](https://github.com/greluc/flieder/blob/v0.9.0/web/print.html)
 for both A4 orientations and the separate screen and print palettes.
 Start every browser printout on white paper with Light selected. The Print colours group
 offers Light, Dark, Dark high contrast and Light high contrast independently of the screen

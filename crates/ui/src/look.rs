@@ -97,8 +97,11 @@ impl Look {
     /// What the platform reports.
     fn platform(&self) -> PlatformLook {
         let mut look = self.reported.unwrap_or_default();
-        if self.touch_pending && look.input == InputCapabilities::Precise {
-            look.input = InputCapabilities::Hybrid;
+        if self.touch_pending {
+            look.input = match look.input {
+                InputCapabilities::Unknown | InputCapabilities::Touch => InputCapabilities::Touch,
+                InputCapabilities::Precise | InputCapabilities::Hybrid => InputCapabilities::Hybrid,
+            };
         }
         if look.scheme == PlatformScheme::Unreported
             && let Some(scheme) = self.fallback

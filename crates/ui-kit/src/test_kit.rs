@@ -8,6 +8,8 @@ use eframe::egui::Vec2;
 use eframe::egui::os::OperatingSystem;
 use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
+use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::SystemColours;
@@ -23,6 +25,11 @@ pub(crate) const PLATFORMS: [Platform; 3] = [Platform::Windows, Platform::MacOs,
 /// A kit with the default theme.
 pub(crate) fn kit(platform: Platform) -> Kit {
     Kit::new(spwk_theme::api::dark().unwrap(), platform)
+}
+
+/// A window with a confirmed touch device.
+pub(crate) fn touch_kit() -> Kit {
+    kit(Platform::Windows).with_control_size(ControlSize::Automatic, InputCapabilities::Touch)
 }
 
 /// A platform contrast theme for a chosen background and highlight.

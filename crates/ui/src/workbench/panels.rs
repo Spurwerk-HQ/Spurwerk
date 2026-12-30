@@ -15,6 +15,7 @@ use spwk_theme::api::TextToken;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Tabs;
+use spwk_ui_kit::api::WorkspaceIcon;
 
 use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
@@ -28,6 +29,7 @@ use crate::operation_view::OperationView;
 use crate::preferences::FloatingNotice;
 use crate::safety::SafetyView;
 use crate::workbench::Workbench;
+use crate::workspace::Workspace;
 
 /// The least height of a panel with a table, in heights of a row.
 const TABLE_PANEL_ROWS: f32 = 10.0;
@@ -39,6 +41,16 @@ pub(super) fn needs_tool_scroll(ui: &Ui, kit: &Kit) -> bool {
     let safety = kit.length(LengthToken::SizeSafetyMin);
     let gap = kit.length(LengthToken::Space2);
     ui.available_height() < 3.0 * control + safety + 2.0 * status + 3.0 * gap
+}
+
+fn workspace_icon(task: Workspace) -> WorkspaceIcon {
+    match task {
+        Workspace::Plan => WorkspaceIcon::Measure,
+        Workspace::Simulate => WorkspaceIcon::Record,
+        Workspace::Build => WorkspaceIcon::Layers,
+        Workspace::Manage => WorkspaceIcon::Grid,
+        Workspace::Operate => WorkspaceIcon::Settings,
+    }
 }
 
 impl Workbench {
@@ -88,6 +100,12 @@ impl Workbench {
             .collect();
         let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
+        let icons: Vec<_> = self
+            .workspaces
+            .iter()
+            .copied()
+            .map(workspace_icon)
+            .collect();
         let label = translator.text(MessageId::new("workspaces"));
         let is_modal = self.has_dialog();
         let has_notice = self.floating_notice != NoticeState::Closed;
@@ -154,12 +172,11 @@ impl Workbench {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.set_height(height);
-                Tabs::new("workspaces", &label, &names).show(
-                    ui,
-                    kit,
-                    shown.unwrap_or_default(),
-                    |ui, _| events = docks.show(ui, context, &mut fill),
-                )
+                Tabs::new("workspaces", &label, &names)
+                    .workspace(&icons, &self.title)
+                    .show(ui, kit, shown.unwrap_or_default(), |ui, _| {
+                        events = docks.show(ui, context, &mut fill);
+                    })
             })
             .inner;
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
@@ -208,8 +225,7 @@ fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
         .show(ui, |ui| {
             content(ui);
             let focus = ui.memory(Memory::focused);
-            if clipped
-                && let Some(focused) = focus.and_then(|id| ui.read_response(id))
+            if let Some(focused) = focus.and_then(|id| ui.read_response(id))
                 && focused.gained_focus()
                 && focused.layer_id == ui.layer_id()
                 && ui.min_rect().contains(focused.rect.center())
@@ -221,7 +237,7 @@ fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
                     focused.rect.translate(vec2(0.0, offset)),
                     Some(Align::Center),
                 );
-                return true;
+                return clipped;
             }
             false
         });

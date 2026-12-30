@@ -11,6 +11,7 @@ use eframe::egui::Painter;
 use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Stroke;
+use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
 use flieder_egui::Density;
 use flieder_egui::Motion;
@@ -53,7 +54,7 @@ impl Kit {
         Self {
             theme,
             platform,
-            density: Density::Touch,
+            density: Density::Comfortable,
             input: Capabilities::Unknown,
             cursor_width: 0.0,
             text_growth: 1.0,
@@ -160,6 +161,10 @@ impl Kit {
         let radius = self.radius(LengthToken::RadiusControl);
         let fill = if let Some(ground) = self.safety_surface(ink) {
             painter.rect_filled(rect, radius, ground);
+            if !self.theme().uses_system_colours() {
+                let edge = self.stroke(LengthToken::StrokeControl, ColourToken::SafetyStopOnFill);
+                painter.rect_stroke(rect, radius, edge, StrokeKind::Inside);
+            }
             rect.shrink(self.length(LengthToken::StrokeContrastBorder))
         } else {
             rect
@@ -178,15 +183,9 @@ impl Kit {
     }
 
     /// Sets the requested density for known simultaneous input capabilities.
-    /// Without a capability report the kit keeps touch targets.
     #[must_use]
     pub const fn with_density(self, preference: DensityPreference, input: Capabilities) -> Self {
-        // ADR-0073 allows a smaller target only when every pointer is precise.
-        let density = if matches!(input, Capabilities::Precise) {
-            preference.resolve(input, Density::Comfortable)
-        } else {
-            Density::Touch
-        };
+        let density = preference.resolve(input, Density::Comfortable);
         Self {
             density,
             input,

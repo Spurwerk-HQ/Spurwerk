@@ -5,6 +5,7 @@
 
 use std::ops::Range;
 
+use eframe::egui::Align;
 use eframe::egui::AsIdSalt;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
@@ -209,13 +210,22 @@ impl<'a> Throttle<'a> {
         Some(ThrottleInput::Speed(to_step(chosen)))
     }
 
-    /// Adds the readout, the direction and the stop.
+    /// Adds the readout and stop before the direction controls.
     fn show_main(&self, ui: &mut Ui, kit: &Kit, id: Id) -> Option<ThrottleInput> {
         let style = (TextToken::Speed, ColourToken::ThrottleReadout);
         text::paragraph(ui, kit, id.with("readout"), self.texts.readout, style);
         let style = (TextToken::NumberCaption, ColourToken::TextSecondary);
         text::paragraph(ui, kit, id.with("step"), self.texts.step, style);
 
+        let can_stop = self.state.control != ThrottleControl::None;
+        let stop = ui.add_enabled_ui(can_stop, |ui| {
+            let response = Button::new("stop", self.texts.stop).show(ui, kit);
+            if response.gained_focus() {
+                response.scroll_to_me(Some(Align::Center));
+            }
+            response.clicked()
+        });
+        let stop = stop.inner.then_some(ThrottleInput::Stop);
         let has_control = self.state.control == ThrottleControl::Full;
         let turned = ui.add_enabled_ui(has_control, |ui| {
             let present = self.state.direction;
@@ -229,11 +239,6 @@ impl<'a> Throttle<'a> {
             let direction = ThrottleDirection::ALL.get(chosen)?;
             Some(ThrottleInput::Turn(*direction))
         });
-        let can_stop = self.state.control != ThrottleControl::None;
-        let stop = ui.add_enabled_ui(can_stop, |ui| {
-            Button::new("stop", self.texts.stop).show(ui, kit).clicked()
-        });
-        let stop = stop.inner.then_some(ThrottleInput::Stop);
         stop.or(turned.inner)
     }
 

@@ -64,6 +64,9 @@ pub const MAX_TOAST_WIDTH: Dip = Dip::new(360.0);
 /// theme changes.
 pub const MIN_PANEL_LENGTH: Dip = Dip::new(96.0);
 
+/// Minimum project summary width for a single-row Flieder workspace header.
+pub const WORKSPACE_SUMMARY_MIN: Dip = Dip::new(240.0);
+
 /// Smallest inner width and height of a floating panel window (design system 12 §1), which no
 /// theme changes.
 pub const MIN_PANEL_WINDOW: [Dip; 2] = [Dip::new(400.0), Dip::new(300.0)];
