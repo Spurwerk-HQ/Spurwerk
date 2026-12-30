@@ -36,6 +36,7 @@ impl DocumentRequest {
         blocks: Vec<Block>,
     ) -> Document {
         Document {
+            sheet_title: None,
             title: project.settings().title().to_owned(),
             kind,
             language: Some(self.language.clone()),

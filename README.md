@@ -16,6 +16,8 @@ a long explanation when its tooltip does not fit. Escape returns to the command.
 The desktop follows system colours by default. Choose a fixed theme, including Dimmed,
 to keep your colours when the system changes. [Print and export](docs/user/src/export.md)
 offers four independent document colours for screen and paper.
+Give a track plan a short sheet title when the full name would take
+more than one line. The scale and the Project name stay the same.
 
 Settings show any safety colour replacements alongside other contrast warnings
 for personal themes.
@@ -23,7 +25,7 @@ for personal themes.
 Tables report the current row position and total row count to assistive technology,
 including when you sort the rows.
 
-Flieder 0.9.0 distinguishes workspaces from local views. Choose the control size
+Flieder 0.10.0 distinguishes workspaces from local views. Choose the control size
 in Settings. Automatic starts at Comfortable and uses Touch on confirmed touch
 devices. On mixed devices you can also choose Compact or Comfortable.
 

@@ -191,7 +191,7 @@ pub(crate) fn leave_other_field(ui: &Ui, field: &Response) {
 }
 
 /// Reveals the shared control and its outer keyboard focus ring.
-pub(crate) fn reveal_input(ui: &Ui, response: &Response) {
+pub fn reveal_input(ui: &Ui, response: &Response) {
     if response.has_focus() {
         reveal(ui, ViewTheme::focus_rect(response));
     }

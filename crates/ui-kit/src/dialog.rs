@@ -15,6 +15,7 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::inputs::EditResponse;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
@@ -153,6 +154,20 @@ impl<'a, A> Dialog<'a, A> {
     ///
     /// Call it in every frame until it answers. The focus then returns to where it was.
     pub fn show(self, ui: &Ui, kit: &Kit, content: impl FnOnce(&mut Ui)) -> DialogOutcome<A> {
+        self.show_with_editor(ui, kit, |ui| {
+            content(ui);
+            EditResponse::default()
+        })
+    }
+
+    /// Routes a submitted Flieder editor to the default action of the top modal.
+    pub fn show_with_editor(
+        self,
+        ui: &Ui,
+        kit: &Kit,
+        content: impl FnOnce(&mut Ui) -> EditResponse,
+    ) -> DialogOutcome<A> {
+        let mut decision = EditResponse::default();
         let mut opened = state::take(ui, self.id).unwrap_or_else(|| {
             let origin = focus::focused(ui);
             if let Some(origin) = origin {
@@ -174,12 +189,12 @@ impl<'a, A> Dialog<'a, A> {
             .frame(Frame::NONE)
             .show(ui, |ui| {
                 ui.set_opacity(motion::entrance(ui, kit, opened.at));
-                self.surface(ui, kit, &mut opened, content)
+                self.surface(ui, kit, &mut opened, |ui| decision = content(ui))
             });
 
         let mut answer = modal.inner;
         if modal.is_top_modal && answer.is_none() {
-            answer = self.answer_by_key(ui, kit);
+            answer = self.answer_by_key(ui, kit, decision);
         }
         let Some(answer) = answer else {
             state::keep(ui, self.id, opened);
@@ -195,7 +210,7 @@ impl<'a, A> Dialog<'a, A> {
         })
     }
 
-    fn answer_by_key(&self, ui: &Ui, kit: &Kit) -> Option<Answer> {
+    fn answer_by_key(&self, ui: &Ui, kit: &Kit, decision: EditResponse) -> Option<Answer> {
         if keys::take_cancel(ui, kit) {
             return Some(Answer::Cancel);
         }
@@ -203,7 +218,7 @@ impl<'a, A> Dialog<'a, A> {
             .actions
             .iter()
             .position(|action| action.kind == ActionKind::Default)?;
-        keys::take(ui, Key::Enter).then_some(Answer::Action(default))
+        (decision.submitted || keys::take(ui, Key::Enter)).then_some(Answer::Action(default))
     }
 
     fn surface(

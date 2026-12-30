@@ -1303,18 +1303,18 @@ dependencies = [
 
 [[package]]
 name = "flieder-design"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33b1a6ad416093168754b6ee6b3b1c18dadb4bbb90e6f42e105755d663ba62a2"
+checksum = "aa8722efb6ae05726b9c15a43e5bfc2e9a07bf072acea2cdb2faf97ae619a05e"
 dependencies = [
  "toml",
 ]
 
 [[package]]
 name = "flieder-egui"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62a6d4a3228e13275042e4d32c743f9d77e6c6fca0c4ea8d97c11ef6166f3444"
+checksum = "a9c466883b804b600d73d1dd1f43f727e256bf344b48bd98c7787b793b4be29e"
 dependencies = [
  "egui",
  "egui_extras",
@@ -1324,9 +1324,9 @@ dependencies = [
 
 [[package]]
 name = "flieder-i18n"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd5b4670283eee0c97f3179b78431b8cda108a4af07d29c96c6cfe40b075e2f9"
+checksum = "fe2f01bd6ed900f116284dff480ea58ad1fbe8078ec3a9a1795621d78e56f481"
 dependencies = [
  "flieder-design",
  "fluent-bundle",

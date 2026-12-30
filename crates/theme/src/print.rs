@@ -17,17 +17,34 @@ use crate::value::Weight;
 pub struct PrintPalette {
     /// The full page background.
     pub paper: Colour,
-    /// Headings and body text.
+    /// The title and section headings on the page.
+    pub heading: Colour,
+    /// Running text, labels and table cells.
     pub ink: Colour,
-    /// Supporting text, table rules and pagination.
+    /// Ink on a table header.
+    pub table_heading: Colour,
+    /// Surface behind the column headings.
+    pub table_header: Colour,
+    /// Horizontal divider between data rows.
+    pub divider: Colour,
+    mode: Mode,
+    /// Supporting text and pagination.
     pub secondary: Colour,
 }
 
 impl PrintPalette {
+    /// Returns the background of a zero-based data row across all pages.
+    #[must_use]
+    pub fn row(self, index: usize) -> Colour {
+        let rgb = self.mode.document_table().row(index);
+        Colour::opaque(rgb.red, rgb.green, rgb.blue)
+    }
+
     /// Resolves the edition without personal accents or platform overrides.
     #[must_use]
     pub fn new(mode: Mode) -> Self {
         let palette = Palette::brand(mode);
+        let table = mode.document_table();
         let colour = |rgb: Rgb| Colour::opaque(rgb.red, rgb.green, rgb.blue);
         Self {
             paper: if mode.is_dark() {
@@ -35,6 +52,11 @@ impl PrintPalette {
             } else {
                 PrintColour::Paper.colour()
             },
+            heading: colour(mode.document_heading()),
+            table_heading: colour(table.heading),
+            table_header: colour(table.header),
+            divider: colour(table.divider),
+            mode,
             ink: colour(palette.text),
             secondary: colour(palette.secondary),
         }
@@ -144,12 +166,14 @@ mod tests {
     fn fixed_editions_meet_their_text_floor() {
         for mode in Mode::ALL {
             let palette = PrintPalette::new(mode);
-            for ink in [palette.ink, palette.secondary] {
+            for ink in [palette.heading, palette.ink, palette.secondary] {
                 assert!(
                     ink.contrast_on(palette.paper) >= mode.text_minimum(),
                     "{mode:?}"
                 );
             }
+            assert!(palette.table_heading.contrast_on(palette.table_header) >= mode.text_minimum());
+            assert!(palette.ink.contrast_on(palette.row(1)) >= mode.text_minimum());
             if !mode.is_dark() {
                 assert_eq!(palette.paper, PrintColour::Paper.colour());
             }

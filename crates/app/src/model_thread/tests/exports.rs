@@ -50,6 +50,7 @@ fn a_document_is_written_as_the_user_saw_it() {
     let folder = TestFolder::new();
     let file = folder.location("Parts.pdf");
     let document = Document {
+        sheet_title: None,
         title: "Harbour".to_owned(),
         kind: Text::Plain("Parts list".to_owned()),
         language: Some("en-GB".to_owned()),

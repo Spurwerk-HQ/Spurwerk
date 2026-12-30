@@ -80,6 +80,7 @@ mod project_settings;
 mod refitting;
 mod removal;
 mod settings_pages;
+mod sheet_titles;
 mod themes;
 mod tools;
 mod track;
@@ -794,7 +795,11 @@ fn assert_fits(window: &Window, case: &str) {
 }
 
 /// The text of a shape of which only a part is seen from left to right.
-fn text_beside_its_place(clipped: &ClippedShape, content: Rect) -> Option<&str> {
+fn text_beside_its_place<'a>(
+    window: &Window,
+    clipped: &'a ClippedShape,
+    content: Rect,
+) -> Option<&'a str> {
     let Shape::Text(text) = &clipped.shape else {
         return None;
     };
@@ -803,7 +808,22 @@ fn text_beside_its_place(clipped: &ClippedShape, content: Rect) -> Option<&str> 
     let is_seen = place.is_positive() && seen.intersect(place).is_positive();
     let across = seen.expand(1.0).x_range();
     let is_whole = across.contains(place.left()) && across.contains(place.right());
-    (is_seen && !is_whole).then(|| text.galley.text())
+    if !is_seen || is_whole {
+        return None;
+    }
+    let label = text.galley.text();
+    let at_edge = window
+        .harness
+        .query_all_by_role_and_label(Role::Tab, label)
+        .any(|tab| {
+            let bounds = tab.rect();
+            !tab.is_focused()
+                && tab.accesskit_node().is_selected() == Some(false)
+                && bounds.expand(1.0).contains_rect(place)
+                && (bounds.left() < clipped.clip_rect.left()
+                    || bounds.right() > clipped.clip_rect.right())
+        });
+    (!at_edge).then_some(label)
 }
 
 /// Checks the same for what lies within `content` and above its background.
@@ -829,7 +849,7 @@ fn assert_fits_in(window: &Window, content: Rect, case: &str) {
     let shapes = shapes.iter().skip(behind.unwrap_or_default());
     let beside: Vec<_> = shapes
         .clone()
-        .filter_map(|clipped| text_beside_its_place(clipped, content))
+        .filter_map(|clipped| text_beside_its_place(window, clipped, content))
         .collect();
     assert_eq!(beside, [""; 0], "{case}: these end beside their places");
     let tool = harness.query_all_by_role(Role::Status);

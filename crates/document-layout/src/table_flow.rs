@@ -3,8 +3,13 @@
 
 //! Tables that break over pages and repeat their header row.
 
+use glam::DVec2;
+use spwk_document::api::Path;
+use spwk_document::api::Segment;
 use spwk_document::api::Table;
 use spwk_document::api::TableColumn;
+use spwk_theme::api::Colour;
+use spwk_theme::api::PRINT_TABLE;
 use spwk_theme::api::PrintText;
 
 use crate::element::Role;
@@ -12,12 +17,17 @@ use crate::flow::Flow;
 use crate::flow::Room;
 use crate::font;
 use crate::layout::Artifact;
+use crate::layout::FilledArea;
+use crate::layout::Mark;
 use crate::layout::Owner;
 
-/// The space between two columns in millimetres.
-const COLUMN_GAP: f64 = 4.0;
-/// The space between the header row and its line, and below that, in millimetres.
-const RULE_GAP: f64 = 1.0;
+fn inset_x() -> f64 {
+    f64::from(PRINT_TABLE.padding_x) * font::MILLIMETRES_PER_POINT
+}
+
+fn inset_y() -> f64 {
+    f64::from(PRINT_TABLE.padding_y) * font::MILLIMETRES_PER_POINT
+}
 
 /// A column on the page.
 struct Column {
@@ -45,7 +55,7 @@ impl Row {
     }
 
     fn height(&self) -> f64 {
-        count(self.line_count()) * font::line_height(PrintText::Body)
+        count(self.line_count()) * font::line_height(PrintText::Body) + 2.0 * inset_y()
     }
 }
 
@@ -66,14 +76,15 @@ impl Flow<'_> {
         self.within(Role::Table, |flow, _| {
             let first = rows.first().map(|row| flow.row(row, &columns, cell_style));
             let first = first.map_or(0.0, |row| row.height());
-            flow.make_room(header.height() + 2.0 * RULE_GAP + first);
+            let first = first.min(flow.content_size.y - header.height());
+            flow.make_room(header.height() + first);
             flow.within(Role::TableRow, |flow, _| {
                 flow.header(&header, &columns, HeaderUse::First);
             });
-            for row in &rows {
+            for (index, row) in rows.iter().enumerate() {
                 let row = flow.row(row, &columns, cell_style);
                 flow.within(Role::TableRow, |flow, _| {
-                    flow.cells(&row, &columns, &header);
+                    flow.cells(&row, &columns, &header, index);
                 });
             }
         });
@@ -97,12 +108,12 @@ impl Flow<'_> {
             let cells = cells.map(|cell| self.fonts.width(cell, side_style(*side)));
             cells.fold(heading, f64::max)
         });
-        let gaps = COLUMN_GAP * count(sides.len().saturating_sub(1));
+        let gaps = 2.0 * inset_x() * count(sides.len());
         let widths = fit(needed.collect(), self.width() - gaps);
-        let mut x = 0.0;
+        let mut x = inset_x();
         let columns = widths.into_iter().zip(sides).map(|(width, side)| {
             let column = Column { x, width, side };
-            x += width + COLUMN_GAP;
+            x += width + 2.0 * inset_x();
             column
         });
         columns.collect()
@@ -117,7 +128,7 @@ impl Flow<'_> {
         let cells = cells.iter().zip(columns);
         let cells = cells.map(|(cell, column)| {
             // The width was measured with other roundings than those of the lines.
-            let width = column.width + RULE_GAP / 100.0;
+            let width = column.width + crate::flow::TOLERANCE;
             self.fonts.lines(cell, style(column), width)
         });
         Row {
@@ -127,6 +138,8 @@ impl Flow<'_> {
 
     fn header(&mut self, header: &Row, columns: &[Column], used: HeaderUse) {
         let style = PrintText::TableHeading;
+        self.band(header.height(), self.page.palette.table_header);
+        self.skip(inset_y());
         for (lines, column) in header.cells.iter().zip(columns) {
             let owner = match used {
                 HeaderUse::First => Owner::Element(self.element(Role::TableHeading)),
@@ -139,31 +152,62 @@ impl Flow<'_> {
             // The next cell begins at the top of the row again.
             self.skip(-font::line_height(style) * count(lines.len()));
         }
-        self.skip(header.height() + RULE_GAP);
-        self.rule();
-        self.skip(RULE_GAP);
+        self.skip(header.height() - inset_y());
     }
 
-    fn cells(&mut self, row: &Row, columns: &[Column], header: &Row) {
+    fn band(&mut self, height: f64, colour: Colour) {
+        let start = self.place(0.0);
+        let right = self.place(self.width());
+        let down = DVec2::Y * height;
+        let edge = Path {
+            start,
+            segments: vec![
+                Segment::Line(right),
+                Segment::Line(right + down),
+                Segment::Line(start + down),
+            ],
+        };
+        self.draw(
+            Owner::Artifact(Artifact::Layout),
+            Mark::Area(FilledArea { edge, colour }),
+        );
+    }
+
+    fn cells(&mut self, row: &Row, columns: &[Column], header: &Row, number: usize) {
         let owners: Vec<_> = row
             .cells
             .iter()
             .map(|_| Owner::Element(self.element(Role::TableCell)))
             .collect();
-        if self.make_room(row.height()) == Room::NewPage {
-            self.header(header, columns, HeaderUse::Repeated);
-        }
-        for index in 0..row.line_count() {
-            // A row that is higher than a page goes on on the next one.
-            if self.make_room(font::line_height(PrintText::Body)) == Room::NewPage {
+        let body = font::line_height(PrintText::Body);
+        let available = self.content_size.y - header.height();
+        let mut first = 0;
+        while first < row.line_count() {
+            let mut height = 2.0 * inset_y();
+            let mut end = first;
+            while end < row.line_count() && (end == first || height + body <= available) {
+                end += 1;
+                height += body;
+            }
+            let repeated = self.make_room(height) == Room::NewPage;
+            if repeated {
                 self.header(header, columns, HeaderUse::Repeated);
             }
-            for ((lines, column), owner) in row.cells.iter().zip(columns).zip(&owners) {
-                if let Some(line) = lines.get(index) {
-                    self.cell_line(line.clone(), cell_style(column), column, *owner);
-                }
+            self.band(height, self.page.palette.row(number));
+            if number != 0 && !repeated && first == 0 {
+                self.rule(f64::from(PRINT_TABLE.rule) * font::MILLIMETRES_PER_POINT);
             }
-            self.skip(font::line_height(PrintText::Body));
+            self.skip(inset_y());
+            for index in first..end {
+                for ((lines, column), owner) in row.cells.iter().zip(columns).zip(&owners) {
+                    if let Some(line) = lines.get(index) {
+                        self.cell_line(line.clone(), cell_style(column), column, *owner);
+                    }
+                }
+                self.skip(body);
+            }
+            self.skip(inset_y());
+            first = end;
         }
     }
 

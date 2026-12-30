@@ -118,7 +118,10 @@ impl DockView<'_> {
                 |pane: &Panel| self.translator.text(pane.title()).into_owned().into(),
                 |ui, _id, pane| panes.pane_ui(ui, *pane),
             );
-            tree.show(ui, &mut adapter);
+            let name = self.translator.text(MessageId::new("panel-titles"));
+            spwk_ui_kit::api::dock_area(ui, self.id.with("panels"), &name, |ui| {
+                tree.show(ui, &mut adapter);
+            });
         }
 
         // The tiles put a panel that was released outside back at the nearest place inside.

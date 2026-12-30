@@ -237,3 +237,88 @@ fn narrowing_a_panel_keeps_the_focused_tab_in_view() {
     assert!(!content.contains_rect(before));
     assert!(content.contains_rect(current.rect()));
 }
+
+#[test]
+fn four_titles_and_menu_keep_their_targets() {
+    let titles = &["Objects", "Findings", "Layers", "Inspector"];
+    for width in [95.0, 96.0, 107.0, 108.0, 160.0] {
+        let mut harness = group_with(test_kit::touch_kit(), titles);
+        harness.set_size(vec2(width + 16.0, 300.0));
+        harness.run();
+        tab(&harness, "Objects").focus();
+        harness.run();
+        for name in &titles[1..] {
+            press(&mut harness, Key::ArrowRight);
+            let target = tab(&harness, name);
+            let menu = harness
+                .get_by_role_and_label(Role::Button, "Panel menu")
+                .rect();
+            let bounds = target.rect();
+            assert!(target.is_focused());
+            assert!(bounds.width() >= 48.0 && bounds.height() >= 48.0);
+            assert!(menu.width() >= 48.0 && menu.height() >= 48.0);
+            assert!(harness.ctx.content_rect().contains_rect(bounds));
+            assert!(harness.ctx.content_rect().contains_rect(menu));
+            let gap = 12.0;
+            if width < 108.0 {
+                assert!(
+                    bounds.bottom() + gap <= menu.top(),
+                    "{width}: {bounds:?} {menu:?}"
+                );
+            } else {
+                assert!(
+                    bounds.right() + gap <= menu.left(),
+                    "{width}: {bounds:?} {menu:?}"
+                );
+            }
+        }
+        press(&mut harness, Key::Tab);
+        assert!(
+            harness
+                .get_by_role_and_label(Role::Button, "Panel menu")
+                .is_focused()
+        );
+    }
+}
+
+#[test]
+fn short_touch_panel_reveals_both_the_menu_and_the_first_field() {
+    let mut harness = group_with(
+        test_kit::touch_kit(),
+        &["Objects", "Findings", "Layers", "Inspector"],
+    );
+    let mut clipped = Vec::new();
+    for width in [95.0, 96.0, 107.0, 108.0] {
+        let size = vec2(width, 96.0);
+        harness.set_size(size + vec2(16.0, 16.0));
+        harness.run();
+        tab(&harness, "Objects").focus();
+        harness.run();
+        let panel = harness.ctx.content_rect().shrink(8.0);
+        press(&mut harness, Key::Tab);
+        let menu = harness.get_by_role_and_label(Role::Button, "Panel menu");
+        assert!(menu.is_focused());
+        if !panel.contains_rect(menu.rect()) || menu.rect().height() < 48.0 {
+            clipped.push((width, "menu"));
+        }
+        press(&mut harness, Key::Tab);
+        let field = harness.get_by_role_and_label(Role::Button, "Inside");
+        assert!(field.is_focused());
+        if !panel.contains_rect(field.rect()) || field.rect().height() < 48.0 {
+            clipped.push((width, "field"));
+        }
+        for role in [Role::Button, Role::Tab] {
+            harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+            harness.run();
+            let title = if role == Role::Button {
+                "Panel menu"
+            } else {
+                "Objects"
+            };
+            let target = harness.get_by_role_and_label(role, title);
+            assert!(target.is_focused());
+            assert!(panel.contains_rect(target.rect()));
+        }
+    }
+    assert!(clipped.is_empty(), "Clipped targets: {clipped:?}");
+}

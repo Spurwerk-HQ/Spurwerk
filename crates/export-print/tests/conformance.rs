@@ -270,6 +270,23 @@ fn every_kind_of_document_becomes_a_pdf() {
 }
 
 #[test]
+fn a_short_sheet_title_preserves_the_full_export_title() {
+    let mut sheet = plan(&request("de-DE", Paper::A3), PlanNotes::LeftOut);
+    let name = "Nordbahnhof mit Rangiergruppe und Abzweig zum Hafen";
+    sheet.title = format!("{name} in der westlichen Bahnhofseinfahrt mit allen Anschlussgleisen");
+    sheet.sheet_title = Some("Nord – Gleisplan".to_owned());
+    let svg = SvgExporter::new(Languages::bundled().unwrap());
+    let file = String::from_utf8(svg.export(&sheet).unwrap()).unwrap();
+    assert!(file.contains(&format!("<title>{}", sheet.title)));
+    assert!(file.contains(">Nord – Gleisplan</text>"));
+    let pdf = PdfExporter::new(Languages::bundled().unwrap());
+    let data = pdf.export(&sheet).unwrap();
+    if let Some(folder) = std::env::var_os(SAMPLE_FOLDER) {
+        std::fs::write(Path::new(&folder).join("short-title.pdf"), data).unwrap();
+    }
+}
+
+#[test]
 fn an_svg_holds_no_plan_in_parts() {
     let exporter = SvgExporter::new(Languages::bundled().unwrap());
     assert!(exporter.export(&plan_in_parts()).is_err());

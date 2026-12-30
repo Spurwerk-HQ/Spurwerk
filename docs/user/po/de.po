@@ -2476,6 +2476,10 @@ msgid "A PDF needs a title, because screen readers read it first. If your Projec
 msgstr "Ein PDF braucht einen Titel, weil Screenreader ihn zuerst vorlesen. Hat dein Projekt noch keinen, fragt der Dialog danach, und das Projekt behält ihn. Du kannst ihn später unter _Datei_ › _Projekteinstellungen …_ ändern."
 
 #: src/export.md
+msgid "If the title above a track plan needs more than one line, enter a _Short sheet title_. The preview shows the new title. The file keeps the full Project name in its metadata. The short title applies only to this export. The scale stays the same."
+msgstr "Passt der Titel über einem Gleisplan nicht in eine Zeile, gib unter _Kurzer Blatttitel_ einen kürzeren Namen ein. Die Vorschau zeigt den neuen Titel. In den Metadaten der Datei steht weiterhin der vollständige Projektname. Der kurze Titel gilt nur für diesen Export. Der Maßstab bleibt gleich."
+
+#: src/export.md
 msgid "Images and language"
 msgstr "Bilder und Sprache"
 

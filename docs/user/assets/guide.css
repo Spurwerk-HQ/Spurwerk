@@ -2,6 +2,7 @@
 /* SPDX-FileCopyrightText: The Spurwerk contributors */
 
 body.flieder {
+  --link: var(--flieder-document-link);
   --gutter: var(--flieder-space-16);
   --measure: 66ch;
   margin: 0;
@@ -205,11 +206,6 @@ article,
 
 .flieder h1 {
   font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
-  margin-block-end: var(--flieder-space-16);
-}
-
-.flieder :is(h2, h3) {
-  margin-block: var(--flieder-space-32) var(--flieder-space-12);
 }
 
 .flieder .header {
@@ -261,9 +257,7 @@ pre {
 }
 
 .table-viewport :is(th, td) {
-  vertical-align: top;
   min-inline-size: 13ch;
-  padding-inline: var(--flieder-space-8);
 }
 
 .neighbours {
@@ -370,3 +364,5 @@ pre {
     min-inline-size: 0;
   }
 }
+
+@page { background-color: var(--flieder-canvas); }

@@ -6,6 +6,7 @@
 use glam::DVec2;
 use spwk_document::api::Block;
 use spwk_document::api::Document;
+use spwk_document::api::FigureContent;
 use spwk_document::api::LEGEND_COLUMN;
 use spwk_document::api::LEGEND_ROW;
 use spwk_document::api::LEGEND_SAMPLE;
@@ -17,9 +18,10 @@ use spwk_document::api::PageFormat;
 use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_theme::api::LinePattern;
-use spwk_theme::api::PrintLine;
+use spwk_theme::api::PrintHeading;
 use spwk_theme::api::PrintPalette;
 use spwk_theme::api::PrintText;
+use spwk_theme::api::SHEET_TITLE;
 
 use crate::element::Element;
 use crate::element::ElementId;
@@ -56,7 +58,9 @@ pub(crate) struct Flow<'a> {
     margin: f64,
     pub(crate) content_size: DVec2,
     pages: Vec<Page>,
-    page: Page,
+    pub(crate) page: Page,
+    headings: Vec<PendingHeading>,
+    after: f64,
     /// How much of the page is used in millimetres.
     used: f64,
     elements: Vec<Element>,
@@ -80,6 +84,8 @@ impl<'a> Flow<'a> {
             content_size: document.content_size(),
             pages: Vec::new(),
             page: Page::new(palette),
+            headings: Vec::new(),
+            after: 0.0,
             used: 0.0,
             elements: vec![Element {
                 role: Role::Document,
@@ -91,16 +97,35 @@ impl<'a> Flow<'a> {
     }
 
     pub(crate) fn finish(mut self) -> (Vec<Page>, Vec<Element>) {
+        self.flush_headings(0.0);
         self.pages.push(self.page);
         (self.pages, self.elements)
     }
 
-    pub(crate) fn title(&mut self, title: &str) {
-        self.heading(title, PrintText::Title);
+    pub(crate) fn title(&mut self, title: &str, document: &Document) -> Result<(), LayoutError> {
+        let style = PrintText::Title;
+        if !document.has_drawing_title() {
+            self.heading(title, style);
+            return Ok(());
+        }
+        let text = document.sheet_title.as_deref().unwrap_or(title).trim();
+        if text.is_empty() || text.contains(['\n', '\r']) {
+            return Err(LayoutError::SheetTitleRequired);
+        }
+        let line = self.fonts.drawable(text, style);
+        if self.fonts.width(&line, style) > self.width() {
+            return Err(LayoutError::SheetTitleRequired);
+        }
+        let heading = self.element(Role::Heading(self.level));
+        self.write(line, style, 0.0, Owner::Element(heading));
+        self.skip(font::line_height(style));
+        self.after = f64::from(SHEET_TITLE.gap_mm);
+        Ok(())
     }
 
     pub(crate) fn blocks(&mut self, blocks: &[Block]) -> Result<(), LayoutError> {
-        for block in blocks {
+        let mut remaining = blocks.iter().peekable();
+        while let Some(block) = remaining.next() {
             match block {
                 Block::Section(section) => {
                     self.level += 1;
@@ -113,11 +138,19 @@ impl<'a> Flow<'a> {
                     let text = self.wording.words(text);
                     let paragraph = self.element(Role::Paragraph);
                     self.lines(&text, PrintText::Body, paragraph, 0.0);
-                    self.used += BLOCK_GAP;
+                    self.end_block();
                 }
                 Block::List(list) => self.list(list),
                 Block::Table(table) => self.table(table),
-                Block::Figure(figure) => self.figure(figure)?,
+                Block::Figure(figure) => {
+                    self.figure(figure)?;
+                    // The drawing field already reserves the legend rows.
+                    if matches!(figure.content, FigureContent::Drawing(_))
+                        && matches!(remaining.peek(), Some(Block::Legend(_)))
+                    {
+                        self.after = 0.0;
+                    }
+                }
                 Block::Legend(entries) => self.legend(entries),
             }
         }
@@ -148,6 +181,16 @@ impl<'a> Flow<'a> {
 
     /// Begins a new page unless `height` millimetres are free or the page is empty.
     pub(crate) fn make_room(&mut self, height: f64) -> Room {
+        self.flush_headings(height);
+        let gap = std::mem::take(&mut self.after);
+        let room = self.reserve(height + gap);
+        if room == Room::SamePage {
+            self.skip(gap);
+        }
+        room
+    }
+
+    fn reserve(&mut self, height: f64) -> Room {
         let is_full = self.used + height > self.content_size.y + TOLERANCE;
         if !is_full || self.used == 0.0 {
             return Room::SamePage;
@@ -163,7 +206,7 @@ impl<'a> Flow<'a> {
     }
 
     pub(crate) fn end_block(&mut self) {
-        self.skip(BLOCK_GAP);
+        self.after = BLOCK_GAP;
     }
 
     /// The place `x` millimetres from the left margin at the height that is reached.
@@ -177,12 +220,18 @@ impl<'a> Flow<'a> {
             return;
         }
         let at = self.place(x) + DVec2::Y * font::baseline(style);
-        let run = TextRun::new(at, text, style, self.page.palette.ink);
+        let palette = self.page.palette;
+        let ink = match style {
+            PrintText::Title | PrintText::Heading => palette.heading,
+            PrintText::TableHeading => palette.table_heading,
+            PrintText::Body | PrintText::Number | PrintText::Label => palette.ink,
+        };
+        let run = TextRun::new(at, text, style, ink);
         self.draw(owner, Mark::Text(run));
     }
 
-    /// Draws a fine line over the width of the content.
-    pub(crate) fn rule(&mut self) {
+    /// Draws the divider between adjacent rows.
+    pub(crate) fn rule(&mut self, thickness: f64) {
         let end = self.place(self.width());
         let path = Path {
             start: self.place(0.0),
@@ -190,8 +239,8 @@ impl<'a> Flow<'a> {
         };
         let line = Line {
             path,
-            width: PrintLine::Fine.millimetres(),
-            colour: self.page.palette.secondary,
+            width: thickness,
+            colour: self.page.palette.divider,
             pattern: LinePattern::Solid,
         };
         self.draw(Owner::Artifact(Artifact::Layout), Mark::Line(line));
@@ -215,16 +264,65 @@ impl<'a> Flow<'a> {
     }
 
     fn heading(&mut self, text: &str, style: PrintText) {
-        let below = LINES_BELOW_HEADING * font::line_height(PrintText::Body);
-        self.make_room(font::line_height(style) + below);
-        let heading = self.element(Role::Heading(self.level));
-        self.lines(text, style, heading, 0.0);
-        self.end_block();
+        let role = match self.level {
+            1 => PrintHeading::Title,
+            2 => PrintHeading::H1,
+            3 => PrintHeading::H2,
+            4 => PrintHeading::H3,
+            5 => PrintHeading::H4,
+            6 => PrintHeading::H5,
+            _ => PrintHeading::H6,
+        };
+        let element = self.element(Role::Heading(self.level));
+        let lines = self.fonts.lines(text, style, self.width());
+        self.headings.push(PendingHeading {
+            role,
+            element,
+            style,
+            lines,
+        });
+    }
+
+    fn flush_headings(&mut self, following: f64) {
+        if self.headings.is_empty() {
+            return;
+        }
+        let mut gap = self.after;
+        let mut height = 0.0;
+        for heading in &self.headings {
+            let spacing = heading.role.spacing();
+            height += gap.max(f64::from(spacing.before) * font::MILLIMETRES_PER_POINT);
+            for _ in &heading.lines {
+                height += font::line_height(heading.style);
+            }
+            gap = f64::from(spacing.after) * font::MILLIMETRES_PER_POINT;
+        }
+        self.reserve(height + gap + following);
+        for heading in std::mem::take(&mut self.headings) {
+            let spacing = heading.role.spacing();
+            if self.used > 0.0 {
+                self.skip(
+                    self.after
+                        .max(f64::from(spacing.before) * font::MILLIMETRES_PER_POINT),
+                );
+            }
+            for line in heading.lines {
+                let step = font::line_height(heading.style);
+                self.reserve(step);
+                self.write(line, heading.style, 0.0, Owner::Element(heading.element));
+                self.skip(step);
+            }
+            self.after = f64::from(spacing.after) * font::MILLIMETRES_PER_POINT;
+        }
     }
 
     /// Writes `text` over as many lines as it needs, `x` millimetres from the margin.
     pub(crate) fn lines(&mut self, text: &str, style: PrintText, element: ElementId, x: f64) {
-        for line in self.fonts.lines(text, style, self.width() - x) {
+        let lines = self.fonts.lines(text, style, self.width() - x);
+        if lines.len() > 1 {
+            self.flush_headings(LINES_BELOW_HEADING * font::line_height(style));
+        }
+        for line in lines {
             self.make_room(font::line_height(style));
             self.write(line, style, x, Owner::Element(element));
             self.skip(font::line_height(style));
@@ -281,6 +379,14 @@ impl<'a> Flow<'a> {
         });
         self.end_block();
     }
+}
+
+/// A heading awaiting the height of the first part of the following block.
+struct PendingHeading {
+    role: PrintHeading,
+    element: ElementId,
+    style: PrintText,
+    lines: Vec<String>,
 }
 
 /// Whether what follows stands on a new page.

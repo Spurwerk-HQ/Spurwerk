@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1e. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1e. Last reviewed: 2026-12-30.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -61,6 +61,16 @@ lines and symbols only and meet 3:1.
   Use SemiBold for table headings, section headings (16 pt) and titles (20 pt). Allow at
   least 8 pt for fitted technical labels. Preserve geometry at 1:1.
 
+Use Flieder's document headings and table palette for the chosen edition.
+Give each cell 8 pt of horizontal and 6 pt of vertical padding. Use a 0.75 pt
+rule between rows (about 0.265 mm). Keep a section heading, column headings
+and first row together. Repeat the column headings on subsequent pages.
+
+A calibrated drawing reserves 14 mm above the drawing field for one line
+of 20 pt SemiBold on 30 pt and a 3 mm gap. The line and gap occupy 13.5833 mm.
+Keep the drawing origin and the remaining tolerance. A legend included in
+the drawing budget follows immediately. Use ordinary title spacing for lists.
+
 ## 4. Without colour
 
 With the colour switched off, or on a printer without colour:
@@ -93,6 +103,15 @@ that marks it as decoration. The language of the file is always chosen, at first
 action that a finding prevents leaves the dialog open and puts the focus on the first of these fields,
 which says what is missing. What is entered goes into the Project by commands that can be undone, so
 that no later export asks again.
+
+A translated title that would wrap above a calibrated plan requires a separate
+“Short sheet title”. Offer the Flieder editor and a localised correction before
+the choices. Measure its text in the document font for the chosen paper.
+Show a preview as soon as the line fits. Enter submits through the default
+action, Escape first restores the last committed text. Leave the file chooser
+closed while the title does not fit. Use the short title only for the sheet in
+this export. Keep the full name in the file metadata. Do not edit the Project
+or reuse the sheet title for a parts list.
 
 ## 5. Page furniture
 

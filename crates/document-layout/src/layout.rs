@@ -202,6 +202,9 @@ pub enum LayoutError {
     /// A figure is larger than the area between the margins of its page.
     #[error("a figure is larger than its page")]
     FigureTooLarge,
+    /// The drawing needs a shorter one-line title.
+    #[error("the drawing title does not fit on a single line")]
+    SheetTitleRequired,
     /// Nobody installed the language of the document.
     #[error("the language of the document is not installed")]
     Language,
@@ -214,7 +217,7 @@ pub enum LayoutError {
 ///
 /// # Errors
 ///
-/// Returns an error if a figure is larger than its page.
+/// Returns an error if a figure or its single-line sheet title does not fit, or a font cannot be read.
 pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, LayoutError> {
     let fonts = Fonts::bundled()?;
     let wording = Wording::new(translator, document.lengths);
@@ -231,7 +234,7 @@ pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, L
         Edition::LightContrast => PrintMode::LightContrast,
     };
     let mut flow = Flow::new(document, PrintPalette::new(mode), &fonts, &wording);
-    flow.title(&title);
+    flow.title(&title, document)?;
     flow.blocks(&document.blocks)?;
     let (mut pages, elements) = flow.finish();
     furniture::add(&mut pages, document, &title, &fonts, &wording);
@@ -247,7 +250,7 @@ pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, L
 ///
 /// # Errors
 ///
-/// Returns an error if `languages` lacks the language or a figure is larger than its page.
+/// Returns an error for a missing language or font, or if a figure or its sheet title does not fit.
 pub fn lay_out_in_own_language(
     document: &Document,
     languages: &Languages,

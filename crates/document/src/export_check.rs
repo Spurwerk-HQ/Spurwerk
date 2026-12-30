@@ -67,6 +67,7 @@ mod tests {
 
     fn document(title: &str, language: Option<&str>, blocks: Vec<Block>) -> Document {
         Document {
+            sheet_title: None,
             title: title.to_owned(),
             kind: Text::message(MessageId::new("dialog-close")),
             language: language.map(str::to_owned),

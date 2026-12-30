@@ -33,13 +33,13 @@ pressed = "#E9EDF0"
 [extensions."org.spurwerk.spurwerk".data.tokens.border]
 hairline = "#CED5DE"
 control = "#78848F"
-hover = "#502983"
+hover = "#6720B0"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.text]
 primary = "#19222D"
 secondary = "#4E5E6D"
 disabled = "#4E5E6D"
-link = "#502983"
+link = "#6720B0"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
 fill = "#40216D"
@@ -49,10 +49,10 @@ edge = "#40216D"
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
 fill = "#EDE6F9"
 on-fill = "#19222D"
-indicator = "#502983"
+indicator = "#6720B0"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
-ring = "#502983"
+ring = "#6720B0"
 inner = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]

@@ -172,6 +172,9 @@ impl ProjectDesk for FakeDesk {
                     .change(|content| content.edition = Some(document.edition));
                 let (exporter, title) = (exporter.as_str(), &document.title);
                 let mut text = format!("{exporter} into {} with the title '{title}'", file.name());
+                if let Some(short) = &document.sheet_title {
+                    text = format!("{text} on sheet '{short}'");
+                }
                 if exporter == "png" {
                     let [width, _] = document.density.size(document.page);
                     text = format!("{text}, {width} pixels wide");

@@ -56,6 +56,9 @@ pub use crate::value::Typeface;
 pub use crate::value::Weight;
 pub use flieder_design::Mode as PrintMode;
 pub use flieder_design::Mode as ProfileMode;
+pub use flieder_design::document::Heading as PrintHeading;
+pub use flieder_design::document::SHEET_TITLE;
+pub use flieder_design::document::TABLE as PRINT_TABLE;
 
 /// Smallest inner width of the main window (design system 05 §7), which no theme changes.
 pub const MIN_WINDOW_WIDTH: Dip = Dip::new(800.0);

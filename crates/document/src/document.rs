@@ -25,6 +25,8 @@ use crate::text::Text;
 pub struct Document {
     /// The name of what it is about, such as the name of the Project; empty if there is none.
     pub title: String,
+    /// Optional single line above a calibrated drawing, independent of the metadata title.
+    pub sheet_title: Option<String>,
     /// What it is, such as "Parts list".
     pub kind: Text,
     /// The BCP 47 tag of its language.
@@ -158,10 +160,25 @@ impl Block {
 }
 
 impl Document {
+    /// Whether the first block requires a single title above a fixed drawing field.
+    #[must_use]
+    pub fn has_drawing_title(&self) -> bool {
+        matches!(
+            self.blocks.first(),
+            Some(Block::Figure(f)) if matches!(f.content, FigureContent::Drawing(_))
+        )
+    }
+
+    /// Whether this sheet reserves space for a scale drawing or its legend.
+    #[must_use]
+    pub fn is_technical_sheet(&self) -> bool {
+        self.scale.is_some() || self.blocks.iter().any(Block::needs_technical_width)
+    }
+
     /// The free edge, preserving the scale and legend columns of technical sheets.
     #[must_use]
     pub fn margin(&self) -> Length {
-        if self.scale.is_some() || self.blocks.iter().any(Block::needs_technical_width) {
+        if self.is_technical_sheet() {
             self.page.margin()
         } else {
             PROSE_MARGIN

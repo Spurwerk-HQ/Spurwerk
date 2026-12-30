@@ -116,13 +116,18 @@ impl<'a> PanelGroup<'a> {
             return input;
         };
         let rect = ui.max_rect();
-        let mut header = rect;
-        header.set_height(kit.length(LengthToken::SizeControl));
         let fill = kit.colour(ColourToken::PanelFill);
         ui.painter().rect_filled(rect, 0.0, fill);
+
+        if kit.theme().brand_mode().is_some() && kit.pose().is_none() {
+            self.shared_panel(ui, kit, active, &mut input, content);
+            input.entered = is_entered(ui, active.id, rect);
+            return input;
+        }
+        let mut header = rect;
+        header.set_height(kit.length(LengthToken::SizeControl));
         let fill = kit.colour(ColourToken::PanelHeaderFill);
         ui.painter().rect_filled(header, 0.0, fill);
-
         let group = Container {
             id: active.id,
             role: Role::Group,
@@ -163,6 +168,64 @@ impl<'a> PanelGroup<'a> {
         });
         input.entered = is_entered(ui, active.id, rect);
         input
+    }
+
+    fn shared_panel(
+        &self,
+        ui: &mut Ui,
+        kit: &Kit,
+        active: &PanelTab<'_>,
+        input: &mut PanelInput,
+        content: impl FnOnce(&mut Ui),
+    ) {
+        let first = self.panels.first().unwrap_or(active);
+        let area = ui.make_persistent_id(first.id.with("viewport"));
+        flieder_egui::workspace::panel_viewport(ui, area, active.title, |ui| {
+            let items: Vec<_> = self
+                .panels
+                .iter()
+                .map(|panel| Item::tab(panel.id, panel.title))
+                .collect();
+            let bar = Bar::new(first.id.with("titles"), self.label, &items);
+            if let Some(key) = focus::focused(ui)
+                && self.panels.iter().any(|panel| panel.id == key)
+            {
+                bar.focus_item(ui, key);
+            }
+            let menu = MenuButton {
+                id: active.id.with("menu"),
+                menu: self.menu,
+            };
+            let (event, command) = bar.panel_tabs_with(
+                ui,
+                active.id,
+                kit.length(LengthToken::SizeTargetMin),
+                |ui| menu.show(ui, kit),
+            );
+            input.command = command;
+            let index = |key| self.panels.iter().position(|panel| panel.id == key);
+            match event {
+                Some(Event::Select(key)) if key != active.id => input.selected = index(key),
+                Some(Event::Drag(key)) => input.dragged = index(key),
+                _ => {}
+            }
+
+            flieder_egui::navigation::tab_panel(
+                ui,
+                active.id.with("content"),
+                active.title,
+                |ui| {
+                    let inset = kit.length(LengthToken::Space3);
+                    let mut body = ui.available_rect_before_wrap();
+                    body.min.y += (inset - ui.spacing().item_spacing.y).max(0.0);
+                    body.max.y = (body.max.y - inset)
+                        .max(body.min.y + kit.length(LengthToken::SizeTargetMin) + inset);
+                    body.min.x += inset;
+                    body.max.x -= inset;
+                    ui.scope_builder(UiBuilder::new().max_rect(body), content);
+                },
+            );
+        });
     }
 
     fn header(&self, ui: &mut Ui, kit: &Kit, (id, place): (Id, Rect), input: &mut PanelInput) {

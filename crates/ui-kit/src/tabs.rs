@@ -6,7 +6,6 @@
 use eframe::egui::AsIdSalt;
 use eframe::egui::IdSalt;
 use eframe::egui::Ui;
-use eframe::egui::accesskit::Role;
 use flieder_egui::design::metrics;
 use flieder_egui::icons::Icon;
 use flieder_egui::navigation::{Bar, Event, Item};
@@ -15,7 +14,6 @@ use spwk_theme::api::MIN_PANEL_LENGTH;
 use spwk_theme::api::TextToken;
 use spwk_theme::api::WORKSPACE_SUMMARY_MIN;
 
-use crate::container::Container;
 use crate::kit::Kit;
 use crate::tab_strip::Tab;
 use crate::tab_strip::TabPointer;
@@ -115,12 +113,8 @@ impl<'a> Tabs<'a> {
             } else {
                 draw(ui)
             };
-            Container {
-                id: id.with(("tab", selected)).with("content"),
-                role: Role::TabPanel,
-                name,
-            }
-            .show(ui, |ui| panel(ui, selected));
+            let content = id.with(("tab", selected)).with("content");
+            flieder_egui::navigation::tab_panel(ui, content, name, |ui| panel(ui, selected));
             return match event {
                 Some(Event::Select(index)) if index != selected => Some(index),
                 _ => None,
@@ -143,12 +137,9 @@ impl<'a> Tabs<'a> {
         let input = strip.show(ui, kit, selected);
 
         if let Some(tab) = tabs.get(input.current) {
-            Container {
-                id: tab.id.with("content"),
-                role: Role::TabPanel,
-                name: tab.name,
-            }
-            .show(ui, |ui| panel(ui, input.current));
+            flieder_egui::navigation::tab_panel(ui, tab.id.with("content"), tab.name, |ui| {
+                panel(ui, input.current);
+            });
         }
         let selection = input.clicked.unwrap_or(input.current);
         (selection != selected).then_some(selection)

@@ -74,6 +74,10 @@ replace it.
 A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks
 for it, and the Project keeps it. You can change it later under *File* › *Project settings…*.
 
+If the title above a track plan needs more than one line, enter a *Short sheet title*.
+The preview shows the new title. The file keeps the full Project name in its metadata.
+The short title applies only to this export. The scale stays the same.
+
 ## Images and language {#images}
 
 Someone who does not see an image needs words for it. The dialog asks for a description of every image that

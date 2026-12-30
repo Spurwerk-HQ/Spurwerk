@@ -148,7 +148,7 @@ fn titled(project: &ProjectState) -> ProjectState {
 }
 
 /// A Project with one straight of `length` millimetres.
-fn long_track(length: f64) -> ProjectState {
+pub(super) fn long_track(length: f64) -> ProjectState {
     let mut editor = Editor::new(Project::default());
     let curve = Curve::between((0.0, 0.0).into(), (length, 0.0).into()).unwrap();
     let place = Edit::PlaceFree {
@@ -234,7 +234,7 @@ fn open(language: &str) -> Window {
     open_with(titled(&ProjectState::default()), language, smallest(1.0))
 }
 
-fn open_with(project: ProjectState, language: &str, size: Vec2) -> Window {
+pub(super) fn open_with(project: ProjectState, language: &str, size: Vec2) -> Window {
     let mut window = Start {
         project,
         preferences: in_language(language),
@@ -474,12 +474,16 @@ fn only_a_format_with_several_pages_has_the_notes() {
 fn every_page_of_a_long_list_can_be_seen() {
     let mut window = open_with(titled(&parts::many_articles(80)), "en-GB", smallest(1.0));
     window.pick("export-what", "export-parts-list");
-    assert_eq!(window.preview().0, "Preview of page 1 of 3");
+    assert_eq!(window.preview().0, "Preview of page 1 of 4");
     let field = window.text("export-shown-page");
-    window.pick_text(&field, "2 of 3");
-    assert_eq!(window.preview().0, "Preview of page 2 of 3");
-    window.pick("export-orientation", "export-landscape");
+    window.pick_text(&field, "2 of 4");
     assert_eq!(window.preview().0, "Preview of page 2 of 4");
+    window.pick("export-orientation", "export-landscape");
+    assert_eq!(window.preview().0, "Preview of page 2 of 7");
+    window.pick_text(&field, "7 of 7");
+    assert_eq!(window.preview().0, "Preview of page 7 of 7");
+    window.pick("export-orientation", "export-portrait");
+    assert_eq!(window.preview().0, "Preview of page 4 of 4");
 }
 
 #[test]
@@ -490,7 +494,13 @@ fn the_dialog_fits_the_smallest_window_at_every_scale() {
             let mut window = open_with(ProjectState::default(), language, size);
             let case = format!("{language} at {} %", scale.percent());
             for _ in 0..9 {
-                assert_fits(&window, &case);
+                let surface = window.harness.ctx.content_rect();
+                let dialog = window.harness.get_by_role(Role::Dialog).rect();
+                assert!(
+                    surface.expand(1.0).contains_rect(dialog),
+                    "{case}: {dialog:?} in {surface:?}"
+                );
+                window.dialog_fits(&case);
                 window.press(Modifiers::NONE, Key::Tab);
             }
         }

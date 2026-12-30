@@ -37,6 +37,7 @@ use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::Scale;
 use spwk_testkit::api::sample_photo;
+use spwk_theme::api::PrintText;
 
 use crate::element::Role;
 use crate::layout::Artifact;
@@ -47,12 +48,16 @@ use crate::layout::Mark;
 use crate::layout::Owner;
 use crate::layout::lay_out;
 
+mod edition;
+mod sheet;
+
 fn plain(text: &str) -> Text {
     Text::Plain(text.to_owned())
 }
 
 fn document(blocks: Vec<Block>) -> Document {
     Document {
+        sheet_title: None,
         title: "Harbour".to_owned(),
         kind: plain("Parts list"),
         language: Some("en-GB".to_owned()),
@@ -149,7 +154,7 @@ fn a_long_table_repeats_its_header_row_outside_the_structure() {
     let is_heading = |element: &&crate::element::Element| element.role == Role::TableHeading;
     assert_eq!(layout.elements.iter().filter(is_heading).count(), 2);
     for page in layout.pages.iter().skip(1) {
-        let first = page.items.first().unwrap();
+        let first = page.items.iter().find(|item| text(item).is_some()).unwrap();
         assert_eq!(first.owner, Owner::Artifact(Artifact::Pagination));
         assert_eq!(text(first), Some("Part"));
     }
@@ -172,7 +177,17 @@ fn every_page_keeps_its_edition_without_reflow() {
             assert_eq!(page.palette, palette);
             for item in &page.items {
                 if let Mark::Text(run) = &item.mark {
-                    assert!([palette.ink, palette.secondary].contains(&run.colour));
+                    match run.style {
+                        PrintText::Title | PrintText::Heading => {
+                            assert_eq!(run.colour, palette.heading);
+                        }
+                        PrintText::TableHeading => {
+                            assert_eq!(run.colour, page.palette.table_heading);
+                        }
+                        PrintText::Body | PrintText::Number | PrintText::Label => {
+                            assert!([palette.ink, palette.secondary].contains(&run.colour));
+                        }
+                    }
                 }
             }
         }

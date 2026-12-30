@@ -45,7 +45,7 @@ raised = "#202E39"
 # The inside of input fields and wells.
 sunken = "#202E39"
 # The fill of a control or row under the pointer.
-hover = "#39295A"
+hover = "#362657"
 # The fill of a control or row while it is pressed.
 pressed = "#15212B"
 
@@ -55,7 +55,7 @@ hairline = "#384955"
 # The outline of a control and of a menu or popover.
 control = "#708593"
 # The outline of what is under the pointer or pressed, drawn with the width `stroke.hover`.
-hover = "#CEB7FF"
+hover = "#BD75FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.text]
 # Content and labels.
@@ -65,7 +65,7 @@ secondary = "#C0CDD8"
 # Labels of controls that are not available; never information that is needed.
 disabled = "#C0CDD8"
 # Links, which are always underlined.
-link = "#CEB7FF"
+link = "#BD75FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
 # The fill of the primary action, the active tool and what the user switched on.
@@ -77,15 +77,15 @@ edge = "#B2EC5E"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
 # The background of selected rows and items.
-fill = "#39295A"
+fill = "#362657"
 # Text and symbols on `selection.fill`.
 on-fill = "#F7F9FC"
 # The bar at the leading edge of a selected row and the outline of a selected object.
-indicator = "#CEB7FF"
+indicator = "#BD75FF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
 # The outer tone of the focus indicator.
-ring = "#CEB7FF"
+ring = "#BD75FF"
 # The inner tone of the focus indicator, between the ring and the element.
 inner = "#202E39"
 

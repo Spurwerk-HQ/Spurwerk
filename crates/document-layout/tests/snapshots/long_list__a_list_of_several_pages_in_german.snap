@@ -1,122 +1,135 @@
 ---
 source: crates/document-layout/tests/long_list.rs
+assertion_line: 80
 expression: "pages(\"de-DE\")"
 ---
 Page 1
 
  27.8  Harbour – Stückliste
- 38.2  Menge | Teil | Nummer | Marke | Verlegt
- 46.6  1 | Example straight | G1 | Example
- 52.9  1 | Example straight | G10 | Example
- 59.3  1 | Example straight | G100 | Example
- 65.6  1 | Example straight | G11 | Example
- 72.0  1 | Example straight | G12 | Example
- 78.3  1 | Example straight | G13 | Example
- 84.7  1 | Example straight | G14 | Example
- 91.0  1 | Example straight | G15 | Example
- 97.4  1 | Example straight | G16 | Example
-103.7  1 | Example straight | G17 | Example
-110.1  1 | Example straight | G18 | Example
-116.4  1 | Example straight | G19 | Example
-122.8  1 | Example straight | G2 | Example
-129.1  1 | Example straight | G20 | Example
-135.5  1 | Example straight | G21 | Example
-141.8  1 | Example straight | G22 | Example
-148.2  1 | Example straight | G23 | Example
-154.5  1 | Example straight | G24 | Example
-160.9  1 | Example straight | G25 | Example
-167.2  1 | Example straight | G26 | Example
-173.6  1 | Example straight | G27 | Example
-179.9  1 | Example straight | G28 | Example
-186.3  1 | Example straight | G29 | Example
-192.6  1 | Example straight | G3 | Example
-199.0  1 | Example straight | G30 | Example
-205.3  1 | Example straight | G31 | Example
-211.7  1 | Example straight | G32 | Example
-218.0  1 | Example straight | G33 | Example
-224.4  1 | Example straight | G34 | Example
-230.7  1 | Example straight | G35 | Example
-237.1  1 | Example straight | G36 | Example
-243.4  1 | Example straight | G37 | Example
-249.8  1 | Example straight | G38 | Example
-256.1  1 | Example straight | G39 | Example
-262.5  1 | Example straight | G4 | Example
-272.2  Harbour – Stückliste | Seite 1 von 3
+ 42.3  Menge | Teil | Nummer | Marke | Verlegt
+ 52.9  1 | Example straight | G1 | Example
+ 63.5  1 | Example straight | G10 | Example
+ 74.0  1 | Example straight | G100 | Example
+ 84.6  1 | Example straight | G11 | Example
+ 95.2  1 | Example straight | G12 | Example
+105.8  1 | Example straight | G13 | Example
+116.4  1 | Example straight | G14 | Example
+127.0  1 | Example straight | G15 | Example
+137.5  1 | Example straight | G16 | Example
+148.1  1 | Example straight | G17 | Example
+158.7  1 | Example straight | G18 | Example
+169.3  1 | Example straight | G19 | Example
+179.9  1 | Example straight | G2 | Example
+190.5  1 | Example straight | G20 | Example
+201.0  1 | Example straight | G21 | Example
+211.6  1 | Example straight | G22 | Example
+222.2  1 | Example straight | G23 | Example
+232.8  1 | Example straight | G24 | Example
+243.4  1 | Example straight | G25 | Example
+254.0  1 | Example straight | G26 | Example
+272.2  Harbour – Stückliste | Seite 1 von 5
 276.2  24.12.2026 · A4
 
 Page 2
 
- 24.7  Menge | Teil | Nummer | Marke | Verlegt
- 33.0  1 | Example straight | G40 | Example
- 39.4  1 | Example straight | G41 | Example
- 45.7  1 | Example straight | G42 | Example
- 52.1  1 | Example straight | G43 | Example
- 58.4  1 | Example straight | G44 | Example
- 64.8  1 | Example straight | G45 | Example
- 71.1  1 | Example straight | G46 | Example
- 77.5  1 | Example straight | G47 | Example
- 83.8  1 | Example straight | G48 | Example
- 90.2  1 | Example straight | G49 | Example
- 96.5  1 | Example straight | G5 | Example
-102.9  1 | Example straight | G50 | Example
-109.2  1 | Example straight | G51 | Example
-115.6  1 | Example straight | G52 | Example
-121.9  1 | Example straight | G53 | Example
-128.3  1 | Example straight | G54 | Example
-134.6  1 | Example straight | G55 | Example
-141.0  1 | Example straight | G56 | Example
-147.3  1 | Example straight | G57 | Example
-153.7  1 | Example straight | G58 | Example
-160.0  1 | Example straight | G59 | Example
-166.4  1 | Example straight | G6 | Example
-172.7  1 | Example straight | G60 | Example
-179.1  1 | Example straight | G61 | Example
-185.4  1 | Example straight | G62 | Example
-191.8  1 | Example straight | G63 | Example
-198.1  1 | Example straight | G64 | Example
-204.5  1 | Example straight | G65 | Example
-210.8  1 | Example straight | G66 | Example
-217.2  1 | Example straight | G67 | Example
-223.5  1 | Example straight | G68 | Example
-229.9  1 | Example straight | G69 | Example
-236.2  1 | Example straight | G7 | Example
-242.6  1 | Example straight | G70 | Example
-248.9  1 | Example straight | G71 | Example
-255.3  1 | Example straight | G72 | Example
-261.6  1 | Example straight | G73 | Example
-272.2  Harbour – Stückliste | Seite 2 von 3
+ 26.8  Menge | Teil | Nummer | Marke | Verlegt
+ 37.4  1 | Example straight | G27 | Example
+ 47.9  1 | Example straight | G28 | Example
+ 58.5  1 | Example straight | G29 | Example
+ 69.1  1 | Example straight | G3 | Example
+ 79.7  1 | Example straight | G30 | Example
+ 90.3  1 | Example straight | G31 | Example
+100.9  1 | Example straight | G32 | Example
+111.4  1 | Example straight | G33 | Example
+122.0  1 | Example straight | G34 | Example
+132.6  1 | Example straight | G35 | Example
+143.2  1 | Example straight | G36 | Example
+153.8  1 | Example straight | G37 | Example
+164.4  1 | Example straight | G38 | Example
+174.9  1 | Example straight | G39 | Example
+185.5  1 | Example straight | G4 | Example
+196.1  1 | Example straight | G40 | Example
+206.7  1 | Example straight | G41 | Example
+217.3  1 | Example straight | G42 | Example
+227.9  1 | Example straight | G43 | Example
+238.4  1 | Example straight | G44 | Example
+249.0  1 | Example straight | G45 | Example
+259.6  1 | Example straight | G46 | Example
+272.2  Harbour – Stückliste | Seite 2 von 5
 276.2  24.12.2026 · A4
 
 Page 3
 
- 24.7  Menge | Teil | Nummer | Marke | Verlegt
- 33.0  1 | Example straight | G74 | Example
- 39.4  1 | Example straight | G75 | Example
- 45.7  1 | Example straight | G76 | Example
- 52.1  1 | Example straight | G77 | Example
- 58.4  1 | Example straight | G78 | Example
- 64.8  1 | Example straight | G79 | Example
- 71.1  1 | Example straight | G8 | Example
- 77.5  1 | Example straight | G80 | Example
- 83.8  1 | Example straight | G81 | Example
- 90.2  1 | Example straight | G82 | Example
- 96.5  1 | Example straight | G83 | Example
-102.9  1 | Example straight | G84 | Example
-109.2  1 | Example straight | G85 | Example
-115.6  1 | Example straight | G86 | Example
-121.9  1 | Example straight | G87 | Example
-128.3  1 | Example straight | G88 | Example
-134.6  1 | Example straight | G89 | Example
-141.0  1 | Example straight | G9 | Example
-147.3  1 | Example straight | G90 | Example
-153.7  1 | Example straight | G91 | Example
-160.0  1 | Example straight | G92 | Example
-166.4  1 | Example straight | G93 | Example
-172.7  1 | Example straight | G94 | Example
-179.1  1 | Example straight | G95 | Example
-185.4  1 | Example straight | G96 | Example
-191.8  1 | Example straight | G97 | Example
-198.1  1 | Example straight | G98 | Example
-204.5  1 | Example straight | G99 | Example
-272.2  Harbour – Stückliste | Seite 3 von 3
+ 26.8  Menge | Teil | Nummer | Marke | Verlegt
+ 37.4  1 | Example straight | G47 | Example
+ 47.9  1 | Example straight | G48 | Example
+ 58.5  1 | Example straight | G49 | Example
+ 69.1  1 | Example straight | G5 | Example
+ 79.7  1 | Example straight | G50 | Example
+ 90.3  1 | Example straight | G51 | Example
+100.9  1 | Example straight | G52 | Example
+111.4  1 | Example straight | G53 | Example
+122.0  1 | Example straight | G54 | Example
+132.6  1 | Example straight | G55 | Example
+143.2  1 | Example straight | G56 | Example
+153.8  1 | Example straight | G57 | Example
+164.4  1 | Example straight | G58 | Example
+174.9  1 | Example straight | G59 | Example
+185.5  1 | Example straight | G6 | Example
+196.1  1 | Example straight | G60 | Example
+206.7  1 | Example straight | G61 | Example
+217.3  1 | Example straight | G62 | Example
+227.9  1 | Example straight | G63 | Example
+238.4  1 | Example straight | G64 | Example
+249.0  1 | Example straight | G65 | Example
+259.6  1 | Example straight | G66 | Example
+272.2  Harbour – Stückliste | Seite 3 von 5
+276.2  24.12.2026 · A4
+
+Page 4
+
+ 26.8  Menge | Teil | Nummer | Marke | Verlegt
+ 37.4  1 | Example straight | G67 | Example
+ 47.9  1 | Example straight | G68 | Example
+ 58.5  1 | Example straight | G69 | Example
+ 69.1  1 | Example straight | G7 | Example
+ 79.7  1 | Example straight | G70 | Example
+ 90.3  1 | Example straight | G71 | Example
+100.9  1 | Example straight | G72 | Example
+111.4  1 | Example straight | G73 | Example
+122.0  1 | Example straight | G74 | Example
+132.6  1 | Example straight | G75 | Example
+143.2  1 | Example straight | G76 | Example
+153.8  1 | Example straight | G77 | Example
+164.4  1 | Example straight | G78 | Example
+174.9  1 | Example straight | G79 | Example
+185.5  1 | Example straight | G8 | Example
+196.1  1 | Example straight | G80 | Example
+206.7  1 | Example straight | G81 | Example
+217.3  1 | Example straight | G82 | Example
+227.9  1 | Example straight | G83 | Example
+238.4  1 | Example straight | G84 | Example
+249.0  1 | Example straight | G85 | Example
+259.6  1 | Example straight | G86 | Example
+272.2  Harbour – Stückliste | Seite 4 von 5
+276.2  24.12.2026 · A4
+
+Page 5
+
+ 26.8  Menge | Teil | Nummer | Marke | Verlegt
+ 37.4  1 | Example straight | G87 | Example
+ 47.9  1 | Example straight | G88 | Example
+ 58.5  1 | Example straight | G89 | Example
+ 69.1  1 | Example straight | G9 | Example
+ 79.7  1 | Example straight | G90 | Example
+ 90.3  1 | Example straight | G91 | Example
+100.9  1 | Example straight | G92 | Example
+111.4  1 | Example straight | G93 | Example
+122.0  1 | Example straight | G94 | Example
+132.6  1 | Example straight | G95 | Example
+143.2  1 | Example straight | G96 | Example
+153.8  1 | Example straight | G97 | Example
+164.4  1 | Example straight | G98 | Example
+174.9  1 | Example straight | G99 | Example
+272.2  Harbour – Stückliste | Seite 5 von 5
 276.2  24.12.2026 · A4
