@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -77,7 +77,7 @@ keeps its own palette.
 
 ## 4. Surfaces, borders and text
 
-The [Flieder roles](https://github.com/greluc/flieder/blob/v0.6.0/docs/design/README.md)
+The [Flieder roles](https://github.com/greluc/flieder/blob/v0.7.0/docs/design/README.md)
 supply the four standard appearances. The window uses the canvas role, panels the panel role
 and inputs and raised surfaces the control role. Outline controls, give hover an edge and
 distinguish a pressed item from the persistent selection. Separate large groups with space.
@@ -86,7 +86,8 @@ Underlining identifies links even when the user replaces every colour.
 
 ## 5. The accent
 
-Use `#58279C` with white text for the primary action, with a visible edge in dark modes.
+In the [four standard modes](../../adr/0080-flieder-lime.md), use `#B2EC5E`
+with `#3C1F66` text for the primary action. Keep its visible edge.
 Dimmed uses muted ink. Place the sender in white on `#3C1F66` on large identity fields.
 Keep the [approved artwork](18-brand.md) intact. A personal theme can set its own accent.
 The accent never identifies a railway or safety state.
@@ -172,33 +173,33 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 
 | Token | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|
-| `surface.window` | `#14121B` | `#F6F5FA` | `#0D0E0F` | `#000000` | `#FFFFFF` |
-| `surface.panel` | `#1F1C29` | `#FFFFFF` | `#121314` | `#000000` | `#FFFFFF` |
-| `surface.raised` | `#2C2838` | `#EFEDF5` | `#191A1C` | `#101010` | `#F8F8F8` |
-| `surface.sunken` | `#2C2838` | `#EFEDF5` | `#0A0B0C` | `#101010` | `#F8F8F8` |
-| `surface.hover` | `#322745` | `#DCD4E9` | `#1D1F22` | `#191322` | `#E4DDEC` |
-| `surface.pressed` | `#1F1C29` | `#FFFFFF` | `#232528` | `#000000` | `#FFFFFF` |
+| `surface.window` | `#16181C` | `#F1F2F4` | `#0D0E0F` | `#000000` | `#FFFFFF` |
+| `surface.panel` | `#22252A` | `#FFFFFF` | `#121314` | `#000000` | `#FFFFFF` |
+| `surface.raised` | `#271443` | `#FFFFFF` | `#191A1C` | `#101010` | `#F8F8F8` |
+| `surface.sunken` | `#271443` | `#FFFFFF` | `#0A0B0C` | `#101010` | `#F8F8F8` |
+| `surface.hover` | `#350762` | `#E1D2FF` | `#1D1F22` | `#210044` | `#E7DEFF` |
+| `surface.pressed` | `#22252A` | `#FFFFFF` | `#232528` | `#000000` | `#FFFFFF` |
 | `border.hairline` | `#2F3237` | `#D9DCE0` | `#24262A` | `#FFFFFF` | `#000000` |
-| `border.control` | `#9E97AE` | `#716A82` | `#8A8E94` | `#FFFFFF` | `#000000` |
-| `border.hover` | `#AB91CE` | `#58279C` | `#B9BCC1` | `#B69FD5` | `#58279C` |
-| `text.primary` | `#F8F6FF` | `#1E192A` | `#B9BCC1` | `#FFFFFF` | `#000000` |
-| `text.secondary` | `#CDC8DB` | `#4B465B` | `#8A8E94` | `#FFFFFF` | `#000000` |
-| `text.disabled` | `#CDC8DB` | `#4B465B` | `#8A8E94` | `#FFFFFF` | `#000000` |
-| `text.link` | `#AB91CE` | `#58279C` | `#B9BCC1` | `#B69FD5` | `#58279C` |
-| `accent.fill` | `#58279C` | `#58279C` | `#58279C` | `#58279C` | `#58279C` |
-| `accent.on-fill` | `#FFFFFF` | `#FFFFFF` | `#C9CCD0` | `#FFFFFF` | `#FFFFFF` |
-| `accent.edge` | `#AB91CE` | `#58279C` | `#B9BCC1` | `#B69FD5` | `#58279C` |
-| `selection.fill` | `#322745` | `#DCD4E9` | `#3C1F66` | `#191322` | `#E4DDEC` |
-| `selection.on-fill` | `#F8F6FF` | `#1E192A` | `#C9CCD0` | `#FFFFFF` | `#000000` |
-| `selection.indicator` | `#AB91CE` | `#58279C` | `#B9BCC1` | `#B69FD5` | `#58279C` |
-| `focus.ring` | `#AB91CE` | `#58279C` | `#B9BCC1` | `#B69FD5` | `#58279C` |
-| `focus.inner` | `#FFFFFF` | `#FFFFFF` | `#C9CCD0` | `#000000` | `#FFFFFF` |
-| `status.error` | `#FFB1BA` | `#931436` | `#C8444A` | `#FFC3CD` | `#70001E` |
-| `status.error-text` | `#FFB1BA` | `#931436` | `#E07D7A` | `#FFC3CD` | `#70001E` |
-| `status.warning` | `#FFCF7B` | `#6B3C00` | `#B88A1C` | `#FFE885` | `#502D00` |
-| `status.warning-text` | `#FFCF7B` | `#6B3C00` | `#CFAA45` | `#FFE885` | `#502D00` |
-| `status.success` | `#74E3B5` | `#00553C` | `#358C51` | `#8FFFC9` | `#003C2B` |
-| `status.success-text` | `#74E3B5` | `#00553C` | `#66B878` | `#8FFFC9` | `#003C2B` |
+| `border.control` | `#9652FF` | `#701FCE` | `#8A8E94` | `#FFFFFF` | `#000000` |
+| `border.hover` | `#A673FF` | `#6400CE` | `#B9BCC1` | `#C38AFF` | `#5400BA` |
+| `text.primary` | `#FFFFFF` | `#16092C` | `#B9BCC1` | `#FFFFFF` | `#000000` |
+| `text.secondary` | `#DADBDF` | `#382354` | `#8A8E94` | `#FFFFFF` | `#000000` |
+| `text.disabled` | `#DADBDF` | `#382354` | `#8A8E94` | `#FFFFFF` | `#000000` |
+| `text.link` | `#A673FF` | `#6400CE` | `#B9BCC1` | `#C38AFF` | `#5400BA` |
+| `accent.fill` | `#B2EC5E` | `#B2EC5E` | `#58279C` | `#B2EC5E` | `#B2EC5E` |
+| `accent.on-fill` | `#3C1F66` | `#3C1F66` | `#C9CCD0` | `#3C1F66` | `#3C1F66` |
+| `accent.edge` | `#A673FF` | `#6400CE` | `#B9BCC1` | `#C38AFF` | `#5400BA` |
+| `selection.fill` | `#350762` | `#E1D2FF` | `#3C1F66` | `#210044` | `#E7DEFF` |
+| `selection.on-fill` | `#FFFFFF` | `#16092C` | `#C9CCD0` | `#FFFFFF` | `#000000` |
+| `selection.indicator` | `#A673FF` | `#6400CE` | `#B9BCC1` | `#C38AFF` | `#5400BA` |
+| `focus.ring` | `#A673FF` | `#6400CE` | `#B9BCC1` | `#C38AFF` | `#5400BA` |
+| `focus.inner` | `#3C1F66` | `#FFFFFF` | `#C9CCD0` | `#000000` | `#FFFFFF` |
+| `status.error` | `#FF4C42` | `#B60018` | `#C8444A` | `#FF7A6B` | `#900014` |
+| `status.error-text` | `#FF4C42` | `#B60018` | `#E07D7A` | `#FF7A6B` | `#900014` |
+| `status.warning` | `#FFB000` | `#8C4100` | `#B88A1C` | `#FFBA00` | `#703400` |
+| `status.warning-text` | `#FFB000` | `#8C4100` | `#CFAA45` | `#FFBA00` | `#703400` |
+| `status.success` | `#00E681` | `#006442` | `#358C51` | `#00FF81` | `#004F30` |
+| `status.success-text` | `#00E681` | `#006442` | `#66B878` | `#00FF81` | `#004F30` |
 | `safety.stop-fill` | `#DA1A32` | `#DA1A32` | `#DA1A32` | `#FF7070` | `#B00020` |
 | `safety.stop-on-fill` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#000000` | `#FFFFFF` |
 | `canvas.background` | `#141518` | `#FAFAFB` | `#0F1011` | `#000000` | `#FFFFFF` |
@@ -234,53 +235,53 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 
 | Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|---|---|
-| `text.primary` | `surface.window` | 4.5 (HC 7) | 17.3 | 15.7 | 10.1 | 21.0 | 21.0 |
-| `text.secondary` | `surface.window` | 4.5 (HC 7) | 11.3 | 8.3 | 5.8 | 21.0 | 21.0 |
-| `text.link` | `surface.window` | 4.5 (HC 7) | 6.7 | 8.8 | 10.1 | 8.9 | 9.6 |
-| `text.primary` | `surface.panel` | 4.5 (HC 7) | 15.6 | 17.1 | 9.7 | 21.0 | 21.0 |
-| `text.secondary` | `surface.panel` | 4.5 (HC 7) | 10.2 | 9.0 | 5.6 | 21.0 | 21.0 |
-| `text.link` | `surface.panel` | 4.5 (HC 7) | 6.1 | 9.6 | 9.7 | 8.9 | 9.6 |
-| `text.primary` | `surface.raised` | 4.5 (HC 7) | 13.3 | 14.7 | 9.1 | 19.0 | 19.7 |
-| `text.secondary` | `surface.raised` | 4.5 (HC 7) | 8.7 | 7.7 | 5.2 | 19.0 | 19.7 |
-| `text.link` | `surface.raised` | 4.5 (HC 7) | 5.2 | 8.2 | 9.1 | 8.0 | 9.0 |
-| `text.primary` | `surface.sunken` | 4.5 (HC 7) | 13.3 | 14.7 | 10.3 | 19.0 | 19.7 |
-| `text.secondary` | `surface.sunken` | 4.5 (HC 7) | 8.7 | 7.7 | 5.9 | 19.0 | 19.7 |
-| `text.link` | `surface.sunken` | 4.5 (HC 7) | 5.2 | 8.2 | 10.3 | 8.0 | 9.0 |
-| `text.primary` | `surface.hover` | 4.5 (HC 7) | 12.9 | 11.9 | 8.6 | 18.1 | 15.8 |
-| `text.secondary` | `surface.hover` | 4.5 (HC 7) | 8.5 | 6.2 | 5.0 | 18.1 | 15.8 |
-| `text.primary` | `surface.pressed` | 4.5 (HC 7) | 15.6 | 17.1 | 8.0 | 21.0 | 21.0 |
-| `text.secondary` | `surface.pressed` | 4.5 (HC 7) | 10.2 | 9.0 | 4.6 | 21.0 | 21.0 |
-| `text.primary` | `canvas.background` | 4.5 (HC 7) | 17.0 | 16.3 | 10.0 | 21.0 | 21.0 |
-| `accent.on-fill` | `accent.fill` | 4.5 (HC 7) | 9.6 | 9.6 | 5.9 | 9.6 | 9.6 |
-| `selection.on-fill` | `selection.fill` | 4.5 (HC 7) | 12.9 | 11.9 | 8.2 | 18.1 | 15.8 |
-| `status.error-text` | `surface.panel` | 4.5 (HC 7) | 9.7 | 8.7 | 6.5 | 13.9 | 12.2 |
-| `status.error-text` | `surface.raised` | 4.5 (HC 7) | 8.3 | 7.5 | 6.1 | 12.6 | 11.5 |
-| `status.error-text` | `surface.hover` | 4.5 (HC 7) | 8.1 | 6.1 | 5.8 | 12.0 | 9.2 |
-| `status.error-text` | `surface.pressed` | 4.5 (HC 7) | 9.7 | 8.7 | 5.4 | 13.9 | 12.2 |
-| `status.warning-text` | `surface.panel` | 4.5 (HC 7) | 11.5 | 9.2 | 8.4 | 17.1 | 12.2 |
-| `status.success-text` | `surface.panel` | 4.5 (HC 7) | 10.6 | 8.8 | 7.6 | 17.3 | 12.4 |
+| `text.primary` | `surface.window` | 4.5 (HC 7) | 17.7 | 16.8 | 10.1 | 21.0 | 21.0 |
+| `text.secondary` | `surface.window` | 4.5 (HC 7) | 12.8 | 12.2 | 5.8 | 21.0 | 21.0 |
+| `text.link` | `surface.window` | 4.5 (HC 7) | 5.5 | 7.7 | 10.1 | 8.3 | 10.0 |
+| `text.primary` | `surface.panel` | 4.5 (HC 7) | 15.3 | 18.9 | 9.7 | 21.0 | 21.0 |
+| `text.secondary` | `surface.panel` | 4.5 (HC 7) | 11.1 | 13.6 | 5.6 | 21.0 | 21.0 |
+| `text.link` | `surface.panel` | 4.5 (HC 7) | 4.7 | 8.6 | 9.7 | 8.3 | 10.0 |
+| `text.primary` | `surface.raised` | 4.5 (HC 7) | 16.5 | 18.9 | 9.1 | 19.0 | 19.7 |
+| `text.secondary` | `surface.raised` | 4.5 (HC 7) | 11.9 | 13.6 | 5.2 | 19.0 | 19.7 |
+| `text.link` | `surface.raised` | 4.5 (HC 7) | 5.1 | 8.6 | 9.1 | 7.6 | 9.4 |
+| `text.primary` | `surface.sunken` | 4.5 (HC 7) | 16.5 | 18.9 | 10.3 | 19.0 | 19.7 |
+| `text.secondary` | `surface.sunken` | 4.5 (HC 7) | 11.9 | 13.6 | 5.9 | 19.0 | 19.7 |
+| `text.link` | `surface.sunken` | 4.5 (HC 7) | 5.1 | 8.6 | 10.3 | 7.6 | 9.4 |
+| `text.primary` | `surface.hover` | 4.5 (HC 7) | 15.4 | 13.3 | 8.6 | 18.2 | 16.2 |
+| `text.secondary` | `surface.hover` | 4.5 (HC 7) | 11.1 | 9.6 | 5.0 | 18.2 | 16.2 |
+| `text.primary` | `surface.pressed` | 4.5 (HC 7) | 15.3 | 18.9 | 8.0 | 21.0 | 21.0 |
+| `text.secondary` | `surface.pressed` | 4.5 (HC 7) | 11.1 | 13.6 | 4.6 | 21.0 | 21.0 |
+| `text.primary` | `canvas.background` | 4.5 (HC 7) | 18.2 | 18.1 | 10.0 | 21.0 | 21.0 |
+| `accent.on-fill` | `accent.fill` | 4.5 (HC 7) | 9.5 | 9.5 | 5.9 | 9.5 | 9.5 |
+| `selection.on-fill` | `selection.fill` | 4.5 (HC 7) | 15.4 | 13.3 | 8.2 | 18.2 | 16.2 |
+| `status.error-text` | `surface.panel` | 4.5 (HC 7) | 4.6 | 6.9 | 6.5 | 8.2 | 9.5 |
+| `status.error-text` | `surface.raised` | 4.5 (HC 7) | 5.0 | 6.9 | 6.1 | 7.4 | 9.0 |
+| `status.error-text` | `surface.hover` | 4.5 (HC 7) | 4.6 | 4.9 | 5.8 | 7.1 | 7.4 |
+| `status.error-text` | `surface.pressed` | 4.5 (HC 7) | 4.6 | 6.9 | 5.4 | 8.2 | 9.5 |
+| `status.warning-text` | `surface.panel` | 4.5 (HC 7) | 8.3 | 7.3 | 8.4 | 12.2 | 9.6 |
+| `status.success-text` | `surface.panel` | 4.5 (HC 7) | 9.2 | 7.2 | 7.6 | 15.6 | 9.7 |
 | `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.0 | 5.0 | 5.0 | 7.8 | 7.3 |
-| `border.control` | `surface.panel` | 3 | 5.9 | 5.1 | 5.6 | 21.0 | 21.0 |
-| `border.control` | `surface.raised` | 3 | 5.1 | 4.4 | 5.2 | 19.0 | 19.7 |
-| `border.control` | `surface.sunken` | 3 | 5.1 | 4.4 | 5.9 | 19.0 | 19.7 |
-| `accent.edge` | `surface.panel` | 3 | 6.1 | 9.6 | 9.7 | 8.9 | 9.6 |
-| `accent.edge` | `surface.raised` | 3 | 5.2 | 8.2 | 9.1 | 8.0 | 9.0 |
-| `accent.edge` | `surface.sunken` | 3 | 5.2 | 8.2 | 10.3 | 8.0 | 9.0 |
-| `selection.indicator` | `surface.panel` | 3 | 6.1 | 9.6 | 9.7 | 8.9 | 9.6 |
-| `selection.indicator` | `surface.raised` | 3 | 5.2 | 8.2 | 9.1 | 8.0 | 9.0 |
-| `focus.ring` or `focus.inner` | `surface.panel` | 3 | 16.7 | 9.6 | 11.5 | 8.9 | 9.6 |
-| `focus.ring` or `focus.inner` | `surface.raised` | 3 | 14.3 | 8.2 | 10.8 | 8.0 | 9.0 |
-| `focus.ring` or `focus.inner` | `accent.fill` | 3 | 9.6 | 9.6 | 5.9 | 4.0 | 9.6 |
-| `focus.ring` or `focus.inner` | `selection.fill` | 3 | 13.8 | 6.6 | 8.2 | 7.6 | 7.2 |
-| `status.error` | `surface.panel` | 3 | 9.7 | 8.7 | 3.8 | 13.9 | 12.2 |
-| `status.error` | `surface.raised` | 3 | 8.3 | 7.5 | 3.6 | 12.6 | 11.5 |
-| `status.warning` | `surface.panel` | 3 | 11.5 | 9.2 | 5.9 | 17.1 | 12.2 |
-| `status.success` | `surface.panel` | 3 | 10.6 | 8.8 | 4.4 | 17.3 | 12.4 |
-| `safety.stop-fill` | `surface.panel` | 3 | 3.3 | 5.0 | 3.6 | 7.8 | 7.3 |
-| `status.warning` | `surface.sunken` | 3 | 9.8 | 7.9 | 6.2 | 15.5 | 11.5 |
-| `accent.edge` | `canvas.background` | 3 | 6.6 | 9.2 | 10.0 | 8.9 | 9.6 |
-| `selection.indicator` | `canvas.background` | 3 | 6.6 | 9.2 | 10.0 | 8.9 | 9.6 |
-| `focus.ring` or `focus.inner` | `canvas.background` | 3 | 18.2 | 9.2 | 11.8 | 8.9 | 9.6 |
+| `border.control` | `surface.panel` | 3 | 3.6 | 7.5 | 5.6 | 21.0 | 21.0 |
+| `border.control` | `surface.raised` | 3 | 3.9 | 7.5 | 5.2 | 19.0 | 19.7 |
+| `border.control` | `surface.sunken` | 3 | 3.9 | 7.5 | 5.9 | 19.0 | 19.7 |
+| `accent.edge` | `surface.panel` | 3 | 4.7 | 8.6 | 9.7 | 8.3 | 10.0 |
+| `accent.edge` | `surface.raised` | 3 | 5.1 | 8.6 | 9.1 | 7.6 | 9.4 |
+| `accent.edge` | `surface.sunken` | 3 | 5.1 | 8.6 | 10.3 | 7.6 | 9.4 |
+| `selection.indicator` | `surface.panel` | 3 | 4.7 | 8.6 | 9.7 | 8.3 | 10.0 |
+| `selection.indicator` | `surface.raised` | 3 | 5.1 | 8.6 | 9.1 | 7.6 | 9.4 |
+| `focus.ring` or `focus.inner` | `surface.panel` | 3 | 4.7 | 8.6 | 11.5 | 8.3 | 10.0 |
+| `focus.ring` or `focus.inner` | `surface.raised` | 3 | 5.1 | 8.6 | 10.8 | 7.6 | 9.4 |
+| `focus.ring` or `focus.inner` | `accent.fill` | 3 | 9.5 | 6.1 | 5.9 | 15.0 | 7.2 |
+| `focus.ring` or `focus.inner` | `selection.fill` | 3 | 4.7 | 6.1 | 8.2 | 7.3 | 7.8 |
+| `status.error` | `surface.panel` | 3 | 4.6 | 6.9 | 3.8 | 8.2 | 9.5 |
+| `status.error` | `surface.raised` | 3 | 5.0 | 6.9 | 3.6 | 7.4 | 9.0 |
+| `status.warning` | `surface.panel` | 3 | 8.3 | 7.3 | 5.9 | 12.2 | 9.6 |
+| `status.success` | `surface.panel` | 3 | 9.2 | 7.2 | 4.4 | 15.6 | 9.7 |
+| `safety.stop-fill` | `surface.panel` | 3 | 3.0 | 5.0 | 3.6 | 7.8 | 7.3 |
+| `status.warning` | `surface.sunken` | 3 | 9.0 | 7.3 | 6.2 | 11.1 | 9.0 |
+| `accent.edge` | `canvas.background` | 3 | 5.6 | 8.2 | 10.0 | 8.3 | 10.0 |
+| `selection.indicator` | `canvas.background` | 3 | 5.6 | 8.2 | 10.0 | 8.3 | 10.0 |
+| `focus.ring` or `focus.inner` | `canvas.background` | 3 | 5.6 | 8.2 | 11.8 | 8.3 | 10.0 |
 | `canvas.polarity-a` | `canvas.background` | 3 | 6.7 | 4.7 | 5.1 | 10.3 | 7.2 |
 | `canvas.polarity-b` | `canvas.background` | 3 | 7.2 | 4.8 | 5.2 | 13.5 | 7.7 |
 | `control-panel.track-free` | `canvas.background` | 3 | 3.6 | 3.0 | 3.1 | 6.5 | 6.3 |

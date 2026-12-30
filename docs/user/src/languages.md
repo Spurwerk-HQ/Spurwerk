@@ -18,6 +18,8 @@ A change takes effect at once and is kept for the next start.
 - **Theme** sets a fixed palette when you switch off *Follow the look of the system*.
   Choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or *High contrast light*.
   Spurwerk keeps your choice even if the system changes its contrast setting.
+  In Dark, Light and both high contrast themes, a lime button marks the primary action.
+  Dimmed and personal themes keep their own colours.
 - **Profile mode** appears below *Theme* when you choose a personal profile.
   *Profile default* uses the profile's own settings. The other choices use its
   *Dark*, *Light*, *High contrast dark* or *High contrast light* palette.

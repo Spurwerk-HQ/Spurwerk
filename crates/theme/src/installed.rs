@@ -64,7 +64,8 @@ impl InstalledTheme {
         let (manifest, mut settings) = pack.into_parts();
         settings.fill_from(&base.settings);
         let bases: Vec<Theme> = base.lineage().cloned().collect();
-        let Resolved { theme, replaced } = Resolved::checked(manifest.mode, &mut settings, base)?;
+        let Resolved { theme, replaced } =
+            Resolved::checked(manifest.mode, &mut settings, base, None)?;
         Ok(Self {
             manifest,
             settings,

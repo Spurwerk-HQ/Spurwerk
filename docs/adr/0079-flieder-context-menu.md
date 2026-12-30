@@ -1,8 +1,8 @@
 # ADR-0079 — Adopt Flieder UI 0.6.0 and the accessible context menu
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-30.
 
-- **Status:** Accepted by @greluc. Supersedes rules 1 and 2 of [ADR-0077](0077-flieder-menu-explanations.md) and the trial restriction in rule 2 of [ADR-0078](0078-flieder-menu-accessibility.md). Amends the gap in [ADR-0073](0073-flieder-host-integration.md) rule 2 for context menu entries only.
+- **Status:** Accepted by @greluc, partly superseded by ADR-0080 (rules 1 and 2). Supersedes rules 1 and 2 of [ADR-0077](0077-flieder-menu-explanations.md) and the trial restriction in rule 2 of [ADR-0078](0078-flieder-menu-accessibility.md). Amends the gap in [ADR-0073](0073-flieder-host-integration.md) rule 2 for context menu entries only.
 - **Date:** 2026-12-29
 - **Deciders:** @greluc
 - **Related:** R-UI-14, R-UI-24, R-UI-27, ADR-0022, ADR-0071, O-114
