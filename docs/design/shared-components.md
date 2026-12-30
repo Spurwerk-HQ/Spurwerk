@@ -76,10 +76,15 @@ and every populated cell of its row. Preserve the active column when moving
 vertically. Keep the original row target while reading a
 [scrollable explanation](../adr/0077-flieder-menu-explanations.md).
 
-The product table reads rows by index and requests only the visible cell
-text. The shared collection stores an ordered projection of every key.
-Keep the existing table until its lazy source, keyboard navigation and
-accessible cells pass the same checks. Commands can open a dialog without
+Flieder 0.7.0 accepts an indexed projection without materialising all
+keys. Exercise the product row model through `State::set_indexed` and
+`Collection::show_external` in `table/tests/indexed.rs`. Check the current
+cell, context target and external selection after reordering and filtering.
+Keep the product table active until the localised selection description
+is available alongside the selected state of each row and cell. Tables
+with weighted columns must also retain their relative widths.
+
+Commands can open a dialog without
 a persistent opener widget. Preserve that focus path and the host's default
 action handling when evaluating `dialog::form`.
 

@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Flieder's indexed projection with the product table's row and selection model.
+
+use eframe::egui::Id;
+use eframe::egui::Key;
+use eframe::egui::Ui;
+use eframe::egui::accesskit::Role;
+use egui_kittest::kittest::NodeT;
+use egui_kittest::kittest::Queryable;
+use flieder_egui::collections::Collection;
+use flieder_egui::collections::Column;
+use flieder_egui::collections::Direction;
+use flieder_egui::collections::Request;
+use flieder_egui::collections::Selection;
+use flieder_egui::collections::Sort;
+use flieder_egui::collections::State;
+
+use super::Desk;
+use crate::platform::Platform;
+use crate::table::TableRequest;
+use crate::table::TableRows;
+use crate::test_kit;
+
+const ROWS: usize = 100_000;
+
+struct View {
+    desk: Desk,
+    state: State<u64>,
+    menu: Option<u64>,
+}
+
+impl View {
+    fn project(&mut self, count: usize, order: Direction) {
+        self.desk.count = count;
+        self.desk.is_reversed = order == Direction::Descending;
+        let index = move |i| match order {
+            Direction::Ascending => i,
+            Direction::Descending => count - 1 - i,
+        };
+        self.state.set_indexed(
+            count,
+            move |row| u64::try_from(index(row)).expect("row in test data"),
+            move |id| usize::try_from(id).ok().filter(|&i| i < count).map(index),
+            Some(Sort {
+                column: 0,
+                direction: order,
+            }),
+        );
+    }
+
+    fn show(&mut self, ui: &mut Ui) {
+        let rows = &mut self.desk;
+        rows.drawn.set(0);
+        let columns = [
+            Column::new("Name").sortable("Name, ascending", "Name, descending"),
+            Column::new("Length").numeric(),
+        ];
+        let result = Collection::table(Id::unique("objects"), "Objects", &columns)
+            .cell_navigation()
+            .with_menu()
+            .with_row_name(&|parts| parts.join(", "))
+            .show_external(
+                ui,
+                &mut self.state,
+                |key| rows.is_selected(rows.row_of(key)),
+                |key, column| rows.text(rows.row_of(key), column),
+            );
+        assert!(rows.drawn.get() < 100, "only visible cells are read");
+        for request in result.requests {
+            let action = match request {
+                Request::Focus(key) => TableRequest::Focus(rows.row_of(key)),
+                Request::Choose(key) => TableRequest::Choose(rows.row_of(key)),
+                Request::Toggle(key) => TableRequest::Toggle(rows.row_of(key)),
+                Request::Extend {
+                    anchor, focused, ..
+                } => {
+                    let start = rows.row_of(anchor);
+                    let end = rows.row_of(focused);
+                    TableRequest::Extend {
+                        rows: start.min(end)..=start.max(end),
+                        focused: end,
+                    }
+                }
+                Request::Remove => TableRequest::Remove,
+                _ => panic!("unrecognised collection request"),
+            };
+            rows.follow(action);
+        }
+        if let Some(menu) = result.menu {
+            self.menu = Some(menu.key);
+        }
+    }
+}
+
+#[test]
+fn a_flieder_cell_follows_its_object_through_sort_and_filter() {
+    let mut view = View {
+        desk: Desk::new(ROWS),
+        state: State::new(Selection::Multiple),
+        menu: None,
+    };
+    view.project(ROWS, Direction::Ascending);
+    let mut app = test_kit::harness(Platform::Windows, view, |ui, _, view| view.show(ui));
+    app.run();
+    for key in [Key::Tab, Key::ArrowDown, Key::Space, Key::ArrowRight] {
+        app.key_press(key);
+        app.run();
+    }
+    assert!(app.state().desk.selected.contains(&1));
+    for (count, order, position) in [
+        (ROWS, Direction::Ascending, 1),
+        (ROWS, Direction::Descending, ROWS - 2),
+        (4, Direction::Descending, 2),
+    ] {
+        app.state_mut().project(count, order);
+        app.run();
+        let row = app.get_by_role_and_label(Role::Row, "Track 1, 10 mm");
+        assert_eq!(row.accesskit_node().data().is_selected(), Some(true));
+        let cell = app.get_by_role_and_label(Role::GridCell, "10 mm");
+        assert!(cell.is_focused());
+        assert_eq!(
+            cell.accesskit_node().data().position_in_set(),
+            Some(position)
+        );
+    }
+    app.key_press(Key::Menu);
+    app.run();
+    assert_eq!(app.state().menu, Some(1));
+}

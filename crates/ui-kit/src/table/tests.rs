@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod indexed;
+
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
