@@ -9,7 +9,12 @@ body.flieder {
 }
 
 @media (width >= 37.5rem) {
-  body.flieder,
+  body.flieder {
+    --gutter: var(--flieder-space-32);
+  }
+}
+
+body.flieder,
 body.flieder[data-input="hybrid"]:has(input[name="density"][value="comfortable"]:checked) {
   --target: var(--flieder-target-comfortable);
   --gap: var(--flieder-gap-comfortable);

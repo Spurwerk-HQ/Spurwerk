@@ -30,6 +30,9 @@ The build places the corresponding `theme/appearance.*.html` in the header of ea
 reading page, including the website and specifications. Colours, control size and A4 layout
 work without scripts in browsers supporting `:has()`. The local `flieder-input.js` reports confirmed capabilities.
 Verify the offline guide, website and specifications with and without scripts.
+At the default text size, check the page gutter at 320, 599 and 600 CSS pixels.
+It should measure 16, 16 and 32 pixels respectively. Check the header, Appearance
+controls and chapter links on both sides of the breakpoint.
 Automatic starts at Comfortable without a device report. Confirm that the
 first touch completes on its original target before the layout changes.
 On a hybrid device, check the explicit Compact and Comfortable choices. The `appearance.js` script adds Escape,
