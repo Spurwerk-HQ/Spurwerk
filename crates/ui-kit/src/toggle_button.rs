@@ -40,12 +40,21 @@ impl<'a> ToggleButton<'a> {
     /// Adds the button to `ui` in this state and returns the other state once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, state: Marked) -> Option<Marked> {
         let id = ui.make_persistent_id(self.key);
-        let (response, label) = button::place(ui, kit, id, self.label);
-        response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), self.label));
         let (toggled, other) = match state {
             Marked::Yes => (Toggled::True, Marked::No),
             Marked::No => (Toggled::False, Marked::Yes),
         };
+        if button::action_view(kit).is_some() {
+            let response = ui.add(flieder_egui::Action::toggle(
+                id,
+                self.label,
+                state == Marked::Yes,
+            ));
+            button::activate(ui, &response);
+            return response.clicked().then_some(other);
+        }
+        let (response, label) = button::place(ui, kit, id, self.label);
+        response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), self.label));
         ui.accesskit_node_builder(id, |node| node.set_toggled(toggled));
 
         let condition = Condition::of(kit, &response);

@@ -2696,6 +2696,10 @@ msgid "_Touch_ gives you targets of 48 with a gap of 12."
 msgstr "*Touch* bietet Bedienflächen von 48 mit einem Abstand von 12."
 
 #: src/languages.md
+msgid "A line along the bottom of a toggle button shows that it is on. Press Space or Enter to switch it on or off."
+msgstr "Eine Linie am unteren Rand zeigt an, dass ein Umschaltknopf eingeschaltet ist. Mit der Leertaste oder der Eingabetaste schaltest du ihn ein oder aus."
+
+#: src/languages.md
 msgid "Context menus keep the target height for your chosen size. The gap between entries is always 4."
 msgstr "In Kontextmenüs bleiben die Bedienflächen so hoch wie bei der gewählten Größe. Der Abstand zwischen den Einträgen beträgt immer 4."
 

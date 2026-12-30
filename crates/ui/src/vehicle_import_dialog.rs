@@ -178,10 +178,16 @@ impl VehicleImportDialog {
         let none = translator.text(MessageId::new("vehicle-import-no-one"));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space2);
-            if Button::new("all", &all).show(ui, kit).clicked() {
+            if Button::new("all", &all)
+                .show_in_dialog_row(ui, kit)
+                .clicked()
+            {
                 self.chosen = (0..self.vehicles().len()).collect();
             }
-            if Button::new("none", &none).show(ui, kit).clicked() {
+            if Button::new("none", &none)
+                .show_in_dialog_row(ui, kit)
+                .clicked()
+            {
                 self.chosen.clear();
             }
         });

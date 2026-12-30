@@ -179,7 +179,7 @@ fn author_buttons(ui: &mut Ui, kit: &Kit, translator: &Translator) -> Option<Pac
         for (index, (label, choice)) in buttons.into_iter().enumerate() {
             let label = translator.text(label);
             if Button::new(("author", index), &label)
-                .show(ui, kit)
+                .show_in_dialog_row(ui, kit)
                 .clicked()
             {
                 chosen = Some(choice);

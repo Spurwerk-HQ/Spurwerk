@@ -337,7 +337,7 @@ impl<'a, A> Dialog<'a, A> {
                     let id = button.id(ui);
                     ui.memory_mut(|memory| memory.request_focus(id));
                 }
-                if button.show(ui, kit).clicked() {
+                if button.show_in_dialog_row(ui, kit).clicked() {
                     answer = Some(place);
                 }
             }

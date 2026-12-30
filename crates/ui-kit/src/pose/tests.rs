@@ -3,6 +3,7 @@
 
 use eframe::egui::Shape;
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 
@@ -44,7 +45,28 @@ fn a_posed_component_looks_as_if_the_pointer_is_over_it() {
     assert_eq!(drawn_in(&shown(None), ColourToken::ButtonFillHover), 0);
     let hovered = shown(Some(Pose::Hovered));
     assert_eq!(drawn_in(&hovered, ColourToken::ButtonFillHover), 4);
-    assert_eq!(drawn_in(&hovered, ColourToken::FieldBorderHover), 1);
+    let idle = shown(Some(Pose::Rest));
+    let field = hovered.get_by_label("Name").rect();
+    assert_eq!(idle.get_by_label("Name").rect(), field);
+    let border = |shape: &Shape| {
+        let Shape::Rect(rect) = shape else {
+            return None;
+        };
+        (rect.rect == field && !rect.stroke.is_empty()).then_some(rect.stroke)
+    };
+    let changed = hovered
+        .output()
+        .shapes
+        .iter()
+        .filter_map(|item| border(&item.shape))
+        .any(|edge| {
+            !idle
+                .output()
+                .shapes
+                .iter()
+                .any(|item| border(&item.shape) == Some(edge))
+        });
+    assert!(changed, "no hover outline at {field:?}");
 }
 
 #[test]

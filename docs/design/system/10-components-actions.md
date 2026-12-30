@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -9,6 +9,15 @@ state in every bundled theme; the smallest-window test ([05](05-layout-and-densi
 Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in the M0 spike
 (O-37). Sources: the [synthesis](../research/05-synthesis.md) §2.8 and parts 02 §7 and §8 and 03
 §3.3 and §3.4 of the research.
+
+Corrected 2026-12-30: The [shared components](../shared-components.md)
+cover live actions and toggles. Keep the product controls for shortcut
+announcements, platform colours and passive action samples. All dialog
+action rows retain their measured captions until the shared measurement
+includes the full width of primary and destructive buttons.
+Outside those rows, the shared action may wrap a word at the edge of
+the vehicle list. The accepted example is the German “Löschen” command.
+Keep its complete accessible name and check it again on the next release.
 
 ## 1. Button
 
@@ -27,7 +36,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place in a dialog's button row |
 | Text | A verb or verb phrase ([07](07-writing-style.md)); never wraps or truncates, the button grows, and a row of buttons wraps at the smallest width |
 | Motion | None |
-| egui | **Integration target.** Flieder UI button variants for standard, icon-only, primary and destructive actions, with per-button borders where required (M0, O-34). **Current implementation.** A widget of our own in `ui-kit` with standard, primary and destructive as variants, because egui's style sets neither a border per button nor the two-colour focus ring (O-34) |
+| egui | Flieder `Action::new`, `Action::primary` and `Action::destructive` for live commands. Preserve command routing in `ui-kit` and use the returned response for focus. |
 | Tests | Standard |
 | Sources | Part 02 §7 (default button, dialog order); part 03 §3.4; [01](01-principles.md) §6 |
 
@@ -48,7 +57,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | As the button; the name does not change with the state |
 | Motion | None |
-| egui | A Flieder UI toggle button |
+| egui | Flieder `Action::toggle` for live toggles. The active state has a line along its lower edge as well as a changed fill. |
 | Tests | Standard |
 | Sources | [03](03-colour-and-themes.md) §5 (the accent marks the active tool); part 03 §3.2 |
 

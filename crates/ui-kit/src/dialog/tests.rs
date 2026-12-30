@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod shared;
+
 use eframe::egui::Event;
 use eframe::egui::Modifiers;
 use eframe::egui::Shape;

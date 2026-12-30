@@ -51,7 +51,7 @@ fn size_previews_leave_focus_and_selection_alone() {
     harness.run();
     let before = harness
         .ctx
-        .memory(|memory| memory.focused())
+        .memory(eframe::egui::Memory::focused)
         .expect("real control before Close");
     assert!(
         !harness
@@ -64,7 +64,10 @@ fn size_previews_leave_focus_and_selection_alone() {
         target.click_accesskit();
     }
     harness.run();
-    assert_eq!(harness.ctx.memory(|memory| memory.focused()), Some(before));
+    assert_eq!(
+        harness.ctx.memory(eframe::egui::Memory::focused),
+        Some(before)
+    );
     harness.key_press(Key::Tab);
     harness.run();
     assert!(

@@ -202,3 +202,43 @@ fn different_values_take_a_new_one() {
     harness.run();
     assert_eq!(harness.state().value, Some(5.0));
 }
+
+#[test]
+fn the_shared_number_uses_the_host_unit_and_decimal_separator() {
+    use flieder_egui::inputs::Number;
+    use flieder_egui::inputs::NumberEvent;
+    use flieder_egui::inputs::Scale;
+
+    let mut app = harness(
+        Platform::Windows,
+        (String::new(), None),
+        |ui, _, (draft, last)| {
+            let scale = Scale::try_new(0.0..=100.0, 0.5)
+                .expect("valid range")
+                .with_step_aligned_pages();
+            let field = Number::new(Id::unique("radius"), "Radius", scale)
+                .unit(Plain.unit())
+                .placeholder(MESSAGES.no_value)
+                .clearable();
+            if let Some(event) = field.show_optional(
+                ui,
+                draft,
+                None,
+                |typed| Plain.read(typed),
+                |value| Plain.write(value),
+            ) {
+                *last = Some(event);
+            }
+        },
+    );
+    app.key_press(Key::Tab);
+    app.run();
+    let radius = app.get_by_role_and_label(Role::SpinButton, "Radius");
+    assert!(radius.is_focused());
+    radius.type_text("1,5");
+    app.run();
+    assert!(app.state().1.is_none());
+    app.key_press(Key::ArrowUp);
+    app.run();
+    assert_eq!(app.state().1, Some(NumberEvent::Commit(2.0)));
+}

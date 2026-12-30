@@ -128,3 +128,23 @@ fn each_variant_has_a_look_of_its_own() {
     assert_ne!(looks[0], looks[2]);
     assert_ne!(looks[1], looks[2]);
 }
+
+#[test]
+fn the_fixed_row_respects_the_width_of_each_caption() {
+    let mut window = harness(Platform::Windows, (), |ui, kit, ()| {
+        let row = [
+            Button::new("one", "Standard"),
+            Button::new("two", "Primary").variant(ButtonVariant::Primary),
+            Button::new("three", "Delete").variant(ButtonVariant::Destructive),
+            Button::new("four", "Close"),
+        ];
+        let measured = row.map(|button| button.width(ui, kit));
+        ui.horizontal(|ui| {
+            let actual = row.map(|button| button.show_in_dialog_row(ui, kit).rect.width());
+            for (bound, width) in measured.into_iter().zip(actual) {
+                assert!(width <= bound, "{width} exceeds {bound}");
+            }
+        });
+    });
+    window.run();
+}
