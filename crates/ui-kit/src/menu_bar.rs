@@ -180,4 +180,7 @@ fn preview_title(ui: &mut Ui, kit: &Kit, id: eframe::egui::Id, name: &str) {
 }
 
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;
+
+#[cfg(test)]
+pub(crate) use tests::file_menu;

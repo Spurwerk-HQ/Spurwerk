@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn every_control_shows_the_pointer_without_a_fill() {
-        let menus = [crate::menu_bar::tests::file_menu()];
+        let menus = [crate::menu_bar::file_menu()];
         let more = Menu {
             title: "More".to_owned(),
             entries: Vec::new(),

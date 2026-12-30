@@ -57,7 +57,7 @@ mod tests {
     use crate::test_kit::harness;
 
     fn window() -> Harness<'static, ()> {
-        let menus = [crate::menu_bar::tests::file_menu()];
+        let menus = [crate::menu_bar::file_menu()];
         let more = Menu {
             title: "More".to_owned(),
             entries: Vec::new(),
