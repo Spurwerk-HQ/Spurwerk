@@ -130,7 +130,7 @@ fn each_variant_has_a_look_of_its_own() {
 }
 
 #[test]
-fn the_fixed_row_respects_the_width_of_each_caption() {
+fn the_action_row_respects_the_width_of_each_caption() {
     let mut window = harness(Platform::Windows, (), |ui, kit, ()| {
         let row = [
             Button::new("one", "Standard"),
@@ -138,9 +138,11 @@ fn the_fixed_row_respects_the_width_of_each_caption() {
             Button::new("three", "Delete").variant(ButtonVariant::Destructive),
             Button::new("four", "Close"),
         ];
-        let measured = row.map(|button| button.width(ui, kit));
+        let measured = row.map(|button| button.action_width(ui, kit));
         ui.horizontal(|ui| {
-            let actual = row.map(|button| button.show_fixed(ui, kit).rect.width());
+            let gaps = ui.spacing().item_spacing.x * 3.0;
+            ui.set_width(measured.iter().sum::<f32>() + gaps);
+            let actual = row.map(|button| button.show(ui, kit).rect.width());
             for (bound, width) in measured.into_iter().zip(actual) {
                 assert!(width <= bound, "{width} exceeds {bound}");
             }

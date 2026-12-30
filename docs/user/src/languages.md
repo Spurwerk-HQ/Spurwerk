@@ -16,6 +16,7 @@ A change takes effect at once and is kept for the next start.
   just behind it. For fixed colours, choose *Dark*, *Light*, *Dimmed*, *High contrast dark* or
   *High contrast light*. Your choice stays in effect when system colours change.
   In Dark, Light and both high contrast themes, a lime button marks the primary action.
+  Moving focus keeps the button width steady.
   Dimmed and personal themes keep their own colours.
   With system contrast enabled, the pointer highlights the whole check box including its label.
 - **Profile mode** appears below *Theme* when you choose a personal profile.

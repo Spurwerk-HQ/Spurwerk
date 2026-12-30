@@ -7,7 +7,7 @@ This is the single register of open owner decisions and open verifications ([`AG
 here by ID.
 
 - **IDs** (`O-<n>`) are stable and never reused. A new point takes the next free number; the highest
-  number in use is O-115. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
+  number in use is O-116. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
   in the open changes [#394](https://github.com/Spurwerk-HQ/Spurwerk/pull/394) and
   [#397](https://github.com/Spurwerk-HQ/Spurwerk/pull/397) as of that date.
 - **Decision map:** the issue [Spurwerk-HQ/Spurwerk#4](https://github.com/Spurwerk-HQ/Spurwerk/issues/4)
@@ -131,7 +131,8 @@ here by ID.
 | O-112 | Which release supplies scrollable explanations? | decided 2026-12-29 (@greluc) | Use Flieder UI 0.5.1. Limit OFL-1.1 to the two verified faces in flieder-egui =0.5.1. Review on upgrade and by 2027-03-31. Use the shared menus with focus return from the explanation. Supersedes O-111. | [ADR-0077](adr/0077-flieder-menu-explanations.md), O-107 |
 | O-113 | Which menu accessibility checks govern adoption? | decided 2026-12-29 (@greluc) | Accept standard AccessKit activation on main menu titles. Retain the workbench context menu until a stable Flieder release passes the whole-menu placement tests on the separate trial branch. | [ADR-0078](adr/0078-flieder-menu-accessibility.md), O-112 |
 | O-114 | Which release and gaps apply to the shared context menu? | decided 2026-12-29 (@greluc) | Adopt Flieder UI 0.6.0 after the whole-menu checks passed. Use 4 dip only between context menu entries, retaining full target heights. Limit OFL-1.1 to the two verified faces in flieder-egui =0.6.0. Review on upgrade and by 2027-03-31. | [ADR-0079](adr/0079-flieder-context-menu.md), O-112, O-113 |
-| O-115 | Which palettes and error text apply with Flieder UI 0.7.0? | decided 2026-12-30 (@greluc) | Use the four standard palettes and lime actions. Try the portable error colour last for unreadable error text. Limit OFL-1.1 to the two verified faces in flieder-egui =0.7.0, with review on upgrade and by 2027-03-31. | [ADR-0080](adr/0080-flieder-lime.md), O-114 |
+| O-115 | Which palettes and error text apply with Flieder UI 0.7.0? | decided 2026-12-30 (@greluc) | Use the four standard palettes and lime actions. Try the portable error colour last for unreadable error text. Limit OFL-1.1 to the two verified faces in flieder-egui =0.7.0, with review on upgrade and by 2027-03-31. | [ADR-0080](adr/0080-flieder-lime.md), O-114, O-116 |
+| O-116 | Which release and font exception apply to shared controls? | decided 2026-12-30 (@greluc) | Use Flieder UI 0.8.0. Limit OFL-1.1 to Noto Sans Regular and SemiBold in flieder-egui =0.8.0. Recheck on upgrade and by 2027-03-31. | [ADR-0081](adr/0081-flieder-controls.md), O-115 |
 
 ## Operational safety
 

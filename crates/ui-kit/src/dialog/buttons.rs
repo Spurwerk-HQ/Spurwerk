@@ -30,7 +30,9 @@ impl<'a, A> Dialog<'a, A> {
         let gap = kit.length(LengthToken::Space2);
         ui.spacing_mut().item_spacing = vec2(gap, gap);
         let row = self.button_row(kit.platform());
-        let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
+        let widths = row
+            .iter()
+            .map(|(_, button)| button.action_width(ui, kit) + gap);
         let free = ui.available_width() + gap - widths.sum::<f32>();
         let actions = UiBuilder::new().scope_id(self.id.with("actions"));
         ui.scope_builder(actions, |ui| {
@@ -38,14 +40,13 @@ impl<'a, A> Dialog<'a, A> {
                 ui.add_space(free.max(0.0));
                 let mut answer = None;
                 for (place, button) in row {
+                    let response = button.show(ui, kit);
                     if place == Answer::Cancel && focus == InitialFocus::Pending {
-                        let id = button.id(ui);
-                        ui.memory_mut(|memory| memory.request_focus(id));
+                        response.request_focus();
                     }
                     if let Answer::Action(index) = place {
-                        activation::remember(ui, self.id, index, button.id(ui));
+                        activation::remember(ui, self.id, index, response.id);
                     }
-                    let response = button.show_fixed(ui, kit);
                     if response.has_focus()
                         && !ui.clip_rect().y_range().contains(response.rect.center().y)
                     {

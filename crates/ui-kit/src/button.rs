@@ -96,7 +96,13 @@ impl<'a> Button<'a> {
         ui.make_persistent_id(self.key)
     }
 
-    /// Width of the fixed caption for dialog and protected rows.
+    /// Measures the action with the same profile used to draw it.
+    pub(crate) fn action_width(&self, ui: &Ui, kit: &Kit) -> f32 {
+        self.action(ui, kit)
+            .map_or_else(|| self.width(ui, kit), |action| action.width(ui))
+    }
+
+    /// Measures a fixed caption.
     pub(crate) fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let font = ControlLayout::new(ui, ControlRole::Action).font;
         let label = text::line(ui, self.label, font, f32::INFINITY);
@@ -105,15 +111,19 @@ impl<'a> Button<'a> {
     }
 
     fn action(&self, ui: &Ui, kit: &Kit) -> Option<Action<'a>> {
-        if self.shortcut.is_some() {
+        if self.role == Role::DefaultButton {
             return None;
         }
         let view = action_view(kit)?;
         let id = self.id(ui);
-        Some(match self.variant {
+        let action = match self.variant {
             ButtonVariant::Standard => Action::new(id, self.label),
             ButtonVariant::Primary => Action::primary(id, self.label, &view.palette),
             ButtonVariant::Destructive => Action::destructive(id, self.label),
+        };
+        Some(match self.shortcut {
+            Some(caption) => action.shortcut(caption),
+            None => action,
         })
     }
 
@@ -122,6 +132,7 @@ impl<'a> Button<'a> {
         if let Some(action) = self.action(ui, kit) {
             let response = ui.add(action);
             activate(ui, &response);
+            focus::reveal_input(ui, &response);
             return response;
         }
         self.show_fixed(ui, kit)

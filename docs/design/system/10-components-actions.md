@@ -11,11 +11,11 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 §3.3 and §3.4 of the research.
 
 Corrected 2026-12-30: The [shared components](../shared-components.md)
-cover live actions and toggles. Keep the product controls for shortcut
-announcements, platform colours and passive action samples. All dialog
-action rows retain their measured captions until the shared measurement
-includes the full width of primary and destructive buttons.
-The protected strip retains its own caption measurement and focus identity.
+cover live actions and toggles, including shortcut announcements.
+Measure and draw ordinary dialog actions with the same profile.
+Preserve the host variant for `DefaultButton` semantics, protected
+actions, custom system colours and passive examples. Keep “Löschen”
+on one line when it fits on the next row of the vehicle list.
 
 ## 1. Button
 
