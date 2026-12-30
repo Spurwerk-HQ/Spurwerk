@@ -70,7 +70,7 @@ keeps its own palette.
 
 ## 4. Surfaces, borders and text
 
-The [Flieder roles](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/README.md)
+The [Flieder roles](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/README.md)
 supply the four standard appearances. The window uses the canvas role, panels the panel role
 and inputs and raised surfaces the control role. Outline controls, give hover an edge and
 distinguish a pressed item from the persistent selection. Separate large groups with space.
@@ -172,21 +172,21 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 | `surface.panel` | `#202E39` | `#FFFFFF` | `#121314` | `#000000` | `#FFFFFF` |
 | `surface.raised` | `#202E39` | `#FFFFFF` | `#191A1C` | `#000000` | `#FFFFFF` |
 | `surface.sunken` | `#202E39` | `#FFFFFF` | `#0A0B0C` | `#000000` | `#FFFFFF` |
-| `surface.hover` | `#39295A` | `#EDE6F9` | `#1D1F22` | `#101418` | `#E5EBF1` |
+| `surface.hover` | `#362657` | `#EDE6F9` | `#1D1F22` | `#101418` | `#E5EBF1` |
 | `surface.pressed` | `#15212B` | `#E9EDF0` | `#232528` | `#000000` | `#FFFFFF` |
 | `border.hairline` | `#384955` | `#CED5DE` | `#24262A` | `#FFFFFF` | `#000000` |
 | `border.control` | `#708593` | `#78848F` | `#8A8E94` | `#FFFFFF` | `#000000` |
 | `text.primary` | `#F7F9FC` | `#19222D` | `#B9BCC1` | `#FFFFFF` | `#000000` |
 | `text.secondary` | `#C0CDD8` | `#4E5E6D` | `#8A8E94` | `#FFFFFF` | `#000000` |
 | `text.disabled` | `#C0CDD8` | `#4E5E6D` | `#8A8E94` | `#FFFFFF` | `#000000` |
-| `text.link` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
+| `text.link` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
 | `accent.fill` | `#B2EC5E` | `#40216D` | `#58279C` | `#3C1F66` | `#3C1F66` |
 | `accent.on-fill` | `#152305` | `#FFFFFF` | `#C9CCD0` | `#FFFFFF` | `#FFFFFF` |
 | `accent.edge` | `#B2EC5E` | `#40216D` | `#B9BCC1` | `#FFFFFF` | `#000000` |
-| `selection.fill` | `#39295A` | `#EDE6F9` | `#3C1F66` | `#101418` | `#E5EBF1` |
+| `selection.fill` | `#362657` | `#EDE6F9` | `#3C1F66` | `#101418` | `#E5EBF1` |
 | `selection.on-fill` | `#F7F9FC` | `#19222D` | `#C9CCD0` | `#FFFFFF` | `#000000` |
-| `selection.indicator` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
-| `focus.ring` | `#CEB7FF` | `#502983` | `#B9BCC1` | `#D7BFFF` | `#480088` |
+| `selection.indicator` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
+| `focus.ring` | `#BD75FF` | `#6720B0` | `#B9BCC1` | `#C383FF` | `#6720B0` |
 | `focus.inner` | `#202E39` | `#FFFFFF` | `#C9CCD0` | `#000000` | `#FFFFFF` |
 | `status.error` | `#FF8C80` | `#B60018` | `#C8444A` | `#FF7A6B` | `#900014` |
 | `status.error-text` | `#FF8C80` | `#B60018` | `#E07D7A` | `#FF7A6B` | `#900014` |
@@ -234,26 +234,26 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 |---|---|---|---|---|---|---|---|
 | `text.primary` | `surface.window` | 4.5 (HC 7) | 16.9 | 14.8 | 10.1 | 21.0 | 21.0 |
 | `text.secondary` | `surface.window` | 4.5 (HC 7) | 11.0 | 6.1 | 5.8 | 21.0 | 21.0 |
-| `text.link` | `surface.window` | 4.5 (HC 7) | 10.1 | 9.7 | 10.1 | 12.7 | 12.8 |
+| `text.link` | `surface.window` | 4.5 (HC 7) | 6.1 | 8.0 | 10.1 | 8.0 | 8.7 |
 | `text.primary` | `surface.panel` | 4.5 (HC 7) | 13.1 | 16.0 | 9.7 | 21.0 | 21.0 |
 | `text.secondary` | `surface.panel` | 4.5 (HC 7) | 8.5 | 6.6 | 5.6 | 21.0 | 21.0 |
-| `text.link` | `surface.panel` | 4.5 (HC 7) | 7.8 | 10.5 | 9.7 | 12.7 | 12.8 |
+| `text.link` | `surface.panel` | 4.5 (HC 7) | 4.7 | 8.7 | 9.7 | 8.0 | 8.7 |
 | `text.primary` | `surface.raised` | 4.5 (HC 7) | 13.1 | 16.0 | 9.1 | 21.0 | 21.0 |
 | `text.secondary` | `surface.raised` | 4.5 (HC 7) | 8.5 | 6.6 | 5.2 | 21.0 | 21.0 |
-| `text.link` | `surface.raised` | 4.5 (HC 7) | 7.8 | 10.5 | 9.1 | 12.7 | 12.8 |
+| `text.link` | `surface.raised` | 4.5 (HC 7) | 4.7 | 8.7 | 9.1 | 8.0 | 8.7 |
 | `text.primary` | `surface.sunken` | 4.5 (HC 7) | 13.1 | 16.0 | 10.3 | 21.0 | 21.0 |
 | `text.secondary` | `surface.sunken` | 4.5 (HC 7) | 8.5 | 6.6 | 5.9 | 21.0 | 21.0 |
-| `text.link` | `surface.sunken` | 4.5 (HC 7) | 7.8 | 10.5 | 10.3 | 12.7 | 12.8 |
-| `text.primary` | `surface.hover` | 4.5 (HC 7) | 12.1 | 13.2 | 8.6 | 18.4 | 17.4 |
-| `text.secondary` | `surface.hover` | 4.5 (HC 7) | 7.9 | 5.4 | 5.0 | 18.4 | 17.4 |
+| `text.link` | `surface.sunken` | 4.5 (HC 7) | 4.7 | 8.7 | 10.3 | 8.0 | 8.7 |
+| `text.primary` | `surface.hover` | 4.5 (HC 7) | 12.6 | 13.2 | 8.6 | 18.4 | 17.4 |
+| `text.secondary` | `surface.hover` | 4.5 (HC 7) | 8.2 | 5.4 | 5.0 | 18.4 | 17.4 |
 | `text.primary` | `surface.pressed` | 4.5 (HC 7) | 15.5 | 13.6 | 8.0 | 21.0 | 21.0 |
 | `text.secondary` | `surface.pressed` | 4.5 (HC 7) | 10.0 | 5.6 | 4.6 | 21.0 | 21.0 |
 | `text.primary` | `canvas.background` | 4.5 (HC 7) | 15.5 | 15.3 | 10.0 | 21.0 | 21.0 |
 | `accent.on-fill` | `accent.fill` | 4.5 (HC 7) | 11.8 | 12.6 | 5.9 | 13.2 | 13.2 |
-| `selection.on-fill` | `selection.fill` | 4.5 (HC 7) | 12.1 | 13.2 | 8.2 | 18.4 | 17.4 |
+| `selection.on-fill` | `selection.fill` | 4.5 (HC 7) | 12.6 | 13.2 | 8.2 | 18.4 | 17.4 |
 | `status.error-text` | `surface.panel` | 4.5 (HC 7) | 6.1 | 6.9 | 6.5 | 8.2 | 9.5 |
 | `status.error-text` | `surface.raised` | 4.5 (HC 7) | 6.1 | 6.9 | 6.1 | 8.2 | 9.5 |
-| `status.error-text` | `surface.hover` | 4.5 (HC 7) | 5.6 | 5.7 | 5.8 | 7.2 | 7.9 |
+| `status.error-text` | `surface.hover` | 4.5 (HC 7) | 5.9 | 5.7 | 5.8 | 7.2 | 7.9 |
 | `status.error-text` | `surface.pressed` | 4.5 (HC 7) | 7.2 | 5.9 | 5.4 | 8.2 | 9.5 |
 | `status.warning-text` | `surface.panel` | 4.5 (HC 7) | 8.8 | 5.9 | 8.4 | 12.2 | 9.6 |
 | `status.success-text` | `surface.panel` | 4.5 (HC 7) | 8.0 | 6.6 | 7.6 | 15.6 | 9.7 |
@@ -263,12 +263,12 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 | `border.control` | `surface.sunken` | 3 | 3.6 | 3.8 | 5.9 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 9.9 | 12.6 | 9.7 | 21.0 | 21.0 |
 | `accent.edge` | `surface.raised` | 3 | 9.9 | 12.6 | 9.1 | 21.0 | 21.0 |
-| `selection.indicator` | `surface.panel` | 3 | 7.8 | 10.5 | 9.7 | 12.7 | 12.8 |
-| `selection.indicator` | `surface.raised` | 3 | 7.8 | 10.5 | 9.1 | 12.7 | 12.8 |
-| `focus.ring` or `focus.inner` | `surface.panel` | 3 | 7.8 | 10.5 | 11.5 | 12.7 | 12.8 |
-| `focus.ring` or `focus.inner` | `surface.raised` | 3 | 7.8 | 10.5 | 10.8 | 12.7 | 12.8 |
-| `focus.ring` or `focus.inner` | `accent.fill` | 3 | 9.9 | 12.6 | 5.9 | 8.0 | 13.2 |
-| `focus.ring` or `focus.inner` | `selection.fill` | 3 | 7.2 | 8.7 | 8.2 | 11.2 | 10.7 |
+| `selection.indicator` | `surface.panel` | 3 | 4.7 | 8.7 | 9.7 | 8.0 | 8.7 |
+| `selection.indicator` | `surface.raised` | 3 | 4.7 | 8.7 | 9.1 | 8.0 | 8.7 |
+| `focus.ring` or `focus.inner` | `surface.panel` | 3 | 4.7 | 8.7 | 11.5 | 8.0 | 8.7 |
+| `focus.ring` or `focus.inner` | `surface.raised` | 3 | 4.7 | 8.7 | 10.8 | 8.0 | 8.7 |
+| `focus.ring` or `focus.inner` | `accent.fill` | 3 | 9.9 | 12.6 | 5.9 | 5.0 | 13.2 |
+| `focus.ring` or `focus.inner` | `selection.fill` | 3 | 4.5 | 7.1 | 8.2 | 7.0 | 7.2 |
 | `status.error` | `surface.panel` | 3 | 6.1 | 6.9 | 3.8 | 8.2 | 9.5 |
 | `status.error` | `surface.raised` | 3 | 6.1 | 6.9 | 3.6 | 8.2 | 9.5 |
 | `status.warning` | `surface.panel` | 3 | 8.8 | 5.9 | 5.9 | 12.2 | 9.6 |
@@ -276,8 +276,8 @@ meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and
 | `safety.stop-fill` | `surface.panel` | 3 | 3.5 | 5.0 | 3.6 | 7.8 | 7.3 |
 | `status.warning` | `surface.sunken` | 3 | 8.8 | 5.9 | 6.2 | 12.2 | 9.6 |
 | `accent.edge` | `canvas.background` | 3 | 11.7 | 12.1 | 10.0 | 21.0 | 21.0 |
-| `selection.indicator` | `canvas.background` | 3 | 9.2 | 10.1 | 10.0 | 12.7 | 12.8 |
-| `focus.ring` or `focus.inner` | `canvas.background` | 3 | 9.2 | 10.1 | 11.8 | 12.7 | 12.8 |
+| `selection.indicator` | `canvas.background` | 3 | 5.5 | 8.3 | 10.0 | 8.0 | 8.7 |
+| `focus.ring` or `focus.inner` | `canvas.background` | 3 | 5.5 | 8.3 | 11.8 | 8.0 | 8.7 |
 | `canvas.polarity-a` | `canvas.background` | 3 | 6.0 | 4.6 | 5.1 | 10.3 | 7.2 |
 | `canvas.polarity-b` | `canvas.background` | 3 | 6.4 | 4.8 | 5.2 | 13.5 | 7.7 |
 | `control-panel.track-free` | `canvas.background` | 3 | 3.2 | 3.0 | 3.1 | 8.0 | 6.3 |

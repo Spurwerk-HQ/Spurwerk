@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-30.
 
-- **Status:** Accepted by @greluc. Supersedes ADR-0081, rule 2 of ADR-0080 and the input precedence in rule 2 of ADR-0073.
+- **Status:** Accepted by @greluc. Rule 1 superseded by ADR-0083. Supersedes ADR-0081, rule 2 of ADR-0080 and the input precedence in rule 2 of ADR-0073.
 - **Date:** 2026-12-30
 - **Deciders:** @greluc
 - **Related:** R-UI-10, R-UI-14, R-UI-24, R-UI-27, ADR-0011, ADR-0022, ADR-0071, O-117

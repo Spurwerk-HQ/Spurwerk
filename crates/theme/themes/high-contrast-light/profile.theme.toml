@@ -38,7 +38,7 @@ control = "#000000"
 primary = "#000000"
 secondary = "#000000"
 disabled = "#000000"
-link = "#480088"
+link = "#6720B0"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.accent]
 fill = "#3C1F66"
@@ -48,10 +48,10 @@ edge = "#000000"
 [extensions."org.spurwerk.spurwerk".data.tokens.selection]
 fill = "#E5EBF1"
 on-fill = "#000000"
-indicator = "#480088"
+indicator = "#6720B0"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.focus]
-ring = "#480088"
+ring = "#6720B0"
 inner = "#FFFFFF"
 
 [extensions."org.spurwerk.spurwerk".data.tokens.status]

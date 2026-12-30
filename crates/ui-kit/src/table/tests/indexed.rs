@@ -202,3 +202,32 @@ fn click_retains_the_focused_cell_for_enter() {
     app.run();
     assert_eq!(app.state().requests.last(), Some(&TableRequest::Open(1)));
 }
+
+#[test]
+fn single_projection_preserves_the_active_cell_while_resizing() {
+    let mut app = single_table(4);
+    app.run();
+    for key in [Key::Tab, Key::ArrowDown, Key::Space, Key::ArrowRight] {
+        app.key_press(key);
+        app.run();
+    }
+    let mut lost = Vec::new();
+    for width in [600.0, 96.0, 600.0] {
+        app.set_size(eframe::egui::vec2(width, 300.0));
+        app.run();
+        assert_eq!(app.state().focused, Some(1));
+        assert!(app.state().selected.contains(&1));
+        let length = app.get_by_role_and_label(Role::GridCell, "10 mm");
+        if !length.is_focused() {
+            let name = app.get_by_role_and_label(Role::GridCell, "Track 1");
+            lost.push((width, name.is_focused()));
+        }
+    }
+    app.key_press(Key::Enter);
+    app.run();
+    assert_eq!(app.state().requests.last(), Some(&TableRequest::Open(1)));
+    assert!(
+        lost.is_empty(),
+        "Width and focus on name instead of length: {lost:?}"
+    );
+}

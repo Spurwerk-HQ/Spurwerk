@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -52,6 +52,16 @@ lines and symbols only and meet 3:1.
 - Set Noto Sans body text at 12 pt with 18 pt leading. Use Noto Sans Mono for numbers.
   Use SemiBold for table headings, section headings (16 pt) and titles (20 pt). Allow at
   least 8 pt for fitted technical labels. Preserve geometry at 1:1.
+
+Use Flieder's document headings and table palette for the chosen edition.
+Give each cell 8 pt of horizontal and 6 pt of vertical padding. Use a 0.75 pt
+rule between rows (about 0.265 mm). Keep a section heading, column headings
+and first row together. Repeat the column headings on subsequent pages.
+
+A calibrated drawing reserves 14 mm above the drawing field for one line
+of 20 pt SemiBold on 30 pt and a 3 mm gap. The line and gap occupy 13.5833 mm.
+Keep the drawing origin and the remaining tolerance. A legend included in
+the drawing budget follows immediately. Use ordinary title spacing for lists.
 
 ## 4. Without colour
 

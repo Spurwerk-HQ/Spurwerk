@@ -218,22 +218,15 @@ fn every_title_can_be_clicked_in_the_narrowest_panel() {
     let kit = crate::test_kit::kit(Platform::Windows);
     let target = kit.length(LengthToken::SizeTargetMin);
     let gap = kit.length(LengthToken::Space2);
-    let mut previous = None;
-    for control in harness
-        .query_all_by_role(Role::Tab)
-        .map(|tab| tab.rect())
-        .chain([menu])
-    {
-        assert!(control.width() >= target && control.height() >= target);
-        if let Some(right) = previous {
-            assert!(right + gap <= control.left() + 0.5);
-        }
-        previous = Some(control.right());
-    }
-    assert!(tab(&harness, "Feedback").rect().max.x <= menu.min.x + 0.5);
+    let viewport = harness.get_by_role(Role::TabList).rect();
+    assert!(viewport.right() + gap <= menu.left() + 0.5);
+    assert!(menu.width() >= target && menu.height() >= target);
     for (index, title) in ["Throttles", "Accessories", "Feedback"].iter().enumerate() {
         tab(&harness, title).scroll_to_me();
         harness.run();
+        let visible = tab(&harness, title).rect();
+        assert!(visible.width() >= target && visible.height() >= target);
+        assert!(viewport.expand(0.5).contains_rect(visible));
         let target = tab(&harness, title);
         assert!(
             harness.ctx.content_rect().contains_rect(target.rect()),
@@ -243,5 +236,40 @@ fn every_title_can_be_clicked_in_the_narrowest_panel() {
         target.click();
         harness.run();
         assert_eq!(harness.state().active, index);
+    }
+}
+
+#[test]
+fn fixed_menu_is_outside_the_visible_tabs() {
+    let labels = ["Throttles", "Accessories", "Feedback"];
+    let mut harness = group(&["Throttles", "Accessories", "Feedback"]);
+    let kit = crate::test_kit::kit(Platform::Windows);
+    let minimum = kit.length(LengthToken::SizeTargetMin);
+    let gap = kit.length(LengthToken::Space2);
+    for width in [96.0, 80.0] {
+        harness.set_size(vec2(width + 16.0, 300.0));
+        harness.run();
+        let menu = harness
+            .get_by_role_and_label(Role::Button, "Panel menu")
+            .rect();
+        let visible = harness.get_by_role(Role::TabList).rect();
+        assert!(visible.right() + gap <= menu.left() + 0.5);
+        for (index, label) in labels.iter().enumerate() {
+            tab(&harness, label).scroll_to_me();
+            harness.run();
+            let target = tab(&harness, label);
+            let area = target.rect();
+            assert!(area.width() >= minimum && area.height() >= minimum);
+            assert!(visible.expand(0.5).contains_rect(area));
+            assert_eq!(
+                harness
+                    .get_by_role_and_label(Role::Button, "Panel menu")
+                    .rect(),
+                menu
+            );
+            target.click();
+            harness.run();
+            assert_eq!(harness.state().active, index);
+        }
     }
 }

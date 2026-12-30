@@ -25,7 +25,7 @@ for personal themes.
 Tables report the current row position and total row count to assistive technology,
 including when you sort the rows.
 
-Flieder 0.9.0 distinguishes workspaces from local views. Choose the control size
+Flieder 0.10.0 distinguishes workspaces from local views. Choose the control size
 in Settings. Automatic starts at Comfortable and uses Touch on confirmed touch
 devices. On mixed devices you can also choose Compact or Comfortable.
 In narrow panels the throttle and accessory controls wrap to keep their full size.

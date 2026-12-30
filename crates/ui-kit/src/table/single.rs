@@ -4,9 +4,7 @@
 //! Single-selection projections of read-only product data.
 
 use eframe::egui::Ui;
-use flieder_egui::ControlLayout;
 use flieder_egui::collections::{Collection, Column, Request, Selection, State};
-use flieder_egui::design::ControlRole;
 
 use super::{ColumnKind, Table, TableFocus, TableRequest, TableRows};
 use crate::kit::Kit;
@@ -22,16 +20,7 @@ impl Table<'_> {
         focused: Option<usize>,
         position: impl Fn(u64) -> Option<usize>,
     ) -> Option<TableRequest> {
-        let layout = ControlLayout::new(ui, ControlRole::TableRow);
-        let scroll = ui.spacing().scroll;
-        let reserve = scroll.allocated_width().max(scroll.bar_width);
-        let minimum = self.columns.iter().fold(reserve, |width, _| {
-            width + layout.minimum.x + layout.size.gap
-        });
-        if minimum > ui.available_width()
-            || self.sorting.is_some()
-            || kit.theme().brand_mode().is_none()
-        {
+        if self.sorting.is_some() || kit.theme().brand_mode().is_none() {
             return self.show(ui, kit, rows, focused);
         }
         let columns = self
