@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-30.
 
-- **Status:** Accepted by @greluc. Rule 1 superseded by [ADR-0081](0081-flieder-controls.md). Supersedes rules 1 and 2 of [ADR-0079](0079-flieder-context-menu.md) and the standard palettes and primary action in [ADR-0072](0072-flieder-brand-and-media.md) rule 1.
+- **Status:** Accepted by @greluc. Rule 1 superseded by [ADR-0081](0081-flieder-controls.md). Supersedes rules 1 and 2 of [ADR-0079](0079-flieder-context-menu.md) and the standard palettes and primary action in [ADR-0072](0072-flieder-brand-and-media.md) rule 1. Partly superseded by [ADR-0082](0082-flieder-workspaces.md).
 - **Date:** 2026-12-30
 - **Deciders:** @greluc
 - **Related:** R-UI-14, R-UI-15, R-UI-24, R-UI-27, ADR-0022, ADR-0071, O-115
