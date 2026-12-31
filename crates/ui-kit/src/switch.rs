@@ -5,18 +5,11 @@
 
 use eframe::egui::AsIdSalt;
 use eframe::egui::IdSalt;
-use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
-use eframe::egui::accesskit::Role;
-use eframe::egui::accesskit::Toggled;
-use eframe::egui::vec2;
+use flieder_egui::inputs::Setting;
 use spwk_ports_platform::api::Marked;
-use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
 
 use crate::kit::Kit;
-use crate::option_row::MarkLook;
-use crate::option_row::OptionRow;
 
 /// A setting that is on or off and takes effect at once.
 #[derive(Clone, Copy, Debug)]
@@ -46,56 +39,27 @@ impl<'a> Switch<'a> {
 
     /// Adds the switch to `ui` and returns the other state once the user chooses it.
     pub fn show(self, ui: &mut Ui, kit: &Kit, marked: Marked) -> Option<Marked> {
-        let (toggled, other) = match marked {
-            Marked::Yes => (Toggled::True, Marked::No),
-            Marked::No => (Toggled::False, Marked::Yes),
-        };
-        let height = kit.length(LengthToken::SizeIconSmall);
-        let row = OptionRow {
-            id: ui.make_persistent_id(self.key),
-            label: self.label,
-            hint: self.hint,
-            role: Role::Switch,
-            toggled,
-            mark_size: vec2(2.0 * height, height),
-        };
-        let is_chosen = row.show(ui, kit, |ui, look| paint(ui, kit, marked, look));
-        is_chosen.then_some(other)
-    }
-}
-
-/// A track with a thumb at its left end while off, and filled with the thumb at its right end
-/// while on, so that the state shows without colour.
-fn paint(ui: &Ui, kit: &Kit, marked: Marked, look: MarkLook) {
-    let track = look.place;
-    let radius = track.height() / 2.0;
-    let thumb = radius - kit.length(LengthToken::Space1);
-    let (centre, colour) = match marked {
-        Marked::Yes => {
-            if look.is_enabled {
-                let fill = kit.colour(ColourToken::CheckFillChecked);
-                ui.painter().rect_filled(track, radius, fill);
+        kit.input(ui, |ui| {
+            let id = ui.make_persistent_id(self.key);
+            let change = Setting::new(id, self.label)
+                .with_hint(self.hint)
+                .switch_response(ui, marked == Marked::Yes);
+            if change.inner.is_some() {
+                crate::focus::leave_other_field(ui, &change.response);
             }
-            let centre = track.right_center() - vec2(radius, 0.0);
-            (centre, ColourToken::CheckMark)
-        }
-        Marked::No => (track.left_center() + vec2(radius, 0.0), look.border),
-    };
-    let outline = kit.stroke(LengthToken::StrokeControl, look.border);
-    ui.painter()
-        .rect_stroke(track, radius, outline, StrokeKind::Inside);
-    let colour = if look.is_enabled {
-        colour
-    } else {
-        look.content
-    };
-    ui.painter()
-        .circle_filled(centre, thumb, kit.colour(colour));
+            crate::focus::reveal_input(ui, &change.response);
+            change
+                .inner
+                .map(|enabled| if enabled { Marked::Yes } else { Marked::No })
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use eframe::egui::Key;
+    use eframe::egui::accesskit::Role;
+    use eframe::egui::accesskit::Toggled;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;
 

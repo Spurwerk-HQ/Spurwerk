@@ -136,3 +136,5 @@ gallery-patterns = Linienmuster
 gallery-durations = Dauern
 gallery-seconds = { $seconds } s
 gallery-easings = Bewegungsverläufe
+
+gallery-control-size-touch-only = Das Beispiel verwendet „Touch“, weil nur Berührung verfügbar ist.

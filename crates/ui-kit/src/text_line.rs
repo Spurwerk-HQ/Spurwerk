@@ -15,6 +15,8 @@ use eframe::egui::TextBuffer;
 use eframe::egui::TextEdit;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -23,8 +25,6 @@ use crate::field;
 use crate::focus;
 use crate::hover;
 use crate::kit::Kit;
-use crate::mark;
-use crate::mark::Mark;
 use crate::text;
 use crate::text_field::FieldAccess;
 
@@ -46,10 +46,6 @@ pub(crate) struct TextLine<'a> {
     pub(crate) unit: Option<&'a str>,
     /// Shown while the line holds no text.
     pub(crate) placeholder: &'a str,
-    /// Shown before the text.
-    pub(crate) mark: Option<Mark>,
-    /// The width that stays free after the text for something else.
-    pub(crate) space_at_end: f32,
 }
 
 impl TextLine<'_> {
@@ -61,25 +57,18 @@ impl TextLine<'_> {
         id: Id,
         buffer: &mut dyn TextBuffer,
     ) -> Response {
+        let layout = ControlLayout::new(ui, ControlRole::Action);
         let border = border(ui, kit, id, self.access, self.error);
         let padding = kit.length(LengthToken::Space2) - border.width;
         let width = ui.available_width();
         let unit = self.unit.map(|unit| {
-            let font = kit.font(TextToken::Body);
+            let font = layout.font.clone();
             text::line(ui, unit, font, width)
         });
         let mut margin = Margin::from(vec2(padding, 0.0));
         if let Some(unit) = &unit {
             let end = padding + kit.length(LengthToken::Space1) + unit.size().x;
             margin.right = Margin::from(vec2(end, 0.0)).right;
-        }
-        if self.space_at_end > 0.0 {
-            margin.right = Margin::from(vec2(self.space_at_end, 0.0)).right;
-        }
-        let icon = kit.length(LengthToken::SizeIconSmall);
-        if self.mark.is_some() {
-            let start = padding + icon + kit.length(LengthToken::Space1);
-            margin.left = Margin::from(vec2(start, 0.0)).left;
         }
         let frame = Frame::NONE
             .fill(kit.colour(ColourToken::FieldFillRest))
@@ -97,15 +86,22 @@ impl TextLine<'_> {
             Align2::LEFT_CENTER
         };
         let hint = RichText::new(self.placeholder)
-            .font(kit.font(TextToken::Body))
+            .font(layout.font.clone())
             .color(kit.colour(ColourToken::FieldHint));
         let response = TextEdit::singleline(buffer)
             .id(id)
-            .font(kit.font(self.font))
+            .font(if self.font == TextToken::Number {
+                kit.font(self.font)
+            } else {
+                layout.font
+            })
             .text_color(kit.colour(content))
             .hint_text(hint)
             .frame(frame)
-            .min_size(vec2(0.0, kit.length(LengthToken::SizeControl)))
+            .min_size(vec2(
+                layout.minimum.x,
+                kit.length(LengthToken::SizeControl).max(layout.minimum.y),
+            ))
             .desired_width(f32::INFINITY)
             .align(align)
             .event_filter(TYPING_KEYS)
@@ -115,13 +111,6 @@ impl TextLine<'_> {
             .response;
         if self.access == FieldAccess::Editable && kit.shows_hover(&response) {
             hover::paint_outline(ui, kit, response.rect);
-        }
-        if let Some(mark) = self.mark {
-            let mut place = response.rect;
-            place.min.x += border.width + padding;
-            place.max.x = place.min.x + icon;
-            let colour = kit.colour(ColourToken::FieldHint);
-            mark::paint(ui.painter(), kit, place, mark, colour);
         }
         if let Some(unit) = unit {
             let mut place = response.rect;

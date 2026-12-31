@@ -1,10 +1,20 @@
----
----
----
-[motion]
+schema = 2
+id = "Seed_1.2"
+name = "Seed"
+accent = "#008478"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "dark"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.motion]
 instant = 0
 fast = 100
 normal = "motion.fast"
-[easing]
+[extensions."org.spurwerk.spurwerk".data.tokens.easing]
 enter = [0, 0, 0.58, 1]
 exit = "easing.enter"

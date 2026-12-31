@@ -36,7 +36,7 @@ pub struct TextStyle {
 
 impl TextStyle {
     /// The smallest size of text (design system 04 §5).
-    pub(crate) const FLOOR: Dip = Dip::new(12.0);
+    pub(crate) const FLOOR: Dip = Dip::new(crate::limit::MIN_TEXT_SIZE);
 
     /// The style with its size and line height `factor` times as large. No size gets below the
     /// floor, unless the style itself is below it.

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Event;
+use eframe::egui::OutputCommand;
 use eframe::egui::accesskit::Invalid;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
@@ -76,6 +78,29 @@ fn tells_what_is_wrong_and_announces_it() {
     );
     let error = harness.get_by_value("The name is taken");
     assert_eq!(error.accesskit_node().live(), Live::Polite);
+}
+
+#[test]
+fn the_read_only_field_copies_the_selection_without_a_commit() {
+    let mut window = form(None, FieldAccess::ReadOnly);
+    window.key_press(Key::Tab);
+    window.run();
+    assert!(field(&window).is_focused());
+    window.key_press_modifiers(eframe::egui::Modifiers::COMMAND, Key::A);
+    window.run();
+    window.event(Event::Copy);
+    window.step();
+    assert!(
+        window
+            .output()
+            .platform_output
+            .commands
+            .iter()
+            .any(|command| {
+                matches!(command, OutputCommand::CopyText(text) if text == &window.state().value)
+            })
+    );
+    assert_eq!(window.state().commits.len(), 0);
 }
 
 #[test]

@@ -16,7 +16,7 @@ use spwk_theme::api::Weight;
 
 use crate::layout::LayoutError;
 
-const MILLIMETRES_PER_POINT: f64 = 25.4 / 72.0;
+pub(crate) const MILLIMETRES_PER_POINT: f64 = 25.4 / 72.0;
 
 /// What stands for a character that the bundled fonts do not have.
 const REPLACEMENT: char = '\u{fffd}';

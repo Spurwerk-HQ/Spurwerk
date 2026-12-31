@@ -20,8 +20,18 @@ use zip::write::SimpleFileOptions;
 
 use super::*;
 
-const THEME: &str = "schema = 1\nid = \"night\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
-                     author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"Night\"\n";
+mod targets;
+
+const THEME: &str = r##"schema = 2
+id = "night"
+name = "Night"
+accent = "#008478"
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+mode = "dark"
+"##;
 const LANGUAGE: &str = "tag = \"de-AT\"\nnative-name = \"Österreichisch\"\n\
                         english-name = \"Austrian German\"\nfallback = [\"de-DE\"]\n\
                         version = \"2.0.0\"\nlicence = \"GPL-3.0-or-later\"\n[formats]\n\
@@ -100,11 +110,12 @@ fn theme_ids(loaded: &LoadedPacks) -> Vec<&str> {
 #[test]
 fn a_theme_with_one_colour_installs_from_a_zip_file_and_inherits_the_rest() {
     let mut desk = Desk::new();
-    let colour = "[surface]\nwindow = \"#000000\"\n";
-    desk.zip(
-        "night.zip",
-        &[("night/theme.toml", THEME), ("night/colours.toml", colour)],
+    let night = format!(
+        r##"{THEME}[extensions."org.spurwerk.spurwerk".data.tokens.surface]
+window = "#000000"
+"##
     );
+    desk.zip("night.zip", &[("night/profile.theme.toml", night)]);
     let checked = desk.check("night.zip");
     assert_eq!(checked.findings, []);
     assert_eq!(checked.replaces, None);
@@ -127,8 +138,11 @@ fn a_theme_with_one_colour_installs_from_a_zip_file_and_inherits_the_rest() {
 #[test]
 fn an_update_names_both_versions_and_removing_leaves_the_bundled_themes() {
     let mut desk = Desk::new();
-    desk.zip("1.zip", &[("theme.toml", THEME)]);
-    desk.zip("2.zip", &[("theme.toml", &THEME.replace("1.0.0", "1.1.0"))]);
+    desk.zip("1.zip", &[("profile.theme.toml", THEME)]);
+    desk.zip(
+        "2.zip",
+        &[("profile.theme.toml", &THEME.replace("1.0.0", "1.1.0"))],
+    );
     desk.check("1.zip");
     desk.load(PackRequest::Install);
     let checked = desk.check("2.zip");
@@ -165,10 +179,51 @@ fn a_language_installs_from_a_folder_and_falls_back() {
 }
 
 #[test]
+fn the_profile_is_the_only_toml_document_in_a_theme() {
+    let mut desk = Desk::new();
+    desk.zip(
+        "ambiguous.zip",
+        &[("profile.theme.toml", THEME), ("more.toml", THEME)],
+    );
+    let result = desk.check("ambiguous.zip");
+    assert!(result.pack.is_none());
+    assert!(matches!(
+        result.findings.as_slice(),
+        [PackFinding::Unreadable(_)]
+    ));
+    assert!(matches!(
+        desk.ask(PackRequest::Install),
+        PackAnswer::Failed(_)
+    ));
+}
+
+#[test]
+fn mixed_case_ids_keep_their_spelling_and_report_collisions_before_installation() {
+    let mut desk = Desk::new();
+    for id in ["Night_1.2", "night_1.2", "NUL"] {
+        let profile = THEME.replace("night", id);
+        desk.zip("profile.zip", &[("profile.theme.toml", profile)]);
+        let result = desk.check("profile.zip");
+        if id == "Night_1.2" {
+            assert!(result.findings.is_empty(), "{:?}", result.findings);
+            let loaded = desk.load(PackRequest::Install);
+            assert!(theme_ids(&loaded).contains(&id));
+        } else {
+            assert!(result.pack.is_none(), "{id}");
+            assert!(!result.findings.is_empty(), "{id}");
+        }
+    }
+}
+
+#[test]
 fn a_faulty_pack_is_told_and_not_installed() {
     let mut desk = Desk::new();
-    let typo = "[surface]\nwindos = \"#000000\"\n";
-    desk.zip("typo.zip", &[("theme.toml", THEME), ("a.toml", typo)]);
+    let typo = format!(
+        r##"{THEME}[extensions."org.spurwerk.spurwerk".data.tokens.surface]
+windos = "#000000"
+"##
+    );
+    desk.zip("typo.zip", &[("profile.theme.toml", typo)]);
     let checked = desk.check("typo.zip");
     assert_eq!(checked.pack, None);
     let [PackFinding::Theme(finding)] = checked.findings.as_slice() else {
@@ -179,7 +234,7 @@ fn a_faulty_pack_is_told_and_not_installed() {
     };
     assert_eq!(
         error.to_string(),
-        "a.toml:2: there is no token `surface.windos`"
+        "profile.theme.toml:11: there is no token `surface.windos`"
     );
     let installed = desk.ask(PackRequest::Install);
     assert!(matches!(installed, PackAnswer::Failed(_)), "{installed:?}");
@@ -202,13 +257,13 @@ fn files_that_are_no_pack_are_refused() {
 #[test]
 fn a_faulty_edit_keeps_the_last_good_state_and_says_why() {
     let mut desk = Desk::new();
-    desk.zip("night.zip", &[("theme.toml", THEME)]);
+    desk.zip("night.zip", &[("profile.theme.toml", THEME)]);
     desk.check("night.zip");
     desk.load(PackRequest::Install);
-    let manifest = desk.folder.path().join("themes/night/theme.toml");
+    let manifest = desk.folder.path().join("themes/night/profile.theme.toml");
     fs::write(manifest, THEME.replace("dark", "darkish")).unwrap();
     let is_outdated = |state: &PackState| match state {
-        PackState::Outdated(cause) => cause.starts_with("theme.toml:4:"),
+        PackState::Outdated(cause) => cause.starts_with("profile.theme.toml:"),
         PackState::Used | PackState::Refused(_) => false,
     };
     for _ in 0..2 {
@@ -235,15 +290,15 @@ fn a_theme_stays_when_its_base_theme_is_spoilt() {
     let mut desk = Desk::new();
     let day = THEME
         .replace("night", "day")
-        .replace("[name]", "base = \"night\"\n[name]");
-    desk.zip("night.zip", &[("theme.toml", THEME)]);
-    desk.zip("day.zip", &[("theme.toml", &day)]);
+        .replace("mode =", "base = \"night\"\nmode =");
+    desk.zip("night.zip", &[("profile.theme.toml", THEME)]);
+    desk.zip("day.zip", &[("profile.theme.toml", &day)]);
     for file in ["night.zip", "day.zip"] {
         let checked = desk.check(file);
         assert!(checked.pack.is_some(), "{:?}", checked.findings);
         desk.load(PackRequest::Install);
     }
-    let manifest = desk.folder.path().join("themes/night/theme.toml");
+    let manifest = desk.folder.path().join("themes/night/profile.theme.toml");
     fs::write(manifest, "").unwrap();
     let loaded = desk.load(PackRequest::Reload);
     let ids = theme_ids(&loaded);
@@ -254,7 +309,7 @@ fn a_theme_stays_when_its_base_theme_is_spoilt() {
 fn templates_go_into_a_new_folder_and_can_be_looked_through() {
     let mut desk = Desk::new();
     for (kind, manifest) in [
-        (PackKind::Theme, "theme.toml"),
+        (PackKind::Theme, "profile.theme.toml"),
         (PackKind::Language, "language.toml"),
     ] {
         let place = desk.folder.location("mine");
@@ -316,7 +371,7 @@ fn the_examples_of_the_specifications_have_no_findings() {
     let mut desk = Desk::new();
     let specifications = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/spec");
     for example in [
-        "theme-pack/1/examples/night/theme.toml",
+        "theme-pack/2/examples/night/profile.theme.toml",
         "language-pack/1/examples/de-AT/language.toml",
     ] {
         let place = FileLocation::new(format!("{specifications}/{example}").into());

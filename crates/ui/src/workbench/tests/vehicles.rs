@@ -74,14 +74,18 @@ pub(super) fn open(language: &str, project: ProjectState, scale: UiScale) -> Win
 
 impl Window {
     fn names(&self) -> Vec<String> {
-        let cells = self.cells();
-        let rows = cells.chunks(5).filter_map(<[String]>::first);
-        rows.cloned().collect()
+        self.harness
+            .query_all_by_role(Role::GridCell)
+            .filter(|cell| cell.accesskit_node().data().column_index() == Some(0))
+            .map(|cell| cell.accesskit_node().label().unwrap_or_default())
+            .collect()
     }
 
     fn select_cell(&mut self, label: &str) {
         let cell = self.harness.get_by_role_and_label(Role::GridCell, label);
         cell.click();
+        // Selection changes the command row before the outer scroll can follow the cell.
+        self.harness.run_steps(2);
         self.harness.run();
     }
 }
@@ -162,6 +166,20 @@ fn help_leads_to_the_vehicles() {
     window.press(Modifiers::NONE, Key::F1);
     let page = help::guide(GuideTopic::Collection, "en-GB");
     assert_eq!(*window.opened.borrow(), [page]);
+}
+
+#[test]
+fn the_menu_leaves_room_for_the_whole_add_vehicle_button() {
+    for language in ["de-DE", "en-GB"] {
+        let window = open(language, three(), double());
+        let label = window.text("vehicles-add");
+        let button = window.harness.get_by_role_and_label(Role::Button, &label);
+        let content = window.harness.ctx.content_rect();
+        assert!(
+            content.contains_rect(button.rect()),
+            "{language}: {button:?}"
+        );
+    }
 }
 
 #[test]

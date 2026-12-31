@@ -14,7 +14,6 @@ use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_NAME_CHARS;
 use crate::limit::MAX_REFERENCE_DEPTH;
 use crate::limit::MAX_TEXT_CHARS;
-use crate::limit::MAX_TOKEN_FILES;
 use crate::limit::MAX_VALUES;
 
 /// Why a theme pack cannot be used.
@@ -30,9 +29,6 @@ pub enum ThemeError {
         /// What is wrong there.
         problem: ThemeProblem,
     },
-    /// The pack holds more token files than allowed.
-    #[error("the theme has more than {MAX_TOKEN_FILES} token files")]
-    TooManyFiles,
     /// Another theme has the same ID.
     #[error("another theme has the ID `{0}`")]
     Taken(String),

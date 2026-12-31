@@ -37,10 +37,23 @@ settings-reduce-motion-system = Das System verlangt das schon.
 settings-reduce-motion-unreported = Dieses System meldet nicht, ob du weniger Bewegung möchtest.
 
 settings-theme = Theme
+settings-theme-mode = Profilmodus
+settings-light-theme-mode = Modus für das helle Theme
+settings-dark-theme-mode = Modus für das dunkle Theme
+settings-mode-default = Profilvorgabe
+settings-mode-dark = Dunkel
+settings-mode-light = Hell
+settings-mode-dark-contrast = Hoher Kontrast, dunkel
+settings-mode-light-contrast = Hoher Kontrast, hell
 settings-theme-safety-values = Einige Farben oder Größen dieses Themes würden Sicherheitselemente oder Sicherheitszustände verbergen. Spurwerk verwendet stattdessen die seines Basis-Themes: { $tokens }
 settings-theme-low-contrast = { $count ->
     [one] { $count } Farbkombination dieses Themes hat zu wenig Kontrast.
    *[other] { $count } Farbkombinationen dieses Themes haben zu wenig Kontrast.
+}
+
+settings-theme-values-and-contrast = Spurwerk verwendet für { $tokens } die Werte des Basis-Themes. { $count ->
+    [one] { $count } weiteres Farbpaar hat zu wenig Kontrast.
+   *[other] { $count } weitere Farbpaare haben zu wenig Kontrast.
 }
 
 settings-scale = Skalierung
@@ -76,3 +89,10 @@ settings-autosave-count = { $count ->
     [one] { $count } Version
    *[other] { $count } Versionen
 }
+
+settings-control-size = Größe der Bedienelemente
+settings-control-size-automatic = Automatisch
+settings-control-size-comfortable = Komfortabel
+settings-control-size-compact = Kompakt
+settings-control-size-touch = Touch
+settings-control-size-touch-only = Nur Touch-Eingabe ist verfügbar. Ihre bevorzugte Größe bleibt gespeichert.

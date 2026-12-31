@@ -5,6 +5,7 @@
 
 use glam::DVec2;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::Ink;
 use spwk_document::api::LineKind;
 use spwk_document::api::LineWeight;
@@ -19,6 +20,8 @@ use spwk_theme::api::Colour;
 use spwk_theme::api::LinePattern;
 use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
+use spwk_theme::api::PrintMode;
+use spwk_theme::api::PrintPalette;
 use spwk_theme::api::PrintText;
 
 use crate::element::Element;
@@ -62,10 +65,21 @@ impl Layout {
 }
 
 /// A page with its marks, the lowest first and those of the structure in reading order.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Page {
+    /// The fixed page background and text colours.
+    pub palette: PrintPalette,
     /// The marks.
     pub items: Vec<Item>,
+}
+
+impl Page {
+    pub(crate) const fn new(palette: PrintPalette) -> Self {
+        Self {
+            palette,
+            items: Vec::new(),
+        }
+    }
 }
 
 /// A mark with what it belongs to.
@@ -188,6 +202,9 @@ pub enum LayoutError {
     /// A figure is larger than the area between the margins of its page.
     #[error("a figure is larger than its page")]
     FigureTooLarge,
+    /// The drawing needs a shorter one-line title.
+    #[error("the drawing title does not fit on a single line")]
+    SheetTitleRequired,
     /// Nobody installed the language of the document.
     #[error("the language of the document is not installed")]
     Language,
@@ -200,7 +217,7 @@ pub enum LayoutError {
 ///
 /// # Errors
 ///
-/// Returns an error if a figure is larger than its page.
+/// Returns an error if a figure or its single-line sheet title does not fit, or a font cannot be read.
 pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, LayoutError> {
     let fonts = Fonts::bundled()?;
     let wording = Wording::new(translator, document.lengths);
@@ -210,8 +227,14 @@ pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, L
     } else {
         wording.pair(MessageId::new("print-title"), &document.title, &kind)
     };
-    let mut flow = Flow::new(document.page, &fonts, &wording);
-    flow.title(&title);
+    let mode = match document.edition {
+        Edition::Dark => PrintMode::Dark,
+        Edition::Light => PrintMode::Light,
+        Edition::DarkContrast => PrintMode::DarkContrast,
+        Edition::LightContrast => PrintMode::LightContrast,
+    };
+    let mut flow = Flow::new(document, PrintPalette::new(mode), &fonts, &wording);
+    flow.title(&title, document)?;
     flow.blocks(&document.blocks)?;
     let (mut pages, elements) = flow.finish();
     furniture::add(&mut pages, document, &title, &fonts, &wording);
@@ -227,7 +250,7 @@ pub fn lay_out(document: &Document, translator: &Translator) -> Result<Layout, L
 ///
 /// # Errors
 ///
-/// Returns an error if `languages` lacks the language or a figure is larger than its page.
+/// Returns an error for a missing language or font, or if a figure or its sheet title does not fit.
 pub fn lay_out_in_own_language(
     document: &Document,
     languages: &Languages,

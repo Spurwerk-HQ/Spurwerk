@@ -9,7 +9,7 @@ use crate::token::ColourToken;
 use crate::token::ColourToken as C;
 
 /// The least distance in Oklab between two states of which one is safe and the other is not.
-const LEAST_BETWEEN_OPPOSITES: f64 = 0.2;
+const LEAST_BETWEEN_OPPOSITES: f64 = 0.18;
 
 /// The least distance in Oklab between two states that ask for different actions.
 const LEAST_BETWEEN_OTHERS: f64 = 0.1;

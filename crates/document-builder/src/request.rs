@@ -6,6 +6,7 @@
 use spwk_document::api::Block;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::PageFormat;
 use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
@@ -35,6 +36,7 @@ impl DocumentRequest {
         blocks: Vec<Block>,
     ) -> Document {
         Document {
+            sheet_title: None,
             title: project.settings().title().to_owned(),
             kind,
             language: Some(self.language.clone()),
@@ -42,6 +44,7 @@ impl DocumentRequest {
             scale,
             lengths: self.lengths,
             page: self.page,
+            edition: Edition::default(),
             density: PixelDensity::default(),
             blocks,
             data: None,

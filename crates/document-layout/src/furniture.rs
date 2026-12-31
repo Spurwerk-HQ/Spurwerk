@@ -10,8 +10,8 @@ use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_document::api::Text;
 use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::Colour;
 use spwk_theme::api::LinePattern;
-use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintLine;
 use spwk_theme::api::PrintText;
 
@@ -50,13 +50,15 @@ pub(crate) fn add(
         || paper.to_owned(),
         |day| wording.pair(MessageId::new("print-date-and-paper"), &day, paper),
     );
-    let block = TitleBlock {
-        fonts,
-        margin: document.page.margin().millimetres(),
-        page: document.page.size(),
-    };
+    let margin = document.margin().millimetres();
     let count = pages.len();
     for (index, page) in pages.iter_mut().enumerate() {
+        let block = TitleBlock {
+            fonts,
+            margin,
+            page: document.page.size(),
+            ink: page.palette.secondary,
+        };
         let number = vec![
             ("page", Argument::Count(index + 1)),
             ("pages", Argument::Count(count)),
@@ -72,6 +74,7 @@ struct TitleBlock<'a> {
     fonts: &'a Fonts,
     margin: f64,
     page: DVec2,
+    ink: Colour,
 }
 
 impl TitleBlock<'_> {
@@ -85,7 +88,7 @@ impl TitleBlock<'_> {
         artifact(Mark::Line(Line {
             path,
             width: PrintLine::Fine.millimetres(),
-            colour: PrintColour::InkSecondary.colour(),
+            colour: self.ink,
             pattern: LinePattern::Solid,
         }))
     }
@@ -104,7 +107,7 @@ impl TitleBlock<'_> {
         ];
         let ends = ends.into_iter().filter(|(text, _)| !text.is_empty());
         ends.map(move |(text, x)| {
-            let colour = PrintColour::InkSecondary.colour();
+            let colour = self.ink;
             let run = TextRun::new(DVec2::new(x, y), text, STYLE, colour);
             artifact(Mark::Text(run))
         })

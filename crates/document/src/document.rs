@@ -4,12 +4,15 @@
 //! The structure of a document.
 
 use glam::DVec2;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::Scale;
 
 use crate::drawing::Drawing;
 use crate::legend::LegendEntry;
+use crate::page::Edition;
+use crate::page::PROSE_MARGIN;
 use crate::page::PageFormat;
 use crate::picture::Picture;
 use crate::pixel_density::PixelDensity;
@@ -22,6 +25,8 @@ use crate::text::Text;
 pub struct Document {
     /// The name of what it is about, such as the name of the Project; empty if there is none.
     pub title: String,
+    /// Optional single line above a calibrated drawing, independent of the metadata title.
+    pub sheet_title: Option<String>,
     /// What it is, such as "Parts list".
     pub kind: Text,
     /// The BCP 47 tag of its language.
@@ -34,6 +39,8 @@ pub struct Document {
     pub lengths: LengthUnit,
     /// The paper.
     pub page: PageFormat,
+    /// The fixed palette shared by preview and export.
+    pub edition: Edition,
     /// How sharp it is in a format of pixels.
     pub density: PixelDensity,
     /// Its content in reading order.
@@ -141,7 +148,49 @@ pub enum Alternative {
     Missing,
 }
 
+impl Block {
+    fn needs_technical_width(&self) -> bool {
+        match self {
+            Self::Section(section) => section.blocks.iter().any(Self::needs_technical_width),
+            Self::Figure(figure) => matches!(figure.content, FigureContent::Drawing(_)),
+            Self::Legend(_) => true,
+            Self::Paragraph(_) | Self::List(_) | Self::Table(_) => false,
+        }
+    }
+}
+
 impl Document {
+    /// Whether the first block requires a single title above a fixed drawing field.
+    #[must_use]
+    pub fn has_drawing_title(&self) -> bool {
+        matches!(
+            self.blocks.first(),
+            Some(Block::Figure(f)) if matches!(f.content, FigureContent::Drawing(_))
+        )
+    }
+
+    /// Whether this sheet reserves space for a scale drawing or its legend.
+    #[must_use]
+    pub fn is_technical_sheet(&self) -> bool {
+        self.scale.is_some() || self.blocks.iter().any(Block::needs_technical_width)
+    }
+
+    /// The free edge, preserving the scale and legend columns of technical sheets.
+    #[must_use]
+    pub fn margin(&self) -> Length {
+        if self.is_technical_sheet() {
+            self.page.margin()
+        } else {
+            PROSE_MARGIN
+        }
+    }
+
+    /// The available space between the margins and above the title block in millimetres.
+    #[must_use]
+    pub fn content_size(&self) -> DVec2 {
+        self.page.within(self.margin())
+    }
+
     /// The figures in reading order.
     pub fn figures(&self) -> impl Iterator<Item = &Figure> {
         let mut figures = Vec::new();

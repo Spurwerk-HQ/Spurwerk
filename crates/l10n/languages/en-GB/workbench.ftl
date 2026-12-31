@@ -32,6 +32,10 @@ workspace-operate-description = Control trains, turnouts, routes and signals
 
 # Name of the menu bar for screen readers.
 menu-bar = Menu bar
+# Name of the help button when the reason for an unavailable command cannot fit in a tooltip.
+menu-explain = Show explanation
+# Name of the button that returns to the unavailable command in the open menu.
+menu-dismiss-explanation = Close explanation
 
 # Title of the first menu, with the commands for files and for the program itself.
 menu-file = File

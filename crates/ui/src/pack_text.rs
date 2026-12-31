@@ -10,12 +10,14 @@ use spwk_l10n::api::MessagePlace;
 use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
+use spwk_theme::api::FindingMode;
 use spwk_theme::api::ThemeError;
 use spwk_theme::api::ThemeFinding;
 use spwk_theme::api::ThemePlace;
 
 use crate::pack_desk::PackFinding;
 use crate::pack_desk::PackKind;
+use crate::profile_mode;
 
 /// The decimals of a contrast ratio.
 const RATIO_DECIMALS: usize = 2;
@@ -109,6 +111,14 @@ fn more(translator: &Translator) -> String {
         .into_owned()
 }
 
+const fn mode_name(mode: FindingMode) -> MessageId {
+    match mode {
+        FindingMode::ProfileDefault => profile_mode::name(None),
+        FindingMode::Explicit(palette) => profile_mode::name(Some(palette)),
+        FindingMode::DefaultAndDark => MessageId::new("pack-default-and-dark"),
+    }
+}
+
 fn theme_finding(finding: &ThemeFinding, translator: &Translator) -> String {
     match finding {
         ThemeFinding::Refused(ThemeError::At { problem, .. }) => problem.to_string(),
@@ -119,12 +129,16 @@ fn theme_finding(finding: &ThemeFinding, translator: &Translator) -> String {
                 .text("token", name.present);
             translator.text_with(MessageId::new("pack-renamed-token"), &arguments)
         }
-        ThemeFinding::Replaced { token, .. } => {
-            let arguments = Arguments::new().text("token", token.name());
-            translator.text_with(MessageId::new("pack-value-replaced"), &arguments)
+        ThemeFinding::Replaced { mode, token, .. } => {
+            let mode = translator.text(mode_name(*mode));
+            let arguments = Arguments::new()
+                .text("mode", &mode)
+                .text("token", token.name());
+            translator.text_with(MessageId::new("pack-mode-value-replaced"), &arguments)
         }
         ThemeFinding::More => more(translator),
-        ThemeFinding::Contrast { problem, .. } => {
+        ThemeFinding::Contrast { mode, problem, .. } => {
+            let mode = translator.text(mode_name(*mode));
             let foreground: Vec<_> = problem.foreground.iter().map(|one| one.name()).collect();
             let foreground = foreground.join(", ");
             let ratio = |value| Number {
@@ -132,11 +146,17 @@ fn theme_finding(finding: &ThemeFinding, translator: &Translator) -> String {
                 decimals: RATIO_DECIMALS,
             };
             let arguments = Arguments::new()
+                .text("mode", &mode)
                 .text("foreground", &foreground)
                 .text("background", problem.background.name())
-                .number("ratio", ratio(problem.ratio))
                 .number("minimum", ratio(problem.minimum));
-            translator.text_with(MessageId::new("pack-low-contrast"), &arguments)
+            let format = |value| translator.conventions().format_number(ratio(value));
+            if format(problem.ratio) == format(problem.minimum) {
+                return translator
+                    .text_with(MessageId::new("pack-mode-just-below-contrast"), &arguments);
+            }
+            let arguments = arguments.number("ratio", ratio(problem.ratio));
+            translator.text_with(MessageId::new("pack-mode-low-contrast"), &arguments)
         }
     }
 }
@@ -167,5 +187,61 @@ fn language_finding(finding: &LanguageFinding, translator: &Translator) -> Strin
             about(MessageId::new("pack-missing-message"), message, "")
         }
         LanguageFinding::More => more(translator),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_l10n::api::Languages;
+    use spwk_theme::api::ColourToken;
+    use spwk_theme::api::ContrastProblem;
+    use spwk_theme::api::ProfileMode;
+
+    use super::*;
+
+    #[test]
+    fn rounding_cannot_hide_a_contrast_shortfall() {
+        let languages = Languages::bundled().unwrap();
+        for (locale, default, contrast, near, clear) in [
+            (
+                "en-GB",
+                "Profile default",
+                "High contrast light",
+                "just below 4.50",
+                "4.49",
+            ),
+            (
+                "de-DE",
+                "Profilvorgabe",
+                "Hoher Kontrast, hell",
+                "knapp unter 4,50",
+                "4,49",
+            ),
+        ] {
+            let translator = Translator::new(&languages, locale).unwrap();
+            let message = |mode, ratio| {
+                let finding = ThemeFinding::Contrast {
+                    mode,
+                    problem: ContrastProblem {
+                        foreground: &[ColourToken::TextLink],
+                        background: ColourToken::SurfaceWindow,
+                        ratio,
+                        minimum: 4.5,
+                    },
+                    place: None,
+                };
+                theme_finding(&finding, &translator)
+            };
+            for (mode, label) in [
+                (FindingMode::ProfileDefault, default),
+                (FindingMode::Explicit(ProfileMode::LightContrast), contrast),
+            ] {
+                for (value, expected) in [(4.499, near), (4.494, clear)] {
+                    let text = message(mode, value);
+                    assert!(text.starts_with(label), "{text}");
+                    assert!(text.contains(expected), "{text}");
+                }
+            }
+        }
     }
 }

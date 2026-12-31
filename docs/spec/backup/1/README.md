@@ -1,6 +1,6 @@
 # Backups
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-31.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -74,7 +74,7 @@ have a `content` with the `size` in bytes and the `sha256` as 64 lower-case hexa
 | `catalogue` | The articles that the user imported or entered |
 | `prices` | The prices of the user |
 | `languages` | The language packs that the user installed, [each in a folder](../../language-pack/1/README.md) |
-| `themes` | The themes that the user installed, [each in a folder](../../theme-pack/1/README.md) |
+| `themes` | The themes that the user installed, [each in a folder](../../theme-pack/2/README.md) |
 
 Further parts can follow in this version. A program passes over a part that it does not know.
 

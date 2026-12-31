@@ -19,6 +19,9 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Sense;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
+use eframe::egui::style::ScrollAnimation;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::LengthToken;
 
 use crate::context_menu::MenuPlace;
@@ -33,6 +36,7 @@ mod header;
 mod keyboard;
 mod nodes;
 mod pointer;
+mod single;
 #[cfg(test)]
 mod tests;
 
@@ -174,18 +178,21 @@ struct Kept {
     is_in_header: bool,
     /// The row where a range of rows starts, with the ID that tells whether it still stands there.
     anchor: Option<(usize, u64)>,
-    /// The current row that was brought into view.
-    revealed: Option<u64>,
+    /// Selection can reflow the commands above the current row.
+    revealed: Option<(u64, bool)>,
     typed: TypeAhead,
 }
 
 /// The table in one pass.
 struct Shown<'a> {
+    row: ControlLayout,
     table: Table<'a>,
     kit: &'a Kit,
     rows: &'a dyn TableRows,
     columns: Columns,
     response: Response,
+    body: Rect,
+    panel_target: Option<Rect>,
     line: Line,
     column: usize,
 }
@@ -257,16 +264,21 @@ impl<'a> Table<'a> {
             focus::move_to(ui, id);
         }
         let response = ui.interact(rect, id, Sense::click());
-        let row_height = kit.length(LengthToken::SizeRowDense);
+        let mut row = ControlLayout::new(ui, ControlRole::TableRow);
+        row.minimum.y = row.minimum.y.max(kit.length(LengthToken::SizeRowDense));
+        let row_height = row.minimum.y;
         let (header, body) = rect.split_top_bottom_at_y(rect.top() + row_height);
         let current = focused.unwrap_or_default();
         let is_in_header = kept.is_in_header || rows.count() == 0;
-        let shown = Shown {
+        let mut shown = Shown {
+            row,
             table: self,
             kit,
             rows,
             columns: Columns::share(self.columns, header.x_range(), kit),
             response,
+            body,
+            panel_target: None,
             line: if is_in_header {
                 Line::Header
             } else {
@@ -285,11 +297,16 @@ impl<'a> Table<'a> {
         let mut ui = ui.new_child(builder);
         let area = ScrollArea::vertical().auto_shrink(false);
         let asked = area.show_viewport(&mut ui, |ui, viewport| {
-            shown.show_rows(ui, body, viewport, &mut kept)
+            shown.show_rows(ui, viewport, &mut kept)
         });
         request = request.or(asked.inner);
-        if self.focus == TableFocus::Taken || shown.response.gained_focus() {
+        let entered = shown.entered();
+        if entered && rect.height() <= ui.clip_rect().height() {
             ui.scroll_to_rect(rect, None);
+        } else if let Some(target) = shown.panel_target {
+            ui.scroll_to_rect_animation(target, None, ScrollAnimation::none());
+        } else if entered || kept.is_in_header && !is_in_header {
+            ui.scroll_to_rect(header, None);
         }
         state::keep(&ui, id, kept);
         request
@@ -297,6 +314,10 @@ impl<'a> Table<'a> {
 }
 
 impl Shown<'_> {
+    fn entered(&self) -> bool {
+        self.table.focus == TableFocus::Taken || self.response.gained_focus()
+    }
+
     /// The ID of a row, which stays with its object.
     fn row_id(&self, row: usize) -> Id {
         self.response.id.with(("row", self.rows.id(row)))

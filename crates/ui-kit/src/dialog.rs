@@ -15,6 +15,7 @@ use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::inputs::EditResponse;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
@@ -153,6 +154,20 @@ impl<'a, A> Dialog<'a, A> {
     ///
     /// Call it in every frame until it answers. The focus then returns to where it was.
     pub fn show(self, ui: &Ui, kit: &Kit, content: impl FnOnce(&mut Ui)) -> DialogOutcome<A> {
+        self.show_with_editor(ui, kit, |ui| {
+            content(ui);
+            EditResponse::default()
+        })
+    }
+
+    /// Routes a submitted Flieder editor to the default action of the top modal.
+    pub fn show_with_editor(
+        self,
+        ui: &Ui,
+        kit: &Kit,
+        content: impl FnOnce(&mut Ui) -> EditResponse,
+    ) -> DialogOutcome<A> {
+        let mut decision = EditResponse::default();
         let mut opened = state::take(ui, self.id).unwrap_or_else(|| {
             let origin = focus::focused(ui);
             if let Some(origin) = origin {
@@ -174,12 +189,12 @@ impl<'a, A> Dialog<'a, A> {
             .frame(Frame::NONE)
             .show(ui, |ui| {
                 ui.set_opacity(motion::entrance(ui, kit, opened.at));
-                self.surface(ui, kit, &mut opened, content)
+                self.surface(ui, kit, &mut opened, |ui| decision = content(ui))
             });
 
         let mut answer = modal.inner;
         if modal.is_top_modal && answer.is_none() {
-            answer = self.answer_by_key(ui, kit);
+            answer = self.answer_by_key(ui, kit, decision);
         }
         let Some(answer) = answer else {
             state::keep(ui, self.id, opened);
@@ -195,7 +210,7 @@ impl<'a, A> Dialog<'a, A> {
         })
     }
 
-    fn answer_by_key(&self, ui: &Ui, kit: &Kit) -> Option<Answer> {
+    fn answer_by_key(&self, ui: &Ui, kit: &Kit, decision: EditResponse) -> Option<Answer> {
         if keys::take_cancel(ui, kit) {
             return Some(Answer::Cancel);
         }
@@ -203,7 +218,7 @@ impl<'a, A> Dialog<'a, A> {
             .actions
             .iter()
             .position(|action| action.kind == ActionKind::Default)?;
-        keys::take(ui, Key::Enter).then_some(Answer::Action(default))
+        (decision.submitted || keys::take(ui, Key::Enter)).then_some(Answer::Action(default))
     }
 
     fn surface(
@@ -252,7 +267,9 @@ impl<'a, A> Dialog<'a, A> {
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
-        let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
+        let widths = row
+            .iter()
+            .map(|(_, button)| button.action_width(ui, kit) + gap);
         let buttons = widths.sum::<f32>() + 2.0 * kit.length(LengthToken::Space6);
         let content = match self.kind {
             DialogKind::List => TABLE_DIALOG_WIDTH.get(),
@@ -293,13 +310,18 @@ impl<'a, A> Dialog<'a, A> {
         let free = ui.content_rect().height() - distance - opened.frame_height;
         let free = free.max(kit.length(LengthToken::SizeControl));
         let least = match self.kind {
-            DialogKind::Pages => free.min(PAGES_DIALOG_HEIGHT.get() * kit.text_growth()),
+            DialogKind::Pages => {
+                let density_scale =
+                    kit.density.target() / flieder_egui::Density::Comfortable.target();
+                free.min(PAGES_DIALOG_HEIGHT.get() * kit.text_growth() * density_scale.max(1.0))
+            }
             DialogKind::Input
             | DialogKind::List
             | DialogKind::Preview
             | DialogKind::Confirmation => 0.0,
         };
         let scrolled = ScrollArea::vertical()
+            .animated(self.kind != DialogKind::Pages)
             .auto_shrink([false, true])
             .max_height(free)
             .min_scrolled_height(least)
@@ -322,17 +344,19 @@ impl<'a, A> Dialog<'a, A> {
         let gap = kit.length(LengthToken::Space2);
         ui.spacing_mut().item_spacing = vec2(gap, gap);
         let row = self.button_row(kit.platform());
-        let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
+        let widths = row
+            .iter()
+            .map(|(_, button)| button.action_width(ui, kit) + gap);
         let free = ui.available_width() + gap - widths.sum::<f32>();
         ui.horizontal_wrapped(|ui| {
             ui.add_space(free.max(0.0));
             let mut answer = None;
             for (place, button) in row {
+                let response = button.show(ui, kit);
                 if place == Answer::Cancel && focus == InitialFocus::Pending {
-                    let id = button.id(ui);
-                    ui.memory_mut(|memory| memory.request_focus(id));
+                    response.request_focus();
                 }
-                if button.show(ui, kit).clicked() {
+                if response.clicked() {
                     answer = Some(place);
                 }
             }

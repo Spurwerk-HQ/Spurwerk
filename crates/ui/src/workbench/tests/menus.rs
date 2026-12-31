@@ -147,6 +147,11 @@ fn a_menu_scrolls_only_when_the_window_is_too_low() {
         };
         let mut window = window.open();
         window.press(Modifiers::COMMAND, Key::A);
+        window
+            .harness
+            .get_by_role_and_label(Role::GridCell, "Straight 2")
+            .scroll_to_me();
+        window.harness.run();
         open_menu(&mut window, Role::GridCell);
         let menu = window.text("context-menu");
         let menu = window.harness.get_by_role_and_label(Role::Menu, &menu);

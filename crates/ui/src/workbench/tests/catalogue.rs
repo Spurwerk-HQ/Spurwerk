@@ -46,11 +46,17 @@ impl Window {
         cells.collect()
     }
 
+    /// Waits for the catalogue and its panel to scroll, then checks that repainting stops.
+    pub(super) fn settle_catalogue_focus(&mut self) {
+        self.harness.run_steps(4);
+        self.harness.run();
+    }
+
     pub(super) fn search(&mut self, text: &str) {
         let name = self.text("catalogue-search");
         let field = self.harness.get_by_role_and_label(Role::SearchInput, &name);
         field.focus();
-        self.harness.run();
+        self.settle_catalogue_focus();
         let field = self.harness.get_by_role_and_label(Role::SearchInput, &name);
         field.type_text(text);
         self.harness.run();

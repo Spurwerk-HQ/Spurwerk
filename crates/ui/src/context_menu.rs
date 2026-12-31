@@ -66,7 +66,9 @@ impl PanelMenu {
     ) -> AfterMenu {
         let commands = commands(&situation);
         let menu = describe(&commands, translator, kit.platform(), situation);
-        let outcome = ContextMenu::new(self.place, &menu).show(ui, kit);
+        let explain = translator.text(MessageId::new("menu-explain"));
+        let dismiss = translator.text(MessageId::new("menu-dismiss-explanation"));
+        let outcome = ContextMenu::new(self.place, &menu, &explain, &dismiss).show(ui);
         let chosen = match outcome {
             MenuOutcome::Chosen(id) => {
                 let mut commands = commands.into_iter().flatten();

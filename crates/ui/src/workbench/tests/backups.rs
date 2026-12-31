@@ -199,11 +199,11 @@ fn the_keyboard_alone_saves_chosen_parts_and_projects() {
     );
     window.answer(BackupAnswer::Saved {
         file: "new.zip".to_owned(),
-        left_out: vec!["themes/con/theme.toml".to_owned()],
+        left_out: vec!["themes/con/profile.theme.toml".to_owned()],
     });
     assert!(!window.has_dialog());
     assert!(window.tells("new.zip"));
-    assert!(window.tells("themes/con/theme.toml"));
+    assert!(window.tells("themes/con/profile.theme.toml"));
 }
 
 #[test]

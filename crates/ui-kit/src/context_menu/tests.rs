@@ -9,6 +9,7 @@ use eframe::egui::PointerButton;
 use eframe::egui::Sense;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::ActionRequest;
+use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::TreeId;
 use eframe::egui::pos2;
 use egui_kittest::Harness;
@@ -21,8 +22,8 @@ use spwk_ports_platform::api::MenuItem;
 
 use super::*;
 use crate::platform::Platform;
+use crate::test_kit;
 use crate::test_kit::focused;
-use crate::test_kit::harness;
 
 /// What lies on the area whose menu is under test.
 const OBJECT: Rect = Rect {
@@ -44,7 +45,8 @@ fn menu() -> Menu {
             shortcut: None,
             mark: ItemMark::None,
             availability,
-            obstacle: None,
+            obstacle: (availability == Availability::Unavailable)
+                .then(|| "There is nothing to paste. ".repeat(100)),
         })
     };
     Menu {
@@ -59,7 +61,11 @@ fn menu() -> Menu {
 
 /// A window whose whole area has a context menu.
 fn window<'a>() -> Harness<'a, Asked> {
-    harness(Platform::Windows, Asked::default(), |ui, kit, asked| {
+    window_with(test_kit::kit(Platform::Windows))
+}
+
+fn window_with<'a>(kit: crate::kit::Kit) -> Harness<'a, Asked> {
+    test_kit::harness_with(kit, Asked::default(), |ui, _kit, asked| {
         let (_, rect) = ui.allocate_space(ui.available_size());
         let area = ui.interact(rect, ui.unique_id().with("area"), Sense::click());
         area.widget_info(|| WidgetInfo::labeled(Role::Grid, true, "Area"));
@@ -70,7 +76,7 @@ fn window<'a>() -> Harness<'a, Asked> {
         let Some(place) = asked.place else {
             return;
         };
-        match ContextMenu::new(place, &menu()).show(ui, kit) {
+        match ContextMenu::new(place, &menu(), "Explain", "Close").show(ui) {
             MenuOutcome::Open => {}
             MenuOutcome::Closed => asked.place = None,
             MenuOutcome::Chosen(command) => {
@@ -120,6 +126,20 @@ fn a_secondary_click_opens_the_menu_at_the_pointer() {
     assert!(!has_menu(&harness));
     let chosen = harness.state().chosen.map(CommandId::as_str);
     assert_eq!(chosen, Some("delete"));
+}
+
+#[test]
+fn a_secondary_click_leaves_enter_waiting_for_a_choice() {
+    let mut harness = window();
+    click(&mut harness, pos2(120.0, 60.0), PointerButton::Secondary);
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    assert!(has_menu(&harness));
+    assert!(harness.state().chosen.is_none());
+    press(&mut harness, Modifiers::NONE, Key::ArrowDown);
+    assert_eq!(focused(&harness).as_deref(), Some("Cut"));
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    assert_eq!(harness.state().chosen.map(CommandId::as_str), Some("cut"));
+    assert!(!has_menu(&harness));
 }
 
 #[test]
@@ -179,4 +199,92 @@ fn assistive_technology_can_open_the_menu() {
     }));
     harness.run();
     assert!(has_menu(&harness));
+}
+
+#[test]
+fn the_explanation_preserves_the_context_target() {
+    let mut harness = window();
+    harness.set_size(eframe::egui::vec2(400.0, 300.0));
+    for key in [Key::Tab, Key::Menu, Key::ArrowDown, Key::F1] {
+        press(&mut harness, Modifiers::NONE, key);
+    }
+    let area = harness.get_by_role_and_label(Role::ScrollView, "Paste");
+    assert!(area.accesskit_node().is_focused());
+    press(&mut harness, Modifiers::NONE, Key::End);
+    press(&mut harness, Modifiers::NONE, Key::Escape);
+    assert_eq!(focused(&harness).as_deref(), Some("Paste"));
+    assert!(harness.state().chosen.is_none());
+    press(&mut harness, Modifiers::NONE, Key::ArrowDown);
+    press(&mut harness, Modifiers::NONE, Key::Enter);
+    assert_eq!(
+        harness.state().chosen.map(CommandId::as_str),
+        Some("delete")
+    );
+}
+
+#[test]
+fn the_last_command_is_reachable_at_each_window_edge() {
+    for scale in [1.0, 1.5] {
+        for corner in [
+            Rect::left_top,
+            Rect::right_top,
+            Rect::left_bottom,
+            Rect::right_bottom,
+        ] {
+            for method in [Navigation::End, Navigation::Wheel] {
+                let mut harness = window_with(test_kit::touch_kit());
+                harness.set_pixels_per_point(scale);
+                harness.run();
+                assert!((harness.ctx.pixels_per_point() - scale).abs() < f32::EPSILON);
+                harness.set_size(eframe::egui::vec2(400.0, 132.0));
+                harness.run();
+                let screen = harness.ctx.content_rect();
+                click(
+                    &mut harness,
+                    corner(&screen.shrink(8.0)),
+                    PointerButton::Secondary,
+                );
+                let bounds = harness.get_by_role(Role::Menu).rect();
+                assert!(screen.contains_rect(bounds), "{screen:?} {bounds:?}");
+                let first = harness.get_by_label("Cut").rect();
+                let second = harness.get_by_label("Paste").rect();
+                let tolerance = 1.0 / scale;
+                assert!(first.height() >= 48.0 - tolerance, "{first:?}");
+                let gap = second.top() - first.bottom();
+                assert!((gap - 4.0).abs() <= tolerance, "{scale}: {gap}");
+                let last = harness.get_by_label("Delete").rect();
+                assert!(
+                    !bounds.contains_rect(last),
+                    "{method:?} {scale} {screen:?} {bounds:?} {first:?} {last:?}"
+                );
+                match method {
+                    Navigation::End => press(&mut harness, Modifiers::NONE, Key::End),
+                    Navigation::Wheel => {
+                        harness.hover_at(bounds.center());
+                        harness.event(Event::MouseWheel {
+                            unit: eframe::egui::MouseWheelUnit::Point,
+                            delta: eframe::egui::vec2(0.0, -screen.height()),
+                            phase: eframe::egui::TouchPhase::Move,
+                            source: eframe::egui::MouseWheelSource::Unknown,
+                            modifiers: Modifiers::NONE,
+                        });
+                        harness.run();
+                    }
+                }
+                let area = harness.get_by_role(Role::Menu).rect();
+                let last = harness.get_by_label("Delete").rect();
+                assert!(
+                    area.contains_rect(last),
+                    "{method:?} {scale} {area:?} {last:?}"
+                );
+                assert!(harness.state().chosen.is_none());
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+enum Navigation {
+    End,
+    Wheel,
 }

@@ -93,6 +93,7 @@ mod price_dialog;
 mod price_form;
 mod price_import_dialog;
 mod price_text;
+mod profile_mode;
 mod project_desk;
 mod project_flow;
 mod project_list_dialog;

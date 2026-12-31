@@ -3,6 +3,7 @@
 
 use eframe::egui::Shape;
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 
@@ -35,7 +36,7 @@ fn shown(pose: Option<Pose>) -> Harness<'static> {
 fn drawn_in(harness: &Harness<'_>, token: ColourToken) -> usize {
     let colour = test_kit::kit(Platform::Windows).colour(token);
     let shapes = harness.output().shapes.iter();
-    let is_drawn = |shape: &Shape| matches!(shape, Shape::Rect(rect) if rect.fill == colour || rect.stroke.color == colour);
+    let is_drawn = |shape: &Shape| matches!(shape, Shape::Rect(rect) if rect.rect != harness.ctx.content_rect() && (rect.fill == colour || rect.stroke.color == colour));
     shapes.filter(|shape| is_drawn(&shape.shape)).count()
 }
 
@@ -43,24 +44,58 @@ fn drawn_in(harness: &Harness<'_>, token: ColourToken) -> usize {
 fn a_posed_component_looks_as_if_the_pointer_is_over_it() {
     assert_eq!(drawn_in(&shown(None), ColourToken::ButtonFillHover), 0);
     let hovered = shown(Some(Pose::Hovered));
-    // The button and the tab that is not selected share the colour.
-    assert_eq!(drawn_in(&hovered, ColourToken::ButtonFillHover), 2);
-    // The check box, the drop-down and the text field.
-    assert_eq!(drawn_in(&hovered, ColourToken::FieldBorderHover), 3);
+    assert_eq!(drawn_in(&hovered, ColourToken::ButtonFillHover), 4);
+    let idle = shown(Some(Pose::Rest));
+    let field = hovered.get_by_label("Name").rect();
+    assert_eq!(idle.get_by_label("Name").rect(), field);
+    let border = |shape: &Shape| {
+        let Shape::Rect(rect) = shape else {
+            return None;
+        };
+        (rect.rect == field && !rect.stroke.is_empty()).then_some(rect.stroke)
+    };
+    let changed = hovered
+        .output()
+        .shapes
+        .iter()
+        .filter_map(|item| border(&item.shape))
+        .any(|edge| {
+            !idle
+                .output()
+                .shapes
+                .iter()
+                .any(|item| border(&item.shape) == Some(edge))
+        });
+    assert!(changed, "no hover outline at {field:?}");
 }
 
 #[test]
 fn a_posed_button_looks_pressed() {
-    assert_eq!(drawn_in(&shown(None), ColourToken::ButtonFillPressed), 0);
+    assert_eq!(
+        drawn_in(&shown(Some(Pose::Rest)), ColourToken::ButtonFillPressed),
+        0
+    );
     let pressed = shown(Some(Pose::Pressed));
-    assert_eq!(drawn_in(&pressed, ColourToken::ButtonFillPressed), 1);
+    assert_eq!(drawn_in(&pressed, ColourToken::ButtonFillPressed), 3);
 }
 
 #[test]
 fn every_posed_component_shows_the_focus_that_nothing_has() {
-    assert_eq!(drawn_in(&shown(None), ColourToken::FocusInner), 0);
+    let colour = test_kit::kit(Platform::Windows).colour(ColourToken::FocusInner);
+    let outlines = |sample: &Harness<'_>| {
+        sample
+            .output()
+            .shapes
+            .iter()
+            .filter(|item| {
+                matches!(&item.shape, Shape::Rect(rect)
+                if !rect.stroke.is_empty() && rect.stroke.color == colour)
+            })
+            .count()
+    };
+    assert_eq!(outlines(&shown(None)), 0);
     let focused = shown(Some(Pose::Focused));
-    assert_eq!(drawn_in(&focused, ColourToken::FocusInner), 5);
+    assert_eq!(outlines(&focused), 5);
     assert_eq!(test_kit::focused(&focused), None);
 }
 

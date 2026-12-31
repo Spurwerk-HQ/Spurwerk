@@ -158,7 +158,7 @@ fn write(file: &Contents<'_>) -> Result<Vec<u8>, PdfError> {
     } = file;
     let mut resources = Resources::default();
     let pages = layout.pages.iter();
-    let pages = pages.map(|page| content::draw(page, layout.page_size.y, &mut resources));
+    let pages = pages.map(|page| content::draw(page, layout.page_size, &mut resources));
     let pages = pages.collect::<Result<Vec<PageContent>, _>>()?;
     let packet = metadata::packet(*metadata);
 

@@ -58,7 +58,11 @@ fn save(
 fn every_part_and_project_returns_as_it_was() {
     let folder = TestFolder::new();
     put(&folder, "root/settings/settings.toml", "schema = 1\n");
-    put(&folder, "root/themes/night/theme.toml", "id = \"night\"\n");
+    put(
+        &folder,
+        "root/themes/night/profile.theme.toml",
+        "id = \"night\"\n",
+    );
     put(&folder, "root/themes/night/colours.toml", "");
     let one = put(&folder, "one/Layout.spwk", "first");
     let other = put(&folder, "other/layout.spwk", "second");
@@ -80,7 +84,7 @@ fn every_part_and_project_returns_as_it_was() {
     backup
         .unpack_part(&DiskFileService, "themes", &target, &Progress::default())
         .unwrap();
-    let theme = fs::read_to_string(target.join("night").join("theme.toml").as_path());
+    let theme = fs::read_to_string(target.join("night").join("profile.theme.toml").as_path());
     assert_eq!(theme.unwrap(), "id = \"night\"\n");
     assert_eq!(backup.project("layout 2.spwk").unwrap(), b"second");
 }
@@ -120,8 +124,8 @@ fn a_backup_that_fails_leaves_what_was_there() {
 #[test]
 fn what_lies_too_deep_is_left_out_and_told() {
     let folder = TestFolder::new();
-    put(&folder, "root/themes/1/2/3/4/theme.toml", "");
-    put(&folder, "root/themes/1/2/3/4/5/theme.toml", "");
+    put(&folder, "root/themes/1/2/3/4/profile.theme.toml", "");
+    put(&folder, "root/themes/1/2/3/4/5/profile.theme.toml", "");
     let (_, left_out) = save(&folder, &[]).unwrap();
     assert_eq!(left_out, ["1/2/3/4/5"]);
 }

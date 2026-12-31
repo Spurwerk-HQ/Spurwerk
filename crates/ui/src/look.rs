@@ -8,13 +8,15 @@ use std::fmt::Debug;
 
 use eframe::egui::Context;
 use eframe::egui::Event;
+use eframe::egui::TouchPhase;
 use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::ContrastColours;
+use spwk_ports_platform::api::ControlSize;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::PlatformContrast;
 use spwk_ports_platform::api::PlatformLook;
-use spwk_ports_platform::api::PlatformMotion;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ports_platform::api::Rgb;
-use spwk_ports_platform::api::TextScale;
 use spwk_theme::api::Colour;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::HIGH_CONTRAST_DARK;
@@ -24,8 +26,11 @@ use spwk_theme::api::LIGHT;
 use spwk_theme::api::SystemColours;
 use spwk_theme::api::SystemContrast;
 use spwk_theme::api::Theme;
+use spwk_ui_kit::api::DisplayScale;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Platform;
+
+use crate::profile_mode;
 
 /// What the user chose about the look; no theme leaves the choice to the program.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -35,10 +40,18 @@ pub struct LookPreferences {
     /// The ID of the theme where the look does not follow the platform, or the platform has no
     /// preference.
     pub theme: Option<String>,
+    /// The personal profile mode for the fixed theme.
+    pub theme_mode: ProfileChoice,
     /// The ID of the theme for a platform that prefers light programs.
     pub light_theme: Option<String>,
+    /// The personal profile mode for a light system preference.
+    pub light_theme_mode: ProfileChoice,
     /// The ID of the theme for a platform that prefers dark programs.
     pub dark_theme: Option<String>,
+    /// The personal profile mode for a dark system preference.
+    pub dark_theme_mode: ProfileChoice,
+    /// The saved size of controls before accounting for the input devices.
+    pub control_size: ControlSize,
     /// Whether things move.
     pub motion: Motion,
 }
@@ -71,8 +84,37 @@ pub trait PlatformLooks: Debug {
     /// What the platform reported last; `None` until it reports for the first time.
     fn latest(&mut self) -> Option<PlatformLook>;
 
+    /// Visits the available reports in order without waiting, including intermediate device changes.
+    fn for_each_report(&mut self, visit: &mut dyn FnMut(PlatformLook)) {
+        if let Some(report) = self.latest() {
+            visit(report);
+        }
+    }
+
     /// Asks to read again what the platform does not tell by itself.
     fn ask(&mut self);
+}
+
+/// A first contact in any viewport drawn during this frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TouchStart;
+
+impl TouchStart {
+    /// Reads the current viewport while its own input is available.
+    pub(crate) fn in_viewport(context: &Context) -> Option<Self> {
+        let starts = |event: &Event| {
+            matches!(
+                event,
+                Event::Touch {
+                    phase: TouchPhase::Start,
+                    ..
+                }
+            )
+        };
+        context
+            .input(|input| input.raw.events.iter().any(starts))
+            .then_some(Self)
+    }
 }
 
 /// The look of the window.
@@ -80,21 +122,9 @@ pub trait PlatformLooks: Debug {
 pub(crate) struct Look {
     source: Box<dyn PlatformLooks>,
     reported: Option<PlatformLook>,
+    touch_pending: bool,
     /// The part of the platform's text scale that everything in the window has already.
     display_scale: DisplayScale,
-}
-
-/// What the scale of the display holds of the text scale.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum DisplayScale {
-    /// Nothing.
-    Plain,
-    /// The text scale that the platform reports first (design system 04 §6).
-    #[cfg_attr(
-        not(any(target_os = "linux", test)),
-        expect(dead_code, reason = "only X11 puts the text scale into the display")
-    )]
-    WithText(TextScale),
 }
 
 impl Look {
@@ -103,20 +133,30 @@ impl Look {
         Self {
             source,
             reported,
-            display_scale: DisplayScale::Plain,
+            touch_pending: false,
+            display_scale: DisplayScale::default(),
         }
     }
 
     /// What the platform reports.
     pub(crate) fn platform(&self) -> PlatformLook {
-        self.reported.unwrap_or_default()
+        let mut look = self.reported.unwrap_or_default();
+        if self.touch_pending {
+            look.input = match look.input {
+                InputCapabilities::Unknown | InputCapabilities::Touch => InputCapabilities::Touch,
+                InputCapabilities::Precise | InputCapabilities::Hybrid => InputCapabilities::Hybrid,
+            };
+        }
+        look
     }
 
     /// Takes the present text scale of the platform out of the scale of the display, as an X11
     /// client has to.
     #[cfg(any(target_os = "linux", test))]
     pub(crate) fn take_text_out_of_display(&mut self) {
-        self.display_scale = DisplayScale::WithText(self.platform().text_scale);
+        self.display_scale = DisplayScale::x11();
+        self.display_scale
+            .observe(self.reported.map(spwk_ui_kit::api::system_settings));
     }
 
     /// Has the window drawn again whenever the platform reports a change.
@@ -126,32 +166,44 @@ impl Look {
             .on_change(Box::new(move || context.request_repaint()));
     }
 
-    /// Takes a new report; returns whether the look may have changed.
-    pub(crate) fn follow(&mut self, context: &Context) -> bool {
+    /// Processes the available reports in order once the frame's input is known.
+    pub(crate) fn follow(&mut self, context: &Context, touch: Option<TouchStart>) -> bool {
+        let before = self.platform();
+        self.source.for_each_report(&mut |latest| {
+            self.display_scale
+                .observe(Some(spwk_ui_kit::api::system_settings(latest)));
+            if matches!(
+                latest.input,
+                InputCapabilities::Touch | InputCapabilities::Hybrid
+            ) {
+                self.touch_pending = false;
+            }
+            self.reported = Some(latest);
+        });
+        let first_touch = touch.is_some()
+            && !self.touch_pending
+            && matches!(
+                self.platform().input,
+                InputCapabilities::Unknown | InputCapabilities::Precise
+            );
+        if first_touch {
+            self.touch_pending = true;
+        }
         let has_focus_event =
             |event: &Event| matches!(event, Event::WindowFocused(is_focused) if *is_focused);
-        if context.input(|input| input.events.iter().any(has_focus_event)) {
+        if first_touch || context.input(|input| input.raw.events.iter().any(has_focus_event)) {
             self.source.ask();
         }
-        let latest = self.source.latest();
-        if latest.is_none() || latest == self.reported {
-            return false;
+        let changed = before != self.platform();
+        if changed {
+            context.request_repaint();
         }
-        if self.reported.is_none()
-            && let DisplayScale::WithText(scale) = &mut self.display_scale
-        {
-            *scale = latest.unwrap_or_default().text_scale;
-        }
-        self.reported = latest;
-        true
+        changed
     }
 
-    /// The factor that keeps everything but the text at its size.
-    pub(crate) const fn zoom(&self) -> f32 {
-        match self.display_scale {
-            DisplayScale::Plain => 1.0,
-            DisplayScale::WithText(scale) => 1.0 / scale.factor(),
-        }
+    /// Corrects the saved zoom for text scaling already included in display DPI.
+    pub(crate) fn zoom(&self, saved: f32) -> f32 {
+        self.display_scale.zoom(saved)
     }
 
     /// The ID of the theme in use, unless it is made of the platform's colours.
@@ -162,7 +214,7 @@ impl Look {
         preferences: &LookPreferences,
     ) -> Option<&'a str> {
         match chosen_theme(default, themes, preferences, &self.platform()) {
-            ChosenTheme::Installed(theme) => Some(theme.id()),
+            ChosenTheme::Installed(theme, _) => Some(theme.id()),
             ChosenTheme::System(_) => None,
         }
     }
@@ -176,7 +228,7 @@ impl Look {
         preferences: &LookPreferences,
     ) -> Vec<ColourToken> {
         match chosen_theme(default, themes, preferences, &self.platform()) {
-            ChosenTheme::Installed(_) => Vec::new(),
+            ChosenTheme::Installed(..) => Vec::new(),
             ChosenTheme::System(built) => built.replaced,
         }
     }
@@ -189,20 +241,20 @@ impl Look {
         platform: Platform,
     ) -> Kit {
         let look = self.platform();
-        let mut theme = chosen_theme(default, themes, preferences, &look).into_theme();
-        if preferences.motion == Motion::Reduced || look.motion == PlatformMotion::Reduced {
-            theme = theme.without_motion();
+        let theme = chosen_theme(default, themes, preferences, &look).into_theme();
+        let mut settings = spwk_ui_kit::api::system_settings(look);
+        if preferences.motion == Motion::Reduced {
+            settings = settings.with_motion(spwk_ui_kit::api::Motion::Reduced);
         }
-        let cursor_width = look.cursor_width.map_or(0.0, f32::from);
         Kit::new(theme, platform)
-            .with_text_scale(look.text_scale.factor())
-            .with_cursor_width(cursor_width)
+            .with_system_settings(settings)
+            .with_control_size(preferences.control_size, look.input)
     }
 }
 
 /// The theme in use.
 enum ChosenTheme<'a> {
-    Installed(&'a InstalledTheme),
+    Installed(&'a InstalledTheme, ProfileChoice),
     /// The contrast colours of the platform.
     System(Box<SystemContrast>),
 }
@@ -210,7 +262,7 @@ enum ChosenTheme<'a> {
 impl ChosenTheme<'_> {
     fn into_theme(self) -> Theme {
         match self {
-            Self::Installed(theme) => theme.theme().clone(),
+            Self::Installed(theme, mode) => theme.theme_for(profile_mode::palette(mode)).clone(),
             Self::System(built) => built.theme,
         }
     }
@@ -229,34 +281,47 @@ fn chosen_theme<'a>(
             .find(|theme| theme.id() == id)
     };
     let find_or_default = |id: &str| find(id).unwrap_or(default);
-    let chosen = |id: Option<&String>, usual: &str| {
-        let chosen = id.and_then(|id| find(id));
-        chosen.unwrap_or_else(|| find_or_default(usual))
+    let chosen = |id: Option<&String>, usual: &str, mode: ProfileChoice| {
+        let installed = id
+            .and_then(|id| find(id))
+            .unwrap_or_else(|| find_or_default(usual));
+        ChosenTheme::Installed(installed, mode)
     };
-    let always = chosen(preferences.theme.as_ref(), default.id());
+    let always = chosen(
+        preferences.theme.as_ref(),
+        default.id(),
+        preferences.theme_mode,
+    );
     if preferences.following == Following::Off {
-        return ChosenTheme::Installed(always);
+        return always;
     }
 
     let [dark, light] = [HIGH_CONTRAST_DARK, HIGH_CONTRAST_LIGHT].map(find_or_default);
     let scheme = look.scheme.preferred();
-    let high = match scheme {
-        Some(ColourScheme::Light) => light,
-        Some(ColourScheme::Dark) | None => dark,
+    let high = if spwk_ui_kit::api::prefers_light(*look) {
+        light
+    } else {
+        dark
     };
-    let theme = match (look.contrast, scheme) {
+    let high = ChosenTheme::Installed(high, ProfileChoice::AsProfile);
+    match (look.contrast, scheme) {
         (PlatformContrast::Colours(colours), _) => {
             let theme = spwk_theme::api::system_contrast(&system_colours(colours), dark, light);
-            return theme.map_or(ChosenTheme::Installed(high), |theme| {
-                ChosenTheme::System(Box::new(theme))
-            });
+            theme.map_or(high, |theme| ChosenTheme::System(Box::new(theme)))
         }
         (PlatformContrast::High, _) => high,
-        (_, Some(ColourScheme::Light)) => chosen(preferences.light_theme.as_ref(), LIGHT),
-        (_, Some(ColourScheme::Dark)) => chosen(preferences.dark_theme.as_ref(), default.id()),
+        (_, Some(ColourScheme::Light)) => chosen(
+            preferences.light_theme.as_ref(),
+            LIGHT,
+            preferences.light_theme_mode,
+        ),
+        (_, Some(ColourScheme::Dark)) => chosen(
+            preferences.dark_theme.as_ref(),
+            default.id(),
+            preferences.dark_theme_mode,
+        ),
         (_, None) => always,
-    };
-    ChosenTheme::Installed(theme)
+    }
 }
 
 fn system_colours(colours: ContrastColours) -> SystemColours {
@@ -274,100 +339,4 @@ fn system_colours(colours: ContrastColours) -> SystemColours {
 }
 
 #[cfg(test)]
-mod tests {
-    use spwk_ports_platform::api::PlatformScheme;
-
-    use super::*;
-
-    const COLOURS: ContrastColours = ContrastColours {
-        window: [0x20, 0x20, 0x20],
-        window_text: [0xFF, 0xFF, 0xFF],
-        hot_light: [0x75, 0xE9, 0xFC],
-        grey_text: [0xA6, 0xA6, 0xA6],
-        highlight: [0x8E, 0xE3, 0xF0],
-        highlight_text: [0x26, 0x3B, 0x50],
-        button_face: [0x20, 0x20, 0x20],
-        button_text: [0xFF, 0xFF, 0xFF],
-    };
-
-    /// The ID of the bundled theme with these values, or `None` for a theme of its own.
-    fn chosen(preferences: &LookPreferences, look: PlatformLook) -> Option<String> {
-        let default = spwk_theme::api::default_theme().unwrap();
-        let others = spwk_theme::api::bundled_themes(&default).unwrap();
-        let theme = chosen_theme(&default, &others, preferences, &look).into_theme();
-        let mut all = std::iter::once(&default).chain(&others);
-        let found = all.find(|one| *one.theme() == theme)?;
-        Some(found.id().to_owned())
-    }
-
-    fn reporting(scheme: Option<ColourScheme>, contrast: PlatformContrast) -> PlatformLook {
-        PlatformLook {
-            scheme: scheme.map_or(PlatformScheme::NoPreference, PlatformScheme::Prefers),
-            contrast,
-            ..PlatformLook::default()
-        }
-    }
-
-    #[test]
-    fn the_theme_follows_the_platform() {
-        let light = Some(ColourScheme::Light);
-        let dark = Some(ColourScheme::Dark);
-        let preferences = LookPreferences {
-            theme: Some("dimmed".to_owned()),
-            ..LookPreferences::default()
-        };
-        for (scheme, contrast, expected) in [
-            (light, PlatformContrast::Normal, Some("light")),
-            (dark, PlatformContrast::Normal, Some("dark")),
-            (None, PlatformContrast::Normal, Some("dimmed")),
-            (light, PlatformContrast::High, Some("high-contrast-light")),
-            (dark, PlatformContrast::High, Some("high-contrast-dark")),
-            (None, PlatformContrast::High, Some("high-contrast-dark")),
-            (light, PlatformContrast::Colours(COLOURS), None),
-        ] {
-            let chosen = chosen(&preferences, reporting(scheme, contrast));
-            assert_eq!(chosen.as_deref(), expected, "{scheme:?} {contrast:?}");
-        }
-    }
-
-    #[test]
-    fn the_user_picks_the_light_and_the_dark_theme_or_one_for_always() {
-        let preferences = LookPreferences {
-            theme: Some("high-contrast-light".to_owned()),
-            light_theme: Some("not there".to_owned()),
-            dark_theme: Some("dimmed".to_owned()),
-            ..LookPreferences::default()
-        };
-        let choose = |preferences, scheme| {
-            chosen(
-                preferences,
-                reporting(Some(scheme), PlatformContrast::Normal),
-            )
-        };
-        let dark = choose(&preferences, ColourScheme::Dark);
-        assert_eq!(dark.as_deref(), Some("dimmed"));
-        let light = choose(&preferences, ColourScheme::Light);
-        assert_eq!(light.as_deref(), Some("light"));
-
-        let always = LookPreferences {
-            following: Following::Off,
-            ..preferences
-        };
-        let look = reporting(Some(ColourScheme::Dark), PlatformContrast::Colours(COLOURS));
-        assert_eq!(
-            chosen(&always, look).as_deref(),
-            Some("high-contrast-light")
-        );
-    }
-
-    #[test]
-    fn a_contrast_theme_gives_its_colours() {
-        let default = spwk_theme::api::default_theme().unwrap();
-        let others = spwk_theme::api::bundled_themes(&default).unwrap();
-        let look = reporting(None, PlatformContrast::Colours(COLOURS));
-        let theme =
-            chosen_theme(&default, &others, &LookPreferences::default(), &look).into_theme();
-        let window = theme.colour(ColourToken::SurfacePanel);
-        assert_eq!(window, Colour::opaque(0x20, 0x20, 0x20));
-    }
-}
+mod tests;

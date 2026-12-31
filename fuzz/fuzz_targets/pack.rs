@@ -10,7 +10,6 @@ use std::hint;
 use libfuzzer_sys::fuzz_target;
 use spwk_l10n::api::CatalogueFile;
 use spwk_ports_platform::api::ByteLimit;
-use spwk_theme::api::TokenFile;
 use spwk_user_packs::api::PackContent;
 use spwk_user_packs::api::PackFile;
 use spwk_user_packs::api::PackShape;
@@ -70,13 +69,8 @@ fn manifest<'a>(pack: &'a PackContent, name: &str) -> Option<&'a str> {
 
 fn read_theme(archive: &[u8]) -> Option<()> {
     let pack = checked(archive, &THEME)?;
-    let files = texts(&pack, THEME.manifest, ".toml");
-    let token_files: Vec<_> = files.map(|(name, text)| TokenFile { name, text }).collect();
-    let source = spwk_theme::api::PackSource {
-        manifest: manifest(&pack, THEME.manifest)?,
-        token_files: &token_files,
-    };
-    hint::black_box(spwk_theme::api::Pack::parse(&source).ok()?);
+    let profile = manifest(&pack, THEME.manifest)?;
+    hint::black_box(spwk_theme::api::Pack::parse(profile).ok()?);
     Some(())
 }
 

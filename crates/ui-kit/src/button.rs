@@ -16,9 +16,12 @@ use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::Action;
+use flieder_egui::ControlLayout;
+use flieder_egui::ViewTheme;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::focus;
 use crate::hover;
@@ -89,20 +92,52 @@ impl<'a> Button<'a> {
         self
     }
 
-    /// The id of the button when it is shown in `ui`.
+    /// Stable identity for the action scope or the fixed caption.
     pub(crate) fn id(&self, ui: &Ui) -> Id {
         ui.make_persistent_id(self.key)
     }
 
-    /// The width of the button when it is shown.
+    /// Measures the action with the same profile used to draw it.
+    pub(crate) fn action_width(&self, ui: &Ui, kit: &Kit) -> f32 {
+        self.action(ui, kit)
+            .map_or_else(|| self.width(ui, kit), |action| action.width(ui))
+    }
+
+    /// Measures a fixed caption.
     pub(crate) fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
-        let font = kit.font(TextToken::Body);
+        let font = ControlLayout::new(ui, ControlRole::Action).font;
         let label = text::line(ui, self.label, font, f32::INFINITY);
-        label.size().x + 2.0 * kit.length(LengthToken::Space3)
+        (label.size().x + 2.0 * kit.length(LengthToken::Space3))
+            .max(kit.length(LengthToken::SizeTargetMin))
+    }
+
+    fn action(&self, ui: &Ui, kit: &Kit) -> Option<Action<'a>> {
+        let view = action_view(kit)?;
+        let id = self.id(ui);
+        let action = match self.variant {
+            ButtonVariant::Standard => Action::new(id, self.label),
+            ButtonVariant::Primary => Action::primary(id, self.label, &view.palette),
+            ButtonVariant::Destructive => Action::destructive(id, self.label),
+        };
+        let action = if self.role == Role::DefaultButton {
+            action.default_button()
+        } else {
+            action
+        };
+        Some(match self.shortcut {
+            Some(caption) => action.shortcut(caption),
+            None => action,
+        })
     }
 
     /// Adds the button to `ui`; the response tells when it was activated.
     pub fn show(self, ui: &mut Ui, kit: &Kit) -> Response {
+        if let Some(action) = self.action(ui, kit) {
+            let response = ui.add(action);
+            activate(ui, &response);
+            focus::reveal_input(ui, &response);
+            return response;
+        }
         let id = self.id(ui);
         let (response, label) = place(ui, kit, id, self.label);
         self.expose(ui, &response);
@@ -169,16 +204,31 @@ pub(crate) struct Face {
 
 /// Takes the room of the button `id` and follows what the user does with it.
 pub(crate) fn place(ui: &mut Ui, kit: &Kit, id: Id, label: &str) -> (Response, Arc<Galley>) {
-    let label = text::line(ui, label, kit.font(TextToken::Body), f32::INFINITY);
+    let layout = ControlLayout::new(ui, ControlRole::Action);
+    let label = text::line(ui, label, layout.font, f32::INFINITY);
     let padding = kit.length(LengthToken::Space3);
-    let height = kit.length(LengthToken::SizeControl);
-    let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));
+    let height = kit.length(LengthToken::SizeControl).max(layout.minimum.y);
+    let (_, rect) = ui.allocate_space(vec2(
+        (label.size().x + 2.0 * padding).max(kit.length(LengthToken::SizeTargetMin)),
+        height,
+    ));
     let response = ui.interact(rect, id, Sense::click());
+    activate(ui, &response);
+    (response, label)
+}
+
+pub(crate) fn action_view(kit: &Kit) -> Option<ViewTheme> {
+    if kit.pose().is_some() {
+        return None;
+    }
+    crate::style::view(kit)
+}
+
+pub(crate) fn activate(ui: &Ui, response: &Response) {
     if response.clicked() {
         response.request_focus();
         keys::take_activation(ui);
     }
-    (response, label)
 }
 
 /// Draws a button and what the pointer and the focus add to it.

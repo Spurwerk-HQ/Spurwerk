@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
+use eframe::egui::vec2;
 use glam::DVec2;
 use spwk_catalogue::api::Article;
 use spwk_geometry::api::Curve;
@@ -20,6 +21,7 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::LengthUnit;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_theme::api::LengthToken;
 use spwk_track::api::Journey;
 use spwk_track::api::Object;
 use spwk_track::api::TrackDistances;
@@ -107,6 +109,16 @@ pub(crate) struct ViewContext<'a> {
     pub(crate) surroundings: Surroundings<'a>,
 }
 
+impl ViewContext<'_> {
+    /// Reserves a header and three rows even when the controls above a table need to scroll.
+    pub(crate) fn table_space<R>(self, ui: &mut Ui, fill: impl FnOnce(&mut Ui) -> R) -> R {
+        const ROWS_WITH_HEADER: f32 = 4.0;
+        let least = ROWS_WITH_HEADER * self.kit.length(LengthToken::SizeRowDense);
+        let room = vec2(ui.available_width(), ui.available_height().max(least));
+        ui.allocate_ui(room, fill).inner
+    }
+}
+
 impl LayoutViews {
     pub(crate) const fn selection(&self) -> &Selection {
         &self.selection
@@ -141,8 +153,10 @@ impl LayoutViews {
     }
 
     /// Closes the context menu, because the user went on in another way.
-    pub(crate) const fn close_menu(&mut self) {
-        self.menu = None;
+    pub(crate) fn close_menu(&mut self, ui: &Ui) {
+        if let Some(menu) = self.menu.take() {
+            menu.place.close(ui);
+        }
     }
 
     /// Follows the Project before any view is shown.
@@ -260,8 +274,9 @@ impl LayoutViews {
 
     fn show_content(&mut self, ui: &mut Ui, panel: Panel, context: ViewContext<'_>) {
         if panel == Panel::Objects {
-            let request = self.objects.show(ui, context, &mut self.selection);
-            self.follow_request(request, panel, context.state);
+            let list = ScrollArea::vertical()
+                .show(ui, |ui| self.objects.show(ui, context, &mut self.selection));
+            self.follow_request(list.inner, panel, context.state);
             return;
         }
         if panel == Panel::Findings {
@@ -287,8 +302,9 @@ impl LayoutViews {
         }
         if panel == Panel::Catalogue {
             let layer = self.layer_of_new_track(&context.state.project);
-            let request = self.catalogue.show(ui, context, layer);
-            self.follow_catalogue(request);
+            let catalogue =
+                ScrollArea::vertical().show(ui, |ui| self.catalogue.show(ui, context, layer));
+            self.follow_catalogue(catalogue.inner);
             return;
         }
         if panel == Panel::Parts {

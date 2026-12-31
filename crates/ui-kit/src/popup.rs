@@ -57,16 +57,13 @@ mod tests {
     use crate::test_kit::harness;
 
     fn window() -> Harness<'static, ()> {
-        let menus = [Menu {
-            title: "File".to_owned(),
-            entries: Vec::new(),
-        }];
+        let menus = [crate::menu_bar::file_menu()];
         let more = Menu {
             title: "More".to_owned(),
             entries: Vec::new(),
         };
         harness(Platform::Windows, (), move |ui, kit, ()| {
-            MenuBar::new("bar", "Menu bar", &menus).show(ui, kit);
+            MenuBar::new("bar", "Menu bar", &menus, "Explain", "Close").show(ui, kit);
             let id = Id::unique("more");
             MenuButton { id, menu: &more }.show(ui, kit);
             DropDown::new("choice", "Choice", &["One", "Two"]).show(ui, kit, 0);
@@ -93,12 +90,20 @@ mod tests {
     }
 
     #[test]
+    fn assistive_activation_toggles_the_menu_title() {
+        let mut window = window();
+        let role = Role::MenuItem;
+        assert_eq!(is_open(&window, role, "File"), Some(false));
+        for expanded in [true, false] {
+            ask(&mut window, role, "File", Action::Click);
+            assert_eq!(is_open(&window, role, "File"), Some(expanded));
+            assert_eq!(window.query_by_role(Role::Menu).is_some(), expanded);
+        }
+    }
+
+    #[test]
     fn assistive_technology_expands_and_collapses() {
-        for (role, label) in [
-            (Role::MenuItem, "File"),
-            (Role::Button, "More"),
-            (Role::ComboBox, "Choice"),
-        ] {
+        for (role, label) in [(Role::Button, "More"), (Role::ComboBox, "Choice")] {
             let mut window = window();
             assert_eq!(is_open(&window, role, label), Some(false), "{label}");
             ask(&mut window, role, label, Action::Collapse);

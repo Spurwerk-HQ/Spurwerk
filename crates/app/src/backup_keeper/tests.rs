@@ -38,7 +38,7 @@ const FILES: [&str; DataPart::ALL.len()] = [
     "catalogue/mine/set.json",
     "prices/prices.json",
     "languages/nl-NL/language.toml",
-    "themes/night/theme.toml",
+    "themes/night/profile.theme.toml",
 ];
 
 /// One computer with its data root.

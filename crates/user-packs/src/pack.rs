@@ -19,7 +19,7 @@ pub struct PackShape {
     /// The name of the file that every pack has.
     pub manifest: &'static str,
     /// The endings of the files that belong to a pack, without the dot, each with the largest size
-    /// of such a file. Others are left alone.
+    /// of such a file. The template licences share the `txt` limit. Others are left alone.
     pub endings: &'static [(&'static str, ByteLimit)],
     /// The largest number of files.
     pub files: usize,
@@ -30,7 +30,10 @@ pub struct PackShape {
 impl PackShape {
     /// The largest size of the file called `name`, or `None` if it does not belong to a pack.
     pub(crate) fn size_of(&self, name: &str) -> Option<ByteLimit> {
-        let ending = Path::new(name).extension().and_then(OsStr::to_str)?;
+        let ending = match name {
+            "LICENSE-MIT" | "LICENSE-APACHE" => "txt",
+            _ => Path::new(name).extension().and_then(OsStr::to_str)?,
+        };
         let known = self.endings.iter().find(|(known, _)| *known == ending);
         known.map(|(_, size)| *size)
     }

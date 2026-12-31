@@ -202,3 +202,66 @@ fn different_values_take_a_new_one() {
     harness.run();
     assert_eq!(harness.state().value, Some(5.0));
 }
+
+#[test]
+fn the_shared_number_uses_the_host_unit_and_decimal_separator() {
+    use flieder_egui::inputs::Number;
+    use flieder_egui::inputs::NumberEvent;
+    use flieder_egui::inputs::Scale;
+
+    let mut app = harness(
+        Platform::Windows,
+        (String::new(), None),
+        |ui, _, (draft, last)| {
+            let scale = Scale::try_new(0.0..=100.0, 0.5)
+                .expect("valid range")
+                .with_step_aligned_pages();
+            let field = Number::new(Id::unique("radius"), "Radius", scale)
+                .unit(Plain.unit())
+                .placeholder(MESSAGES.no_value)
+                .clearable();
+            if let Some(event) = field.show_optional(
+                ui,
+                draft,
+                None,
+                |typed| Plain.read(typed),
+                |value| Plain.write(value),
+            ) {
+                *last = Some(event);
+            }
+        },
+    );
+    app.key_press(Key::Tab);
+    app.run();
+    let radius = app.get_by_role_and_label(Role::SpinButton, "Radius");
+    assert!(radius.is_focused());
+    radius.type_text("1,5");
+    app.run();
+    assert!(app.state().1.is_none());
+    app.key_press(Key::ArrowUp);
+    app.run();
+    assert_eq!(app.state().1, Some(NumberEvent::Commit(2.0)));
+}
+
+#[test]
+fn the_shared_number_keeps_a_missing_reading_empty() {
+    use flieder_egui::inputs::Number;
+
+    let mut app = harness(Platform::Windows, (), |ui, _, ()| {
+        let field = Number::try_stepped(Id::unique("radius"), "Radius", 0.5)
+            .expect("valid step")
+            .unit(Plain.unit())
+            .placeholder(MESSAGES.no_value);
+        field.read_only(ui, None, |value| Plain.write(value));
+    });
+    app.key_press(Key::Tab);
+    app.run();
+    app.key_press(Key::ArrowUp);
+    app.run();
+    let radius = app.get_by_role_and_label(Role::SpinButton, "Radius");
+    assert!(radius.is_focused());
+    let node = radius.accesskit_node().data();
+    assert!(node.is_read_only());
+    assert_eq!(node.numeric_value(), None);
+    assert_eq!(node.value(), Some(MESSAGES.no_value));
+}

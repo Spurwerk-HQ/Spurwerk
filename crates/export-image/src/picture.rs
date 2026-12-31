@@ -18,7 +18,6 @@ use spwk_document::api::Segment;
 use spwk_document_layout::api::Line;
 use spwk_document_layout::api::Mark;
 use spwk_document_layout::api::Page;
-use spwk_theme::api::PrintColour;
 
 use crate::canvas::Canvas;
 use crate::glyphs;
@@ -45,7 +44,7 @@ pub(crate) fn draw(
     let pixels_per_metre = density.per_metre(format);
     let scale = f64::from(pixels_per_metre) / MILLIMETRES_PER_METRE;
     let [width, height] = density.size(format);
-    let paper = PrintColour::Paper.colour();
+    let paper = page.palette.paper;
     let mut canvas = Canvas::new(width as usize, height as usize, paper);
     for item in &page.items {
         let (mut shape, colour) = match &item.mark {

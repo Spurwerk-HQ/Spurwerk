@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use flieder_design::Mode as ProfileMode;
 use spwk_shared_kernel::api::BoundedList;
 
 use crate::alias::FormerName;
@@ -12,7 +13,6 @@ use crate::contrast::ContrastProblem;
 use crate::error::ThemeError;
 use crate::fallback::GuardedToken;
 use crate::installed::InstalledTheme;
-use crate::pack::PackSource;
 use crate::pack::Reading;
 use crate::token_file::ThemePlace;
 
@@ -25,6 +25,17 @@ pub struct ThemeCheck {
     pub theme: Option<InstalledTheme>,
 }
 
+/// The selectable appearances affected by a theme warning.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FindingMode {
+    /// The author's Spurwerk settings.
+    ProfileDefault,
+    /// One independently selected Flieder palette.
+    Explicit(ProfileMode),
+    /// Dark also supplies the default when there is no Spurwerk extension.
+    DefaultAndDark,
+}
+
 /// Something that the author of a theme has to know.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ThemeFinding {
@@ -33,6 +44,8 @@ pub enum ThemeFinding {
     /// A base theme gives this token its value, because that of the theme would hide a safety control
     /// or a safety state.
     Replaced {
+        /// Where Spurwerk uses the value of a base theme.
+        mode: FindingMode,
         /// The token.
         token: GuardedToken,
         /// Where the theme sets it.
@@ -44,6 +57,8 @@ pub enum ThemeFinding {
     More,
     /// Two colours are too hard to tell apart.
     Contrast {
+        /// Where the pair falls below its minimum.
+        mode: FindingMode,
         /// The pair with its ratio.
         problem: ContrastProblem,
         /// Where the theme sets one of the two.
@@ -56,7 +71,7 @@ pub enum ThemeFinding {
 /// Its base theme may be the `default` one, one of the other `bundled` ones or one of `users`.
 #[must_use]
 pub fn check(
-    source: &PackSource<'_>,
+    source: &str,
     default: &InstalledTheme,
     bundled: &[InstalledTheme],
     users: &[InstalledTheme],
@@ -77,18 +92,31 @@ pub fn check(
     };
     let manifest = pack.manifest();
     let mut own = std::iter::once(default).chain(bundled);
-    if own.clone().any(|theme| theme.id() == manifest.id) {
+    if crate::bundled::reserved(&manifest.id)
+        || users
+            .iter()
+            .any(|theme| theme.id() != manifest.id && theme.id().eq_ignore_ascii_case(&manifest.id))
+    {
         problems.push(ThemeError::Taken(manifest.id.clone()));
     }
     let base = manifest.base.as_deref().unwrap_or(default.id());
     let other_users = users.iter().filter(|theme| theme.id() != manifest.id);
-    let Some(base) = own.by_ref().chain(other_users).find(|one| one.id() == base) else {
+    let Some(base) = own
+        .by_ref()
+        .chain(other_users)
+        .find(|one| one.id() == base && !one.inherits(&manifest.id, users))
+    else {
         problems.push(ThemeError::NoBase(base.to_owned()));
         return refused(problems);
     };
-    match InstalledTheme::based_on(base, pack) {
+    let default_mode = if pack.extended {
+        FindingMode::ProfileDefault
+    } else {
+        FindingMode::DefaultAndDark
+    };
+    match InstalledTheme::personal(default, bundled, base, pack) {
         Ok(theme) if problems.items().is_empty() => ThemeCheck {
-            findings: warnings(&theme, &places)
+            findings: warnings(&theme, &places, default_mode)
                 .into_iter()
                 .chain(former_names.into_iter().map(ThemeFinding::Renamed))
                 .collect(),
@@ -111,21 +139,45 @@ fn refused(problems: BoundedList<ThemeError>) -> ThemeCheck {
     }
 }
 
-fn warnings(theme: &InstalledTheme, places: &BTreeMap<String, ThemePlace>) -> Vec<ThemeFinding> {
-    let place = |token: &str| places.get(token).cloned();
-    let replaced = theme.replaced().iter().map(|token| ThemeFinding::Replaced {
-        token: *token,
-        place: place(token.name()),
-    });
-    let contrast = theme.contrast_problems().into_iter().map(|problem| {
-        let foreground = problem.foreground.iter().copied();
-        let mut tokens = foreground.chain([problem.background]);
-        ThemeFinding::Contrast {
-            place: tokens.find_map(|token| place(token.name())),
-            problem,
+fn warnings(
+    theme: &InstalledTheme,
+    places: &BTreeMap<String, ThemePlace>,
+    default_mode: FindingMode,
+) -> Vec<ThemeFinding> {
+    let explicit = ProfileMode::ALL
+        .into_iter()
+        .filter(|&mode| default_mode != FindingMode::DefaultAndDark || mode != ProfileMode::Dark)
+        .map(FindingMode::Explicit);
+    let mut findings = Vec::new();
+    for mode in std::iter::once(default_mode).chain(explicit) {
+        let palette = match mode {
+            FindingMode::ProfileDefault | FindingMode::DefaultAndDark => None,
+            FindingMode::Explicit(palette) => Some(palette),
+        };
+        let place = |token: &str| {
+            if mode != FindingMode::ProfileDefault {
+                return None;
+            }
+            places.get(token).cloned()
+        };
+        for &token in theme.replaced_for(palette) {
+            findings.push(ThemeFinding::Replaced {
+                mode,
+                token,
+                place: place(token.name()),
+            });
         }
-    });
-    replaced.chain(contrast).collect()
+        for problem in theme.contrast_problems_for(palette) {
+            let foreground = problem.foreground.iter().copied();
+            let mut tokens = foreground.chain([problem.background]);
+            findings.push(ThemeFinding::Contrast {
+                mode,
+                place: tokens.find_map(|token| place(token.name())),
+                problem,
+            });
+        }
+    }
+    findings
 }
 
 #[cfg(test)]
@@ -135,25 +187,21 @@ mod tests {
     use crate::error::ThemeProblem;
     use crate::installed::default_theme;
     use crate::limit::MAX_PROBLEMS;
+    use crate::manifest::MANIFEST_NAME;
     use crate::test_pack::MANIFEST;
+    use crate::test_pack::source;
     use crate::token::ColourToken;
-    use crate::token_file::TokenFile;
 
     fn checked(manifest: &str, tokens: &str) -> ThemeCheck {
         let dark = default_theme().unwrap();
         let bundled = bundled_themes(&dark).unwrap();
-        let source = PackSource {
-            manifest,
-            token_files: &[TokenFile {
-                name: "a.toml",
-                text: tokens,
-            }],
-        };
+        let source = source(manifest, tokens);
         check(&source, &dark, &bundled, &[])
     }
 
     fn place(line: usize) -> ThemePlace {
-        let file = "a.toml".to_owned();
+        let file = MANIFEST_NAME.to_owned();
+        let line = MANIFEST.lines().count() + line;
         ThemePlace { file, line }
     }
 
@@ -175,7 +223,7 @@ mod tests {
                 | ThemeFinding::Contrast { .. } => None,
             })
             .collect();
-        assert_eq!(lines, [2, 3, 5]);
+        assert_eq!(lines, [2, 3, 5].map(|n| place(n).line));
         assert_eq!(check.theme, None);
     }
 
@@ -204,7 +252,7 @@ mod tests {
         else {
             panic!("{:?}", check.findings);
         };
-        assert_eq!((file.as_str(), *line), ("a.toml", 2));
+        assert_eq!((file.as_str(), *line), (MANIFEST_NAME, place(2).line));
         assert!(matches!(problem, ThemeProblem::Syntax(_)));
     }
 
@@ -216,6 +264,7 @@ mod tests {
         );
         assert!(check.theme.is_some());
         let replaced = ThemeFinding::Replaced {
+            mode: FindingMode::ProfileDefault,
             token: GuardedToken::Colour(ColourToken::StatusError),
             place: Some(place(2)),
         };

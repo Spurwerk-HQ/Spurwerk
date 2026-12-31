@@ -22,12 +22,12 @@ use crate::containers;
 use crate::stage::Stage;
 
 /// The example that is open.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub(crate) enum Overlays {
     #[default]
     None,
     Dialog(DialogKind),
-    Toast,
+    Toast(Toast),
     Menu(MenuPlace),
 }
 
@@ -38,18 +38,23 @@ impl Overlays {
             let examples = [
                 (
                     MessageId::new("gallery-open-dialog"),
-                    Self::Dialog(DialogKind::Input),
+                    Some(DialogKind::Input),
                 ),
                 (
                     MessageId::new("gallery-open-confirmation"),
-                    Self::Dialog(DialogKind::Confirmation),
+                    Some(DialogKind::Confirmation),
                 ),
-                (MessageId::new("gallery-open-toast"), Self::Toast),
+                (MessageId::new("gallery-open-toast"), None),
             ];
             stage.cells(ui, &examples, |ui, (label, example)| {
                 let button = Button::new("open", &stage.text(label)).show(ui, stage.kit);
                 if button.clicked() {
-                    *self = example;
+                    *self = match example {
+                        Some(kind) => Self::Dialog(kind),
+                        None => Self::Toast(Toast::new(
+                            stage.text(MessageId::new("gallery-toast")).into_owned(),
+                        )),
+                    };
                 }
             });
             let label = stage.text(MessageId::new("gallery-context-menu"));
@@ -70,14 +75,12 @@ impl Overlays {
             Self::None => false,
             Self::Menu(place) => {
                 let menu = containers::menu(stage);
-                ContextMenu::new(place, &menu).show(ui, stage.kit) == MenuOutcome::Open
+                let explain = stage.text(MessageId::new("menu-explain"));
+                let dismiss = stage.text(MessageId::new("menu-dismiss-explanation"));
+                ContextMenu::new(place, &menu, &explain, &dismiss).show(ui) == MenuOutcome::Open
             }
             Self::Dialog(kind) => dialog(ui, stage, kind),
-            Self::Toast => {
-                let text = stage.text(MessageId::new("gallery-toast"));
-                let toast = Toast::new("gallery-toast", &text, &close);
-                toast.show(ui, stage.kit) == ToastState::Shown
-            }
+            Self::Toast(ref mut toast) => toast.show(ui, stage.kit, &close) == ToastState::Shown,
         };
         if !is_open {
             *self = Self::None;

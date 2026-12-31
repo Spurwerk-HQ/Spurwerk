@@ -61,6 +61,25 @@ pub enum SignalAspect {
     Unknown,
 }
 
+/// Draws a theme pattern between two points, using round dots for the unknown state.
+pub fn paint_pattern(
+    painter: &Painter,
+    kit: &Kit,
+    ends: [Pos2; 2],
+    stroke: Stroke,
+    token: PatternToken,
+) {
+    let pattern = kit.theme().pattern(token);
+    let (dash, gap) = (pattern.dash.get(), pattern.gap.get());
+    let shapes = if token == PatternToken::Dot {
+        let radius = stroke.width / 2.0;
+        Shape::dotted_line(&ends, stroke.color, dash + gap + radius, radius)
+    } else {
+        Shape::dashed_line(&ends, stroke, dash, gap)
+    };
+    painter.extend(shapes);
+}
+
 /// Draws track from one end to the other, which is the direction of travel, in this state.
 pub fn paint_track(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], state: TrackState) {
     let (width, colour) = match state {
@@ -72,24 +91,16 @@ pub fn paint_track(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], state:
         TrackState::Unknown => (ALERT_WIDTH, ColourToken::ControlPanelUnknown),
         TrackState::ShortCircuit => (ALERT_WIDTH, ColourToken::ControlPanelShortCircuit),
     };
+    if let Some(ground) = kit.safety_surface(colour) {
+        let border = kit.length(LengthToken::StrokeContrastBorder);
+        painter.line_segment([start, end], Stroke::new(width + 2.0 * border, ground));
+    }
     let stroke = Stroke::new(width, kit.colour(colour));
     match state {
         TrackState::ShuntingRoute => {
-            let pattern = kit.theme().pattern(PatternToken::Dash);
-            let (dash, gap) = (pattern.dash.get(), pattern.gap.get());
-            painter.extend(Shape::dashed_line(&[start, end], stroke, dash, gap));
+            paint_pattern(painter, kit, [start, end], stroke, PatternToken::Dash);
         }
-        TrackState::Unknown => {
-            let pattern = kit.theme().pattern(PatternToken::Dot);
-            let spacing = pattern.dash.get() + pattern.gap.get();
-            let radius = width / 2.0;
-            painter.extend(Shape::dotted_line(
-                &[start, end],
-                stroke.color,
-                spacing + radius,
-                radius,
-            ));
-        }
+        TrackState::Unknown => paint_pattern(painter, kit, [start, end], stroke, PatternToken::Dot),
         TrackState::Free
         | TrackState::TrainRoute
         | TrackState::Occupied
@@ -110,7 +121,7 @@ pub fn paint_track(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], state:
 /// Draws the arrow heads that point in the direction of travel.
 fn paint_chevrons(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], stroke: Stroke) {
     let along = (end - start).normalized() * kit.length(LengthToken::Space2);
-    let line = Stroke::new(kit.length(LengthToken::StrokeIcon), stroke.color);
+    let line = Stroke::new(spwk_theme::api::RAILWAY_STROKE, stroke.color);
     for share in CHEVRONS {
         let tip = start.lerp(end, share) + along / 2.0;
         let back = tip - along;
@@ -123,7 +134,10 @@ fn paint_chevrons(painter: &Painter, kit: &Kit, [start, end]: [Pos2; 2], stroke:
 fn paint_cue(painter: &Painter, kit: &Kit, centre: Pos2, mark: Mark, stroke: Stroke) {
     let side = kit.length(LengthToken::SizeIconSmall);
     let place = Rect::from_center_size(centre, Vec2::splat(side));
-    let ground = kit.colour(ColourToken::CanvasBackground);
+    let surface = (mark == Mark::Error)
+        .then(|| kit.safety_surface(ColourToken::ControlPanelShortCircuit))
+        .flatten();
+    let ground = surface.unwrap_or_else(|| kit.colour(ColourToken::CanvasBackground));
     painter.circle_filled(centre, side / 2.0 + stroke.width / 2.0, ground);
     mark::paint(painter, kit, place, mark, stroke.color);
 }
@@ -144,6 +158,11 @@ pub fn paint_signal(painter: &Painter, kit: &Kit, centre: Pos2, aspect: SignalAs
     ];
     match aspect {
         SignalAspect::Stop => {
+            kit.protect(
+                painter,
+                head.shrink(frame.width),
+                ColourToken::ControlPanelSignalStop,
+            );
             let lamp = lamp(ColourToken::ControlPanelSignalStop);
             painter.rect_filled(head.shrink(side / 2.0 - reach), 0.0, lamp);
         }
@@ -153,7 +172,7 @@ pub fn paint_signal(painter: &Painter, kit: &Kit, centre: Pos2, aspect: SignalAs
         }
         SignalAspect::Shunting => {
             let colour = ColourToken::ControlPanelSignalProceed;
-            let outline = kit.stroke(LengthToken::StrokeIcon, colour);
+            let outline = Stroke::new(spwk_theme::api::RAILWAY_STROKE, kit.colour(colour));
             painter.add(Shape::closed_line(triangle, outline));
         }
         SignalAspect::Caution => {

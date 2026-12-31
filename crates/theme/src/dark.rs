@@ -5,34 +5,9 @@
 
 use crate::error::ThemeError;
 use crate::pack::Pack;
-use crate::pack::PackSource;
 use crate::theme::Theme;
-use crate::token_file::TokenFile;
 
-/// Every token with its comment and its value.
-pub(crate) const TOKEN_FILES: [TokenFile<'static>; 4] = [
-    TokenFile {
-        name: "colours.toml",
-        text: include_str!("../themes/dark/colours.toml"),
-    },
-    TokenFile {
-        name: "layout.toml",
-        text: include_str!("../themes/dark/layout.toml"),
-    },
-    TokenFile {
-        name: "motion.toml",
-        text: include_str!("../themes/dark/motion.toml"),
-    },
-    TokenFile {
-        name: "typography.toml",
-        text: include_str!("../themes/dark/typography.toml"),
-    },
-];
-
-const SOURCE: PackSource<'static> = PackSource {
-    manifest: include_str!("../themes/dark/theme.toml"),
-    token_files: &TOKEN_FILES,
-};
+pub(crate) const SOURCE: &str = include_str!("../themes/dark/profile.theme.toml");
 
 /// The default theme, which sets every token.
 ///
@@ -50,7 +25,7 @@ fn resolve(pack: Pack) -> Result<Theme, ThemeError> {
 
 /// The pack of the default theme.
 pub(crate) fn pack() -> Result<Pack, ThemeError> {
-    Pack::parse(&SOURCE)
+    Pack::parse(SOURCE)
 }
 
 #[cfg(test)]
@@ -61,16 +36,8 @@ mod tests {
 
     /// The Dark theme with `old` replaced by `new` in its colours.
     fn changed(old: &str, new: &str) -> Result<Theme, ThemeError> {
-        let mut token_files = SOURCE.token_files.to_vec();
-        let colours = token_files.first_mut().unwrap();
-        assert!(colours.text.contains(old), "{old} is not in the theme");
-        let text = colours.text.replace(old, new);
-        colours.text = &text;
-        let source = PackSource {
-            manifest: SOURCE.manifest,
-            token_files: &token_files,
-        };
-        resolve(Pack::parse(&source)?)
+        assert!(SOURCE.contains(old), "{old} is not in the theme");
+        resolve(Pack::parse(&SOURCE.replace(old, new))?)
     }
 
     #[test]
@@ -87,17 +54,19 @@ mod tests {
 
     #[test]
     fn explains_every_token_in_a_comment() {
-        for file in SOURCE.token_files {
-            let mut group = "";
-            let mut previous = "";
-            for line in file.text.lines() {
-                if line.starts_with('[') {
-                    group = line;
-                } else if line.contains('=') && !line.starts_with('#') && group != "[palette]" {
-                    assert!(previous.starts_with("# "), "{}: {line}", file.name);
-                }
-                previous = line;
+        let mut group = "";
+        let mut previous = "";
+        for line in SOURCE.lines() {
+            if line.starts_with('[') {
+                group = line;
+            } else if line.contains('=')
+                && !line.starts_with('#')
+                && group.contains(".data.tokens.")
+                && !group.ends_with(".palette]")
+            {
+                assert!(previous.starts_with("# "), "{line}");
             }
+            previous = line;
         }
     }
 
@@ -121,5 +90,11 @@ mod tests {
         };
         assert_eq!(problem.foreground, [ColourToken::SafetyStopFill]);
         assert_eq!(problem.background, ColourToken::SurfacePanel);
+    }
+
+    #[test]
+    fn dark_matches_the_shared_brand() {
+        let theme = dark().unwrap();
+        assert_eq!(theme.brand_mode(), Some(flieder_design::Mode::Dark));
     }
 }

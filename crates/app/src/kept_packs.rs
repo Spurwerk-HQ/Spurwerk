@@ -8,8 +8,10 @@ use std::collections::BTreeMap;
 
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
+use spwk_ui::api::InstalledPack;
 use spwk_ui::api::PackState;
 use spwk_user_packs::api::PackContent;
+use spwk_user_packs::api::PackProblem;
 use spwk_user_packs::api::PackShape;
 
 use crate::user_packs;
@@ -33,6 +35,21 @@ pub(crate) struct Candidate<T> {
 }
 
 impl KeptPacks {
+    /// A remembered copy cannot authorise replacement of an unreadable profile on disk.
+    pub(crate) fn previous_profile(
+        &self,
+        installed: Option<&InstalledPack>,
+    ) -> Result<Option<&PackContent>, PackProblem> {
+        let Some(pack) = installed else {
+            return Ok(None);
+        };
+        if pack.state != PackState::Used || pack.version.is_empty() {
+            return Err(PackProblem::UnusableProfile);
+        }
+        let original = self.0.get(&pack.id).ok_or(PackProblem::UnusableProfile)?;
+        Ok(Some(original))
+    }
+
     /// Reads the packs in `folder`. The kept files take the place of those that cannot be used.
     pub(crate) fn read<T>(
         &self,

@@ -1,33 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The lines of a token file that set values.
+//! Source spans for token diagnostics within the validated portable document.
 
 use std::ops::Range;
 
+use flieder_design::ThemeDocumentError;
+use flieder_design::ThemeExtension;
 use spwk_shared_kernel::api::BoundedList;
 use spwk_shared_kernel::api::LineStarts;
+use spwk_shared_kernel::api::quoted;
+use toml::Spanned;
 use toml::de::DeTable;
 use toml::de::DeValue;
 
 use crate::error;
 use crate::error::ThemeError;
 use crate::error::ThemeProblem;
+use crate::limit::MAX_PROBLEMS;
+use crate::limit::MAX_TEXT_CHARS;
+use crate::manifest::MANIFEST_NAME;
+use crate::manifest::SCHEMA;
+use crate::manifest::Spurwerk;
 
 const COMPONENT: &str = "component";
 
-/// One file that sets tokens.
-#[derive(Clone, Copy, Debug)]
-pub struct TokenFile<'a> {
-    /// The name that messages use.
-    pub name: &'a str,
-    /// The text, in TOML.
-    pub text: &'a str,
-}
-
-/// A token file whose TOML is sound.
+/// A profile with the original spans of each group.
 pub(crate) struct Document<'a> {
-    file: &'a TokenFile<'a>,
     lines: LineStarts,
     table: DeTable<'a>,
 }
@@ -53,21 +52,56 @@ pub struct ThemePlace {
 }
 
 impl<'a> Document<'a> {
-    pub(crate) fn parse(file: &'a TokenFile<'a>) -> Result<Self, ThemeError> {
-        error::check_limits(file.name, file.text)?;
-        let table = DeTable::parse(file.text)
-            .map_err(|error| error::syntax(file.name, file.text, &error))?
+    pub(crate) fn parse(text: &'a str) -> Result<Self, ThemeError> {
+        error::check_limits(MANIFEST_NAME, text)?;
+        let table = DeTable::parse(text)
+            .map_err(|error| error::syntax(MANIFEST_NAME, text, &error))?
             .into_inner();
-        Ok(Self {
-            file,
-            lines: LineStarts::of(file.text),
+        let document = Self {
+            lines: LineStarts::of(text),
             table,
-        })
+        };
+        // Check the source schema before Flieder can upgrade it in memory.
+        if field(&document.table, "schema")
+            .and_then(DeValue::as_integer)
+            .and_then(|value| u32::from_str_radix(value.as_str(), value.radix()).ok())
+            != Some(SCHEMA)
+        {
+            return Err(document.error(0, ThemeProblem::Value("Flieder schema 2")));
+        }
+        Ok(document)
     }
 
-    /// The refusal of a pack for a problem at `offset`, in bytes, of this file.
-    fn error(&self, offset: usize, problem: ThemeProblem) -> ThemeError {
-        error::at_line(self.file.name, self.lines.line_at(offset), problem)
+    /// The refusal of the profile for a problem at `offset`, in bytes.
+    pub(crate) fn error(&self, offset: usize, problem: ThemeProblem) -> ThemeError {
+        error::at_line(MANIFEST_NAME, self.lines.line_at(offset), problem)
+    }
+
+    pub(crate) fn problem(&self, cause: &ThemeDocumentError) -> ThemeError {
+        let path = cause.location();
+        let problem = ThemeProblem::Syntax(quoted(&cause.to_string(), MAX_TEXT_CHARS));
+        if let Some(name) = path
+            .strip_prefix("$.extensions.")
+            .and_then(|path| path.strip_prefix(Spurwerk::NAMESPACE))
+            .and_then(|path| path.strip_prefix(".data.tokens."))
+            && let Some(entry) = self
+                .entries(&mut BoundedList::new(MAX_PROBLEMS))
+                .into_iter()
+                .find(|entry| entry.name() == name)
+        {
+            if entry.value.as_float().is_some() {
+                return entry.error(ThemeProblem::Value("a finite number"));
+            }
+            return entry.error(problem);
+        }
+        let offset = self.table.get(path).map_or(0, |value| value.span().start);
+        self.error(offset, problem)
+    }
+
+    fn tokens(&self) -> Option<&DeTable<'a>> {
+        let path = ["extensions", Spurwerk::NAMESPACE, "data", "tokens"];
+        path.into_iter()
+            .try_fold(&self.table, |table, key| field(table, key)?.as_table())
     }
 
     /// Every value of the file with its group; a value outside a group is a problem.
@@ -77,7 +111,10 @@ impl<'a> Document<'a> {
             let problem = ThemeProblem::Value(expected);
             problems.push(self.error(span.start, problem));
         };
-        for (group, content) in &self.table {
+        let Some(tokens) = self.tokens() else {
+            return entries;
+        };
+        for (group, content) in tokens {
             let Some(roles) = content.get_ref().as_table() else {
                 refuse(group.span(), "a group of tokens, such as `[surface]`");
                 continue;
@@ -127,7 +164,7 @@ impl Entry<'_> {
 
     pub(crate) fn place(&self) -> ThemePlace {
         ThemePlace {
-            file: self.document.file.name.to_owned(),
+            file: MANIFEST_NAME.to_owned(),
             line: self.document.lines.line_at(self.span.start),
         }
     }
@@ -135,4 +172,8 @@ impl Entry<'_> {
     pub(crate) fn error(&self, problem: ThemeProblem) -> ThemeError {
         self.document.error(self.span.start, problem)
     }
+}
+
+fn field<'a, 'text>(table: &'a DeTable<'text>, key: &str) -> Option<&'a DeValue<'text>> {
+    table.get(key).map(Spanned::get_ref)
 }

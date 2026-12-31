@@ -166,7 +166,7 @@ impl ObjectList {
                 translator,
                 selection,
             };
-            table.show(ui, context.kit, &shown, focused)
+            context.table_space(ui, |ui| table.show(ui, context.kit, &shown, focused))
         };
         let is_editable = context.state.access == ProjectAccess::Editable;
         let order = (self.sorted_by, self.direction);

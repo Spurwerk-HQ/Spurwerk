@@ -12,7 +12,6 @@ use spwk_shared_kernel::api::is_blank;
 use crate::convention::Conventions;
 use crate::error::LanguageError;
 use crate::languages::Languages;
-use crate::limit::MAX_TEXT_BYTES;
 use crate::number_mark;
 use crate::pack::Pack;
 use crate::value::Arguments;
@@ -78,20 +77,20 @@ impl Translator {
     }
 }
 
-/// The message in the language of `pack`, or `None` when it is missing, needs another variable, is
-/// blank or grows too long.
+/// The message in the language of `pack`, or `None` when it is missing, needs another variable, shows
+/// nothing or grows longer than `flieder-i18n` allows.
 fn format<'a>(
     pack: &'a Pack,
     id: MessageId,
     arguments: Option<&Arguments<'_>>,
 ) -> Option<Cow<'a, str>> {
-    let bundle = pack.bundle();
-    let pattern = bundle.get_message(id.as_str())?.value()?;
     let conventions = &pack.manifest().formats;
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
-    let mut errors = Vec::new();
-    let text = bundle.format_pattern(pattern, arguments.as_ref(), &mut errors);
-    if !errors.is_empty() || is_blank(&text) || text.len() > MAX_TEXT_BYTES {
+    let text = pack
+        .catalogue()
+        .format(id.as_str(), arguments.as_ref())
+        .ok()?;
+    if is_blank(&text) {
         return None;
     }
     Some(number_mark::resolve(text, conventions))

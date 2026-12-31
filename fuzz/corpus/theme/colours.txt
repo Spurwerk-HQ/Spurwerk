@@ -1,17 +1,28 @@
----
-[palette]
+schema = 2
+id = "Seed_1.2"
+name = "Seed"
+accent = "#008478"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "dark"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.palette]
 grey = "#121315"
-[surface]
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
 window = "palette.grey"
 panel = "surface.window"
-[text]
+[extensions."org.spurwerk.spurwerk".data.tokens.text]
 primary = "#E8E9EB80"
-[safety]
+[extensions."org.spurwerk.spurwerk".data.tokens.safety]
 stop-fill = "#5A0A12"
-[canvas]
+[extensions."org.spurwerk.spurwerk".data.tokens.canvas]
 background = "#FFFFFF"
----
-[control-panel]
+[extensions."org.spurwerk.spurwerk".data.tokens.control-panel]
 occupied = "#000000"
 short-circuit = "#B00000"
 signal-stop = "#B00000"

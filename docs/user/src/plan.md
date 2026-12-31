@@ -1,4 +1,4 @@
-# The track plan
+# The track plan {#the-track-plan}
 
 The panel *Track plan* in the workspace *Plan* shows your layout from above. You can lay track of the
 makers from the Catalogue, and draw track that belongs to no maker.

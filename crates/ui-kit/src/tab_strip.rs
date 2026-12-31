@@ -13,7 +13,11 @@ use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Orientation;
 use eframe::egui::accesskit::Role;
+use eframe::egui::emath::GuiRounding;
+use eframe::egui::style::ScrollAnimation;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -42,16 +46,6 @@ pub(crate) struct TabStrip<'a> {
     pub(crate) selected_style: TextToken,
     /// What the pointer does with a tab.
     pub(crate) pointer: TabPointer,
-    pub(crate) line: StripLine,
-}
-
-/// How the tabs stand.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum StripLine {
-    /// Beside each other above the panel.
-    Row,
-    /// Below each other, all this wide, at the left of the panel.
-    Column(f32),
 }
 
 /// What the pointer does with a tab.
@@ -83,15 +77,9 @@ impl TabStrip<'_> {
         };
         list.show(ui, |ui| {
             ui.accesskit_node_builder(ui.unique_id(), |node| {
-                node.set_orientation(match self.line {
-                    StripLine::Row => Orientation::Horizontal,
-                    StripLine::Column(_) => Orientation::Vertical,
-                });
+                node.set_orientation(Orientation::Horizontal);
             });
-            match self.line {
-                StripLine::Row => ui.horizontal(|ui| self.tabs(ui, kit, current)).inner,
-                StripLine::Column(_) => ui.vertical(|ui| self.tabs(ui, kit, current)).inner,
-            }
+            ui.horizontal(|ui| self.tabs(ui, kit, current)).inner
         })
     }
 
@@ -108,15 +96,12 @@ impl TabStrip<'_> {
             ui,
             tab.id,
             EventFilter {
-                horizontal_arrows: self.line == StripLine::Row,
-                vertical_arrows: self.line != StripLine::Row,
+                horizontal_arrows: true,
+                vertical_arrows: false,
                 ..EventFilter::default()
             },
         );
-        let (next, previous) = match self.line {
-            StripLine::Row => (Key::ArrowRight, Key::ArrowLeft),
-            StripLine::Column(_) => (Key::ArrowDown, Key::ArrowUp),
-        };
+        let (next, previous) = (Key::ArrowRight, Key::ArrowLeft);
         let count = self.tabs.len();
         let mut current = selected;
         if keys::take(ui, next) {
@@ -141,25 +126,25 @@ impl TabStrip<'_> {
 
     /// Draws the tabs and follows the pointer on them.
     fn tabs(&self, ui: &mut Ui, kit: &Kit, current: usize) -> StripInput {
-        ui.spacing_mut().item_spacing = Vec2::ZERO;
-        let room = match self.line {
-            StripLine::Row => self.room(ui, kit, current),
-            StripLine::Column(width) => {
-                let padding = kit.length(LengthToken::Space3);
-                TabRoom {
-                    padding,
-                    max_label: width - 2.0 * padding,
-                }
-            }
-        };
+        ui.spacing_mut().item_spacing = Vec2::splat(kit.length(LengthToken::Space2));
+        let room = self.room(ui, kit, current);
         let mut input = StripInput {
             current,
             clicked: None,
             dragged: None,
         };
         let mut focused = None;
+        // The scroll area snaps its content to physical pixels, while a dock edge can be fractional.
+        let scale = ui.pixels_per_point();
+        let visible = ui.clip_rect().round_to_pixels(scale).x_range();
         for (index, tab) in self.tabs.iter().enumerate() {
             let response = self.tab(ui, kit, *tab, room, index == current);
+            let target = response.rect.round_to_pixels(scale);
+            if response.has_focus()
+                && (!visible.contains(target.left()) || !visible.contains(target.right()))
+            {
+                response.scroll_to_me_animation(None, ScrollAnimation::none());
+            }
             if index == current && kit.shows_focus(ui, &response) {
                 focused = Some(response.rect);
             }
@@ -188,13 +173,22 @@ impl TabStrip<'_> {
 
     /// The room of each tab, so that all of them fit.
     fn room(&self, ui: &Ui, kit: &Kit, current: usize) -> TabRoom {
+        let layout = ControlLayout::new(ui, ControlRole::TextSegment);
         let width = |(index, tab): (usize, &Tab<'_>)| {
-            let font = kit.font(self.style(index == current));
+            let mut font = kit.font(self.style(index == current));
+            font.size = layout.font.size;
             text::line(ui, tab.name, font, f32::INFINITY).size().x
         };
+        let paddings = [LengthToken::Space3, LengthToken::Space1].map(|token| kit.length(token));
+        let target = kit.length(LengthToken::SizeTargetMin);
+        let gap = kit.length(LengthToken::Space2);
+        let space = self
+            .tabs
+            .iter()
+            .skip(1)
+            .fold(ui.available_width(), |rest, _| rest - gap);
         let labels = self.tabs.iter().enumerate().map(width).collect();
-        let paddings = [LengthToken::Space3, LengthToken::Space2].map(|token| kit.length(token));
-        TabRoom::share(ui.available_width(), labels, paddings)
+        TabRoom::share(space, labels, paddings, target)
     }
 
     fn tab(
@@ -206,14 +200,14 @@ impl TabStrip<'_> {
         is_selected: bool,
     ) -> Response {
         let padding = room.padding;
-        let font = kit.font(self.style(is_selected));
+        let layout = ControlLayout::new(ui, ControlRole::TextSegment);
+        let mut font = kit.font(self.style(is_selected));
+        font.size = layout.font.size;
         let label = text::line(ui, name, font, room.max_label);
-        let is_cut = label.elided;
-        let height = kit.length(LengthToken::SizeControl);
-        let width = match self.line {
-            StripLine::Row => label.size().x + 2.0 * padding,
-            StripLine::Column(width) => width,
-        };
+        let mut is_cut = label.elided;
+        let height = kit.length(LengthToken::SizeRowDense).max(layout.minimum.y);
+        let width = (label.size().x.min(room.max_label) + 2.0 * padding)
+            .max(kit.length(LengthToken::SizeTargetMin));
         let (_, rect) = ui.allocate_space(vec2(width, height));
         let sense = match self.pointer {
             TabPointer::Click => Sense::click(),
@@ -225,6 +219,7 @@ impl TabStrip<'_> {
             sense - Sense::FOCUSABLE
         };
         let response = ui.interact(rect, id, sense);
+        let rect = layout.surface(rect);
         response.widget_info(|| WidgetInfo::labeled(Role::Tab, ui.is_enabled(), name));
         ui.accesskit_node_builder(id, |node| node.set_selected(is_selected));
 
@@ -238,19 +233,22 @@ impl TabStrip<'_> {
         } else {
             ColourToken::TabLabelRest
         };
-        text::paint_line(
-            ui,
-            rect.shrink2(vec2(padding, 0.0)),
-            label,
-            kit.colour(content),
-        );
+        let place = rect.shrink2(vec2(padding, 0.0)).intersect(ui.clip_rect());
+        if place.width() >= kit.length(LengthToken::SizeIconSmall) {
+            let visible = if label.size().x > place.width() {
+                is_cut = true;
+                text::line(ui, name, kit.font(self.style(is_selected)), place.width())
+            } else {
+                label
+            };
+            text::paint_line(ui, place, visible, kit.colour(content));
+        } else {
+            is_cut = true;
+        }
         if is_selected {
             let mut bar = rect;
             let thickness = kit.length(LengthToken::StrokeSelectionIndicator);
-            match self.line {
-                StripLine::Row => bar.min.y = bar.max.y - thickness,
-                StripLine::Column(_) => bar.max.x = bar.min.x + thickness,
-            }
+            bar.min.y = bar.max.y - thickness;
             let colour = kit.colour(ColourToken::TabBarSelected);
             ui.painter().rect_filled(bar, 0.0, colour);
         }
@@ -273,7 +271,7 @@ struct TabRoom {
 impl TabRoom {
     /// Shares `available` among `labels` with the first of `paddings` at which nothing is cut, or
     /// else with the last one, where the longest labels are cut to the same width.
-    fn share(available: f32, mut labels: Vec<f32>, paddings: [f32; 2]) -> Self {
+    fn share(available: f32, mut labels: Vec<f32>, paddings: [f32; 2], target: f32) -> Self {
         labels.sort_by(f32::total_cmp);
         let mut room = Self {
             padding: 0.0,
@@ -288,11 +286,12 @@ impl TabRoom {
             let mut waiting = labels.iter().fold(0.0, |count, _| count + 1.0);
             for label in &labels {
                 let share = rest / waiting;
-                if *label > share {
-                    room.max_label = share;
+                let requested = label.max(target - 2.0 * padding);
+                if requested > share {
+                    room.max_label = share.max(0.0);
                     break;
                 }
-                rest -= label;
+                rest -= requested;
                 waiting -= 1.0;
             }
             if room.max_label.is_infinite() {
@@ -309,7 +308,7 @@ mod tests {
 
     #[test]
     fn a_narrow_row_first_takes_padding_and_then_cuts_the_longest_labels() {
-        let share = |available| TabRoom::share(available, vec![50.0, 10.0, 40.0], [12.0, 8.0]);
+        let share = |available| TabRoom::share(available, vec![50.0, 10.0, 40.0], [12.0, 8.0], 0.0);
         for (available, padding, max_label) in [
             (172.0, 12.0, f32::INFINITY),
             (171.0, 8.0, f32::INFINITY),

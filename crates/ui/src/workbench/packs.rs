@@ -8,6 +8,7 @@ use spwk_l10n::api::Language;
 use spwk_l10n::api::Languages;
 use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::ProfileChoice;
 
 use super::OpenDialog;
 use super::Workbench;
@@ -45,10 +46,20 @@ impl Workbench {
         let (default, others) = loaded.themes;
         self.themes = std::iter::once(default).chain(others).collect();
         let look = &mut self.preferences.look;
-        for chosen in [&mut look.theme, &mut look.light_theme, &mut look.dark_theme] {
+        for (chosen, mode) in [
+            (&mut look.theme, &mut look.theme_mode),
+            (&mut look.light_theme, &mut look.light_theme_mode),
+            (&mut look.dark_theme, &mut look.dark_theme_mode),
+        ] {
             let themes = &self.themes;
-            chosen.take_if(|id| !themes.iter().any(|theme| theme.id() == id));
+            if chosen
+                .take_if(|id| !themes.iter().any(|theme| theme.id() == id))
+                .is_some()
+            {
+                *mode = ProfileChoice::AsProfile;
+            }
         }
+
         if let Some(translator) = self.next_translator(&loaded.languages) {
             let chosen = &mut self.preferences.language;
             if chosen.as_deref().is_some_and(|tag| tag != translator.tag()) {

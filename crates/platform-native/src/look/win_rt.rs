@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use spwk_ports_platform::api::ColourScheme;
 use spwk_ports_platform::api::ContrastColours;
+use spwk_ports_platform::api::InputCapabilities;
 use spwk_ports_platform::api::LookAsker;
 use spwk_ports_platform::api::LookAsks;
 use spwk_ports_platform::api::PlatformContrast;
@@ -16,6 +17,8 @@ use spwk_ports_platform::api::PlatformMotion;
 use spwk_ports_platform::api::PlatformScheme;
 use spwk_ports_platform::api::Rgb;
 use spwk_ports_platform::api::TextScale;
+use windows::Devices::Input::PointerDevice;
+use windows::Devices::Input::PointerDeviceType;
 use windows::Foundation::TypedEventHandler;
 use windows::UI::Color;
 use windows::UI::ViewManagement::AccessibilitySettings;
@@ -25,8 +28,7 @@ use windows::UI::ViewManagement::UISettings;
 use windows::core::IInspectable;
 use windows::core::Result;
 
-/// How often the settings are read whose changes Windows does not tell, the width of the text
-/// cursor and whether things move.
+/// Refresh interval for pointer capabilities, caret width and motion without notifications.
 const SLOW_READ: Duration = Duration::from_secs(30);
 
 pub(super) fn follow(asks: &LookAsks, report: &mut dyn FnMut(PlatformLook) -> ControlFlow<()>) {
@@ -90,6 +92,7 @@ impl Settings {
             .map_or(TextScale::NORMAL, |factor| TextScale::new(factor as f32));
         let cursor_width = settings.CaretWidth().ok();
         PlatformLook {
+            input: pointers().unwrap_or_default(),
             scheme: foreground.map_or(PlatformScheme::Unreported, |colour| {
                 PlatformScheme::Prefers(scheme(rgb(colour)))
             }),
@@ -115,6 +118,32 @@ impl Settings {
     }
 }
 
+fn pointers() -> Result<InputCapabilities> {
+    let devices = PointerDevice::GetPointerDevices()?;
+    let kinds = (0..devices.Size()?).map(|i| devices.GetAt(i)?.PointerDeviceType());
+    capabilities(kinds)
+}
+
+fn capabilities(
+    devices: impl IntoIterator<Item = Result<PointerDeviceType>>,
+) -> Result<InputCapabilities> {
+    let mut precise = false;
+    let mut touch = false;
+    for device in devices {
+        match device? {
+            PointerDeviceType::Mouse | PointerDeviceType::Pen => precise = true,
+            PointerDeviceType::Touch => touch = true,
+            _ => return Ok(InputCapabilities::Unknown),
+        }
+    }
+    Ok(match (precise, touch) {
+        (true, true) => InputCapabilities::Hybrid,
+        (true, false) => InputCapabilities::Precise,
+        (false, true) => InputCapabilities::Touch,
+        (false, false) => InputCapabilities::Unknown,
+    })
+}
+
 const fn rgb(colour: Color) -> Rgb {
     [colour.R, colour.G, colour.B]
 }
@@ -138,5 +167,37 @@ mod tests {
     fn light_text_means_dark_programs() {
         assert_eq!(scheme([255, 255, 255]), ColourScheme::Dark);
         assert_eq!(scheme([0, 0, 0]), ColourScheme::Light);
+    }
+
+    #[test]
+    fn target_size_uses_the_complete_pointer_set() {
+        let mouse = PointerDeviceType::Mouse;
+        let pen = PointerDeviceType::Pen;
+        let touch = PointerDeviceType::Touch;
+        let unknown = PointerDeviceType(i32::MAX);
+        for (devices, expected) in [
+            (&[][..], InputCapabilities::Unknown),
+            (&[mouse], InputCapabilities::Precise),
+            (&[pen, mouse], InputCapabilities::Precise),
+            (&[touch, touch], InputCapabilities::Touch),
+            (&[mouse, touch], InputCapabilities::Hybrid),
+            (&[touch, pen], InputCapabilities::Hybrid),
+            (&[mouse, unknown], InputCapabilities::Unknown),
+            (&[unknown, mouse], InputCapabilities::Unknown),
+        ] {
+            assert_eq!(
+                capabilities(devices.iter().copied().map(Ok)).unwrap(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn a_partial_device_list_is_never_precise() {
+        let devices = [
+            Ok(PointerDeviceType::Mouse),
+            Err(windows::core::Error::empty()),
+        ];
+        assert!(capabilities(devices).is_err());
     }
 }

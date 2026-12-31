@@ -212,6 +212,9 @@ pub(crate) fn source_messages() -> Result<Vec<PlacedMessage>, LanguageError> {
 }
 
 #[cfg(test)]
+mod flieder;
+
+#[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
     use std::collections::BTreeSet;

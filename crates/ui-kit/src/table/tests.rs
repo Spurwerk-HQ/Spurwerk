@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod indexed;
+
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -177,7 +179,10 @@ fn the_nodes_are_a_grid_of_rows_and_cells() {
     let cell = harness.get_by_role_and_label(Role::GridCell, "10 mm");
     let cell = cell.accesskit_node();
     assert_eq!(cell.data().is_selected(), Some(true));
-    assert_eq!(cell.data().position_in_set(), Some(2));
+    assert_eq!(cell.data().position_in_set(), Some(1));
+    assert_eq!(row.data().position_in_set(), Some(1));
+    let first = harness.get_by_role_and_label(Role::GridCell, "Track 0");
+    assert_eq!(first.accesskit_node().data().position_in_set(), Some(0));
     harness.get_by_role_and_label(Role::ColumnHeader, "Name, sorted");
     harness.get_by_role_and_label(Role::ColumnHeader, "Length");
 }
@@ -240,6 +245,12 @@ fn the_current_cell_stays_with_its_object_after_sorting() {
     harness.state_mut().is_reversed = true;
     harness.run();
     assert_eq!(current(&harness).as_deref(), Some("Track 1"));
+    let cell = harness.get_by_role_and_label(Role::GridCell, "Track 1");
+    let position = harness.state().row_of(1);
+    assert_eq!(
+        cell.accesskit_node().data().position_in_set(),
+        Some(position)
+    );
 }
 
 #[test]
@@ -289,7 +300,10 @@ fn a_long_table_asks_only_for_the_rows_in_view() {
     let mut harness = table(100_000);
     enter(&mut harness, &[Key::End]);
     assert_eq!(current(&harness).as_deref(), Some("Track 99999"));
-    let last = harness.get_by_label("Track 99999").rect();
+    let last = harness.get_by_label("Track 99999");
+    assert_eq!(last.accesskit_node().data().position_in_set(), Some(99_999));
+    assert_eq!(last.accesskit_node().data().size_of_set(), Some(100_000));
+    let last = last.rect();
     let above = harness.get_by_label("Track 99998").rect();
     assert!((last.top() - above.bottom()).abs() < 0.01);
     assert!(last.bottom() <= harness.ctx.content_rect().bottom() + 0.5);
@@ -316,4 +330,65 @@ fn columns_whose_titles_do_not_fit_are_left_out_from_the_end() {
         *harness.state()
     });
     assert_eq!(counts, [2, 1, 1]);
+}
+
+/// The table is taller than its panel, with more rows than fit in the table.
+fn short_panel() -> Harness<'static, (Desk, Rect)> {
+    let mut harness = harness(
+        Platform::Windows,
+        (Desk::new(8), Rect::NOTHING),
+        |ui, kit, (desk, panel)| {
+            let row = kit.length(LengthToken::SizeRowDense);
+            let area = ScrollArea::vertical().max_height(row * 1.5);
+            let shown = area.show(ui, |ui| {
+                ui.set_height(row * 4.0);
+                let focused = desk.focused.map(|id| desk.row_of(id));
+                let table = Table::new("table", "Objects", &COLUMNS, "Selected");
+                if let Some(request) = table.show(ui, kit, desk, focused) {
+                    desk.follow(request);
+                }
+            });
+            *panel = shown.inner_rect;
+        },
+    );
+    harness.run();
+    harness
+}
+
+fn assert_in_view(harness: &Harness<'_, (Desk, Rect)>, label: &str) {
+    let panel = harness.state().1;
+    let cell = harness.get_by_label(label).rect();
+    assert!(
+        panel.contains_rect(cell),
+        "{label} at {cell:?} outside {panel:?}"
+    );
+}
+
+#[test]
+fn scrolling_to_a_cell_reveals_it_in_the_panel() {
+    let mut harness = short_panel();
+    harness.get_by_label("Track 1").scroll_to_me();
+    harness.run();
+    assert_in_view(&harness, "Track 1");
+    assert_eq!(harness.state().0.requests, []);
+}
+
+#[test]
+fn the_current_cell_stays_in_view_in_a_scrolling_panel() {
+    let mut harness = short_panel();
+    for (key, label) in [
+        (Key::Tab, "Track 0"),
+        (Key::ArrowDown, "Track 1"),
+        (Key::ArrowDown, "Track 2"),
+        (Key::ArrowDown, "Track 3"),
+        (Key::ArrowDown, "Track 4"),
+        (Key::End, "Track 7"),
+        (Key::Home, "Track 0"),
+        (Key::ArrowUp, "Name"),
+        (Key::ArrowDown, "Track 0"),
+    ] {
+        harness.key_press(key);
+        harness.run();
+        assert_in_view(&harness, label);
+    }
 }

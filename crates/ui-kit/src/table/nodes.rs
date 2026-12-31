@@ -74,7 +74,7 @@ impl Shown<'_> {
 
     /// Describes the rows in view and the current one; returns what was asked of them.
     pub(super) fn show_row_nodes(
-        &self,
+        &mut self,
         ui: &mut Ui,
         in_view: &[(usize, Rect)],
         place: impl Fn(usize) -> Rect,
@@ -96,7 +96,7 @@ impl Shown<'_> {
     }
 
     fn show_row_node(
-        &self,
+        &mut self,
         ui: &mut Ui,
         row: usize,
         rect: Rect,
@@ -105,7 +105,7 @@ impl Shown<'_> {
         let is_selected = self.rows.is_selected(row);
         let describe = |node: &mut accesskit::Node| {
             node.set_row_index(row);
-            node.set_position_in_set(row + 1);
+            node.set_position_in_set(row);
             node.set_size_of_set(self.rows.count());
             node.set_selected(is_selected);
             if is_selected {
@@ -124,6 +124,15 @@ impl Shown<'_> {
         let mut asked = None;
         for (column, text) in texts.iter().enumerate() {
             let id = self.cell_id(row, column);
+            // The inner scroll area consumes egui scroll requests even for a row already in it.
+            if self.body.contains_rect(rect) && is_asked(&ui, id, Action::ScrollIntoView) {
+                ui.input_mut(|input| {
+                    input.consume_accesskit_action_requests(id, |request| {
+                        request.action == Action::ScrollIntoView
+                    });
+                });
+                self.panel_target = Some(rect);
+            }
             show_cell(&ui, id, self.cell(rect, column), Role::GridCell, text);
             ui.accesskit_node_builder(id, |node| {
                 describe(node);

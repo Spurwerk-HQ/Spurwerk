@@ -9,6 +9,7 @@ mod pictures;
 mod preview;
 mod preview_images;
 mod printed;
+mod titles;
 
 pub(crate) use self::preview_images::PreviewImages;
 
@@ -18,6 +19,7 @@ use eframe::egui::Ui;
 use spwk_attachment::api::Attachment;
 use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
+use spwk_document::api::Edition;
 use spwk_document::api::PageFormat;
 use spwk_document::api::PixelDensity;
 use spwk_document_builder::api::PlanColours;
@@ -45,8 +47,8 @@ use spwk_ui_kit::api::ActionKind;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogKind;
 use spwk_ui_kit::api::DialogOutcome;
+use spwk_ui_kit::api::EditResponse;
 use spwk_ui_kit::api::Kit;
-use spwk_ui_kit::api::TextField;
 
 use crate::choice::Choice;
 use crate::dialog_columns;
@@ -96,11 +98,14 @@ pub(crate) struct ExportDialog {
     /// The place among the formats of the content.
     format: usize,
     page: PageFormat,
+    edition: Edition,
     density: PixelDensity,
     /// The chosen scale; the largest that fits takes its place where it does not.
     scale: Option<Scale>,
     colours: PlanColours,
     title: Option<String>,
+    sheet_title: String,
+    saved_sheet_title: String,
     /// The tag of the language that the user chose in place of that of the window.
     language: Option<String>,
     /// Whether the images of the notes are on a plan of several pages.
@@ -123,10 +128,13 @@ impl ExportDialog {
             content: first.unwrap_or(ExportedContent::TrackPlan),
             format: 0,
             page: PageFormat::default(),
+            edition: Edition::default(),
             density: PixelDensity::default(),
             scale: None,
             colours: PlanColours::default(),
             title: None,
+            sheet_title: String::new(),
+            saved_sheet_title: String::new(),
             language: None,
             has_pictures: Marked::Yes,
             data: None,
@@ -147,11 +155,13 @@ impl ExportDialog {
         let outcome = Dialog::new("export", &title, &cancel)
             .kind(DialogKind::Preview)
             .action(ActionKind::Default, &choose_file, ())
-            .show(ui, context.kit, |ui| {
+            .show_with_editor(ui, context.kit, |ui| {
+                let mut editor = EditResponse::default();
                 dialog_columns::show(ui, context.kit, |ui, side| match side {
-                    DialogSide::Choices => self.choices(ui, context),
+                    DialogSide::Choices => editor = self.choices(ui, context),
                     DialogSide::Preview => self.preview(ui, context, ui.available_width()),
                 });
+                editor
             });
         match outcome {
             DialogOutcome::Open => DialogOutcome::Open,
@@ -165,10 +175,15 @@ impl ExportDialog {
         }
     }
 
-    fn choices(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
+    fn choices(&mut self, ui: &mut Ui, context: ExportContext<'_>) -> EditResponse {
         let translator = context.translator;
         let text = |id| translator.text(id).into_owned();
         self.title_field(ui, context);
+        let editor = if self.content == ExportedContent::TrackPlan {
+            self.sheet_title_field(ui, context)
+        } else {
+            EditResponse::default()
+        };
         self.descriptions(ui, context);
         let contents = context.exporters.contents(context.listed);
         let contents = contents
@@ -202,28 +217,7 @@ impl ExportDialog {
                 self.plan(ui, context);
             }
         }
-    }
-
-    /// Asks for the title that the Project lacks (ADR-0013 rule 9).
-    fn title_field(&mut self, ui: &mut Ui, context: ExportContext<'_>) {
-        let Some(Format::Document(exporter)) = self.format(context.exporters) else {
-            return;
-        };
-        if !context.project.settings().title().trim().is_empty() {
-            return;
-        }
-        let translator = context.translator;
-        let label = translator.text(MessageId::new("export-document-title"));
-        let hint = translator.text(MessageId::new("export-title-advised"));
-        let needed = translator.text(MessageId::new("export-title-needed"));
-        let shown = self.title.as_deref().unwrap_or_default();
-        let is_refused = shown.trim().is_empty() && exporter.findings == FindingPolicy::Refuse;
-        let field = TextField::new("title", &label)
-            .hint(&hint)
-            .error(is_refused.then_some(needed.as_ref()));
-        if let Some(title) = field.show(ui, context.kit, shown) {
-            self.title = Some(title);
-        }
+        editor
     }
 
     /// Asks for what stands for the images on the plan (ADR-0013 rule 9).
@@ -320,6 +314,7 @@ impl ExportDialog {
             content: self.content,
             language: self.language(context).to_owned(),
             page: self.page,
+            edition: self.edition,
             density: self.density,
             scale: self.scale,
             pages: exporter.pages,
@@ -328,6 +323,14 @@ impl ExportDialog {
                 notes: self.notes(exporter.pages),
             },
             title: self.title.clone(),
+            sheet_title: match self.content {
+                ExportedContent::TrackPlan => {
+                    (!self.sheet_title.trim().is_empty()).then(|| self.sheet_title.clone())
+                }
+                ExportedContent::PartsList
+                | ExportedContent::ListedParts
+                | ExportedContent::PartsComparison => None,
+            },
             descriptions: self.descriptions.clone(),
         };
         let kept = kept.filter(|kept| kept.job == job);
@@ -350,7 +353,7 @@ impl ExportDialog {
             },
             Format::Document(exporter) => {
                 let printed = self.printed(context)?;
-                printed.layout.as_ref()?;
+                printed.layout.as_ref().ok()?;
                 let is_open = !printed.document.check().is_empty();
                 if exporter.findings == FindingPolicy::Refuse && is_open {
                     return None;

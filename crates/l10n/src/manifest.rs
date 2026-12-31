@@ -10,6 +10,7 @@ use spwk_shared_kernel::api::TomlTooDeep;
 use spwk_shared_kernel::api::check_toml_depth;
 use spwk_shared_kernel::api::is_blank;
 use spwk_shared_kernel::api::is_plain_line;
+use unic_langid::LanguageIdentifier;
 
 use crate::convention::Conventions;
 use crate::error;
@@ -117,7 +118,7 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, LanguageError> {
         return Err(wrong(text, "a language pack of schema 1"));
     }
     let manifest: Manifest = read(text)?;
-    if !is_tag(&manifest.tag) {
+    if !is_tag(&manifest.tag) || !is_usual(&manifest.tag) {
         return Err(wrong_tag(text));
     }
     if manifest.fallback.len() > MAX_FALLBACKS || !manifest.fallback.iter().all(|tag| is_tag(tag)) {
@@ -164,6 +165,12 @@ fn is_shown(name: &str) -> bool {
 fn is_tag(tag: &str) -> bool {
     let is_part = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-';
     tag.len() <= MAX_NAME_CHARS && tag.bytes().all(is_part) && is_portable(tag)
+}
+
+/// Whether `tag` is a language tag in its usual form.
+fn is_usual(tag: &str) -> bool {
+    let parsed = tag.parse::<LanguageIdentifier>();
+    parsed.is_ok_and(|parsed| parsed == tag)
 }
 
 /// The refusal of a manifest whose tag is none.

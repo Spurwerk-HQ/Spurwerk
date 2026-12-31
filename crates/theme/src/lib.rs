@@ -22,6 +22,9 @@ mod manifest;
 mod opposites;
 mod pack;
 mod print;
+mod profile;
+#[cfg(test)]
+mod profile_tests;
 mod setting;
 mod size_limits;
 mod system_contrast;

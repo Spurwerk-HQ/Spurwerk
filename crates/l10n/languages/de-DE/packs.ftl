@@ -5,7 +5,7 @@
 
 command-packs = Themes und Sprachen …
 packs-title = Themes und Sprachen
-packs-hint = Wähle eine ZIP-Datei oder in einem Ordner die Datei theme.toml oder language.toml. Spurwerk zeigt erst, was es gefunden hat, und installiert dann.
+packs-profile-hint = Wähle eine ZIP-Datei oder in einem Ordner die Datei profile.theme.toml oder language.toml. Spurwerk zeigt erst, was es gefunden hat, und installiert dann.
 packs-empty = Noch ist kein Theme und keine Sprache hinzugefügt.
 packs-name = Name
 packs-kind = Art
@@ -47,9 +47,11 @@ pack-warning = Warnung
 pack-note = Hinweis
 pack-place = { $file }, Zeile { $line }
 
-pack-value-replaced = { $token } würde ein Sicherheitselement oder einen Sicherheitszustand verbergen, deshalb gilt der Wert des Basis-Themes.
+pack-default-and-dark = Profilvorgabe und Dunkel
+pack-mode-value-replaced = { $mode } — { $token } würde ein Sicherheitselement oder einen Sicherheitszustand verbergen. Spurwerk verwendet den Wert des Basis-Themes.
 pack-renamed-token = { $former } heißt jetzt { $token }. Es funktioniert weiterhin.
-pack-low-contrast = { $foreground } auf { $background } hat einen Kontrast von { $ratio } zu 1; nötig sind { $minimum } zu 1.
+pack-mode-low-contrast = { $mode } — { $foreground } auf { $background } hat einen Kontrast von { $ratio } zu 1. Erforderlich sind mindestens { $minimum } zu 1.
+pack-mode-just-below-contrast = { $mode } — Der Kontrast von { $foreground } auf { $background } liegt knapp unter { $minimum } zu 1, dem erforderlichen Mindestwert.
 pack-no-font = Auf diesem Computer gibt es keine Schrift namens { $family }. Zeichen, die den Schriften von Spurwerk fehlen, erscheinen als Kästchen.
 pack-right-to-left = Dieser Text läuft von rechts nach links. Spurwerk kann ihn noch nicht in der richtigen Reihenfolge zeigen.
 pack-unknown-variable = Die Meldung { $message } benutzt { $variable }, was Spurwerk ihr nicht mitgibt.

@@ -5,18 +5,10 @@
 
 use eframe::egui::AsIdSalt;
 use eframe::egui::IdSalt;
-use eframe::egui::Sense;
-use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
-use eframe::egui::WidgetInfo;
-use eframe::egui::accesskit::Role;
-use eframe::egui::vec2;
-use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
+use flieder_egui::progress;
 
 use crate::kit::Kit;
-use crate::text;
 
 const WHOLE: u8 = 100;
 
@@ -41,39 +33,18 @@ impl<'a> ProgressBar<'a> {
     }
 
     /// Adds the bar to `ui` below its text; more than 100 per cent counts as 100.
-    pub fn show(self, ui: &mut Ui, kit: &Kit, percent: u8) {
+    pub fn show(self, ui: &mut Ui, _kit: &Kit, percent: u8) {
         let percent = percent.min(WHOLE);
-        let id = ui.make_persistent_id(self.key);
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
-            let style = (TextToken::Body, ColourToken::TextPrimary);
-            text::paragraph(ui, kit, id.with("text"), self.text, style);
-
-            let height = kit.length(LengthToken::Space1);
-            let (_, place) = ui.allocate_space(vec2(ui.available_width(), height));
-            let share = f32::from(percent) / f32::from(WHOLE);
-            let done = place.with_max_x(place.left() + place.width() * share);
-            let border = kit.stroke(LengthToken::StrokeHairline, ColourToken::ProgressBorder);
-            let painter = ui.painter();
-            painter.rect_filled(place, 0.0, kit.colour(ColourToken::ProgressTrack));
-            painter.rect_filled(done, 0.0, kit.colour(ColourToken::ProgressFill));
-            painter.rect_stroke(place, 0.0, border, StrokeKind::Outside);
-
-            let bar = ui.interact(place, id, Sense::hover());
-            let role = Role::ProgressIndicator;
-            bar.widget_info(|| WidgetInfo::labeled(role, true, self.label));
-            ui.accesskit_node_builder(id, |node| {
-                node.set_min_numeric_value(0.0);
-                node.set_max_numeric_value(WHOLE.into());
-                node.set_numeric_value(percent.into());
-                node.set_value(self.text);
-            });
+        ui.push_id(self.key, |ui| {
+            let fraction = f32::from(percent) / f32::from(WHOLE);
+            progress::show_task(ui, fraction, self.label, self.text)
         });
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use eframe::egui::accesskit::Role;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;
 

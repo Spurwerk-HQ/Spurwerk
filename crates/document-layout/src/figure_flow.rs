@@ -14,6 +14,7 @@ use spwk_document::api::Path;
 use spwk_document::api::Segment;
 use spwk_document::api::Shape;
 use spwk_document::api::Stroke;
+use spwk_theme::api::PrintColour;
 use spwk_theme::api::PrintText;
 
 use crate::element::Role;
@@ -43,7 +44,7 @@ impl Flow<'_> {
         for _ in 0..lines {
             needed.y += font::line_height(PrintText::Body);
         }
-        let room = self.format.content_size() + DVec2::splat(TOLERANCE);
+        let room = self.content_size + DVec2::splat(TOLERANCE);
         if !needed.cmple(room).all() {
             return Err(LayoutError::FigureTooLarge);
         }
@@ -79,6 +80,21 @@ impl Flow<'_> {
     }
 
     pub(crate) fn draw_all(&mut self, drawing: &Drawing, at: DVec2, owner: Owner) {
+        // Technical colours and tints are calibrated against white, also in dark documents.
+        let far = at + drawing.size;
+        let edge = Path {
+            start: at,
+            segments: vec![
+                Segment::Line(DVec2::new(far.x, at.y)),
+                Segment::Line(far),
+                Segment::Line(DVec2::new(at.x, far.y)),
+            ],
+        };
+        let plate = FilledArea {
+            edge,
+            colour: PrintColour::Paper.colour(),
+        };
+        self.draw(Owner::Artifact(Artifact::Layout), Mark::Area(plate));
         self.shapes(&drawing.shapes, at, None, owner);
     }
 

@@ -67,13 +67,17 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsP
     let preferences = Preferences {
         language: settings.language.clone(),
         look: LookPreferences {
+            control_size: settings.control_size,
             following: match settings.follows_system {
                 Some(false) => Following::Off,
                 Some(true) | None => Following::On,
             },
             theme: settings.theme.clone(),
+            theme_mode: settings.theme_mode,
             light_theme: settings.light_theme.clone(),
+            light_theme_mode: settings.light_theme_mode,
             dark_theme: settings.dark_theme.clone(),
+            dark_theme_mode: settings.dark_theme_mode,
             motion: match settings.reduced_motion {
                 Some(true) => Motion::Reduced,
                 Some(false) | None => Motion::AsPlatform,
@@ -135,9 +139,13 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
             Following::On => None,
             Following::Off => Some(false),
         },
+        control_size: look.control_size,
         theme: look.theme.clone(),
+        theme_mode: look.theme_mode,
         light_theme: look.light_theme.clone(),
+        light_theme_mode: look.light_theme_mode,
         dark_theme: look.dark_theme.clone(),
+        dark_theme_mode: look.dark_theme_mode,
         reduced_motion: match look.motion {
             Motion::AsPlatform => None,
             Motion::Reduced => Some(true),
@@ -188,6 +196,7 @@ fn length_id(unit: LengthUnit) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use spwk_ports_platform::api::ProfileChoice;
     use spwk_store_settings::api::StoredArrangement;
     use spwk_store_settings::api::StoredMonitor;
     use spwk_store_settings::api::StoredPlace;
@@ -203,10 +212,14 @@ mod tests {
         let settings = Settings {
             language: Some("de-DE".to_owned()),
             follows_system: Some(false),
-            theme: Some("dark".to_owned()),
-            light_theme: Some("light".to_owned()),
-            dark_theme: Some("dimmed".to_owned()),
+            theme: Some("own".to_owned()),
+            theme_mode: ProfileChoice::Dark,
+            light_theme: Some("own".to_owned()),
+            light_theme_mode: ProfileChoice::LightContrast,
+            dark_theme: Some("own".to_owned()),
+            dark_theme_mode: ProfileChoice::DarkContrast,
             reduced_motion: Some(true),
+            control_size: spwk_ports_platform::api::ControlSize::Compact,
             scale: Some(125),
             shortcuts: shortcuts.into(),
             window: Some(StoredPlace {

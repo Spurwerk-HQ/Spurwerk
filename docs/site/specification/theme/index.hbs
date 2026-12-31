@@ -1,31 +1,36 @@
 {{!-- SPDX-License-Identifier: GPL-3.0-or-later --}}
 {{!-- SPDX-FileCopyrightText: The Spurwerk contributors --}}
 <!DOCTYPE html>
-<html lang="{{language}}">
+<html lang="{{language}}" dir="ltr" data-flieder-forced-colors="system-screen" data-flieder-page="a4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
 <title>{{chapter_title}} – Spurwerk specifications</title>
 <link rel="icon" type="image/svg+xml" href="{{path_to_root}}../assets/icon.svg">
 <link rel="stylesheet" href="{{path_to_root}}../assets/tokens.css">
+<link rel="stylesheet" href="{{path_to_root}}../assets/flieder-tokens.css">
+<link rel="stylesheet" href="{{path_to_root}}../assets/flieder.css">
 <link rel="stylesheet" href="{{path_to_root}}../assets/guide.css">
+<script src="{{path_to_root}}../assets/flieder-input.js" defer></script>
+<script src="{{path_to_root}}../assets/appearance.js" defer></script>
 <link rel="stylesheet" href="{{path_to_root}}../assets/site.css">
 </head>
-<body>
+<body class="flieder">
 <a class="skip-link" href="#content">Skip to the content</a>
 <header class="bar">
-<a class="guide-title" href="{{path_to_root}}../index.html"><img class="logo" src="{{path_to_root}}../assets/logo.svg" alt="Spurwerk"></a>
+<a class="logo-link" href="{{path_to_root}}../index.html"><img class="logo" src="{{path_to_root}}../assets/logo.svg" alt="Spurwerk"><span>Spurwerk</span></a>
 <nav class="site-links" aria-label="Website">
 <a href="{{path_to_root}}index.html">Specifications</a>
 <a href="{{path_to_root}}../legal-notice.html">Legal notice</a>
 <a href="{{path_to_root}}../privacy.html">Privacy</a>
 </nav>
+@APPEARANCE@
 </header>
 <main id="content" tabindex="-1">
 <article>
 {{{content}}}
 </article>
 </main>
+<footer class="site-footer">Spurwerk by <strong>greluc</strong></footer>
 </body>
 </html>

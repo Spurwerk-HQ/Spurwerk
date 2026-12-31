@@ -1,12 +1,18 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
 tests of [10](10-components-actions.md). The notice band is in [16](16-safety-controls.md) §6.
 Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to §2.9 and parts 01
 §7, 02 §7 and §8 and 03 §3 of the research.
+
+Apply the [density rules](05-layout-and-density.md#2-density-and-targets) to narrow
+groups. Keep the menu reachable and let an overflowing strip scroll to the focused tab.
+Use the full accessible name and tooltip for an abbreviated tab. A shared overflow
+chooser and responsive panes require a compatible Flieder UI release. Preserve the
+saved docking arrangement as the window changes size.
 
 ## 1. Window and docked panel
 
@@ -25,7 +31,7 @@ Sources: R-UI-1, R-UI-2, the [synthesis](../research/05-synthesis.md) §2.6 to �
 | Platform profile | Native decorations and caption buttons; no custom title bar (part 02 §7). Under Wayland the compositor places floating panel windows, and a header released over another of the app's windows docks there only when the compositor reports the pointer's enter within 250 ms, as Mutter does; otherwise it floats, and "Move to…" moves it (O-89, ADR-0040 rule 2). Every window can go full screen on a monitor the user chooses, as the paragraphs below this table say (R-UI-30) |
 | Text | Panel titles are nouns |
 | Motion | None for docking; `motion.normal` for a collapsing panel, none under reduced motion |
-| egui | eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator without a name, so `ui-kit` gives the window and every panel the role and name above (O-37) and draws separators of its own. eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); until an egui release carries the fix, docking is the accessible way, a row of the register of egui deviations ([08](08-component-format.md) §2) records the gap, and while the main window's AccessKit adapter is active, floating a panel shows a notice in the notice band, announced politely, that the window cannot be read yet and that docking brings the panel back, until the user dismisses it (O-92, ADR-0049) |
+| egui | **Integration target.** Flieder UI panels in eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033). **Current implementation.** eframe windows, each floating panel window a native viewport of its own; `egui_tiles` for the docking layout (ADR-0033); egui 0.38.0 leaves the window's node unnamed, so Orca announces the window only as "frame" ([emilk/egui#9328](https://github.com/emilk/egui/issues/9328)), and exposes its panels as unnamed panes and each resize handle as a focusable separator without a name, so `ui-kit` gives the window and every panel the role and name above (O-37) and draws separators of its own. eframe 0.38.1 gives only the main window an AccessKit adapter, so a floating panel window exposes no node below its title bar ([emilk/egui#9342](https://github.com/emilk/egui/issues/9342)); until an egui release carries the fix, docking is the accessible way, a row of the register of egui deviations ([08](08-component-format.md) §2) records the gap, and while the main window's AccessKit adapter is active, floating a panel shows a notice in the notice band, announced politely, that the window cannot be read yet and that docking brings the panel back, until the user dismisses it (O-92, ADR-0049) |
 | Tests | Standard, plus the docking check of ADR-0033 on Windows, X11 and Wayland, under XWayland for the setting of ADR-0040 rule 3, and on macOS once a Mac is available (O-74); under Wayland also on KWin for the drop by the pointer's enter; the tree test checks every window's tree, and once egui gives floating windows an adapter, a test asserts one for every open window (O-92) |
 | Sources | R-UI-1, R-UI-2, R-UI-30; part 02 §7 and §8 item 4 |
 
@@ -46,6 +52,16 @@ window, and the choice stays until the user goes into or leaves full screen.
 
 ## 2. Tabs
 
+Use the shared Flieder workspace bar with a 3 dip navigation marker.
+In Dark this marker is lime. A local view uses a tinted surface and a
+separate 3 dip selection marker. Keep full names available on narrow strips.
+Use one header for identity, navigation and status where space permits.
+Protect the minimum size of safety controls before fitting any other content.
+Keep 240 dip for the project summary when sharing the header with navigation.
+Where the row cannot fit, keep the full title in the native window frame.
+Allow the docking area to occupy the remaining window on wide displays.
+The inspector keeps its own splitter and may move to another window.
+
 | Field | Content |
 |---|---|
 | Purpose | Switches between views of the same level inside a panel or dialog |
@@ -61,7 +77,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | Short nouns; when the row is still too narrow, the longest labels truncate with an ellipsis and show in full in the tooltip |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | The settings pages use `Choices::pages` with vertical tabs or a named selector. Docked panels use shared panel tabs where they fit and retain native windows. |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -72,7 +88,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
 | Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both; with pages, which a page list (§2) names |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 360 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip, with pages 640 dip and with a preview 960 dip where the window has room; a dialog with pages is at least 448 dip high inside where the window has room, so that it keeps its size from page to page; these widths grow with the platform's text scale ([04](04-typography.md) §6); content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field, which in a dialog with pages is their list, or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
@@ -82,7 +98,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | Button order ([13](13-patterns.md) §2) |
 | Text | The title asks or names the task; buttons name outcomes, never OK, Yes or No ([07](07-writing-style.md)) |
 | Motion | `motion.normal` to open; none under reduced motion |
-| egui | A widget of our own in `ui-kit` on egui's modal layer, below the safety controls' layer ([16](16-safety-controls.md) §2); egui 0.38.0's `Modal` is a `Dialog` without a name and without the modal flag ([emilk/egui#9085](https://github.com/emilk/egui/issues/9085)), so `ui-kit` names it from the title, marks it modal and gives it its place on the screen (O-37). egui drops the focus of the widget behind a modal layer; `ui-kit` gives it back in the frame after the dialog closed |
+| egui | **Integration target.** A Flieder UI dialog in a modal layer below the safety controls' layer ([16](16-safety-controls.md) §2). **Current implementation.** A widget of our own in `ui-kit` on egui's modal layer, below the safety controls' layer ([16](16-safety-controls.md) §2); egui 0.38.0's `Modal` is a `Dialog` without a name and without the modal flag ([emilk/egui#9085](https://github.com/emilk/egui/issues/9085)), so `ui-kit` names it from the title, marks it modal and gives it its place on the screen (O-37). egui drops the focus of the widget behind a modal layer; `ui-kit` gives it back in the frame after the dialog closed |
 | Tests | Standard, plus focus return and the safety controls staying operable while it is open |
 | Sources | Part 02 §7 and §8 item 5; part 03 §3.4 |
 
@@ -103,11 +119,16 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | Labels without colon ([07](07-writing-style.md)); units as in the number field |
 | Motion | None |
-| egui | A layout of our own in `ui-kit`; egui 0.38.0's `heading` is a plain label ([emilk/egui#9086](https://github.com/emilk/egui/issues/9086)), so `ui-kit` gives section headings the `Heading` role (O-37) |
+| egui | A Flieder UI layout composed in `ui-kit`. egui 0.38.0's `heading` is a plain label ([emilk/egui#9086](https://github.com/emilk/egui/issues/9086)), so Flieder UI gives section headings the `Heading` role (O-37) |
 | Tests | Standard, plus the multiple-selection states |
 | Sources | Part 03 §3.1; R-UI-25 |
 
 ## 5. Table and list
+
+Design D uses a 4 dip marker followed by 1 dip of space at the leading
+edge of selected rows. Reserve the same space in every row and the header.
+Emphasise the first text identifier. Expose both the selection state and
+the localised selection description, clearing both on deselection.
 
 | Field | Content |
 |---|---|
@@ -119,12 +140,12 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Component tokens | `component.table.row-hover` → `surface.hover`; `component.table.row-selected` → `selection.fill`; `component.table.text-selected` → `selection.on-fill`; `component.table.indicator` → `selection.indicator`; `component.table.header` → `text.secondary` |
 | Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row; Delete removes the selected rows where the table allows it; Up from the first row leads to the titles, where Enter or Space sorts |
 | Pointer and touch | A click selects; a click on a header sorts. In a choice table a click, Space and Enter choose the row or leave it out and change no other row, and Shift chooses the rows on the way as well |
-| Accessibility | With selection: `Grid`, `Row`, `GridCell` and `ColumnHeader`, selected on the row and on each of its cells; a list `ListBox` and `ListBoxOption`. Without selection: `Table`, `Row`, `Cell` and `ColumnHeader`; a list `List` and `ListItem`. Rows and cells have a label of their own. The sort direction as property and in words in the header's label. The full row count even when rows are drawn on demand: as row count and row index, and as size of the set and position in it, which is all that Windows and Linux pass on today; on macOS neither reaches VoiceOver. Corrected 2026-12-23: `Table`, `Row` and `Cell` lose the selected state on Windows, and `List` is no selection container (accesskit_windows 0.35.3, accesskit_consumer 0.39.3) |
+| Accessibility | With selection: `Grid`, `Row`, `GridCell` and `ColumnHeader`, selected on the row and on each of its cells; a list `ListBox` and `ListBoxOption`. Without selection: `Table`, `Row`, `Cell` and `ColumnHeader`; a list `List` and `ListItem`. Rows and cells have a label of their own. The sort direction as property and in words in the header's label. Expose the full row count even when drawing rows on demand. Corrected 2026-12-29: use the same zero-based index for `row_index` and [`position_in_set`](https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/accesskit/src/lib.rs#L2308-L2317) in AccessKit 0.25.2. The index must be smaller than `size_of_set`. Windows and Linux pass on the set size and position; on macOS neither reaches VoiceOver. Corrected 2026-12-23: `Table`, `Row` and `Cell` lose the selected state on Windows, and `List` is no selection container (accesskit_windows 0.35.3, accesskit_consumer 0.39.3) |
 | Announcements | None |
 | Platform profile | The modifier for adding to the selection |
 | Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip. A panel whose rows open a form with everything leaves out the last columns while the titles do not fit |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, chosen by @greluc on 2026-12-23 (04 §10), which shares rows, selection and keyboard code with the tree (§6). Rows and cells take their ids from the object, not from the index, so focus stays with the object after sorting. The table holds one focus and names the current cell or row as active descendant, because egui drops the focus of a widget it does not draw. Checked with NVDA, Narrator and Orca once built (O-37). No crate fits: egui_extras 0.38.1's table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)) |
+| egui | Implement the custom table chosen by @greluc on 2026-12-23 (04 §10) in Flieder UI. Share rows, selection and keyboard code with the tree (§6). Rows and cells take their ids from the object, not from the index, so focus stays with the object after sorting. The table holds one focus and names the current cell or row as active descendant, because egui drops the focus of a widget it does not draw. Checked with NVDA, Narrator and Orca once built (O-37). The reviewed egui_extras 0.38.1 table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)) |
 | Tests | Standard, plus 100 000 rows for speed and the row count |
 | Sources | [04](04-typography.md) §4; [05](05-layout-and-density.md) §2 |
 
@@ -145,7 +166,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | As the table |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | A custom Flieder UI widget composed in `ui-kit` |
 | Tests | Standard |
 | Sources | Part 02 §6.2 (the Tree role on each platform) |
 
@@ -156,7 +177,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Purpose | Lasting states of the whole app: the backend label, warnings such as a missing external stop input, the last message, the pointer's coordinates |
 | Anatomy | Segments separated by hairlines |
 | Variants | One per window that has a toolbar |
-| Sizes | Height `size.row-dense`; text `type.caption`, numbers `type.number-caption` |
+| Sizes | Non-interactive segments use the line height of `type.caption` or `type.number-caption` with `space.1` padding. Keep full targets for actions and scroll the workspace separately from status and safety controls. |
 | States | A segment with a warning shows the warning symbol and text |
 | Component tokens | `component.status-bar.fill` → `surface.window`; `component.status-bar.text` → `text.secondary`; a warning segment's text → `text.primary` |
 | Keyboard | Its links and buttons are in the Tab order of the window's last region |
@@ -166,7 +187,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | Short; coordinates in the Project's units |
 | Motion | None |
-| egui | A layout of our own in `ui-kit`; its live node keeps a fixed id ([13](13-patterns.md) §10) |
+| egui | A Flieder UI status bar whose live node keeps a fixed id ([13](13-patterns.md) §10) |
 | Tests | Standard |
 | Sources | [16](16-safety-controls.md) §4 and §7 |
 
@@ -187,7 +208,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | Name, then the shortcut in the platform's notation, sentence case |
 | Motion | `motion.fast` to appear; none under reduced motion |
-| egui | egui's tooltip, styled in `ui-kit` |
+| egui | A Flieder UI tooltip |
 | Tests | Standard, plus WCAG 2.2 SC 1.4.13 (dismissible, hoverable, persistent) |
 | Sources | Part 02 §7 and §8 item 16 |
 
@@ -208,7 +229,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Platform profile | None |
 | Text | "Exporting… 40 %" |
 | Motion | The busy mark turns with `motion.slow` per step; under reduced motion it is a static mark beside the text "Working" ([06](06-motion.md) §4) |
-| egui | A widget of our own in `ui-kit`; the busy form is built with the first action that needs it |
+| egui | Flieder `progress::show_task` receives the fraction, task name and localised progress text. |
 | Tests | Standard, plus the reduced-motion form |
 | Sources | Part 03 §3.5 |
 
@@ -228,8 +249,8 @@ window, and the choice stays until the user goes into or leaves full screen.
 | Announcements | Polite |
 | Platform profile | Stays as long as the platform's message duration where it is reported, otherwise `delay.toast` (part 02 §8 item 18) |
 | Text | One sentence; the action a verb |
-| Motion | `motion.normal` to slide in; none under reduced motion |
-| egui | A widget of our own in `ui-kit`, at the trailing bottom corner of the window |
+| Motion | Show immediately, with no transition, at every motion setting |
+| egui | A Flieder UI toast placed by `ui-kit` at the trailing bottom corner of the window |
 | Tests | Standard, plus pausing and the message log entry |
 | Sources | Part 02 §8 item 18 |
 

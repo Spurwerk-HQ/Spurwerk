@@ -41,6 +41,7 @@ use crate::key_map::KeyMap;
 use crate::language_fonts::LanguageFonts;
 use crate::layout_views::LayoutViews;
 use crate::look::Look;
+use crate::look::TouchStart;
 use crate::menu_reach::MenuReach;
 use crate::pack_flow::PackFlow;
 use crate::platform_menus::PlatformMenus;
@@ -237,22 +238,26 @@ impl Workbench {
     /// The factor by which everything in the windows is larger than the display makes it.
     pub(crate) fn zoom(&self) -> f32 {
         let scale = self.trial.scale.unwrap_or(self.preferences.scale);
-        scale.factor() * self.look.zoom()
+        self.look.zoom(scale.factor())
     }
 
     /// Draws the window's content and follows what the user does with it.
     ///
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
-        if self.look.follow(ui) {
+        let touch = TouchStart::in_viewport(ui);
+        let await_input = touch.is_some() || !self.docks.arrangement().floating.is_empty();
+        if !await_input && self.look.follow(ui, None) {
             self.apply_look(ui);
         }
         self.update_title(ui);
         self.project.guard_closing(ui);
         self.views.follow(self.project.state());
-        let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
-        if self.platform_menus.is_some() {
+        let defer_help = self.platform_menus.is_none()
+            && !is_modal
+            && ui.input(|input| input.key_pressed(eframe::egui::Key::F1));
+        let command = if self.platform_menus.is_some() {
             let reach = if is_modal {
                 MenuReach::BehindDialog
             } else if self.types_beside || ui.text_edit_focused() {
@@ -260,20 +265,27 @@ impl Workbench {
             } else {
                 MenuReach::Everything
             };
-            command = self.follow_platform_menus(ui, reach);
+            self.follow_platform_menus(ui, reach)
         } else {
-            if !is_modal {
-                command = self.pressed_command(ui);
+            let chosen = self.menu_bar(ui);
+            if is_modal || defer_help {
+                chosen
+            } else {
+                chosen.or_else(|| self.pressed_command(ui))
             }
-            command = self.menu_bar(ui).or(command);
-        }
+        };
         let answer = self.floating_notice.show(ui, &self.kit, &self.translator);
         if answer == Some(FloatingNotice::Unwanted) {
             self.preferences.floating_notice = FloatingNotice::Unwanted;
             self.note_change(ui);
         }
-        let started = self.workspace_tabs(ui, monitors);
-        if let Some(command) = command.or(started) {
+        let events = self.workspace_tabs(ui, monitors);
+        let help = if defer_help {
+            self.pressed_command(ui)
+        } else {
+            None
+        };
+        if let Some(command) = command.or(events.command).or(help) {
             self.run(ui, command, monitors);
         }
 
@@ -312,6 +324,9 @@ impl Workbench {
         }
         self.follow_recent_projects(ui);
         self.save_when_quiet(ui);
+        if await_input && self.look.follow(ui, touch.or(events.touch)) {
+            self.apply_look(ui);
+        }
     }
 
     /// Gives the window the name of the Project, also for assistive technology.

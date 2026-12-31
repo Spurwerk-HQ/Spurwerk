@@ -5,6 +5,18 @@
 //!
 //! The crates of the UI share egui's types, since a component draws into an egui `Ui`.
 
+pub use flieder_egui::Density;
+pub use flieder_egui::Motion;
+pub use flieder_egui::design::Capabilities;
+pub use flieder_egui::design::DensityPreference;
+pub use flieder_egui::icons::Icon as WorkspaceIcon;
+pub use flieder_egui::inputs::Edit as DraftField;
+pub use flieder_egui::inputs::EditEvent;
+pub use flieder_egui::inputs::EditResponse;
+pub use flieder_egui::system::DisplayScale;
+pub use flieder_egui::tiles;
+pub use flieder_egui::workspace::dock_area;
+
 pub use crate::button::Button;
 pub use crate::button::ButtonVariant;
 pub use crate::check_box::CheckBox;
@@ -14,6 +26,7 @@ pub use crate::context_menu::MenuOutcome;
 pub use crate::context_menu::MenuPlace;
 pub use crate::control_panel::SignalAspect;
 pub use crate::control_panel::TrackState;
+pub use crate::control_panel::paint_pattern;
 pub use crate::control_panel::paint_signal;
 pub use crate::control_panel::paint_track;
 pub use crate::dialog::ActionKind;
@@ -25,6 +38,7 @@ pub use crate::field::LabelPlace;
 pub use crate::focus::hold as hold_keys;
 pub use crate::focus::is_visible as is_focus_visible;
 pub use crate::focus::paint_ring as paint_focus_ring;
+pub use crate::focus::reveal_input;
 pub use crate::font::FallbackFont;
 pub use crate::font::print_font;
 pub use crate::keys::take_with as take_key;
@@ -44,6 +58,8 @@ pub use crate::panel_group::focus_panel;
 pub use crate::paragraph::Paragraph;
 pub use crate::paragraph::ParagraphKind;
 pub use crate::platform::Platform;
+pub use crate::platform::prefers_light;
+pub use crate::platform::system_settings;
 pub use crate::pose::Pose;
 pub use crate::progress_bar::ProgressBar;
 pub use crate::radio_group::RadioGroup;
@@ -62,6 +78,7 @@ pub use crate::separator::SeparatorLine;
 pub use crate::shortcut_field::ShortcutField;
 pub use crate::shortcut_field::ShortcutInput;
 pub use crate::shortcut_input::take_shortcut;
+pub use crate::size_picker::SizePicker;
 pub use crate::slider::Slider;
 pub use crate::slider::SliderLine;
 pub use crate::status_symbol::Status;

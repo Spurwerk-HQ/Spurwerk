@@ -11,18 +11,17 @@ use eframe::egui::Rect;
 use eframe::egui::Response;
 use eframe::egui::Ui;
 use eframe::egui::accesskit::Action;
-use eframe::egui::accesskit::Role;
+use flieder_egui::collections::MenuPlace as Anchor;
+use flieder_egui::navigation::Bar;
+use flieder_egui::navigation::ContextMenuOutcome;
+use flieder_egui::navigation::Event;
+use flieder_egui::navigation::close_context_menu;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 
-use crate::container::Container;
-use crate::floating_list;
-use crate::floating_list::PressedOutside;
-use crate::focus;
 use crate::keys;
-use crate::kit::Kit;
-use crate::menu_list::MenuList;
-use crate::state;
+use crate::menu_bar::Target;
+use crate::menu_bar::commands;
 
 #[cfg(test)]
 mod tests;
@@ -32,16 +31,8 @@ mod tests;
 pub struct MenuPlace {
     /// The element that gets the focus back.
     owner: Id,
-    rect: Rect,
-    way: AskedBy,
-}
-
-/// How the user asked for the menu.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum AskedBy {
-    Pointer,
-    /// The first item takes the focus.
-    Keyboard,
+    anchor: Anchor,
+    requested_at: u64,
 }
 
 impl MenuPlace {
@@ -54,8 +45,8 @@ impl MenuPlace {
             let at = owner.interact_pointer_pos().or(owner.hover_pos())?;
             return Some(Self {
                 owner: owner.id,
-                rect: Rect::from_pos(at),
-                way: AskedBy::Pointer,
+                requested_at: ui.ctx().cumulative_pass_nr(),
+                anchor: Anchor::Pointer(at),
             });
         }
         let by_key = owner.has_focus()
@@ -67,16 +58,25 @@ impl MenuPlace {
             let seen = seen.filter(Rect::is_positive);
             Self {
                 owner: owner.id,
-                rect: seen.unwrap_or(Rect::from_pos(owner.rect.center())),
-                way: AskedBy::Keyboard,
+                requested_at: ui.ctx().cumulative_pass_nr(),
+                anchor: Anchor::Keyboard(seen.unwrap_or(Rect::from_pos(owner.rect.center()))),
             }
         })
+    }
+
+    /// Discards an open menu when a different command changes the view.
+    pub fn close(self, ui: &Ui) {
+        close_context_menu(ui, self.owner.with("context-menu"));
     }
 
     /// The point of the pointer, unless the user asked without it.
     #[must_use]
     pub fn pointed(&self) -> Option<Pos2> {
-        (self.way == AskedBy::Pointer).then_some(self.rect.min)
+        if let Anchor::Pointer(at) = self.anchor {
+            Some(at)
+        } else {
+            None
+        }
     }
 }
 
@@ -97,54 +97,41 @@ pub enum MenuOutcome {
 pub struct ContextMenu<'a> {
     place: MenuPlace,
     menu: &'a Menu,
+    explain: &'a str,
+    dismiss: &'a str,
 }
 
-/// The current item; none after the pointer opened the menu.
-#[derive(Clone, Copy)]
-struct Current(Option<usize>);
-
 impl<'a> ContextMenu<'a> {
-    /// The menu that was asked for at `place`; its title is its name.
-    pub const fn new(place: MenuPlace, menu: &'a Menu) -> Self {
-        Self { place, menu }
+    /// Uses the original target and localised names for the explanation controls.
+    pub const fn new(place: MenuPlace, menu: &'a Menu, explain: &'a str, dismiss: &'a str) -> Self {
+        Self {
+            place,
+            menu,
+            explain,
+            dismiss,
+        }
     }
 
-    /// Shows the menu above everything else in the window of `ui`.
+    /// Presents the same menu until the user chooses or dismisses it.
     #[must_use]
-    pub fn show(self, ui: &Ui, kit: &Kit) -> MenuOutcome {
-        let owner = self.place.owner;
-        let list = MenuList {
-            id: owner.with("context-menu"),
-            menu: self.menu,
-        };
-        let current = state::take(ui, list.id);
-        let first = (self.place.way == AskedBy::Keyboard).then_some(0);
-        let Current(item) = current.unwrap_or(Current(first));
-        if keys::take_cancel(ui, kit) || keys::take(ui, Key::Tab) {
-            focus::move_to(ui, owner);
+    pub fn show(self, ui: &Ui) -> MenuOutcome {
+        let place = self.place;
+        let Some(opener) = ui.ctx().read_response(place.owner) else {
+            place.close(ui);
             return MenuOutcome::Closed;
-        }
-        let item = list.follow_keys(ui, item);
-        if item.is_none() {
-            focus::hold(ui, owner, focus::ALL_KEYS);
-        }
-        let holder = Container {
-            id: list.id,
-            role: Role::Menu,
-            name: &self.menu.title,
         };
-        let rows = |ui: &mut Ui| list.show(ui, kit, item);
-        let shown = floating_list::show_at(ui, kit, self.place.rect, holder, rows);
-        match shown {
-            Some((Some(command), _)) => {
-                focus::move_to(ui, owner);
-                MenuOutcome::Chosen(command)
+        let request = (place.requested_at == ui.ctx().cumulative_pass_nr()).then_some(place.anchor);
+        let items = commands(self.menu);
+        let bar = Bar::new(place.owner.with("context-menu"), &self.menu.title, &items)
+            .focus_disabled()
+            .without_pointer_preselection()
+            .reason_actions(self.explain, self.dismiss);
+        match bar.context_menu_for(ui, &opener, request) {
+            ContextMenuOutcome::Open => MenuOutcome::Open,
+            ContextMenuOutcome::Chosen(Event::Activate(Target::Command(id))) => {
+                MenuOutcome::Chosen(id)
             }
-            Some((None, PressedOutside(true))) => MenuOutcome::Closed,
-            Some((None, PressedOutside(false))) | None => {
-                state::keep(ui, list.id, Current(item));
-                MenuOutcome::Open
-            }
+            ContextMenuOutcome::Closed | ContextMenuOutcome::Chosen(_) | _ => MenuOutcome::Closed,
         }
     }
 }

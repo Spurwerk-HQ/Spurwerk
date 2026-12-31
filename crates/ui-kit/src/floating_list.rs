@@ -17,10 +17,11 @@ use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::Availability;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::container::Container;
 use crate::focus;
@@ -50,23 +51,6 @@ pub(crate) fn show<T>(
     )
 }
 
-/// Shows a list like [`show`] beside `place`, which belongs to no element of its own.
-pub(crate) fn show_at<T>(
-    ui: &Ui,
-    kit: &Kit,
-    place: Rect,
-    list: Container<'_>,
-    rows: impl FnOnce(&mut Ui) -> T,
-) -> Option<(T, PressedOutside)> {
-    let popup = Popup::new(
-        list.id.with("popup"),
-        ui.ctx().clone(),
-        place,
-        ui.layer_id(),
-    );
-    show_popup(ui, kit, (popup, Rect::NOTHING), list, rows)
-}
-
 /// Shows `popup`, for which a press on `anchor` is none outside of it.
 fn show_popup<T>(
     ui: &Ui,
@@ -81,7 +65,7 @@ fn show_popup<T>(
         .close_behavior(PopupCloseBehavior::IgnoreClicks)
         .frame(frame(kit))
         .show(|ui| {
-            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space2);
             list.show(ui, rows)
         })?;
     let outside = ui.input(|input| {
@@ -104,11 +88,6 @@ pub(crate) fn scrolled<T>(ui: &mut Ui, kit: &Kit, rows: impl FnOnce(&mut Ui) -> 
         .max_height(height)
         .show(ui, rows)
         .inner
-}
-
-/// The width of the rows in a list that is as wide as its anchor.
-pub(crate) fn row_width(kit: &Kit, anchor: &Response) -> f32 {
-    anchor.rect.width() - frame(kit).total_margin().sum().x
 }
 
 fn frame(kit: &Kit) -> Frame {
@@ -139,20 +118,41 @@ impl Row<'_> {
     /// The width that shows the whole row.
     pub(crate) fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let measure = |part: &str| {
-            let font = kit.font(TextToken::Body);
+            let font = ControlLayout::new(ui, ControlRole::TableRow).font;
             text::line(ui, part, font, f32::INFINITY).size().x
         };
         let shortcut = self
             .shortcut
             .map_or(0.0, |part| kit.length(LengthToken::Space6) + measure(part));
-        text_offset(kit) + measure(self.label) + shortcut + kit.length(LengthToken::Space2)
+        let desired = text_offset(kit) + measure(self.label) + shortcut + kit.inset();
+        desired.min(ui.content_rect().width() - frame(kit).total_margin().sum().x)
     }
 
     /// Draws the row; `sense` tells whether it can have the focus.
     pub(crate) fn show(&self, ui: &mut Ui, kit: &Kit, width: f32, sense: Sense) -> Response {
-        let height = kit.length(LengthToken::SizeControl);
+        let layout = ControlLayout::new(ui, ControlRole::TableRow);
+        let room = width - text_offset(kit) - kit.inset();
+        let shortcut = self
+            .shortcut
+            .map(|keys| text::wrapped(ui, keys, layout.font.clone(), room));
+        let reserved = shortcut
+            .as_ref()
+            .map_or(0.0, |keys| keys.size().x + kit.length(LengthToken::Space6));
+        let label = text::wrapped(ui, self.label, layout.font.clone(), room);
+        let below = shortcut.is_some() && (label.size().x + reserved).round() > room.round();
+        let keys_height = shortcut.as_ref().map_or(0.0, |keys| keys.size().y);
+        let content_height = if below {
+            label.size().y + keys_height
+        } else {
+            label.size().y.max(keys_height)
+        };
+        let height = kit
+            .length(LengthToken::SizeRowDense)
+            .max(layout.minimum.y)
+            .max(content_height + 2.0 * ui.spacing().button_padding.y);
         let (_, rect) = ui.allocate_space(vec2(width, height));
         let response = ui.interact(rect, self.id, sense);
+        let rect = layout.surface(rect);
         let available = self.availability == Availability::Available;
         response.widget_info(|| WidgetInfo::labeled(self.role, available, self.label));
         if let Some(shortcut) = self.shortcut {
@@ -177,12 +177,14 @@ impl Row<'_> {
 
         place = rect;
         place.min.x += text_offset(kit);
-        place.max.x -= kit.length(LengthToken::Space2);
-        let font = kit.font(TextToken::Body);
-        let label = text::line(ui, self.label, font.clone(), place.width());
-        text::paint_line(ui, place, label, kit.colour(content));
-        if let Some(shortcut) = self.shortcut {
-            let shortcut = text::line(ui, shortcut, font, place.width());
+        place.max.x -= kit.inset();
+        let mut caption = place;
+        if below {
+            caption.max.y -= keys_height;
+            place.min.y += label.size().y;
+        }
+        text::paint_line(ui, caption, label, kit.colour(content));
+        if let Some(shortcut) = shortcut {
             place.min.x = place.max.x - shortcut.size().x;
             text::paint_line(ui, place, shortcut, kit.colour(secondary));
         }

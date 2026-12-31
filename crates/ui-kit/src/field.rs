@@ -4,38 +4,26 @@
 //! What the fields have in common: the label above, the box, and the explanation below
 //! (design system 11).
 
-use eframe::egui::Color32;
 use eframe::egui::Id;
 use eframe::egui::Rect;
-use eframe::egui::Response;
 use eframe::egui::Sense;
-use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Invalid;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::LabelPosition;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::focus;
-use crate::hover;
 use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
 use crate::state;
 use crate::text;
-
-/// A box that shows a value which is not typed into it.
-pub(crate) struct FieldBox {
-    pub(crate) response: Response,
-    /// Where the value goes.
-    pub(crate) place: Rect,
-    /// The colour of the value.
-    pub(crate) colour: Color32,
-}
 
 /// Where the label of a field stands.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -62,6 +50,17 @@ const LABEL_SHARE: f32 = 0.4;
 
 /// The same before a field with a short value.
 const LEADING_LABEL_SHARE: f32 = 0.6;
+
+impl LabelPlace {
+    /// Maps the form’s column share to a shared field layout.
+    pub(crate) const fn position(self) -> LabelPosition {
+        match self {
+            Self::Above => LabelPosition::Above,
+            Self::Beside => LabelPosition::Column(LABEL_SHARE),
+            Self::Leading => LabelPosition::Column(LEADING_LABEL_SHARE),
+        }
+    }
+}
 
 impl<'a> FieldLabel<'a> {
     pub(crate) const fn above(text: &'a str) -> Self {
@@ -160,45 +159,20 @@ pub(crate) fn border(ui: &Ui, error: Option<&str>, hovered: bool) -> ColourToken
     }
 }
 
-/// Adds the box of the field `id` over the whole width, for a value that is not typed.
-pub(crate) fn field_box(ui: &mut Ui, kit: &Kit, id: Id, error: Option<&str>) -> FieldBox {
-    let size = vec2(ui.available_width(), kit.length(LengthToken::SizeControl));
-    let (_, rect) = ui.allocate_space(size);
-    let response = ui.interact(rect, id, Sense::click());
-    let content = if response.enabled() {
-        ColourToken::FieldText
-    } else {
-        ColourToken::TextDisabled
-    };
-    let border = border(ui, error, kit.shows_hover(&response));
-    ui.painter().rect(
-        rect,
-        kit.radius(LengthToken::RadiusControl),
-        kit.colour(ColourToken::FieldFillRest),
-        kit.stroke(LengthToken::StrokeControl, border),
-        StrokeKind::Inside,
-    );
-    if kit.shows_hover(&response) {
-        hover::paint_outline(ui, kit, rect);
-    }
-    if kit.shows_focus(ui, &response) {
-        focus::paint_ring(ui, kit, rect);
-    }
-    FieldBox {
-        response,
-        place: rect.shrink2(vec2(kit.length(LengthToken::Space2), 0.0)),
-        colour: kit.colour(content),
-    }
-}
-
 /// Adds an error with its mark, announced when it appears.
 pub(crate) fn error(ui: &mut Ui, kit: &Kit, id: Id, error: &str) {
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space1);
         let icon = kit.length(LengthToken::SizeIconSmall);
         let (_, place) = ui.allocate_space(vec2(icon, icon));
-        let colour = kit.colour(ColourToken::StatusError);
-        mark::paint(ui.painter(), kit, place, Mark::Error, colour);
+        kit.paint_symbol(
+            ui.painter(),
+            place,
+            ColourToken::StatusError,
+            |painter, colour| {
+                mark::paint(painter, kit, place, Mark::Error, colour);
+            },
+        );
         let style = (TextToken::Caption, ColourToken::StatusErrorText);
         text::paragraph(ui, kit, id, error, style);
         ui.accesskit_node_builder(id, |node| node.set_live(Live::Polite));

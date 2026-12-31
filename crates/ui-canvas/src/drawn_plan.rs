@@ -372,6 +372,7 @@ mod tests {
     use spwk_project::api::Command;
     use spwk_project::api::Editor;
     use spwk_shared_kernel::api::Angle;
+    use spwk_theme::api::ColourToken;
     use spwk_theme::api::Theme;
     use spwk_ui_kit::api::Kit;
     use spwk_ui_kit::api::Platform;
@@ -423,13 +424,20 @@ mod tests {
         let project = Arc::new(editor.project().clone());
         let id = piece_id(&project, 0);
         let mut plan = DrawnPlan::default();
-        show_in(&mut plan, &project, spwk_theme::api::dark().unwrap());
-        let before = Arc::clone(&plan.piece(id).unwrap().mesh);
         let dark = spwk_theme::api::default_theme().unwrap();
+        show_in(&mut plan, &project, dark.theme().clone());
+        let mut ink = dark.theme().colour(ColourToken::TextPrimary);
         for theme in spwk_theme::api::bundled_themes(&dark).unwrap() {
+            let before = Arc::clone(&plan.piece(id).unwrap().mesh);
             show_in(&mut plan, &project, theme.theme().clone());
-            let after = &plan.piece(id).unwrap().mesh;
-            assert_ne!(after.centre_lines, before.centre_lines, "{}", theme.id());
+            let after = &plan.piece(id).unwrap().mesh.centre_lines;
+            let mut fresh = DrawnPlan::default();
+            show_in(&mut fresh, &project, theme.theme().clone());
+            let expected = &fresh.piece(id).unwrap().mesh.centre_lines;
+            assert_eq!(after, expected, "{}", theme.id());
+            let next = theme.theme().colour(ColourToken::TextPrimary);
+            assert_eq!(after != &before.centre_lines, ink != next, "{}", theme.id());
+            ink = next;
         }
     }
 

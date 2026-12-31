@@ -116,7 +116,11 @@ impl FindingList {
             context,
         };
         let table = Table::new("findings", &label, &columns, &selected);
-        match table.show(ui, context.kit, &rows, self.focused)? {
+        match table.show_single(ui, context.kit, &rows, self.focused, |key| {
+            usize::try_from(key)
+                .ok()
+                .filter(|&index| index < rows.count())
+        })? {
             TableRequest::Focus(row) => {
                 self.focused = Some(row);
                 None

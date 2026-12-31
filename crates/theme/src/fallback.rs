@@ -46,14 +46,17 @@ struct Fallback<'a> {
     settings: &'a mut TokenSettings,
     theme: Theme,
     /// The nearest first.
-    bases: &'a [Theme],
+    bases: &'a [&'a Theme],
+    /// A further ink for words of an error.
+    error_ink: Option<Colour>,
     replaced: Vec<GuardedToken>,
 }
 
 /// Gives every guarded token of `settings` whose value does not fit the one of the first theme of
 /// `bases` where it does, and returns the resulting theme with the tokens replaced.
 ///
-/// `bases` starts at the nearest and ends at the default theme.
+/// `bases` starts at the nearest and ends at the default theme. Where none of them has a legible
+/// colour for the words of an error, they get `error_ink`.
 ///
 /// # Errors
 ///
@@ -62,12 +65,14 @@ struct Fallback<'a> {
 pub(crate) fn guard(
     settings: &mut TokenSettings,
     theme: Theme,
-    bases: &[Theme],
+    bases: &[&Theme],
+    error_ink: Option<Colour>,
 ) -> Result<(Theme, Vec<GuardedToken>), ThemeError> {
     let mut fallback = Fallback {
         settings,
         theme,
         bases,
+        error_ink,
         replaced: Vec::new(),
     };
     fallback.replace_sizes()?;
@@ -112,7 +117,11 @@ impl Fallback<'_> {
         if fits(&self.theme, token, self.theme.colour(token)) {
             return Ok(());
         }
-        let mut colours = self.bases.iter().map(|base| base.colour(token));
+        let error_ink = self
+            .error_ink
+            .filter(|_ink| token == ColourToken::StatusErrorText);
+        let bases = self.bases.iter().map(|base| base.colour(token));
+        let mut colours = bases.chain(error_ink);
         if let Some(colour) = colours.find(|colour| fits(&self.theme, token, *colour)) {
             self.settings.colours.replace(token, colour);
             self.note(GuardedToken::Colour(token))?;
@@ -145,6 +154,7 @@ impl Fallback<'_> {
         Ok(())
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::GuardedToken;
