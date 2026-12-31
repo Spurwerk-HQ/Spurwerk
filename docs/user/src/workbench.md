@@ -30,6 +30,7 @@ Ctrl.
 ## Arrange the panels {#panels}
 
 Every panel has a header with its title and a button for its menu.
+If a tab title is shortened, rest the pointer on it to read the full title.
 
 - **Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go.
 - **Move a panel with the keyboard:** open the menu of the panel and choose *Move to…*. Then choose
