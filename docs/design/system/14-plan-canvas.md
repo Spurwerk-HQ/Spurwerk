@@ -259,7 +259,8 @@ Each facet of the layout model has its overlay; one is active at a time, chosen 
 - The findings list is a table with the columns severity, finding and where, the worst first.
   Choosing a row selects its pieces and brings its place into view; Enter goes there. A check shows
   at most 10,000 findings and, behind them, one that says that there are more, at the first piece
-  left out.
+  left out. The check for track on other track ends when comparing all track would take too long,
+  and says so in a note behind its findings, at the piece where it ended.
 - Mark an excessive grade with the warning symbol at the affected track. The finding names the
   gauge, actual grade, exceeded limit and its source. Show enough precision to distinguish the
   two percentages. The warning leaves the track colour unchanged and allows the edit.

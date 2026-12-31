@@ -315,6 +315,7 @@ While you work, Spurwerk checks the plan and marks what it finds:
 | Note: Free end | Nothing is joined to this end. That is fine for the end of a siding |
 | Note: Not joined to the rest | No train gets from this track to the longest part of the layout |
 | This check found more than is shown | A check shows 10,000 findings at most. Solve some of them to see the others |
+| This check stopped before it had looked at all the track | Very much long track lies close together, and comparing all of it would take too long |
 
 The panel *Findings*, behind the panel *Objects*, lists what the checks found. Choose a row to select the
 track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row.

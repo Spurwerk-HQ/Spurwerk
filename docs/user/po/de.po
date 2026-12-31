@@ -1892,6 +1892,14 @@ msgid "A check shows 10,000 findings at most. Solve some of them to see the othe
 msgstr "Eine Prüfung zeigt höchstens 10.000 Befunde. Löse einige davon, um die anderen zu sehen"
 
 #: src/plan.md
+msgid "This check stopped before it had looked at all the track"
+msgstr "Diese Prüfung hat aufgehört, bevor sie das ganze Gleis angesehen hatte"
+
+#: src/plan.md
+msgid "Very much long track lies close together, and comparing all of it would take too long"
+msgstr "Sehr viel langes Gleis liegt dicht beieinander, und alles zu vergleichen würde zu lange dauern"
+
+#: src/plan.md
 msgid "The panel _Findings_, behind the panel _Objects_, lists what the checks found. Choose a row to select the track and to see it on the plan, or press Enter to go there. A click on a mark in the plan leads to its row. If marks would cover each other, you see only the worst one. Zoom in to see the others."
 msgstr "Das Panel _Befunde_ hinter dem Panel _Objekte_ listet auf, was die Prüfungen gefunden haben. Wähle eine Zeile, um das Gleis auszuwählen und im Plan zu sehen, oder drücke die Eingabetaste, um dorthin zu gehen. Ein Klick auf eine Markierung im Plan führt zu ihrer Zeile. Würden Markierungen einander verdecken, siehst du nur die schlimmste. Vergrößere den Plan, um die anderen zu sehen."
 

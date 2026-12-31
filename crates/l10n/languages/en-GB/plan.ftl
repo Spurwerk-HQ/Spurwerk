@@ -408,6 +408,8 @@ finding-overlap-layers = Lies on track of another layer
 finding-stranded = Not joined to the rest, { $length } long
 # Stands after the last finding of a check that found more than the findings list and the plan can hold.
 finding-more = This check found more than is shown
+# Stands after the last finding of the check "Track on other track" if comparing all the track would take too long.
+finding-incomplete = This check stopped before it had looked at all the track
 # Name of the check that compares radii with the minimum of the project.
 check-minimum-radius-name = Minimum radius
 # What the check "Minimum radius" does.
