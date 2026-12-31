@@ -7,7 +7,7 @@ This is the single register of open owner decisions and open verifications ([`AG
 here by ID.
 
 - **IDs** (`O-<n>`) are stable and never reused. A new point takes the next free number; the highest
-  number in use is O-119. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
+  number in use is O-120. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
   in the open changes [#394](https://github.com/Spurwerk-HQ/Spurwerk/pull/394) and
   [#397](https://github.com/Spurwerk-HQ/Spurwerk/pull/397) as of that date.
 - **Decision map:** the issue [Spurwerk-HQ/Spurwerk#4](https://github.com/Spurwerk-HQ/Spurwerk/issues/4)
@@ -136,6 +136,7 @@ here by ID.
 | O-117 | Which Flieder workspace, input and licence rules apply? | decided 2026-12-30 (@greluc) | Use [ADR-0082](adr/0082-flieder-workspaces.md) for Design D, confirmed touch, explicit hybrid sizes and the two verified faces in flieder-egui =0.9.0. |
 | O-118 | Which Flieder release governs docks and print? | decided 2026-12-30 (@greluc) | [ADR-0083](adr/0083-flieder-docks-and-publications.md) limits OFL-1.1 to the two verified faces in flieder-egui =0.10.0. Review inactive tab edges on the next release. |
 | O-119 | Which Flieder release ends the tab edge exception? | decided 2026-12-31 (@greluc) | [ADR-0084](adr/0084-flieder-panel-titles.md) limits OFL-1.1 to the two verified faces in flieder-egui =0.11.0. Check all panel titles without the exception. |
+| O-120 | Which Flieder release covers workspace tab edges and reading order? | decided 2026-12-31 (@greluc) | [ADR-0085](adr/0085-flieder-workspace-tabs.md) limits OFL-1.1 to Noto Sans Regular and SemiBold in flieder-egui =0.11.1. Review on upgrade and by 31 March 2027. |
 
 ## Operational safety
 

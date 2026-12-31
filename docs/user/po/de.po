@@ -652,8 +652,8 @@ msgid "Arrange the panels"
 msgstr "Die Panels anordnen"
 
 #: src/workbench.md
-msgid "Every panel has a header with its title and a button for its menu. If a tab title is shortened, rest the pointer on it to read the full title."
-msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü. Wenn der Titel eines Reiters gekürzt ist, zeige mit der Maus darauf, um ihn vollständig zu lesen."
+msgid "Every panel has a header with its title and a button for its menu. If a workspace or panel tab shows a short title or just its icon, rest the pointer on it to read the full title."
+msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü. Zeigt ein Reiter eines Arbeitsbereichs oder Panels nur einen kurzen Titel oder sein Symbol, halte den Mauszeiger darauf, um den vollständigen Titel zu lesen."
 
 #: src/workbench.md
 msgid "**Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go."

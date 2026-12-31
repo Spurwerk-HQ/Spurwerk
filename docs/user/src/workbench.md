@@ -89,7 +89,7 @@ work. Keep the stop key of the command station within reach. What else it cannot
 ## Arrange the panels {#panels}
 
 Every panel has a header with its title and a button for its menu.
-If a tab title is shortened, rest the pointer on it to read the full title.
+If a workspace or panel tab shows a short title or just its icon, rest the pointer on it to read the full title.
 
 - **Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go.
 - **Move a panel with the keyboard:** open the menu of the panel and choose *Move to…*. Then choose

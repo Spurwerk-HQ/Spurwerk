@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
 A theme supplies colours and design tokens as data. Spurwerk reads and writes
-[Flieder schema 2](https://github.com/greluc/flieder/blob/v0.11.0/docs/portable-themes.md)
+[Flieder schema 2](https://github.com/greluc/flieder/blob/v0.11.1/docs/portable-themes.md)
 with the optional Spurwerk extension defined here. The decisions are
 [ADR-0074](../../../adr/0074-portable-theme-profiles.md) and
 [ADR-0010](../../../adr/0010-themes-as-token-based-theme-packs.md).
