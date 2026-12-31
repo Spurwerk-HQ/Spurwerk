@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-30.
 
-- **Status:** Accepted by @greluc. Supersedes rule 1 of ADR-0082.
+- **Status:** Accepted by @greluc. Rule 1 and the tab edge exception in rule 2 superseded by ADR-0084. Supersedes rule 1 of ADR-0082.
 - **Date:** 2026-12-30
 - **Deciders:** @greluc
 - **Related:** R-UI-4, R-UI-7, R-UI-10, R-UI-14, R-UI-24, R-UI-27, ADR-0022, ADR-0071, O-118
