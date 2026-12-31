@@ -96,7 +96,8 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0081](0081-flieder-controls.md) | Adopt Flieder UI 0.8.0 for shared controls | Superseded by ADR-0082 | – |
 | [0082](0082-flieder-workspaces.md) | Adopt Flieder UI 0.9.0 and Design D | Rule 1 superseded by ADR-0083 | – |
 | [0083](0083-flieder-docks-and-publications.md) | Adopt Flieder 0.10.0 for docking and publications | Partly superseded by ADR-0084 | – |
-| [0084](0084-flieder-panel-titles.md) | Adopt Flieder 0.11.0 and fit panel titles | Accepted | – |
+| [0084](0084-flieder-panel-titles.md) | Adopt Flieder 0.11.0 and fit panel titles | Partly superseded by ADR-0085 | – |
+| [0085](0085-flieder-workspace-tabs.md) | Adopt Flieder 0.11.1 for workspace tabs and reading order | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

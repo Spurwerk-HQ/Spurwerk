@@ -3,8 +3,8 @@
 > **Doc type:** Living spec — current. Last reviewed: 2026-12-31.
 
 The pages of [spurwerk.org](../site/README.md) and the [offline guide](../user/README.md)
-share one reading layout. The [Flieder 0.11.0 handbook](https://github.com/greluc/flieder/blob/v0.11.0/brand/handbook.md)
-and [web styles](https://github.com/greluc/flieder/tree/v0.11.0/web) supply the colours, type,
+share one reading layout. The [Flieder 0.11.1 handbook](https://github.com/greluc/flieder/blob/v0.11.1/brand/handbook.md)
+and [web styles](https://github.com/greluc/flieder/tree/v0.11.1/web) supply the colours, type,
 native controls, focus and motion. The [licence register](../plan/06-licence-analysis.md)
 records the revision. The build supplies the default theme tokens and the same local Noto Sans and
 Noto Sans Mono files as the app (ADR-0019). Keep the licences for
@@ -51,7 +51,7 @@ Use the local Flieder input adapter and preserve the reader's preference.
 
 ## Printing
 
-Use the [Flieder 0.11.0 print rules](https://github.com/greluc/flieder/blob/v0.11.0/web/print.html)
+Use the [Flieder 0.11.1 print rules](https://github.com/greluc/flieder/blob/v0.11.1/web/print.html)
 for both A4 orientations and the separate screen and print palettes.
 Start every browser printout on white paper with Light selected. The Print colours group
 offers Light, Dark, Dark high contrast and Light high contrast independently of the screen
