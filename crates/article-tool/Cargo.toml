@@ -23,6 +23,7 @@ name = "spurwerk-articles"
 
 [dependencies]
 spwk-catalogue.workspace = true
+spwk-shared-kernel.workspace = true
 spwk-store-catalogue.workspace = true
 thiserror.workspace = true
 

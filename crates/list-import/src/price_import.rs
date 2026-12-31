@@ -15,6 +15,7 @@ use spwk_prices::api::PriceList;
 use spwk_shared_kernel::api::ArticleKey;
 
 use crate::column;
+use crate::column::is_long_name;
 use crate::formula::is_formula;
 use crate::known_articles::KnownArticle;
 use crate::known_articles::KnownArticles;
@@ -36,6 +37,8 @@ pub enum PriceProblem {
     Currency,
     /// One of its texts is a formula, which a spreadsheet program would compute.
     Formula,
+    /// One of its texts is too long.
+    LongText,
 }
 
 /// What becomes of a row, in the order in which the user has to see them.
@@ -220,6 +223,9 @@ fn entry(record: &ImportedRecord, reading: &PriceReading) -> Result<PriceEntry, 
     {
         return Err(PriceProblem::Formula);
     }
+    if [brand, number].into_iter().any(is_long_name) {
+        return Err(PriceProblem::LongText);
+    }
     PriceEntry::new(brand, number, price).map_err(|error| match error {
         PriceEntryError::Brand => PriceProblem::Brand,
         PriceEntryError::Number => PriceProblem::Number,
@@ -259,6 +265,18 @@ mod tests {
     fn outcomes(import: &PriceImport) -> Vec<(usize, PriceOutcome)> {
         let rows = import.rows().iter();
         rows.map(|row| (row.line, row.outcome)).collect()
+    }
+
+    #[test]
+    fn a_row_with_a_text_that_is_too_long_is_told() {
+        let row = |length: usize| format!("Example;X{};3", "9".repeat(length - 1));
+        let lines = ["Marke;Nummer;Preis", &row(200), &row(201)];
+        let import = import(&lines, &PriceList::default(), UnknownArticles::Kept);
+        let expected = [
+            (3, PriceOutcome::Unreadable(PriceProblem::LongText)),
+            (2, PriceOutcome::UnknownKept),
+        ];
+        assert_eq!(outcomes(&import), expected);
     }
 
     #[test]

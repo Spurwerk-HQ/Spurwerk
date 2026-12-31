@@ -29,6 +29,8 @@ use spwk_project::api::ProjectSettings;
 use spwk_project::api::ProjectSettingsError;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::plain_line;
+use spwk_shared_kernel::api::shortened;
 use spwk_track::api::Connection;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
@@ -134,9 +136,9 @@ impl LayoutImport {
             let suggestion = storable.label(piece.line, piece.suggestion.as_ref());
             let confirmed = match suggestions {
                 Suggestions::Unconfirmed => None,
-                Suggestions::Confirmed => suggestion,
+                Suggestions::Confirmed => suggestion.clone(),
             };
-            let label = confirmed.or(own_label);
+            let label = confirmed.as_ref().or(own_label.as_ref());
             let (recognition, fit) = matcher.recognise(piece, label);
             let is_derived = fit.is_none() && !matches!(piece.shape, ImportedShape::Ways(_));
             if let (None, ImportedShape::SomeEnds { missing, .. }) = (&fit, &piece.shape) {
@@ -171,8 +173,7 @@ impl LayoutImport {
             );
             let one = one.transpose()?;
             if one.is_some() {
-                let label = own_label.cloned();
-                let group = (label, suggestion.cloned(), recognition, is_derived);
+                let group = (own_label, suggestion, recognition, is_derived);
                 *groups.entry(group).or_default() += 1;
             } else {
                 unshaped.push(piece.line);
@@ -282,11 +283,11 @@ fn settings(
     layout: &ImportedLayout,
     storable: &mut Storable,
 ) -> Result<ProjectSettings, ProjectSettingsError> {
-    let title = layout.title.chars().filter(|letter| !letter.is_control());
+    let title = plain_line(&layout.title);
     ProjectSettings::default()
         .with_scale(layout.scale)
         .with_gauge(storable.gauge(layout.gauge))?
-        .with_title(title.take(LONGEST_TITLE).collect())
+        .with_title(shortened(&title, LONGEST_TITLE).to_owned())
 }
 
 /// The layers of the plan, which has at least one.
@@ -299,7 +300,7 @@ fn layers(
         return Ok(vec![Layer::new(ids.next()?, String::new())]);
     }
     let layers = layers.iter().map(|layer| {
-        let mut name = layer.name.clone();
+        let mut name = plain_line(&layer.name).into_owned();
         storable.cut(None, &mut name);
         Ok(Layer {
             id: ids.next()?,

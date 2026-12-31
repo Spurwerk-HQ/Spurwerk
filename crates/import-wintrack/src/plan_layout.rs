@@ -21,6 +21,7 @@ use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::plain_line;
 use spwk_track::api::Cover;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
@@ -111,9 +112,8 @@ fn drawn(plan: &Plan, own: &OwnDrawings) -> usize {
 
 fn imported_layer(plan: &Plan, layer: usize) -> Option<ImportedLayer> {
     let layer = plan.layers.get(layer)?;
-    let name = layer.name.chars().filter(|letter| !letter.is_control());
     Some(ImportedLayer {
-        name: name.collect::<String>().trim().to_owned(),
+        name: plain_line(&layer.name).trim().to_owned(),
         is_visible: layer.is_visible,
         is_locked: false,
         is_module: false,

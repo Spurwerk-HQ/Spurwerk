@@ -116,7 +116,10 @@ impl Degrees {
     }
 }
 
-/// A text of at most 10,000 characters.
+const NOT_STORABLE: &str = "a text is too long or holds characters that disguise it";
+
+/// A text of at most 10,000 characters: no control characters but tabs and line breaks, no U+2028 and
+/// U+2029, and none with the Unicode property `Bidi_Control`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "schema", schemars(transparent))]
@@ -131,7 +134,7 @@ pub struct Text(
 impl Serialize for Text {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         if !is_storable_text(&self.0) {
-            return Err(ser::Error::custom("a text is too long"));
+            return Err(ser::Error::custom(NOT_STORABLE));
         }
         serializer.serialize_str(&self.0)
     }
@@ -143,7 +146,7 @@ impl<'de> Deserialize<'de> for Text {
         if is_storable_text(&text) {
             Ok(Self(text))
         } else {
-            Err(de::Error::custom("a text is too long"))
+            Err(de::Error::custom(NOT_STORABLE))
         }
     }
 }

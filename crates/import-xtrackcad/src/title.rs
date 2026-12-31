@@ -3,6 +3,8 @@
 
 //! The text that names an article.
 
+use spwk_shared_kernel::api::plain_line;
+
 /// What a title says about an article.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Title {
@@ -15,7 +17,8 @@ impl Title {
     /// Reads the maker, the description and the number between tabs; a title of one field is a
     /// description without its maker.
     pub(crate) fn new(title: &str) -> Self {
-        let mut fields = title.split('\t').map(|field| field.trim().to_owned());
+        let fields = title.split('\t');
+        let mut fields = fields.map(|field| plain_line(field).trim().to_owned());
         let mut next = || fields.next().unwrap_or_default();
         let (first, second, number) = (next(), next(), next());
         let (brand, description) = if second.is_empty() && number.is_empty() {

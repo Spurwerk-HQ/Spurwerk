@@ -3,6 +3,8 @@
 
 //! The lines of a field for longer text (design system 11 §1).
 
+use std::borrow::Cow;
+
 use eframe::egui::Frame;
 use eframe::egui::Id;
 use eframe::egui::Margin;
@@ -12,6 +14,7 @@ use eframe::egui::TextBuffer;
 use eframe::egui::TextEdit;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
+use spwk_shared_kernel::api::plain_text;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -76,6 +79,11 @@ impl TextArea<'_> {
                 .show(ui, |ui| text.show(ui).response.response)
                 .inner
         });
+        if shown.inner.changed()
+            && let Cow::Owned(plain) = plain_text(buffer.as_str())
+        {
+            buffer.replace_with(&plain);
+        }
         if shown.inner.has_focus() {
             focus::paint_ring(ui, kit, shown.response.rect);
         }

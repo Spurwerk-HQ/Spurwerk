@@ -8,9 +8,14 @@ use std::io;
 use std::io::Write;
 use std::process::ExitCode;
 
+use spwk_shared_kernel::api::quoted;
+
 use crate::command_line;
 use crate::command_line::USAGE;
 use crate::data_set_file::work;
+
+/// The most characters of a problem, whose text may come from the file.
+const LONGEST_LINE: usize = 2_000;
 
 /// The exit code for arguments that give no task.
 const MISUSED: u8 = 2;
@@ -28,7 +33,8 @@ pub fn run() -> ExitCode {
     for file in files {
         for problem in work(task, &file) {
             code = ExitCode::FAILURE;
-            if writeln!(errors, "{}: {problem}", file.display()).is_err() {
+            let line = format!("{}: {problem}", file.display());
+            if writeln!(errors, "{}", quoted(&line, LONGEST_LINE)).is_err() {
                 return code;
             }
         }

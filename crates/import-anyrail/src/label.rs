@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use spwk_shared_kernel::api::plain_line;
 use spwk_track::api::ImportedAs;
 
 use crate::schema::Name;
@@ -15,10 +16,9 @@ use crate::value::ObjectId;
 /// The name of the program.
 pub(crate) const TOOL: &str = "AnyRail";
 
-/// The text of a file without control characters.
+/// The text of a file as one line that is shown as it is written.
 pub(crate) fn clean(text: &str) -> String {
-    let letters = text.chars().filter(|letter| !letter.is_control());
-    letters.collect::<String>().trim().to_owned()
+    plain_line(text).trim().to_owned()
 }
 
 /// The library and the article number of a part. The file does not tell the name of the maker.

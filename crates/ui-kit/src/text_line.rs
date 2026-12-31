@@ -3,6 +3,8 @@
 
 //! The line of a field that text is typed into (design system 11 §1 and §2).
 
+use std::borrow::Cow;
+
 use eframe::egui::Align2;
 use eframe::egui::EventFilter;
 use eframe::egui::Frame;
@@ -15,6 +17,7 @@ use eframe::egui::TextBuffer;
 use eframe::egui::TextEdit;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
+use spwk_shared_kernel::api::plain_line;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
@@ -112,6 +115,11 @@ impl TextLine<'_> {
             .show(ui)
             .response
             .response;
+        if response.changed()
+            && let Cow::Owned(plain) = plain_line(buffer.as_str())
+        {
+            buffer.replace_with(&plain);
+        }
         if let Some(mark) = self.mark {
             let mut place = response.rect;
             place.min.x += border.width + padding;

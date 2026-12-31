@@ -75,7 +75,7 @@ Project changes.
 The list opens in the panel *Parts from a file* in the workspace *Build*. An article that Spurwerk does
 not know stays in it with the text of the file. If the file names an article more than once, the quantities
 are added. Where the file gives no quantity, it is *Unknown*. Rows with a formula as brand, number or name
-are left out, as in a [price list](#prices).
+are left out, as in a [price list](#prices), and so are rows with a text that is too long.
 
 *Show > Comparison with the plan* says for each article how many the plan needs, how many the file holds and
 what is missing or left over. An article counts under each of its former numbers. Parts without an article

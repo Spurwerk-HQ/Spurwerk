@@ -28,7 +28,10 @@ Each article is there once, with the sum of its quantities, in the order of the 
 
 A row of the opened file is left out if its brand, number or name begins with `=` or `@`, or with `+` or
 `-` in front of more than letters, digits, spaces and the signs `.` `,` `-` `/`. A spreadsheet program
-could take such a text for a formula, and it would stand in the written files as it is.
+could take such a text for a formula, and it would stand in the written files as it is. So is a row whose
+brand or number has more than 200 characters or whose name has more than 10,000. Characters that disguise
+a text are taken out: control characters, U+2028, U+2029 and those with the Unicode property
+`Bidi_Control`.
 
 ## The comparison
 

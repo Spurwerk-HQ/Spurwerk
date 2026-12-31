@@ -37,7 +37,8 @@ pub(crate) struct VehiclesPart {
 #[serde(transparent)]
 struct Id(#[cfg_attr(test, schemars(range(min = 1, max = 9_007_199_254_740_991_u64)))] u64);
 
-/// A text of one line without control characters.
+/// A text of one line without control characters, U+2028, U+2029 and characters with the Unicode
+/// property `Bidi_Control`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(transparent)]

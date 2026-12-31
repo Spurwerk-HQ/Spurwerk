@@ -1,13 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Short texts from files of others, which the program shows in one line.
+//! Texts from files of others and from the clipboard that show everything they hold.
+
+use std::borrow::Cow;
+
+/// The breaks of lines and tabs that a text of several lines may hold.
+const BREAKS: [char; 3] = ['\n', '\r', '\t'];
 
 /// Whether `text` has at most `longest` characters and is shown as it is written: without control
 /// characters, breaks of lines and marks that change the direction of the text around them.
 #[must_use]
 pub fn is_plain_line(text: &str, longest: usize) -> bool {
     text.chars().nth(longest).is_none() && !text.contains(is_disguising)
+}
+
+/// Whether `text` has at most `longest` characters and is shown as it is written, as
+/// [`is_plain_line`] says, except that it may have several lines and tabs.
+#[must_use]
+pub fn is_plain_text(text: &str, longest: usize) -> bool {
+    text.chars().nth(longest).is_none() && !text.contains(is_disguising_in_text)
+}
+
+/// `text` as one line that is shown as it is written, with a blank for each break of lines and tab.
+#[must_use]
+pub fn plain_line(text: &str) -> Cow<'_, str> {
+    if !text.contains(is_disguising) {
+        return Cow::Borrowed(text);
+    }
+    let letters = text.chars().filter_map(|letter| {
+        let is_break = BREAKS.contains(&letter);
+        (is_break || !is_disguising(letter)).then_some(if is_break { ' ' } else { letter })
+    });
+    Cow::Owned(letters.collect())
+}
+
+/// `text` without the characters that [`is_plain_text`] refuses.
+#[must_use]
+pub fn plain_text(text: &str) -> Cow<'_, str> {
+    if text.contains(is_disguising_in_text) {
+        Cow::Owned(text.replace(is_disguising_in_text, ""))
+    } else {
+        Cow::Borrowed(text)
+    }
 }
 
 /// Whether `text` shows nothing: it is empty or holds only blanks, control characters and characters
@@ -36,8 +71,14 @@ pub fn quoted(text: &str, longest: usize) -> String {
     quoted
 }
 
-/// Whether `letter` changes how the text around it is shown instead of being shown itself.
-fn is_disguising(letter: char) -> bool {
+fn is_disguising_in_text(letter: char) -> bool {
+    is_disguising(letter) && !BREAKS.contains(&letter)
+}
+
+/// Whether `letter` changes how the text around it is shown instead of being shown itself: a control
+/// character, a break of lines or a mark for the direction of the text.
+#[must_use]
+pub fn is_disguising(letter: char) -> bool {
     let is_line_break = matches!(letter, '\u{2028}' | '\u{2029}');
     // The characters of Unicode with the property Bidi_Control.
     let is_direction = matches!(
@@ -97,6 +138,25 @@ mod tests {
             let text = format!("a{hidden}b");
             assert!(!is_plain_line(&text, 5), "{}", text.escape_unicode());
         }
+    }
+
+    #[test]
+    fn a_plain_text_may_have_several_lines() {
+        assert!(is_plain_text("a\r\n\tb", 5));
+        assert!(!is_plain_text("a\r\n\tb", 4));
+        for hidden in ['\0', '\u{1b}', '\u{85}', '\u{2028}', '\u{202e}'] {
+            let text = format!("a{hidden}b");
+            assert!(!is_plain_text(&text, 5), "{}", text.escape_unicode());
+        }
+    }
+
+    #[test]
+    fn a_text_loses_only_what_disguises_it() {
+        let text = "a\u{202e}b\u{7}\n\tc\u{2029}d";
+        assert_eq!(plain_line(text), "ab  cd");
+        assert_eq!(plain_text(text), "ab\n\tcd");
+        assert!(matches!(plain_line("Größe 1"), Cow::Borrowed("Größe 1")));
+        assert!(matches!(plain_text("a\nb"), Cow::Borrowed("a\nb")));
     }
 
     #[test]

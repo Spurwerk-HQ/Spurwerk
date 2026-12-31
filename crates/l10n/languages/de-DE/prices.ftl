@@ -88,6 +88,7 @@ price-row-number = Nummer fehlt (Zeile { $line })
 price-row-price = Kein Preis (Zeile { $line })
 price-row-currency = Andere Währung (Zeile { $line })
 price-row-formula = Formel statt Text (Zeile { $line })
+price-row-long-text = Text zu lang (Zeile { $line })
 price-row-unknown = Unbekannter Artikel, ausgelassen
 price-row-unknown-kept = Unbekannter Artikel, wird behalten
 price-row-new = Neu

@@ -23,6 +23,7 @@ use spwk_geometry::api::FARTHEST;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::LONGEST_TEXT;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::BedChange;
@@ -756,6 +757,19 @@ fn a_full_plan_only_lets_track_go() {
     let first = project.track().pieces().next().unwrap().id;
     editor.execute(Command::Remove([first].into())).unwrap();
     editor.execute(more()).unwrap();
+}
+
+#[test]
+fn a_layer_has_a_name_that_a_file_can_hold() {
+    let mut editor = Editor::new(Project::default());
+    let longest = "ä".repeat(LONGEST_TEXT);
+    let before = editor.project().clone();
+    for name in [format!("{longest}ä"), "a\u{202e}b".to_owned()] {
+        let refusal = editor.execute(Command::AddLayer(name));
+        assert_eq!(refusal, Err(Refusal::OutOfRange.into()));
+        assert_eq!(*editor.project(), before);
+    }
+    editor.execute(Command::AddLayer(longest)).unwrap();
 }
 
 #[test]

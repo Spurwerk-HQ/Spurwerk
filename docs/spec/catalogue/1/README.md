@@ -31,6 +31,9 @@ clock, `PerMm` for a curvature, which is one divided by the radius. A coordinate
 10,000,000 mm from zero, as are the length of a curve and that of a way, and a gauge is between 1 mm and
 2,000 mm.
 
+A text holds no control characters except tabs and line breaks, none of the separators U+2028 and U+2029
+and no character with the Unicode property `Bidi_Control`.
+
 The articles are in the order of brand and number, articles without a number first, and each ID occurs
 once. Track systems are in the order of their IDs and sources in that of their keys. An article has the same form as in a [Project](../../project/1/README.md), whose rules for ways
 and sweeps hold here too. A measure is `known` with its value, `unknown` when no source states it, or

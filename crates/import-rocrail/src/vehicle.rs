@@ -9,6 +9,8 @@ use spwk_ports_interchange::api::UnusedPart;
 use spwk_rolling_stock::api::Dimensions;
 use spwk_rolling_stock::api::VehicleData;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::plain_line;
+use spwk_shared_kernel::api::plain_text;
 
 use crate::element_reader::Element;
 
@@ -108,6 +110,7 @@ fn unused(name: &str, value: &str) -> Option<UnusedPart> {
 
 /// `text` with single spaces in the place of line breaks and other gaps.
 fn one_line(text: &str) -> String {
+    let text = plain_line(text);
     let words: Vec<_> = text.split_whitespace().collect();
     words.join(" ")
 }
@@ -116,7 +119,7 @@ fn add_line(note: &mut String, line: &str) {
     if !note.is_empty() {
         note.push('\n');
     }
-    note.push_str(line);
+    note.push_str(&plain_text(line));
 }
 
 /// The number with which `text` begins, or zero.
@@ -141,6 +144,6 @@ mod tests {
 
     #[test]
     fn names_stand_on_one_line() {
-        assert_eq!(one_line("BR 01\n  Museum\t"), "BR 01 Museum");
+        assert_eq!(one_line("BR 01\n  Mus\u{202e}eum\t"), "BR 01 Museum");
     }
 }

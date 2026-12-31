@@ -3,6 +3,7 @@
 
 //! What a Project can store of a layout: texts up to a length, and only what makes sense.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use spwk_catalogue::api::TrackGeometry;
@@ -13,10 +14,30 @@ use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_shared_kernel::api::LONGEST_TEXT;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::is_storable_text;
+use spwk_shared_kernel::api::plain_line;
+use spwk_shared_kernel::api::plain_text;
 use spwk_shared_kernel::api::shortened;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::NewDrawing;
+
+/// The label as lines that are shown as they are written.
+fn plain_label(label: &Arc<ImportedAs>) -> Arc<ImportedAs> {
+    let texts = [&label.tool, &label.brand, &label.number, &label.name];
+    let [tool, brand, number, name] = texts.map(|text| plain_line(text));
+    if [&tool, &brand, &number, &name]
+        .iter()
+        .all(|text| matches!(text, Cow::Borrowed(_)))
+    {
+        return Arc::clone(label);
+    }
+    Arc::new(ImportedAs {
+        tool: tool.into_owned(),
+        brand: brand.into_owned(),
+        number: number.into_owned(),
+        name: name.into_owned(),
+    })
+}
 
 /// Collects what the user has to know about the parts that a Project cannot store as the file has
 /// them.
@@ -35,8 +56,11 @@ impl Storable {
         possible
     }
 
-    /// Leaves the beginning of a text that is too long.
+    /// Takes out what disguises a text and leaves the beginning of one that is too long.
     pub(crate) fn cut(&mut self, line: Option<usize>, text: &mut String) {
+        if let Cow::Owned(plain) = plain_text(text) {
+            *text = plain;
+        }
         let end = shortened(text, LONGEST_TEXT).len();
         if end < text.len() {
             text.truncate(end);
@@ -44,14 +68,14 @@ impl Storable {
         }
     }
 
-    /// What the file calls something, unless that is too long. The beginning of an article number
-    /// would name another article.
-    pub(crate) fn label<'a>(
+    /// What the file calls something, without what disguises it, unless that is too long. The
+    /// beginning of an article number would name another article.
+    pub(crate) fn label(
         &mut self,
         line: usize,
-        label: Option<&'a Arc<ImportedAs>>,
-    ) -> Option<&'a Arc<ImportedAs>> {
-        let storable = label.filter(|label| {
+        label: Option<&Arc<ImportedAs>>,
+    ) -> Option<Arc<ImportedAs>> {
+        let storable = label.map(plain_label).filter(|label| {
             let texts = [&label.tool, &label.brand, &label.number, &label.name];
             texts.into_iter().all(|text| is_storable_text(text))
         });
@@ -93,7 +117,9 @@ impl Storable {
             DrawingShape::Text(label) => self.cut(Some(line), &mut label.text),
             DrawingShape::Note(note) => self.cut(Some(line), &mut note.text),
             DrawingShape::Marker(marker) => {
-                if self.label(line, Some(&marker.imported_as)).is_none() {
+                if let Some(label) = self.label(line, Some(&marker.imported_as)) {
+                    marker.imported_as = label;
+                } else {
                     // The place alone is worth a marker.
                     let mut tool = marker.imported_as.tool.clone();
                     self.cut(Some(line), &mut tool);
@@ -106,7 +132,7 @@ impl Storable {
                 }
             }
             DrawingShape::Group(group) => {
-                group.imported_as = self.label(line, group.imported_as.as_ref()).cloned();
+                group.imported_as = self.label(line, group.imported_as.as_ref());
                 for figure in &mut group.figures {
                     self.shorten(line, &mut figure.shape);
                 }

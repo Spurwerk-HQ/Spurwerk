@@ -139,6 +139,33 @@ fn a_text_that_is_too_long_is_cut_and_told() {
 }
 
 #[test]
+fn a_text_loses_what_disguises_it() {
+    let disguised = || "a\u{202e}b\u{7}\nc".to_owned();
+    let mut layout = with_piece(disguised(), Some(disguised()));
+    layout.drawings = with_drawing(words(disguised())).drawings;
+    layout.layers = vec![ImportedLayer {
+        name: disguised(),
+        is_visible: true,
+        is_locked: false,
+        is_module: false,
+        colour: None,
+    }];
+    layout.title = disguised();
+    let import = imported(&layout);
+    assert_eq!(import.problems(), []);
+    let project = import.project();
+    assert_eq!(project.settings().title(), "ab c");
+    let track = project.track();
+    assert_eq!(track.layers()[0].name, "ab c");
+    let piece = track.pieces().next().unwrap();
+    assert_eq!(piece.imported_as, Some(named("ab c".to_owned())));
+    let position = &piece.geometry.as_deref().unwrap().positions()[0];
+    assert_eq!(position.name, "ab\nc");
+    let drawing = track.drawings().next().unwrap();
+    assert_eq!(drawing.shape, words("ab\nc".to_owned()));
+}
+
+#[test]
 fn an_article_whose_number_is_too_long_has_none() {
     let long = LayoutProblemKind::LongLabel;
     check(&long, Some(LINE), |number| {

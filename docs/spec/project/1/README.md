@@ -200,9 +200,10 @@ refused too.
 A writer should not add an attachment beyond 900 of them or 200 MiB together, so that the parts keep
 their room.
 
-The title is one line without control characters, the separators U+2028 and U+2029 and the characters
-with the Unicode property `Bidi_Control`, which change the direction of the text around them. A part
-with another title is damaged.
+A text holds no control characters except tabs and line breaks (U+0009, U+000A, U+000D), none of the
+separators U+2028 and U+2029 and no character with the Unicode property `Bidi_Control`, which change the
+direction of the text around them. The title of a Project and that of a file are one line as well, without
+tabs and line breaks. A part with another text is damaged.
 
 ## Damaged and newer files
 

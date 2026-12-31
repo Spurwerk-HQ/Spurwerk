@@ -6,6 +6,7 @@
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
+use spwk_shared_kernel::api::plain_line;
 use spwk_track::api::ImportedAs;
 
 use crate::plan::ArticleNumber;
@@ -33,10 +34,10 @@ const SERIES: [Series; 1] = [Series {
 /// library, which is no article number.
 pub(crate) fn label(article: ArticleNumber, own: Option<&OwnArticle>) -> Arc<ImportedAs> {
     let ArticleNumber(library) = article;
-    let clean = |text: &str| text.chars().filter(|letter| !letter.is_control()).collect();
+    let clean = |text: &str| plain_line(text).trim().to_owned();
     let (number, name) = own.map_or_else(
         || (String::new(), library.to_string()),
-        |own| (clean(own.number.trim()), clean(own.name.trim())),
+        |own| (clean(&own.number), clean(&own.name)),
     );
     Arc::new(ImportedAs {
         tool: TOOL.to_owned(),

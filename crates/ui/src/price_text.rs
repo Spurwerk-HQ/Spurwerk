@@ -53,6 +53,7 @@ pub(crate) fn outcome(row: &PriceRow, translator: &Translator) -> String {
             PriceProblem::Price => MessageId::new("price-row-price"),
             PriceProblem::Currency => MessageId::new("price-row-currency"),
             PriceProblem::Formula => MessageId::new("price-row-formula"),
+            PriceProblem::LongText => MessageId::new("price-row-long-text"),
         },
         PriceOutcome::Unknown => MessageId::new("price-row-unknown"),
         PriceOutcome::UnknownKept => MessageId::new("price-row-unknown-kept"),

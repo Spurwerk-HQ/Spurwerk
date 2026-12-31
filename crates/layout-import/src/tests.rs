@@ -275,7 +275,7 @@ fn layers_and_settings_are_taken_over() {
     layout.pieces[2].layer = 1;
     let import = imported(&layout).unwrap();
     let project = import.project();
-    assert_eq!(project.settings().title(), "Twolines");
+    assert_eq!(project.settings().title(), "Two lines");
     assert_eq!(project.settings().scale(), Scale::new(87.1));
     let [track, hidden] = project.track().layers() else {
         panic!("{:?}", project.track().layers());

@@ -1147,7 +1147,7 @@
       "type": "string"
     },
     "Text": {
-      "description": "A text of at most 10,000 characters.",
+      "description": "A text of at most 10,000 characters: no control characters but tabs and line breaks, no U+2028 and\nU+2029, and none with the Unicode property `Bidi_Control`.",
       "maxLength": 10000,
       "type": "string"
     },

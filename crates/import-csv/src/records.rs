@@ -4,6 +4,7 @@
 //! The records of a file (RFC 4180 §2).
 
 use spwk_ports_interchange::api::ImportedRecord;
+use spwk_shared_kernel::api::plain_line;
 
 const QUOTE: char = '"';
 /// The most fields of a record.
@@ -78,7 +79,7 @@ impl<'a> Records<'a> {
                 }
                 let Some(next) = after.strip_prefix(QUOTE) else {
                     let after = after.trim_start_matches(' ');
-                    return Some((field.trim().to_owned(), after));
+                    return Some((plain(&field), after));
                 };
                 field.push(QUOTE);
                 inner = next;
@@ -87,7 +88,7 @@ impl<'a> Records<'a> {
         let is_end = |sign: char| sign == self.separator || matches!(sign, '\r' | '\n');
         let end = text.find(is_end).unwrap_or(text.len());
         let (field, after) = text.split_at_checked(end)?;
-        Some((field.trim().to_owned(), after))
+        Some((plain(field), after))
     }
 
     /// What ends the field in front of `text`, and what follows that.
@@ -108,6 +109,11 @@ impl<'a> Records<'a> {
         self.line += line_ends(taken);
         self.rest = rest;
     }
+}
+
+/// The text of a field as one line that is shown as it is written.
+fn plain(field: &str) -> String {
+    plain_line(field).trim().to_owned()
 }
 
 fn after_line_end(text: &str) -> Option<&str> {
@@ -161,10 +167,10 @@ mod tests {
     }
 
     #[test]
-    fn quoted_fields_hold_every_sign() {
-        let text = "a; \"b;\"\"c\"\"\r\nd\" ;e\r\n\r\n;;\r\n1/2\";f";
+    fn quoted_fields_hold_every_sign_that_is_shown() {
+        let text = "a; \"b;\"\"c\"\"\nd\" ;\u{202e}e\u{7}\r\n\r\n;;\r\n1/2\";f";
         let expected = [
-            Ok(record(1, &["a", "b;\"c\"\r\nd", "e"])),
+            Ok(record(1, &["a", "b;\"c\" d", "e"])),
             Ok(record(5, &["1/2\"", "f"])),
         ];
         assert_eq!(read(text), expected);
@@ -221,7 +227,7 @@ mod tests {
             };
             let text: String = records.iter().map(line).collect();
             let found: Vec<_> = read(&text).into_iter().map(|one| one.unwrap().fields).collect();
-            let trimmed = |field: &String| field.trim().to_owned();
+            let trimmed = |field: &String| field.replace(['\r', '\n'], " ").trim().to_owned();
             let expected: Vec<Vec<_>> = records
                 .iter()
                 .map(|fields| fields.iter().map(trimmed).collect())

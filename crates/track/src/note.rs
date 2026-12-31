@@ -10,6 +10,7 @@ use spwk_geometry::api::is_place;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_shared_kernel::api::is_plain_line;
 use spwk_shared_kernel::api::is_storable_text;
 
 use crate::annotating::redrawn;
@@ -73,7 +74,7 @@ impl NoteFile {
             Alternative::Missing | Alternative::Decorative => true,
             Alternative::Text(text) => !text.trim().is_empty() && is_storable_text(text),
         };
-        is_described && self.title.chars().count() <= LONGEST_TITLE
+        is_described && is_plain_line(&self.title, LONGEST_TITLE)
     }
 }
 
@@ -191,6 +192,8 @@ mod tests {
                 Alternative::Decorative,
             )],
             vec![with("", Alternative::Text(" ".to_owned()))],
+            vec![with("two\nlines", Alternative::Decorative)],
+            vec![with("gnp.\u{202e}", Alternative::Decorative)],
         ] {
             assert!(!note(files).is_valid());
         }

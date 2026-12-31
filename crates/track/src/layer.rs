@@ -7,6 +7,7 @@ use std::fmt::Display;
 use std::fmt::Formatter;
 
 use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::is_storable_text;
 
 /// A colour that the user picked, as red, green and blue in sRGB.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,6 +62,11 @@ impl Layer {
             is_module: false,
             colour: None,
         }
+    }
+
+    /// Whether a file can hold the layer.
+    pub(crate) fn is_valid(&self) -> bool {
+        is_storable_text(&self.name)
     }
 }
 

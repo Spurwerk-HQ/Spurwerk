@@ -62,7 +62,9 @@ Beyond the schemas these rules hold:
   again, also when its vehicle is gone.
 - **Names.** At least one of `manufacturer`, `articleNumber`, `name`, `railwayCompany` and
   `roadNumber` is there and not blank.
-- **Texts.** These five have one line and no control characters. `note` may hold line breaks and tabs.
+- **Texts.** These five have one line. They hold no control characters, none of the separators U+2028 and
+  U+2029 and no character with the Unicode property `Bidi_Control`. The same holds for `note`, which may
+  have line breaks and tabs.
   A reader may leave out white space at both ends of a text.
 - **Sizes.** `lengthOverBuffersMm` and `lengthOverCouplingsMm` do not depend on each other: the first is
   the length of the vehicle itself, the second what it takes up in a train. A size that is left out
