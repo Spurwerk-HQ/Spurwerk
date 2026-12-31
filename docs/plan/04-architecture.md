@@ -1907,9 +1907,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   release workflow checks the permissions, opens the window under X11 and Wayland, reads it through
   the accessibility bus, opens the user guide in a browser on the host, saves a Project through the
   portal, updates and removes it. `cargo xtask package rpm`
-  collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
-  Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
-  under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it
+  collects the source of the RPM package and fills in its spec file. The RPM guide links to the
+  Noto and Tabler texts under `/usr/share/licenses/spurwerk`. Both ship as `%license` files
+  even when the installer omits documentation. `rpmbuild` packs the files. On Rocky Linux 10
+  the workflow checks both installation modes and the guide links, compares the programs with
+  those of the DEB package, opens the window under X11 and Wayland, updates and removes the package.
+  `rpmlint` checks the binary and the source RPM. It
   fails on every message that `packaging/linux/rpmlint.toml` does not accept. All four
   Linux packages carry the AppStream file with the version and the date of the package (ADR-0065);
   `appstream-util` checks it in `%check` of the RPM package. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,

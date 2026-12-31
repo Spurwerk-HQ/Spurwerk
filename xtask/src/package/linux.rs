@@ -26,7 +26,7 @@ pub(super) const SOURCE: &str = "packaging/linux";
 pub(super) const APP_ID: &str = "org.spurwerk.spurwerk";
 const CHANGELOG: &str = "CHANGELOG.md";
 /// Where the program looks for the guide, seen from its own folder `usr/bin`.
-const GUIDE: &str = "usr/share/doc/spurwerk/guide";
+pub(super) const GUIDE: &str = "usr/share/doc/spurwerk/guide";
 const DOCUMENTS: &str = "usr/share/doc/spurwerk";
 
 /// Everything that a package installs.
