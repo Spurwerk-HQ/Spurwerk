@@ -11,6 +11,7 @@ use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::FARTHEST;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Shape;
 use spwk_l10n::api::Arguments;
@@ -35,7 +36,6 @@ use spwk_ui_kit::api::Section;
 
 use crate::drawing_form::DrawingForm;
 use crate::layout_views::ViewContext;
-use crate::measure_fields::FARTHEST;
 use crate::measure_fields::LONGEST_TRACK;
 use crate::measure_fields::SHORTEST_TRACK;
 use crate::measure_fields::SMALLEST_TURN;

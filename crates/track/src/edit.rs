@@ -98,6 +98,16 @@ impl Edit {
         self.changes.is_empty()
     }
 
+    /// Whether everything that it puts into the plan lies within reach, so that a file can hold it.
+    #[must_use]
+    pub fn is_within_reach(&self) -> bool {
+        self.changes.iter().all(|change| match change {
+            Change::Piece { after, .. } => after.as_deref().is_none_or(Piece::is_within_reach),
+            Change::Drawing { after, .. } => after.as_deref().is_none_or(DrawingObject::is_valid),
+            Change::Joined(_) | Change::Parted(_) | Change::Layer { .. } => true,
+        })
+    }
+
     /// The edit that undoes this one.
     #[must_use]
     pub fn reversed(self) -> Self {

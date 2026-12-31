@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use spwk_attachment::api::Attachment;
@@ -114,8 +115,14 @@ impl Project {
     pub(crate) fn takes_attachments(&self, more: &[Attachment]) -> bool {
         let all = self.used_attachments().chain(more);
         let sizes: BTreeMap<_, _> = all.map(|one| (one.hash(), one.content().len())).collect();
-        sizes.len() <= Self::MOST_ATTACHMENTS
-            && sizes.values().sum::<usize>() <= Self::MOST_ATTACHED_BYTES
+        Self::has_room_for(sizes.into_values())
+    }
+
+    /// Whether a Project can hold files of these sizes in bytes.
+    pub fn has_room_for(files: impl IntoIterator<Item = usize>) -> bool {
+        let count = |(files, bytes): (usize, usize), size| (files + 1, bytes.saturating_add(size));
+        let (files, bytes) = files.into_iter().fold((0, 0), count);
+        files <= Self::MOST_ATTACHMENTS && bytes <= Self::MOST_ATTACHED_BYTES
     }
 
     /// The files that notes name, each content once.
@@ -193,15 +200,14 @@ impl Project {
         let articles: BTreeSet<_> = shapeless
             .filter_map(|piece| piece.source.article())
             .collect();
-        let mut sources = Vec::new();
-        for article in articles.iter().filter_map(|id| self.articles.get(id)) {
-            if let ArticleUse::Referenced(reference) = article
-                && !sources.contains(&&reference.source)
-            {
-                sources.push(&reference.source);
-            }
-        }
-        sources
+        let mut seen = HashSet::new();
+        let uses = articles.iter().filter_map(|id| self.articles.get(id));
+        uses.filter_map(|article| match article {
+            ArticleUse::Referenced(reference) => Some(&reference.source),
+            ArticleUse::Embedded(_) | ArticleUse::Lost(_) => None,
+        })
+        .filter(|source| seen.insert(*source))
+        .collect()
     }
 
     /// The greatest ID in use.

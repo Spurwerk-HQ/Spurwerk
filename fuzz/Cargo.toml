@@ -15,14 +15,14 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 anyrail = ["crates/import-anyrail/", "crates/layout-import/"]
 attachment = ["crates/attachment/"]
-catalogue = ["crates/format-article/", "crates/store-catalogue/"]
+catalogue = ["crates/catalogue/", "crates/format-article/", "crates/geometry/", "crates/store-catalogue/"]
 collection = ["crates/collection/", "crates/format-container/", "crates/rolling-stock/", "crates/store-collection/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/"]
 omrif = ["crates/interchange-omrif/", "crates/layout-import/"]
 prices = ["crates/prices/", "crates/store-prices/"]
-project = ["crates/attachment/", "crates/format-article/", "crates/format-container/", "crates/format-project/"]
+project = ["crates/attachment/", "crates/catalogue/", "crates/document-builder/", "crates/format-article/", "crates/format-container/", "crates/format-project/", "crates/geometry/", "crates/plan-check/", "crates/ports-storage/", "crates/project/", "crates/track/"]
 rocrail-plan = ["crates/import-rocrail/"]
 theme = ["crates/theme/"]
 wintrack = ["crates/import-wintrack/", "crates/layout-import/"]
@@ -33,6 +33,8 @@ xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/", "crates
 libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
 spwk-catalogue = { path = "../crates/catalogue" }
+spwk-document = { path = "../crates/document" }
+spwk-document-builder = { path = "../crates/document-builder" }
 spwk-format-project = { path = "../crates/format-project", features = ["fuzzing"] }
 spwk-image-decoder = { path = "../crates/image-decoder" }
 spwk-import-anyrail = { path = "../crates/import-anyrail" }
@@ -44,6 +46,7 @@ spwk-interchange-omrif = { path = "../crates/interchange-omrif" }
 spwk-l10n = { path = "../crates/l10n" }
 spwk-layout-import = { path = "../crates/layout-import" }
 spwk-list-import = { path = "../crates/list-import" }
+spwk-plan-check = { path = "../crates/plan-check" }
 spwk-ports-interchange = { path = "../crates/ports-interchange" }
 spwk-ports-storage = { path = "../crates/ports-storage" }
 spwk-prices = { path = "../crates/prices" }

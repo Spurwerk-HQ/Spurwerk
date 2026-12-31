@@ -24,6 +24,7 @@ mod checks;
 mod collection;
 mod exports;
 mod layouts;
+mod lost_files;
 mod prices;
 mod several;
 mod vehicles;
@@ -47,10 +48,19 @@ fn with_versions(versions: Option<FileLocation>, test: impl FnOnce(&mut ModelThr
 
 /// Runs `test` with a desk that keeps its files in `folders`.
 fn with_folders(folders: Folders, test: impl FnOnce(&mut ModelThread)) {
+    with_storage(Box::new(ProjectFile::new(VERSION)), folders, test);
+}
+
+/// Runs `test` with a desk that reads and writes Projects with `storage`.
+fn with_storage(
+    storage: Box<dyn Storage<Scope = Project>>,
+    folders: Folders,
+    test: impl FnOnce(&mut ModelThread),
+) {
     let log = Logger::silent();
     thread::scope(|scope| {
         let formats = Formats {
-            storage: Box::new(ProjectFile::new(VERSION)),
+            storage,
             exporters: Exporters::built_in(&Languages::bundled().unwrap()),
             importers: Importers::built_in(),
             lists: ListImporters::built_in(),

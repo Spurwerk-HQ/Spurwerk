@@ -500,6 +500,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-document-builder"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-geometry",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-track",
+]
+
+[[package]]
 name = "spwk-format-article"
 version = "0.0.0"
 dependencies = [
@@ -548,6 +563,8 @@ dependencies = [
  "libfuzzer-sys",
  "spwk-attachment",
  "spwk-catalogue",
+ "spwk-document",
+ "spwk-document-builder",
  "spwk-format-project",
  "spwk-image-decoder",
  "spwk-import-anyrail",
@@ -559,6 +576,7 @@ dependencies = [
  "spwk-l10n",
  "spwk-layout-import",
  "spwk-list-import",
+ "spwk-plan-check",
  "spwk-ports-interchange",
  "spwk-ports-storage",
  "spwk-prices",
@@ -700,6 +718,19 @@ dependencies = [
  "spwk-prices",
  "spwk-project",
  "spwk-shared-kernel",
+]
+
+[[package]]
+name = "spwk-plan-check"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-catalogue",
+ "spwk-geometry",
+ "spwk-ports-component",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-track",
 ]
 
 [[package]]

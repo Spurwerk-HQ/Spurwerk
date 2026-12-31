@@ -38,6 +38,9 @@ use crate::parts::PROJECT;
 use crate::parts::TRACK;
 use crate::sample;
 
+mod fuzz_samples;
+mod limits;
+
 const VERSION: &str = "0.1.0";
 
 fn storage() -> ProjectFile {
@@ -47,24 +50,6 @@ fn storage() -> ProjectFile {
 fn sample_file() -> Vec<u8> {
     let [_, (_, project)] = sample::all();
     storage().write(&project).unwrap()
-}
-
-/// The fuzzer starts from these, so they have to lead past the first check.
-#[test]
-fn the_samples_of_the_fuzz_target_are_whole_files() {
-    for sample in [
-        include_str!("../../../../fuzz/corpus/project/empty.txt"),
-        include_str!("../../../../fuzz/corpus/project/small-layout.txt"),
-    ] {
-        let entries: Vec<_> = sample.split("\n---\n").map(str::as_bytes).collect();
-        let [manifest, project, articles, track, files @ ..] = entries.as_slice() else {
-            panic!("an entry is missing");
-        };
-        let file = file_of(manifest, [project, articles, track], files).unwrap();
-        // The version that the samples and the fuzz target name.
-        let opened = ProjectFile::new("1.0.0").read(&file).unwrap();
-        assert_eq!(opened.access, Access::Editable);
-    }
 }
 
 /// The entries of a file with their names, for a test to change.

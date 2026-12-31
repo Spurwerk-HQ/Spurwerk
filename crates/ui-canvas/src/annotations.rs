@@ -50,6 +50,9 @@ pub(crate) struct Annotation {
 impl Annotations {
     /// Those of `plan` whose layers are seen.
     pub(crate) fn of(plan: &TrackPlan, look: &Look) -> Self {
+        let layers = (0..).zip(plan.layers());
+        let layers: BTreeMap<ObjectId, usize> =
+            layers.map(|(rank, layer)| (layer.id, rank)).collect();
         let mut annotations = Self::default();
         let mut order = Vec::new();
         for object in plan.drawings() {
@@ -63,8 +66,7 @@ impl Annotations {
                 bounds: object.shape.bounds(),
                 input,
             };
-            let mut layers = plan.layers().iter();
-            order.push((layers.position(|layer| layer.id == object.layer), object.id));
+            order.push((layers.get(&object.layer), object.id));
             annotations.objects.insert(object.id, annotation);
         }
         order.sort_unstable();

@@ -3,6 +3,7 @@
 
 //! The open Projects with their files, as the model thread owns them (04 §5.1).
 
+mod lost_files;
 mod open_collection;
 mod open_project;
 mod problems;
@@ -30,6 +31,7 @@ use spwk_ui::api::ProjectRequest;
 use spwk_ui::api::ProjectState;
 use spwk_ui::api::Work;
 
+use self::lost_files::without_files;
 use self::open_collection::OpenCollection;
 use self::open_project::OpenProject;
 use crate::catalogue_keeper::CatalogueChange;
@@ -49,6 +51,8 @@ pub(crate) enum Message {
     File(Box<FileResult>, KeptVersions),
     /// This is what the checks find in a Project.
     Checked(Arc<Project>, Arc<[Finding]>),
+    /// The file thread has ended and does nothing any more.
+    FilesLost,
     /// The window is gone.
     End,
 }
@@ -72,6 +76,8 @@ pub(crate) struct Model {
     last_opening: u64,
     /// How many jobs the file thread still has that the user waits for.
     jobs: usize,
+    /// Whether the file thread has ended by a fault.
+    are_files_lost: bool,
     autosave: Autosave,
     /// Whether the user knows that no versions are kept.
     has_told_failure: bool,
@@ -92,6 +98,7 @@ impl Default for Model {
             last_opening: 0,
             // The file thread tells first which versions there are.
             jobs: 1,
+            are_files_lost: false,
             autosave: Autosave::default(),
             has_told_failure: false,
             versions: Arc::default(),
@@ -178,6 +185,9 @@ impl Model {
         let mut jobs = reaction.jobs.iter();
         if jobs.any(|job| matches!(job, FileJob::Write { .. })) {
             reaction.jobs.extend(self.collection.save());
+        }
+        if self.are_files_lost {
+            return without_files(reaction);
         }
         self.jobs += reaction.jobs.len();
         reaction
@@ -293,6 +303,9 @@ impl Model {
     /// Keeps the unsaved changes of every open Project and of the Collection that no version holds
     /// yet.
     pub(crate) fn autosave(&mut self) -> Vec<FileJob> {
+        if self.are_files_lost {
+            return Vec::new();
+        }
         let is_wanted = self.autosave.switch == AutosaveSwitch::On;
         let collection = self.collection.autosave(is_wanted);
         let projects = self.projects();

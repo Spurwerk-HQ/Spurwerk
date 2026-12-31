@@ -7,6 +7,7 @@ use glam::DVec2;
 use spwk_shared_kernel::api::Angle;
 
 use crate::pose::Pose;
+use crate::reach::is_place;
 
 /// How something drawn at the origin lies on the layout: mirrored if so, then turned, then moved.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -79,6 +80,12 @@ impl Placement {
     #[must_use]
     pub fn is_finite(self) -> bool {
         self.offset.is_finite() && self.rotation.is_finite()
+    }
+
+    /// Whether it lays the origin within reach; the shape itself may end behind that.
+    #[must_use]
+    pub fn is_within_reach(self) -> bool {
+        is_place(self.offset) && self.rotation.is_finite()
     }
 
     /// Where `point` lies.

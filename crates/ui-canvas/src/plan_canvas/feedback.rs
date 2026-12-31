@@ -126,9 +126,7 @@ impl PlanCanvas {
         let more = marks
             .camera
             .reach(view.kit.length(LengthToken::SizeTargetMin));
-        for placeholder in self.plan.placeholders_in(seen.grown(more)) {
-            marks.placeholder(placeholder);
-        }
+        marks.placeholders(self.plan.placeholders_in(seen.grown(more)));
         for annotation in self.plan.annotations_in(seen.grown(more)) {
             let figures = |length| view.translator.length_with_unit(length, view.lengths);
             for (figure, look) in annotation.object.figures().zip(&annotation.looks) {

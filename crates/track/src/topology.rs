@@ -42,7 +42,9 @@ impl TrackPlan {
         while let Some(first) = rest.pop_first() {
             let mut group = self.reached([first], |piece| pieces.contains(&piece.id));
             group.retain(|id| pieces.contains(id));
-            rest.retain(|id| !group.contains(id));
+            for id in &group {
+                rest.remove(id);
+            }
             if self.drawing(first).is_some() {
                 group.insert(first);
             }

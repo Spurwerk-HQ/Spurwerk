@@ -84,7 +84,7 @@ impl TrackPlan {
             if !layers.contains(&piece.layer) {
                 return Err(Refusal::UnknownLayer);
             }
-            if !piece.placement.is_finite() || !piece.heights.values().copied().all(is_height) {
+            if !piece.is_within_reach() || !piece.heights.values().copied().all(is_height) {
                 return Err(Refusal::OutOfRange);
             }
             let has_end = |end: &EndpointIndex| piece.endpoint(*end).is_some();
@@ -358,9 +358,20 @@ impl TrackPlan {
 
 #[cfg(test)]
 mod tests {
+    use glam::DVec2;
+    use spwk_geometry::api::FARTHEST;
+    use spwk_geometry::api::Placement;
+    use spwk_shared_kernel::api::Angle;
+
     use super::*;
+    use crate::dimension::Anchor;
+    use crate::dimension::AnchorPlace;
+    use crate::dimension::Dimension;
+    use crate::drawing_look::NewDrawing;
+    use crate::drawing_object::Frame;
     use crate::test_track::id;
     use crate::test_track::line_of;
+    use crate::test_track::mm;
 
     #[test]
     fn an_endpoint_joined_to_itself_contradicts_the_plan() {
@@ -373,5 +384,54 @@ mod tests {
         let joined = [Connection::new(end, end)];
         let read = TrackPlan::from_parts(plan.layers().to_vec(), pieces, joined);
         assert_eq!(read, Err(Refusal::UnknownEndpoint));
+    }
+
+    #[test]
+    fn nothing_beyond_reach_belongs_to_a_plan() {
+        let plan = line_of(1);
+        let far = FARTHEST.millimetres();
+        let placed_at = |x: f64| {
+            let pieces = plan.pieces().map(|piece| Piece {
+                placement: Placement::new(DVec2::new(0.0, x), Angle::ZERO),
+                ..Piece::clone(piece)
+            });
+            TrackPlan::from_parts(plan.layers().to_vec(), pieces, [])
+        };
+        assert!(placed_at(far).is_ok());
+        for x in [far + 1.0, 1e300, f64::NAN] {
+            assert_eq!(placed_at(x), Err(Refusal::OutOfRange), "{x}");
+        }
+        let frame = |x: f64, size: f64| Frame {
+            centre: Pose::new(DVec2::new(x, 0.0), Angle::ZERO),
+            width: mm(size),
+            height: mm(1.0),
+        };
+        let place = AnchorPlace::Within(DVec2::new(1e300, 0.0));
+        let anchor = Anchor {
+            piece: id(1),
+            place,
+        };
+        let dimension = |anchor| {
+            DrawingShape::Dimension(Dimension {
+                ends: [DVec2::ZERO, DVec2::X],
+                anchors: [anchor, None],
+                offset: mm(1.0),
+                text_size: mm(1.0),
+            })
+        };
+        let drawn = |shape| {
+            let drawing = DrawingObject::new(id(9), plan.layers()[0].id, NewDrawing::from(shape));
+            plan.clone().with_drawings([drawing])
+        };
+        assert!(drawn(DrawingShape::Ellipse(frame(far, far))).is_ok());
+        assert!(drawn(dimension(None)).is_ok());
+        for shape in [
+            DrawingShape::Rectangle(frame(-far - 1.0, 1.0)),
+            DrawingShape::Ellipse(frame(0.0, far + 1.0)),
+            DrawingShape::Line([DVec2::ZERO, DVec2::new(0.0, 1e160)]),
+            dimension(Some(anchor)),
+        ] {
+            assert_eq!(drawn(shape), Err(Refusal::OutOfRange));
+        }
     }
 }

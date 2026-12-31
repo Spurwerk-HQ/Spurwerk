@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::Sender;
+use std::sync::mpsc::TryRecvError;
 
 use spwk_plan_check::api::LooseEnds;
 use spwk_plan_check::api::MinimumRadius;
@@ -27,15 +28,21 @@ pub(crate) fn built_in() -> PlanCheck {
     ])
 }
 
-/// Checks the newest Project that waits, until nobody sends any more. A newer one ends the run.
+/// Checks the newest Project that waits, until nobody sends any more. A newer one ends the run, and
+/// so does the end of the program.
 pub(crate) fn work(check: &PlanCheck, waiting: &Receiver<Arc<Project>>, done: &Sender<Message>) {
     let mut next = None;
     while let Some(project) = next.take().or_else(|| waiting.recv().ok()) {
         let newer = RefCell::new(None);
         let is_outdated = || {
             let mut newer = newer.borrow_mut();
-            *newer = waiting.try_iter().last().or_else(|| newer.take());
-            newer.is_some()
+            loop {
+                match waiting.try_recv() {
+                    Ok(project) => *newer = Some(project),
+                    Err(TryRecvError::Empty) => return newer.is_some(),
+                    Err(TryRecvError::Disconnected) => return true,
+                }
+            }
         };
         if let Some(findings) = check.findings(&project, &is_outdated) {
             // The model thread may have ended.
@@ -47,6 +54,8 @@ pub(crate) fn work(check: &PlanCheck, waiting: &Receiver<Arc<Project>>, done: &S
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::sync::Mutex;
     use std::sync::mpsc;
     use std::thread;
 
@@ -56,9 +65,16 @@ mod tests {
 
     use super::*;
 
+    /// What sends the Projects, until the program ends.
+    type Window = Arc<Mutex<Option<Sender<Arc<Project>>>>>;
+
     /// A check during whose first run the user edits twice.
     #[derive(Debug)]
-    struct Interrupted(RefCell<Option<Sender<Arc<Project>>>>, Arc<Project>);
+    struct Interrupted {
+        window: Window,
+        last: Arc<Project>,
+        has_run: Cell<bool>,
+    }
 
     impl CheckRule for Interrupted {
         fn descriptor(&self) -> ComponentDescriptor {
@@ -66,11 +82,29 @@ mod tests {
         }
 
         fn check(&self, _project: &Project, report: &mut Report<'_>) {
-            if let Some(sender) = self.0.take() {
+            if !self.has_run.replace(true) {
+                let window = self.window.lock().unwrap();
+                let sender = window.as_ref().unwrap();
                 sender.send(Arc::default()).unwrap();
-                sender.send(Arc::clone(&self.1)).unwrap();
+                sender.send(Arc::clone(&self.last)).unwrap();
                 assert!(report.is_outdated());
             }
+        }
+    }
+
+    /// A check during which the program ends.
+    #[derive(Debug)]
+    struct Overtaken(Window);
+
+    impl CheckRule for Overtaken {
+        fn descriptor(&self) -> ComponentDescriptor {
+            LooseEnds.descriptor()
+        }
+
+        fn check(&self, _project: &Project, report: &mut Report<'_>) {
+            assert!(!report.is_outdated());
+            self.0.lock().unwrap().take();
+            assert!(report.is_outdated());
         }
     }
 
@@ -80,13 +114,30 @@ mod tests {
         let (sender, waiting) = mpsc::channel();
         let (done, checked) = mpsc::channel();
         sender.send(Arc::default()).unwrap();
-        let rule = Interrupted(RefCell::new(Some(sender)), Arc::clone(&last));
+        let window = Arc::new(Mutex::new(Some(sender)));
+        let rule = Interrupted {
+            window: Arc::clone(&window),
+            last: Arc::clone(&last),
+            has_run: Cell::new(false),
+        };
         thread::scope(|scope| {
             scope.spawn(move || work(&PlanCheck::new(vec![Box::new(rule)]), &waiting, &done));
             let Ok(Message::Checked(project, _)) = checked.recv() else {
                 panic!("nothing is checked");
             };
             assert!(Arc::ptr_eq(&project, &last));
+            window.lock().unwrap().take();
         });
+    }
+
+    #[test]
+    fn the_end_of_the_program_ends_the_run() {
+        let (sender, waiting) = mpsc::channel();
+        let (done, checked) = mpsc::channel();
+        sender.send(Arc::default()).unwrap();
+        let rule = Overtaken(Arc::new(Mutex::new(Some(sender))));
+        work(&PlanCheck::new(vec![Box::new(rule)]), &waiting, &done);
+        drop(done);
+        assert!(checked.recv().is_err());
     }
 }

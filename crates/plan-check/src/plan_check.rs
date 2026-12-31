@@ -30,14 +30,15 @@ impl PlanCheck {
         project: &Project,
         is_outdated: &dyn Fn() -> bool,
     ) -> Option<Vec<Finding>> {
-        let mut report = Report::new(is_outdated);
+        let mut findings = Vec::new();
         for rule in &self.rules {
+            let mut report = Report::new(is_outdated);
             rule.check(project, &mut report);
             if report.is_outdated() {
                 return None;
             }
+            findings.extend(report.into_findings());
         }
-        let mut findings = report.into_findings();
         findings.sort_by_key(|finding| finding.severity);
         Some(findings)
     }

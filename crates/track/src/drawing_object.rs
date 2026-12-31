@@ -9,11 +9,15 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
+use spwk_geometry::api::is_distance;
+use spwk_geometry::api::is_place;
+use spwk_geometry::api::is_size;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::is_storable_text;
 
+use crate::dimension::Anchor;
 use crate::dimension::Dimension;
 use crate::drawing_look::DrawingLook;
 use crate::drawing_look::NewDrawing;
@@ -196,14 +200,13 @@ impl Frame {
     /// A closed line around the ellipse that fills the frame, within `tolerance`.
     fn ellipse(&self, tolerance: Length) -> Vec<DVec2> {
         let [along, across] = self.axes();
-        let radius = Length::from_millimetres(along.length().max(across.length()));
-        let around = Pose::new(DVec2::new(radius.millimetres(), 0.0), Angle::QUARTER_TURN);
+        // A circle of 1 mm, because one as large as the frame could be longer than a curve can be.
+        let around = Pose::new(DVec2::X, Angle::QUARTER_TURN);
+        let radius = Length::from_millimetres(1.0);
         let circle = Curve::arc(around, radius, Side::Left, Angle::FULL_TURN);
+        let tolerance = tolerance * along.length().max(across.length()).recip();
         let points = circle.map_or_else(|_| Vec::new(), |circle| circle.polyline(tolerance));
-        let on_ellipse = |point: DVec2| {
-            let share = point / radius.millimetres();
-            self.centre.position + along * share.x + across * share.y
-        };
+        let on_ellipse = |share: DVec2| self.centre.position + along * share.x + across * share.y;
         points.into_iter().map(on_ellipse).collect()
     }
 }
@@ -272,28 +275,29 @@ impl DrawingShape {
         edge.into_iter().next()
     }
 
-    /// Whether every measure is finite and gives something to see.
+    /// Whether everything lies within reach and gives something to see.
     #[must_use]
     pub fn is_valid(&self) -> bool {
-        let is_size = |size: Length| size.is_finite() && size > Length::ZERO;
-        let are_ends = |[from, to]: [DVec2; 2]| from.is_finite() && to.is_finite() && from != to;
+        let are_ends = |[from, to]: [DVec2; 2]| is_place(from) && is_place(to) && from != to;
+        let is_pose = |pose: Pose| is_place(pose.position) && pose.direction.is_finite();
         match self {
             Self::Line(ends) => are_ends(*ends),
             Self::Dimension(dimension) => {
                 are_ends(dimension.ends)
-                    && dimension.offset.is_finite()
+                    && is_distance(dimension.offset)
                     && is_size(dimension.text_size)
+                    && dimension.anchors.iter().flatten().all(Anchor::is_valid)
             }
             Self::Rectangle(frame) | Self::Ellipse(frame) => {
-                frame.centre.is_finite() && is_size(frame.width) && is_size(frame.height)
+                is_pose(frame.centre) && is_size(frame.width) && is_size(frame.height)
             }
-            Self::Path(path) => path.curves().iter().all(|curve| curve.start().is_finite()),
+            Self::Path(path) => path.curves().iter().all(Curve::is_within_reach),
             Self::Text(label) => {
                 let has_text = !label.text.trim().is_empty() && is_storable_text(&label.text);
-                label.start.is_finite() && is_size(label.text_size) && has_text
+                is_pose(label.start) && is_size(label.text_size) && has_text
             }
             Self::Note(note) => note.is_valid(),
-            Self::Marker(marker) => marker.at.is_finite(),
+            Self::Marker(marker) => is_place(marker.at),
             Self::Group(group) => group.is_valid(),
         }
     }

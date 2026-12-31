@@ -5,6 +5,7 @@ use eframe::egui::Key;
 
 use super::*;
 use crate::test_plan::with_placeholder;
+use crate::test_plan::with_torn_placeholder;
 
 #[test]
 fn a_piece_without_its_article_is_found_named_and_moved() {
@@ -31,4 +32,17 @@ fn a_placeholder_is_reached_from_its_neighbour() {
     harness.key_press(Key::ArrowRight);
     harness.run();
     assert_eq!(harness.state().selection.focused(), Some(missing));
+}
+
+#[test]
+fn a_joint_far_away_has_only_the_dashes_that_are_seen() {
+    let mut harness = shown(Editor::new(with_torn_placeholder(9e5)));
+    let camera = Camera {
+        centre: DVec2::ZERO,
+        scale: 1.0,
+    };
+    harness.state_mut().canvas.camera = Some(camera);
+    harness.run();
+    let shapes = harness.output().shapes.len();
+    assert!(shapes < 1_000, "{shapes}");
 }

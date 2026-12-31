@@ -3,6 +3,7 @@
 
 //! What a drawing object stands for on the layout (R-TRK-13).
 
+use spwk_geometry::api::is_size;
 use spwk_shared_kernel::api::Length;
 
 use crate::drawing_object::DrawingShape;
@@ -98,10 +99,7 @@ impl Purpose {
 
 impl Timber {
     fn is_valid(&self) -> bool {
-        let sizes = [self.width, self.height];
-        sizes
-            .iter()
-            .all(|size| size.is_finite() && *size > Length::ZERO)
+        [self.width, self.height].into_iter().all(is_size)
     }
 }
 

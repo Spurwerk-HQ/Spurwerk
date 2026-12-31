@@ -91,19 +91,22 @@ impl PlanColours {
 
 /// The visible track and drawing objects of `project` to scale, with their dimensions, a grid, a
 /// legend and the notes. A plan that is larger than its page is split into the parts that
-/// [`plan_scales`](crate::plan_scale::plan_scales) counts, after an overview of them.
+/// [`plan_scales`](crate::plan_scale::plan_scales) counts, after an overview of them. `None` if it
+/// takes more parts than that offers.
 #[must_use]
-pub fn track_plan(project: &Project, request: &DocumentRequest, options: PlanOptions) -> Document {
+pub fn track_plan(
+    project: &Project,
+    request: &DocumentRequest,
+    options: PlanOptions,
+) -> Option<Document> {
     let kind = MessageId::new("print-track-plan").into();
     let Some(shown) = ShownPlan::of(project, options.style.notes) else {
         let empty = Block::Paragraph(MessageId::new("print-plan-empty").into());
-        return request.document(project, kind, None, vec![empty]);
+        return Some(request.document(project, kind, None, vec![empty]));
     };
-    let mut blocks = match sheets(project, &shown, request.page, options) {
-        Some(Sheets::Parts(tiles)) => {
-            plan_parts::blocks(project, &shown, request.page, options, &tiles)
-        }
-        Some(Sheets::One) | None => whole(project, &shown, request.page, options),
+    let mut blocks = match sheets(project, &shown, request.page, options)? {
+        Sheets::Parts(tiles) => plan_parts::blocks(project, &shown, request.page, options, &tiles),
+        Sheets::One => whole(project, &shown, request.page, options),
     };
     if !shown.notes.is_empty() {
         let texts = shown.notes.iter().map(|shown| note_text(shown.note));
@@ -121,7 +124,7 @@ pub fn track_plan(project: &Project, request: &DocumentRequest, options: PlanOpt
             blocks: content,
         }));
     }
-    request.document(project, kind, Some(options.scale), blocks)
+    Some(request.document(project, kind, Some(options.scale), blocks))
 }
 
 /// The plan on one page with its legend.

@@ -175,9 +175,22 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | A part, decompressed | 64 MiB |
 | All parts, decompressed | 128 MiB |
 | An attachment | 50 MiB |
+| All attachments | 900 and 200 MiB together |
 | The files of a note | 100 |
+| The figures of a group, the curves of a path | 10,000 |
+| The endpoints and the positions of a shape | 1,000 each |
+| The ways of a shape in all positions together | 1,000 |
+| The curves of all ways of a shape together | 10,000 |
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
+| A coordinate or a length in a part | 10,000,000 mm from zero |
+| The length of a curve, and of a way | above 0.0000001 mm and at most 10,000,000 mm |
+| A gauge | 1 mm to 2,000 mm |
+| The distance of the dots of the grid | 1 mm to 1,000 mm |
+
+The limit of a coordinate holds for the numbers in the file: the points of a shape about its own origin,
+and `atMm` of the placement that lays it. A curve whose points lie within it but whose length does not is
+refused too.
 
 A writer should not add an attachment beyond 900 of them or 200 MiB together, so that the parts keep
 their room.

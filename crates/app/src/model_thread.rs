@@ -107,6 +107,7 @@ impl ModelThread {
         thread::Builder::new()
             .name("project files".to_owned())
             .spawn_scoped(scope, move || {
+                let _end = FileThreadEnd(done.clone());
                 let versions = VersionKeeper::open(files, log, folders.versions);
                 let importers = formats.importers;
                 let places = (folders.catalogue, folders.shipped);
@@ -194,6 +195,17 @@ impl Drop for ModelThread {
     }
 }
 
+/// Tells the model thread that the file thread ends, by a fault too.
+#[derive(Debug)]
+struct FileThreadEnd(Sender<Message>);
+
+impl Drop for FileThreadEnd {
+    fn drop(&mut self) {
+        // Without a fault the model thread has ended before.
+        let _received = self.0.send(Message::FilesLost);
+    }
+}
+
 /// When the next version of the Project is due.
 #[derive(Debug, Default)]
 struct Schedule {
@@ -257,6 +269,7 @@ fn run(waiting: &Receiver<Message>, others: &Others) {
                 model.checked(&project, findings);
                 Reaction::default()
             }
+            Some(Message::FilesLost) => model.files_lost(),
             Some(Message::End) => {
                 // Changes are left only if the window ended without asking the user.
                 for job in model.autosave() {
@@ -267,7 +280,7 @@ fn run(waiting: &Receiver<Message>, others: &Others) {
         };
         schedule.follow(model.autosave_interval());
         for job in jobs {
-            // The file thread ends only after this one.
+            // Without the file thread its end is among the messages.
             let _received = others.jobs.send(job);
         }
         if let Some(project) = model.refresh() {

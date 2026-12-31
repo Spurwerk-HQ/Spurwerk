@@ -47,7 +47,7 @@ impl From<io::Error> for CatalogueError {
 pub enum UnreadSet {
     /// A newer version of the program wrote it.
     Newer,
-    /// It breaks the format.
+    /// It breaks the format, or its name is not that of its data set.
     Damaged,
     /// The platform cannot read it.
     Unreadable(FileError),
@@ -143,15 +143,27 @@ impl CatalogueStore {
         self.sets.sort_by_key(|set| (set.order, set.import.id()));
         Ok(())
     }
+
     fn file(&self, id: DataSetId) -> FileLocation {
-        self.folder.join(&format!("{id}.{EXTENSION}"))
+        self.folder.join(&file_name(id))
     }
+}
+
+/// The name of the file for this data set.
+fn file_name(id: DataSetId) -> String {
+    format!("{id}.{EXTENSION}")
 }
 
 fn read(files: &dyn FileService, file: &FileLocation) -> Result<Stored, UnreadSet> {
     let json = files.read(file, LIMIT).map_err(UnreadSet::Unreadable)?;
     match ImportFile.read(&json) {
-        Ok(opened) => Ok(opened.scope),
+        Ok(opened) => {
+            let name = file_name(opened.scope.import.id());
+            let is_its_file = file.name() == name;
+            is_its_file
+                .then_some(opened.scope)
+                .ok_or(UnreadSet::Damaged)
+        }
         Err(ReadError::Newer) => Err(UnreadSet::Newer),
         Err(_) => Err(UnreadSet::Damaged),
     }
@@ -205,6 +217,22 @@ mod tests {
         let missing = CatalogueError::File(FileError::NotFound);
         assert_eq!(store.keep(&DiskFileService, &[]), Err(missing));
     }
+
+    #[test]
+    fn a_file_with_the_name_of_no_data_set_is_not_used() {
+        let folder = TestFolder::new();
+        let (mut store, _) = open(&folder);
+        let kept = imports("a");
+        store.keep(&DiskFileService, &kept).unwrap();
+        let copy = folder.location("copy.json");
+        fs::copy(store.file(kept[0].id()).as_path(), copy.as_path()).unwrap();
+        let (mut store, unread) = open(&folder);
+        assert_eq!(unread, [UnreadSet::Damaged]);
+        assert_eq!(store.imports(), kept);
+        store.keep(&DiskFileService, &[]).unwrap();
+        assert_eq!(folder.names().unwrap(), ["copy.json"]);
+    }
+
     #[test]
     fn files_that_cannot_be_used_stay_and_are_told() {
         let folder = TestFolder::new();

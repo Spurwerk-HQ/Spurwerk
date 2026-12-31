@@ -235,6 +235,7 @@ finding-loose-end = Freies Ende
 finding-overlap = Liegt auf anderem Gleis
 finding-overlap-layers = Liegt auf dem Gleis einer anderen Ebene
 finding-stranded = Nicht mit dem Rest verbunden, { $length } lang
+finding-more = Diese Prüfung hat mehr gefunden, als angezeigt wird
 check-minimum-radius-name = Mindestradius
 check-minimum-radius-description = Findet Gleise, deren Radius unter dem Mindestradius des Projekts liegt.
 check-loose-ends-name = Freie Enden und Lücken

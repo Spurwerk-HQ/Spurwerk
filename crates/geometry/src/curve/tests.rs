@@ -6,6 +6,7 @@ use proptest::prelude::*;
 use super::*;
 use crate::intersection::Crossing;
 use crate::intersection::crossings;
+use crate::reach::FARTHEST;
 
 const TOLERANCE: f64 = 0.01;
 
@@ -265,6 +266,50 @@ fn refuses_what_makes_no_curve() {
     assert_eq!(inside, Err(GeometryError::BeyondCentre));
     let outside = straight(10.0).unwrap().part(mm(5.0), mm(11.0));
     assert_eq!(outside, Err(GeometryError::OutsideCurve));
+}
+
+#[test]
+fn a_curve_stays_within_reach() {
+    let far = FARTHEST.millimetres();
+    let straight = |x, length| Curve::straight(pose(x, 0.0, 0.0), mm(length));
+    assert!(straight(far, far).is_ok());
+    assert_eq!(straight(0.0, far + 0.1), Err(GeometryError::OutOfReach));
+    assert_eq!(straight(-far - 0.1, 10.0), Err(GeometryError::OutOfReach));
+    let bezier = |points: [(f64, f64); 4]| Curve::bezier(Bezier(points.map(DVec2::from)));
+    let flat = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (far / 2.0, 0.0)];
+    assert!(bezier(flat).is_ok());
+    for points in [
+        [(-far, 0.0), (0.0, 0.0), (0.0, 0.0), (far, 0.0)],
+        [(0.0, 0.0), (1e308, 1e308), (-1e308, 1e308), (0.0, 0.0)],
+        [
+            (1.1e308, -5e307),
+            (8e307, 0.0),
+            (0.0, 377_000.0),
+            (9e199, 0.0),
+        ],
+        [(0.0, 0.0), (1e160, 3e160), (-2e160, 1e160), (1e160, 0.0)],
+    ] {
+        assert_eq!(bezier(points), Err(GeometryError::OutOfReach), "{points:?}");
+    }
+}
+
+#[test]
+fn a_radius_is_finite() {
+    let nearly = Curvature::per_millimetre(1e-310);
+    let arc = Curve::clothoid(Pose::default(), mm(100.0), nearly, nearly);
+    assert_eq!(arc, Err(GeometryError::NotFinite));
+}
+
+#[test]
+fn a_part_of_a_curve_has_a_length() {
+    let points = [DVec2::ZERO, DVec2::X, DVec2::X * 2.0, DVec2::X * 3.0];
+    let bezier = Curve::bezier(Bezier(points)).unwrap();
+    let straight = Curve::straight(Pose::default(), mm(3.0)).unwrap();
+    for curve in [bezier, straight] {
+        let short = curve.part(mm(1.0), mm(1.0 + 1e-9));
+        assert_eq!(short, Err(GeometryError::NoLength));
+        assert!(curve.part(mm(1.0), mm(1.0 + 1e-3)).is_ok());
+    }
 }
 
 #[test]

@@ -219,6 +219,12 @@ pub(crate) fn every_kind() -> Arc<Project> {
 
 /// Three straights of 100 mm in a line; the article of the middle one is missing.
 pub(crate) fn with_placeholder() -> Project {
+    with_torn_placeholder(0.0)
+}
+
+/// The Project of [`with_placeholder`], whose last piece lies `away` millimetres further to the
+/// right and is joined all the same.
+pub(crate) fn with_torn_placeholder(away: f64) -> Project {
     let editor = editor_with(
         (0..3)
             .map(|place| straight(100.0 * f64::from(place), 0.0))
@@ -226,13 +232,17 @@ pub(crate) fn with_placeholder() -> Project {
     );
     let project = editor.project();
     let article = straight_article();
-    let missing = piece_id(project, 1);
+    let [missing, last] = [1, 2].map(|place| piece_id(project, place));
     let pieces = project.track().pieces().map(|piece| {
         let mut piece = Piece::clone(piece);
         if piece.id == missing {
             piece.placement = Placement::new(piece.start().position, Angle::ZERO);
             piece.source = Source::Article(article.id);
             piece.geometry = None;
+        }
+        if piece.id == last {
+            let movement = Placement::new(DVec2::new(away, 0.0), Angle::ZERO);
+            piece.placement = piece.placement.then(movement);
         }
         piece
     });

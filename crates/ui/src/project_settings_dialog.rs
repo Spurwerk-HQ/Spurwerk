@@ -6,6 +6,8 @@
 use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
+use spwk_catalogue::api::GREATEST_GAUGE;
+use spwk_catalogue::api::LEAST_GAUGE;
 use spwk_catalogue::api::LineKind;
 use spwk_catalogue::api::NominalSize;
 use spwk_catalogue::api::StandardGauge;
@@ -14,6 +16,7 @@ use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Marked;
 use spwk_project::api::GREATEST_KINK;
+use spwk_project::api::GRID_SPACINGS;
 use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
@@ -36,15 +39,12 @@ use crate::track_command::ADDED_RADIUS;
 
 /// Models from full size down to the smallest that anyone builds.
 const SCALE_RATIOS: (f64, f64) = (1.0, 1000.0);
-const GAUGES: RangeInclusive<Length> =
-    Length::from_millimetres(1.0)..=Length::from_millimetres(1000.0);
+const GAUGES: RangeInclusive<Length> = LEAST_GAUGE..=GREATEST_GAUGE;
 const RADII: RangeInclusive<Length> =
     Length::from_millimetres(1.0)..=Length::from_millimetres(100_000.0);
 const JOINT_GAPS: RangeInclusive<Length> =
     Length::from_millimetres(0.01)..=Length::from_millimetres(10.0);
 const LEAST_KINK: Angle = Angle::from_degrees(0.01);
-const GRID_SPACINGS: RangeInclusive<Length> =
-    Length::from_millimetres(1.0)..=Length::from_millimetres(1000.0);
 
 /// Shows the dialog with `settings`; returns whether it stays open, and the settings with what the
 /// user changed.

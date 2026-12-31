@@ -25,7 +25,7 @@ pub(crate) struct AttachmentValue {
     /// The media type.
     media_type: String,
     /// The size in bytes.
-    size: usize,
+    pub(crate) size: usize,
 }
 
 impl From<&Attachment> for AttachmentValue {

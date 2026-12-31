@@ -9,7 +9,7 @@ own, so that `libfuzzer-sys` never enters the dependencies of the app.
 |---|---|
 | The targets | `fuzz_targets/<target>.rs`, with what they share in `src/lib.rs` |
 | Which folders hold the parser of a target, so that a pull request that changes it runs the target | `[package.metadata.spwk.parsers]` in `Cargo.toml` |
-| Small samples of every kind of input, made by the project | `corpus/<target>/` |
+| Small samples of every kind of input, made by the project, whole ones and refused ones; a run cuts off what is longer than 16 KiB | `corpus/<target>/` |
 | The licences that only this workspace may use | `deny.exceptions.toml` |
 | The OpenPGP key of @greluc, to which the daily job encrypts a crash | `greluc.asc` |
 
