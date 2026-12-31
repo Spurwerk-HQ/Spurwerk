@@ -1,6 +1,6 @@
 # User guide
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-30.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-31.
 
 The source of the guide that ships with Spurwerk (ADR-0019, ADR-0063). This note is for people who
 write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
@@ -20,7 +20,9 @@ The [web chapter](../design/web.md) also covers the website and specifications.
 Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens-radio.css`
 as `flieder-tokens.css`, `web/input.js` as `flieder-input.js`, `web/flieder.css` under its own name and `LICENSE-MIT` as
 `flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to the script and both stylesheets and
-point the two Noto Sans URLs at the local files beside them.
+point the two Noto Sans URLs at the local files beside them. The checker of the CI cannot read
+`light-dark()` with custom properties, so `flieder.css` names the paper of its tables as
+`--document-paper` for each colour scheme.
 Set `data-flieder-forced-colors="system-screen"` and `data-flieder-page="a4"` on
 the root element. Flieder supplies both orientations and the four independent print
 palettes. Select Light for paper and keep browser colour overrides enabled.

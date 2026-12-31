@@ -116,6 +116,15 @@ mod tests {
         }
     }
 
+    /// The W3C checker of the CI fails on `light-dark()` whose colours are custom properties.
+    #[test]
+    fn the_shared_styles_name_no_colours_by_light_dark() {
+        let tokens = include_str!("../../../docs/user/assets/flieder-tokens.css");
+        let flieder = include_str!("../../../docs/user/assets/flieder.css");
+        assert!(!tokens.contains("light-dark("));
+        assert!(!flieder.contains("light-dark("));
+    }
+
     #[test]
     fn each_bundled_face_has_one_local_source() {
         let flieder = include_str!("../../../docs/user/assets/flieder.css");
