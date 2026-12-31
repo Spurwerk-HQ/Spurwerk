@@ -270,19 +270,6 @@
   --document-table-x: 8pt;
   --document-table-y: 6pt;
   --document-table-rule: 0.75pt;
-  --document-paper: var(--flieder-canvas);
-}
-/* The light scheme alone puts rows on the panel. In print the canvas has its colour. */
-@media screen and (prefers-color-scheme: light) {
-  :root { --document-paper: var(--flieder-panel); }
-}
-@media screen {
-  :root:where(:has(input[type="radio"][name="scheme"][value="dark"]:checked)) {
-    --document-paper: var(--flieder-canvas);
-  }
-  :root:where(:has(input[type="radio"][name="scheme"][value="light"]:checked)) {
-    --document-paper: var(--flieder-panel);
-  }
 }
 
 .flieder :is(h1, h2, h3, h4, h5, h6, [role="heading"], .contents-title) {
@@ -308,7 +295,7 @@
 
 .flieder table {
     inline-size: 100%;
-    background-color: var(--document-paper);
+    background-color: var(--flieder-document-paper);
     border: 0;
     border-collapse: separate;
     border-spacing: 0;
@@ -322,7 +309,7 @@
     break-after: avoid;
 }
 .flieder tr { break-inside: avoid; }
-.flieder tbody tr { background-color: var(--document-paper); }
+.flieder tbody tr { background-color: var(--flieder-document-paper); }
 .flieder tbody tr:nth-child(even) {
     background-color: var(--flieder-document-stripe);
 }

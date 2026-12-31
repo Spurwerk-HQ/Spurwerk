@@ -17,12 +17,12 @@ because everything in them is shown to the reader: they are a living reference a
 ## Shared web assets
 
 The [web chapter](../design/web.md) also covers the website and specifications.
-Use the [cleared release](../plan/06-licence-analysis.md) of Flieder. Copy `web/tokens-radio.css`
-as `flieder-tokens.css`, `web/input.js` as `flieder-input.js`, `web/flieder.css` under its own name and `LICENSE-MIT` as
-`flieder-LICENCE.txt`. Add the MIT and copyright SPDX headers to the script and both stylesheets and
-point the two Noto Sans URLs at the local files beside them. The checker of the CI cannot read
-`light-dark()` with custom properties, so `flieder.css` names the paper of its tables as
-`--document-paper` for each colour scheme.
+Use one [cleared release](../plan/06-licence-analysis.md) of Flieder for all files.
+Copy `web/tokens-radio.css` to `flieder-tokens.css` and `web/input.js` to `flieder-input.js`.
+Concatenate `web/flieder.css`, `documents/site/layout.css` and `documents/site/publication.css`
+in that order as `flieder.css`. The tokens supply `--flieder-document-paper`
+and `--flieder-document-stripe`. Point both Noto Sans URLs at the local files.
+Keep the MIT and copyright SPDX headers and copy `LICENSE-MIT` to `flieder-LICENCE.txt`.
 Set `data-flieder-forced-colors="system-screen"` and `data-flieder-page="a4"` on
 the root element. Flieder supplies both orientations and the four independent print
 palettes. Select Light for paper and keep browser colour overrides enabled.
