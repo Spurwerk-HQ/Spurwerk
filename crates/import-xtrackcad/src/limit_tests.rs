@@ -48,7 +48,9 @@ fn an_entry_has_a_limit_of_ends() {
 
 #[test]
 fn the_ways_of_an_entry_have_a_limit_of_steps() {
-    let lines = |steps| format!("\tP \"Normal\"{}\n{STRAIGHT}{END}", " 1 0".repeat(steps));
+    // To and fro on the same straight, so that the way holds together.
+    let steps = |count: usize| " 1 -1".repeat(count / 2) + &" 1".repeat(count % 2);
+    let lines = |count| format!("\tP \"Normal\"{} 0\n{STRAIGHT}{END}", steps(count));
     assert_eq!(outcome(&lines(10_000)), (1, vec![]));
     assert_eq!(outcome(&lines(10_001)), (0, vec![SkipReason::Unreadable]));
     let two_ways = format!("{}{}", lines(5_000), lines(5_001));
