@@ -77,7 +77,7 @@ impl Pack {
                 }
 
                 pack.settings
-                    .set(entry.name(), entry.value, &palette)
+                    .set(&entry.name(), entry.value, &palette)
                     .map_err(|problem| document.error(entry.span, problem))?;
             }
         }
@@ -123,7 +123,7 @@ struct Document<'a> {
 
 impl<'a> Document<'a> {
     fn parse(file: &'a TokenFile<'a>) -> Result<Self, ThemeError> {
-        error::check_size(file.name, file.text)?;
+        error::check_limits(file.name, file.text)?;
         let table = DeTable::parse(file.text)
             .map_err(|error| error::syntax(file.name, file.text, &error))?
             .into_inner();
@@ -201,7 +201,7 @@ fn read_palette(documents: &[Document<'_>]) -> Result<Palette, ThemeError> {
             let colour = setting::raw_colour(entry.value)
                 .map_err(|problem| document.error(entry.span.clone(), problem))?;
             if palette.insert(entry.key.to_owned(), colour).is_some() {
-                let problem = ThemeProblem::Duplicate(format!("{PALETTE}.{}", entry.key));
+                let problem = ThemeProblem::Duplicate(error::quoted_name(&entry.name()));
                 return Err(document.error(entry.span, problem));
             }
         }
@@ -212,6 +212,9 @@ fn read_palette(documents: &[Document<'_>]) -> Result<Palette, ThemeError> {
 #[cfg(test)]
 mod tests {
     use std::fmt::Write;
+
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
+    use spwk_shared_kernel::api::is_plain_line;
 
     use super::*;
     use crate::colour::Colour;
@@ -325,6 +328,21 @@ mod tests {
     }
 
     #[test]
+    fn a_message_quotes_a_name_with_escapes_and_cut() {
+        let long = "x".repeat(MAX_FILE_BYTES / 2);
+        for name in ["\\u001b[2J\\u202e", &long] {
+            for text in [
+                format!("[surface]\n\"{name}\" = 1"),
+                format!("[text]\nlink = \"{name}\""),
+                format!("[palette]\n\"{name}\" = \"#000000\"\n\"{name}\" = \"#000000\""),
+            ] {
+                let error = parse(&text).unwrap_err().to_string();
+                assert!(is_plain_line(&error, 300), "{}", error.escape_debug());
+            }
+        }
+    }
+
+    #[test]
     fn refuses_values_of_the_wrong_form() {
         let wrong = [
             "[text]\nlink = 5",
@@ -389,7 +407,9 @@ mod tests {
         assert_eq!(problem(&entries).1, ThemeProblem::TooManyValues);
 
         let deep = format!("[text]\nlink = {}", "[".repeat(1000));
-        assert!(matches!(problem(&deep), (2, ThemeProblem::Syntax(_))));
+        assert_eq!(problem(&deep), (2, ThemeProblem::TooDeep));
+        let dotted = format!("[text]\n{}link = 1", "a.".repeat(MAX_TOML_DEPTH));
+        assert_eq!(problem(&dotted), (2, ThemeProblem::TooDeep));
 
         let files = [TokenFile {
             name: "a",

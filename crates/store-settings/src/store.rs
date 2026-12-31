@@ -7,6 +7,8 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_shared_kernel::api::TomlTooDeep;
+use spwk_shared_kernel::api::check_toml_depth;
 use toml::Table;
 
 use crate::migration;
@@ -100,9 +102,15 @@ impl SettingsStore {
     ///
     /// # Errors
     ///
-    /// Returns [`SaveError`] when the file must not or cannot be replaced; the settings then stay in
-    /// force as they were.
+    /// Returns [`SaveError`] when the file must not or cannot be replaced, or when the new one would be
+    /// too large to be read again; the settings then stay in force as they were.
     pub fn save(&mut self, files: &dyn FileService, settings: Settings) -> Result<(), SaveError> {
+        let mut table = self.table.clone();
+        settings.write(&mut table);
+        let text = table.to_string();
+        if u64::try_from(text.len()).map_or(true, |length| length > LIMIT.get()) {
+            return Err(FileError::TooLarge.into());
+        }
         match &self.old_file {
             OldFile::Replaceable => {}
             OldFile::Unused(content) => {
@@ -112,9 +120,6 @@ impl SettingsStore {
             }
             OldFile::Protected => return Err(SaveError::Protected),
         }
-        let mut table = self.table.clone();
-        settings.write(&mut table);
-        let text = table.to_string();
         files.save(&self.folder.join(FILE), &mut |out| {
             out.write_all(text.as_bytes())
         })?;
@@ -126,6 +131,7 @@ impl SettingsStore {
 }
 
 fn parse(content: &[u8], migrations: &[Migration]) -> Result<Table, SettingsProblem> {
+    check_toml_depth(content).map_err(|TomlTooDeep { line }| SettingsProblem::Damaged { line })?;
     let mut table: Table = toml::from_slice(content).map_err(|error| {
         let start = error.span().map_or(0, |span| span.start);
         let before = content.iter().take(start);
@@ -142,6 +148,7 @@ fn parse(content: &[u8], migrations: &[Migration]) -> Result<Table, SettingsProb
 mod tests {
     use std::collections::BTreeMap;
 
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
     use spwk_testkit::api::FakeFileService;
     use toml::Value;
 
@@ -236,6 +243,89 @@ mod tests {
         store.save(&files, german()).unwrap();
         assert!(text(&files, UNUSED_FILE).contains("language = de-DE"));
         assert_eq!(SettingsStore::load(&files, folder()).1, []);
+    }
+
+    /// A value `depth` tables and arrays deep, with several parts in each key.
+    fn nested(depth: usize) -> String {
+        const PARTS: usize = 80;
+        let key = vec!["a"; PARTS].join(".");
+        let whole = format!("{key} = {{ ").repeat(depth / PARTS);
+        let rest = vec!["b"; depth % PARTS + 1].join(".");
+        format!("{whole}{rest} = 1{}", " }".repeat(depth / PARTS))
+    }
+
+    #[test]
+    fn a_file_that_nests_too_deep_is_damaged() {
+        for depth in [MAX_TOML_DEPTH + 1, 1600] {
+            let files = FakeFileService::default();
+            write(&files, &format!("schema = 1\n{}\n", nested(depth)));
+            let (mut store, problems) = SettingsStore::load(&files, folder());
+            assert_eq!(problems, [SettingsProblem::Damaged { line: 2 }]);
+            store.save(&files, german()).unwrap();
+            assert_eq!(SettingsStore::load(&files, folder()).1, []);
+        }
+    }
+
+    #[test]
+    fn the_deepest_file_fits_on_the_stack_of_the_main_thread() {
+        /// The stack that Windows gives the main thread.
+        const STACK: usize = 1024 * 1024;
+        let round_trip = || {
+            let files = FakeFileService::default();
+            write(&files, &format!("schema = 1\n{}\n", nested(MAX_TOML_DEPTH)));
+            for _ in 0..2 {
+                let (mut store, problems) = SettingsStore::load(&files, folder());
+                assert_eq!(problems, []);
+                store.save(&files, german()).unwrap();
+            }
+        };
+        let thread = std::thread::Builder::new().stack_size(STACK);
+        thread.spawn(round_trip).unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn a_larger_file_is_neither_read_nor_replaced() {
+        let files = FakeFileService::default();
+        let settings = "schema = 1\n#";
+        let largest = usize::try_from(LIMIT.get()).unwrap();
+        let text = |size: usize| format!("{settings}{}", "x".repeat(size - settings.len()));
+        write(&files, &text(largest));
+        assert_eq!(SettingsStore::load(&files, folder()).1, []);
+        write(&files, &text(largest + 1));
+        let (mut store, problems) = SettingsStore::load(&files, folder());
+        assert_eq!(problems, [SettingsProblem::from(FileError::TooLarge)]);
+        assert_eq!(store.save(&files, german()), Err(SaveError::Protected));
+    }
+
+    #[test]
+    fn a_file_that_could_not_be_read_again_is_not_written() {
+        let files = FakeFileService::default();
+        let start = "schema = 1\nunknown = \"";
+        let largest = usize::try_from(LIMIT.get()).unwrap();
+        let filling = "x".repeat(largest - start.len() - 1);
+        write(&files, &format!("{start}{filling}\""));
+        let (mut store, problems) = SettingsStore::load(&files, folder());
+        assert_eq!(problems, []);
+        let too_large = SaveError::from(FileError::TooLarge);
+        assert_eq!(store.save(&files, german()), Err(too_large));
+        assert_eq!(store.settings(), &Settings::default());
+        assert_eq!(SettingsStore::load(&files, folder()).1, []);
+    }
+
+    #[test]
+    fn names_that_cannot_be_shown_are_wrong_values() {
+        let long = "x".repeat(65);
+        for name in ["\\u0000", "de\\u202eDE", &long] {
+            let files = FakeFileService::default();
+            write(
+                &files,
+                &format!("schema = 1\nlanguage = \"{name}\"\ntheme = \"{name}\"\n"),
+            );
+            let (store, problems) = SettingsStore::load(&files, folder());
+            let expected = ["language", "theme"].map(|name| SettingsProblem::WrongValue { name });
+            assert_eq!(problems, expected);
+            assert_eq!(store.settings(), &Settings::default());
+        }
     }
 
     #[test]

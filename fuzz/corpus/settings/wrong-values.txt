@@ -1,0 +1,9 @@
+schema = 1
+language = 1
+scale = -1
+window = "left"
+[shortcuts]
+quit = "Primary"
+settings = 1
+[arrangements]
+plan = { main = { row = [], column = [] } }

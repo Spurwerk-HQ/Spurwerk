@@ -253,6 +253,20 @@ tokens! {
         TableIndicator table_indicator = "component.table.indicator",
         /// The titles of the columns of a table.
         TableHeader table_header = "component.table.header",
+        /// The track-power control at rest.
+        TrackPowerFillRest track_power_fill_rest = "component.track-power.fill-rest",
+        /// The track-power control under the pointer.
+        TrackPowerFillHover track_power_fill_hover = "component.track-power.fill-hover",
+        /// The track-power control being pressed.
+        TrackPowerFillPressed track_power_fill_pressed = "component.track-power.fill-pressed",
+        /// The outline of the track-power control.
+        TrackPowerBorderRest track_power_border_rest = "component.track-power.border-rest",
+        /// The label of the track-power control.
+        TrackPowerLabelRest track_power_label_rest = "component.track-power.label-rest",
+        /// The symbol of the track-power control while power is on.
+        TrackPowerSymbolOn track_power_symbol_on = "component.track-power.symbol-on",
+        /// The symbols of the track-power control while power is off or not certain.
+        TrackPowerSymbolOff track_power_symbol_off = "component.track-power.symbol-off",
     }
 }
 

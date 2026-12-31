@@ -10,14 +10,17 @@ mod colour;
 mod contrast;
 mod dark;
 mod error;
+mod fallback;
 mod font;
 mod installed;
 mod limit;
 mod line_pattern;
 mod manifest;
+mod opposites;
 mod pack;
 mod print;
 mod setting;
+mod size_limits;
 #[cfg(test)]
 mod test_pack;
 mod theme;

@@ -2628,8 +2628,8 @@ msgid "Put the folder of the theme into the folder `themes` of your data folder 
 msgstr "Lege den Ordner des Themes in den Ordner `themes` deines Datenordners und starte Spurwerk neu."
 
 #: src/languages.md
-msgid "A theme cannot hide what keeps a layout safe. If its colours for the emergency stop, for errors or for occupied track are too hard to see, Spurwerk uses those of the theme it is based on and says so in the settings."
-msgstr "Ein Theme kann nicht verbergen, was eine Anlage sicher hält. Sind seine Farben für den Nothalt, für Fehler oder für besetzte Gleise zu schlecht zu sehen, verwendet Spurwerk die des Themes, auf dem es beruht, und sagt das in den Einstellungen."
+msgid "A theme cannot hide what keeps a layout safe. If the emergency stop, track power, errors, occupied track or signals would be hard to see or to tell apart with its colours and sizes, Spurwerk uses those of the theme it is based on and says so in the settings."
+msgstr "Ein Theme kann nicht verbergen, was eine Anlage sicher hält. Wären Nothalt, Gleisspannung, Fehler, besetzte Gleise oder Signale mit seinen Farben und Größen schlecht zu sehen oder zu unterscheiden, verwendet Spurwerk die des Themes, auf dem es beruht, und sagt das in den Einstellungen."
 
 #: src/accessibility.md
 msgid "Spurwerk is made to be used without a mouse, with a screen reader and with little or no sight for colours."

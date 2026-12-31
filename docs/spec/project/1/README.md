@@ -183,6 +183,7 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The curves of all ways of a shape together | 10,000 |
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
+| The title of a Project | 200 characters |
 | A coordinate or a length in a part | 10,000,000 mm from zero |
 | The length of a curve, and of a way | above 0.0000001 mm and at most 10,000,000 mm |
 | A gauge | 1 mm to 2,000 mm |
@@ -195,10 +196,14 @@ refused too.
 A writer should not add an attachment beyond 900 of them or 200 MiB together, so that the parts keep
 their room.
 
+The title is one line without control characters, the separators U+2028 and U+2029 and the characters
+with the Unicode property `Bidi_Control`, which change the direction of the text around them. A part
+with another title is damaged.
+
 ## Damaged and newer files
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong. The other parts stay
-  readable. A reader must not write over a file with a damaged part.
+  readable. A reader must not write over a file with a damaged part of the core.
 - An attachment is damaged when its CRC-32 or its SHA-256 is wrong, or when it is an image that cannot
   be read, has too many pixels or carries metadata that a writer has to take out. A reader does not
   take them out itself, because notes name the image by the SHA-256 of its content. The rest of the
@@ -207,7 +212,8 @@ their room.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.
 - A program must keep a part of an extension as it is, frame included, whether it knows the
-  extension or not.
+  extension or not. A damaged one keeps the CRC-32 that its entry names, so that the damage stays
+  visible in every later file.
 
 ## Examples
 

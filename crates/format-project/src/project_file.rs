@@ -6,9 +6,9 @@
 use spwk_format_container::api::Age;
 use spwk_format_container::api::Container;
 use spwk_format_container::api::Entry;
-use spwk_format_container::api::LARGEST_FILE;
 use spwk_format_container::api::Manifest as ContainerManifest;
 use spwk_format_container::api::PartKind;
+use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
 use spwk_ports_storage::api::Opened;
 use spwk_ports_storage::api::ReadError;
 use spwk_ports_storage::api::Storage;
@@ -69,7 +69,7 @@ impl Storage for ProjectFile {
     type Scope = Project;
 
     fn size_limit(&self) -> u64 {
-        LARGEST_FILE as u64
+        MAX_ARCHIVE_BYTES as u64
     }
 
     fn read(&mut self, file: &[u8]) -> Result<Opened<Project>, ReadError> {

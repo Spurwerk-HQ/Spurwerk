@@ -79,36 +79,37 @@ impl Pack {
         };
         let mut count = 0;
         for file in source.catalogue {
-            count += pack.add(file)?;
+            if file.text.len() > MAX_FILE_BYTES {
+                return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
+            }
+            let entries = outline::read(file.text)
+                .map_err(|(offset, problem)| error::at(file, offset, problem))?;
+            count += entries.len();
             if count > MAX_MESSAGES {
                 return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
             }
+            pack.add(file, &entries)?;
         }
         Ok(pack)
     }
 
-    /// Adds the messages of `file` and returns how many entries it has.
-    fn add(&mut self, file: &CatalogueFile<'_>) -> Result<usize, LanguageError> {
-        if file.text.len() > MAX_FILE_BYTES {
-            return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
-        }
-        let entries = outline::read(file.text)
-            .map_err(|(offset, problem)| error::at(file, offset, problem))?;
+    /// Adds the messages of `file`, whose messages and terms have the IDs `entries`.
+    fn add(&mut self, file: &CatalogueFile<'_>, entries: &[&str]) -> Result<(), LanguageError> {
         let resource = FluentResource::try_new(file.text.to_owned()).map_err(|(_, errors)| {
             let first = errors.first();
             let offset = first.map_or(0, |error| error.pos.start);
             let problem = first.map_or_else(String::new, ToString::to_string);
-            error::at(file, offset, LanguageProblem::Syntax(problem))
+            error::at(file, offset, error::syntax(&problem))
         })?;
         self.bundle.add_resource(resource).map_err(|errors| {
             let problem = errors.first().map_or_else(String::new, ToString::to_string);
-            error::at(file, 0, LanguageProblem::Syntax(problem))
+            error::at(file, 0, error::syntax(&problem))
         })?;
         let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
         self.has_right_to_left_text |= lines.any(direction::has_right_to_left);
         let messages = entries.iter().filter(|id| !id.starts_with('-'));
         self.ids.extend(messages.map(|id| (*id).to_owned()));
-        Ok(entries.len())
+        Ok(())
     }
 
     /// Whether a text runs from right to left, which the program cannot show in the right order.
@@ -150,8 +151,12 @@ impl Debug for Pack {
 
 #[cfg(test)]
 mod tests {
+    use spwk_shared_kernel::api::MAX_TOML_DEPTH;
+    use spwk_shared_kernel::api::is_plain_line;
+
     use super::*;
     use crate::test_pack;
+    use crate::value::Number;
 
     const MANIFEST: &str = "tag = \"de-AT\"\nnative-name = \"Deutsch\"\nenglish-name = \"German\"\n\
                             version = \"1.0.0\"\nlicence = \"MIT\"\n[formats]\n\
@@ -209,6 +214,132 @@ mod tests {
     }
 
     #[test]
+    fn repeated_messages_count_and_are_counted_before_the_file_is_parsed() {
+        let repeated = "a=b\n".repeat(MAX_MESSAGES + 1);
+        let wrong_at_the_end = format!("{repeated}no message\n");
+        for text in [&repeated, &wrong_at_the_end] {
+            let text = refused(MANIFEST, &[text]);
+            assert_eq!(text, "a.ftl:1: the pack has more than 20000 messages");
+        }
+    }
+
+    #[test]
+    fn a_message_quotes_a_name_with_escapes_and_cut() {
+        let long = "x".repeat(MAX_FILE_BYTES / 2);
+        for name in ["\\u001b[2J\\u202e", &long] {
+            let text = refused(&format!("\"{name}\" = 1\n{MANIFEST}"), &[]);
+            assert!(is_plain_line(&text, 400), "{}", text.escape_debug());
+        }
+    }
+
+    #[test]
+    fn a_newer_manifest_is_refused_with_that_reason() {
+        let newer = format!("schema = 2\nnew = true\n{MANIFEST}");
+        let expected = "language.toml:1: expected a language pack of schema 1";
+        assert_eq!(refused(&newer, &[]), expected);
+        for same in ["", "schema = 1\n"] {
+            let source = PackSource {
+                manifest: &format!("{same}{MANIFEST}"),
+                catalogue: &[],
+            };
+            assert_eq!(Pack::parse(&source).unwrap().manifest().tag, "de-AT");
+        }
+    }
+
+    #[test]
+    fn a_manifest_nests_only_so_deep() {
+        let deep = format!("{MANIFEST}{}a = 1\n", "a.".repeat(MAX_TOML_DEPTH));
+        let expected = "language.toml:10: more than 64 tables and arrays";
+        let text = refused(&deep, &[]);
+        assert!(text.starts_with(expected), "{text}");
+    }
+
+    #[test]
+    fn a_number_keeps_its_value_in_every_language() {
+        let number = Number {
+            value: -1_234_567.5,
+            decimals: 1,
+        };
+        for (decimal, group, expected) in [
+            (".", ",", Some("-1,234,567.5")),
+            (",", ".", Some("-1.234.567,5")),
+            (",", "\u{202f}", Some("-1\u{202f}234\u{202f}567,5")),
+            (".", "\u{2019}", Some("-1\u{2019}234\u{2019}567.5")),
+            ("\u{66b}", "\u{66c}", Some("-1\u{66c}234\u{66c}567\u{66b}5")),
+            (",", "", Some("-1234567,5")),
+            ("0", " ", None),
+            (",", "0", None),
+            (",", "-", None),
+            (",", ",", None),
+            (",", "\u{202e}", None),
+            (",", "  ", None),
+            (" ", ".", None),
+            ("", ".", None),
+        ] {
+            let manifest = MANIFEST
+                .replace(
+                    "group-separator = \" \"",
+                    &format!("group-separator = \"{group}\""),
+                )
+                .replace(
+                    "decimal-separator = \",\"",
+                    &format!("decimal-separator = \"{decimal}\""),
+                );
+            let source = PackSource {
+                manifest: &manifest,
+                catalogue: &[],
+            };
+            let pack = Pack::parse(&source).ok();
+            let text = pack.map(|pack| pack.manifest().formats.format_number(number));
+            assert_eq!(text.as_deref(), expected, "{decimal:?} {group:?}");
+        }
+    }
+
+    #[test]
+    fn a_date_shows_year_month_and_day_once_each() {
+        for date in [
+            "dd.MM",
+            "dd.MM.yyyy yyyy",
+            "dd.dd.MM.yyyy",
+            "1dd.MM.yyyy",
+            "dd.MM.yyyy\u{202e}",
+        ] {
+            let text = refused(&MANIFEST.replace("dd.MM.yyyy", date), &[]);
+            assert!(
+                text.starts_with("language.toml:1: expected a date"),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_text_of_the_manifest_is_checked() {
+        let long = |count| "x".repeat(count);
+        for (old, new) in [
+            ("version = \"1.0.0\"", "version = \"\\u001b[2J\"".to_owned()),
+            ("version = \"1.0.0\"", format!("version = \"{}\"", long(65))),
+            ("licence = \"MIT\"", "licence = \"\\u202e\"".to_owned()),
+            ("licence = \"MIT\"", format!("licence = \"{}\"", long(257))),
+            (
+                "licence = \"MIT\"",
+                "licence = \"MIT\"\nfallback = [\"../de\"]".to_owned(),
+            ),
+            (
+                "licence = \"MIT\"",
+                format!("licence = \"MIT\"\nfallback = [\"{}\"]", long(65)),
+            ),
+            ("\"Deutsch\"", "\"Deut\\u202esch\"".to_owned()),
+            ("\"Deutsch\"", "\"\\u200b\"".to_owned()),
+            ("\"de-AT\"", "\"con\"".to_owned()),
+        ] {
+            let manifest = MANIFEST.replace(old, &new);
+            assert_ne!(manifest, MANIFEST, "{old}");
+            let text = refused(&manifest, &[]);
+            assert!(text.starts_with("language.toml:1: expected"), "{text}");
+        }
+    }
+
+    #[test]
     fn a_wrong_manifest_is_refused_with_its_line() {
         let long = format!("\"{}\"", "x".repeat(65));
         for (old, new, expected) in [
@@ -224,11 +355,7 @@ mod tests {
             ),
             ("\"Deutsch\"", "\"\"", "language.toml:1: expected names"),
             ("\"Deutsch\"", &long, "language.toml:1: expected names"),
-            (
-                "\"dd.MM.yyyy\"",
-                &long,
-                "language.toml:1: expected separators",
-            ),
+            ("\"dd.MM.yyyy\"", &long, "language.toml:1: expected a date"),
             ("[formats]", "", "language.toml:"),
         ] {
             let text = refused(&MANIFEST.replace(old, new), &[]);

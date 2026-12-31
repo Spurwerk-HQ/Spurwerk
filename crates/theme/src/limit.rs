@@ -17,6 +17,9 @@ pub(crate) const MAX_BASES: usize = 8;
 /// The largest number of characters in the ID and in a name of a theme.
 pub(crate) const MAX_NAME_CHARS: usize = 64;
 
+/// The largest number of characters in the licence and the author of a theme.
+pub(crate) const MAX_TEXT_CHARS: usize = 256;
+
 /// The largest number of values in a theme pack, palette entries included.
 pub(crate) const MAX_VALUES: usize = 4096;
 

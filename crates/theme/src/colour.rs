@@ -109,6 +109,36 @@ impl Colour {
         )
     }
 
+    /// How different this colour and `other` look when both are drawn on `ground`: their distance
+    /// in Oklab, 0 for the same colour and 1 from black to white.
+    ///
+    /// The distance is 0 on a ground that is not opaque, because what lies below it is not known.
+    pub(crate) fn distance_on(self, other: Self, ground: Self) -> f64 {
+        if ground.alpha != u8::MAX {
+            return 0.0;
+        }
+        let [light_1, a_1, b_1] = self.over(ground).oklab();
+        let [light_2, a_2, b_2] = other.over(ground).oklab();
+        (light_1 - light_2).hypot(a_1 - a_2).hypot(b_1 - b_2)
+    }
+
+    /// Lightness and the two axes of hue in Oklab, with the matrices of its author
+    /// (<https://bottosson.github.io/posts/oklab/>), without regard to alpha.
+    fn oklab(self) -> [f64; 3] {
+        let [red, green, blue] = [self.red, self.green, self.blue].map(linear);
+        let mix = |[of_red, of_green, of_blue]: [f64; 3]| {
+            (of_red * red + of_green * green + of_blue * blue).cbrt()
+        };
+        let long = mix([0.412_221_470_8, 0.536_332_536_3, 0.051_445_992_9]);
+        let medium = mix([0.211_903_498_2, 0.680_699_545_1, 0.107_396_956_6]);
+        let short = mix([0.088_302_461_9, 0.281_718_837_6, 0.629_978_700_5]);
+        [
+            0.210_454_255_3 * long + 0.793_617_785 * medium - 0.004_072_046_8 * short,
+            1.977_998_495_1 * long - 2.428_592_205 * medium + 0.450_593_709_9 * short,
+            0.025_904_037_1 * long + 0.782_771_766_2 * medium - 0.808_675_766 * short,
+        ]
+    }
+
     /// The colour that shows where this one is drawn on an opaque `ground`.
     fn over(self, ground: Self) -> Self {
         let blend = |above: u8, below: u8| {
@@ -202,6 +232,27 @@ mod tests {
         assert!((white.contrast_on(white) - 1.0).abs() < 1e-9);
         let grey = Colour::opaque(0x77, 0x77, 0x77);
         assert!((grey.contrast_on(white) - 4.478).abs() < 1e-3);
+    }
+
+    #[test]
+    fn measures_how_different_two_colours_look() {
+        let black = Colour::opaque(0, 0, 0);
+        let white = Colour::opaque(255, 255, 255);
+        assert!((black.distance_on(white, white) - 1.0).abs() < 1e-3);
+        assert!(white.distance_on(white, black) < 1e-9);
+        let [red, green] = ["#E5484D", "#3DA35D"].map(|hex| Colour::from_hex(hex).unwrap());
+        assert!((red.distance_on(green, black) - 0.301).abs() < 1e-3);
+        let hidden = Colour { alpha: 0, ..red };
+        assert!(hidden.distance_on(black, black) < 1e-9);
+        assert!(
+            red.distance_on(
+                green,
+                Colour {
+                    alpha: 254,
+                    ..black
+                }
+            ) < 1e-9
+        );
     }
 
     #[test]

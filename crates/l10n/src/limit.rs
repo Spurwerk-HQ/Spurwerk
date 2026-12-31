@@ -21,11 +21,17 @@ pub(crate) const MAX_TEXT_BYTES: usize = 64 * 1024;
 /// How deep placeables and calls may lie in each other.
 pub(crate) const MAX_DEPTH: usize = 16;
 
-/// The largest number of characters in a name of a language.
+/// The largest number of characters in a name, a tag or the version of a language.
 pub(crate) const MAX_NAME_CHARS: usize = 64;
 
-/// The largest number of characters in a separator or a date pattern.
-pub(crate) const MAX_FORMAT_CHARS: usize = 32;
+/// The largest number of characters in the licence.
+pub(crate) const MAX_LICENCE_CHARS: usize = 256;
+
+/// The largest number of characters in a date pattern.
+pub(crate) const MAX_DATE_CHARS: usize = 32;
+
+/// The largest number of characters that a message quotes from the parser of a file.
+pub(crate) const MAX_QUOTED_CHARS: usize = 256;
 
 /// The largest number of fallback languages.
 pub(crate) const MAX_FALLBACKS: usize = 8;

@@ -25,7 +25,7 @@ use spwk_track::api::Tolerance;
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ProjectPart {
-    /// The title of the layout, which may be empty.
+    /// The title of the layout, one line of at most 200 characters, which may be empty.
     title: Text,
     /// The number behind the colon of the scale, 87 for 1:87; without it no scale is chosen.
     #[serde(default, skip_serializing_if = "Option::is_none")]

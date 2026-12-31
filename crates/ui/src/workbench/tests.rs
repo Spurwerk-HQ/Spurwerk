@@ -559,8 +559,13 @@ fn the_settings_warn_of_colours_that_are_hard_to_see() {
     for (tokens, expected) in [
         (
             "[safety]\nstop-fill = \"#1A1B1E\"\n",
-            "Some safety colours of this theme are too hard to see. Spurwerk uses those of its \
-             base theme instead: safety.stop-fill",
+            "Some colours or sizes of this theme would hide safety controls or safety states. \
+             Spurwerk uses those of its base theme instead: safety.stop-fill",
+        ),
+        (
+            "[size]\nsafety-min = 0\n",
+            "Some colours or sizes of this theme would hide safety controls or safety states. \
+             Spurwerk uses those of its base theme instead: size.safety-min",
         ),
         (
             "[selection]\non-fill = \"#808080\"\n",

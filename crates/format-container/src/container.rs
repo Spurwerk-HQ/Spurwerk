@@ -57,6 +57,8 @@ struct StoredPart {
 struct ExtensionPart {
     part: Part,
     frame: Vec<u8>,
+    /// The CRC-32 from the archive, which shows damage in the frame also after a save.
+    checksum: u32,
 }
 
 /// What a file holds.
@@ -136,6 +138,7 @@ impl Container {
                 container.extensions.push(ExtensionPart {
                     part: part.clone(),
                     frame: entry.content.to_vec(),
+                    checksum: entry.checksum,
                 });
             }
         }
@@ -232,15 +235,14 @@ impl Container {
         let names: Vec<_> = manifest.parts().iter().map(Part::entry_name).collect();
         let core = self.kinds.iter();
         let core = core.filter_map(|kind| self.core.get(&kind.name));
-        let extensions = self.extensions.iter().map(|extension| &extension.frame);
-        let frames = core.map(|part| &part.frame).chain(extensions);
+        let (core_names, extension_names) =
+            names.split_at_checked(self.kinds.len()).unwrap_or_default();
+        let core = core_names.iter().zip(core);
+        let extensions = extension_names.iter().zip(&self.extensions);
         let mut entries = vec![Entry::new(manifest::NAME, &json)];
-        entries.extend(
-            names
-                .iter()
-                .zip(frames)
-                .map(|(name, frame)| Entry::new(name, frame)),
-        );
+        entries.extend(core.map(|(name, part)| Entry::new(name, &part.frame)));
+        entries
+            .extend(extensions.map(|(name, part)| Entry::stored(name, &part.frame, part.checksum)));
         entries.extend_from_slice(others);
         archive::write(&entries).ok_or(WriteError::TooLarge)
     }

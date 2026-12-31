@@ -1,6 +1,6 @@
 # Design tokens
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
 
 How the look of the UI is named and stored, building on ADR-0010 and 04 §7.7. The values are in
 [03](03-colour-and-themes.md) to [06](06-motion.md). Sources: the
@@ -114,8 +114,15 @@ token it does not set resolves along its base chain to the default theme (ADR-00
 bundled themes of [03](03-colour-and-themes.md) §1 set every colour role. A user theme may set any
 token; a safety token below its minimum falls back as ADR-0010 rule 7 says. The safety tokens are
 `safety.stop-fill`, `safety.stop-on-fill`, `status.warning`, `status.error`, `status.error-text`,
-`control-panel.occupied`, `control-panel.short-circuit` and `control-panel.signal-stop`. A theme
-whose surfaces make one of them unreadable with the value of every base theme too is refused.
+`control-panel.occupied`, `control-panel.short-circuit`, `control-panel.signal-stop` and
+`component.track-power.*`. Two more kinds of value fall back in the same way, to the first theme up
+the chain where they fit:
+
+- a colour that is too like the one of an opposite state ([03](03-colour-and-themes.md) §7);
+- a length or a text style outside its limits ([05](05-layout-and-density.md) §9).
+
+The settings name every token that fell back. A theme is refused when one of these colours fits with
+the value of no base theme, for example because the theme gives the surface below it that colour.
 
 ## 7. What a theme cannot change
 
