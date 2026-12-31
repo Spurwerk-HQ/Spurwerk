@@ -10,6 +10,8 @@ use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
+use spwk_catalogue::api::TrackGeometry;
+use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
@@ -38,6 +40,7 @@ use spwk_track::api::Purpose;
 use spwk_track::api::Refusal;
 use spwk_track::api::Source;
 use spwk_track::api::TrackBed;
+use spwk_track::api::TrackPlan;
 
 use crate::api::LayoutImport;
 use crate::api::LayoutImportError;
@@ -293,6 +296,28 @@ fn a_layout_that_contradicts_itself_is_refused() {
         let refused = imported(&layout).unwrap_err();
         assert!(matches!(refused, LayoutImportError::Track(_)), "{refused}");
     }
+}
+
+#[test]
+fn more_track_than_a_plan_holds_is_too_much() {
+    let straight = |index: u32| {
+        let [from, to] = [index, index + 1].map(|x| DVec2::new(x.into(), 0.0));
+        Curve::between(from, to).unwrap()
+    };
+    let way = (0..)
+        .map(straight)
+        .take(TrackGeometry::MOST_CURVES)
+        .collect();
+    let shape = TrackGeometry::new(Vec::new(), [(String::new(), vec![way])]).unwrap();
+    let mut layout = layout(["", "", ""]);
+    layout.joints.clear();
+    let mut long = layout.pieces.swap_remove(0);
+    long.shape = ImportedShape::Ways(shape);
+    layout.pieces = vec![long; TrackPlan::MOST_CURVES / TrackGeometry::MOST_CURVES];
+    assert!(imported(&layout).is_ok());
+    layout.pieces.push(layout.pieces[0].clone());
+    let refused = imported(&layout).unwrap_err();
+    assert_eq!(refused, LayoutImportError::TooManyObjects);
 }
 
 #[test]

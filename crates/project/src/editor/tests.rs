@@ -16,6 +16,7 @@ use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
+use spwk_catalogue::api::TrackGeometry;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::FARTHEST;
@@ -33,6 +34,7 @@ use spwk_track::api::Note;
 use spwk_track::api::Object;
 use spwk_track::api::Piece;
 use spwk_track::api::Purpose;
+use spwk_track::api::Source;
 use spwk_track::api::Stock;
 use spwk_track::api::Tolerance;
 use spwk_track::api::TrackPlan;
@@ -719,6 +721,41 @@ fn can_be_read_again(project: &Project) -> bool {
         .drawings()
         .map(|drawing| DrawingObject::clone(drawing));
     read.and_then(|plan| plan.with_drawings(drawings)).as_ref() == Ok(track)
+}
+
+#[test]
+fn a_full_plan_only_lets_track_go() {
+    let layer = ObjectId::FIRST;
+    let line = |index: u32| {
+        let [from, to] = [index, index + 1].map(|x| DVec2::new(x.into(), 0.0));
+        Curve::between(from, to).unwrap()
+    };
+    let mut editor = Editor::new(Project::default());
+    editor.execute(place(0.0)).unwrap();
+    let way = (0..).map(line).take(TrackGeometry::MOST_CURVES).collect();
+    let shape = TrackGeometry::new(Vec::new(), [(String::new(), vec![way])]).unwrap();
+    let track = editor.project().track();
+    let mut piece = Piece::clone(track.pieces().next().unwrap());
+    piece.source = Source::Free;
+    piece.geometry = Some(Arc::new(shape));
+    let count = TrackPlan::MOST_CURVES / TrackGeometry::MOST_CURVES;
+    let pieces = (2..).take(count).map(|id| Piece {
+        id: ObjectId::new(id).unwrap(),
+        ..piece.clone()
+    });
+    let track = TrackPlan::from_parts(track.layers().to_vec(), pieces, []).unwrap();
+    let project = Project::from_parts(ProjectSettings::default(), [], track).unwrap();
+
+    let mut editor = Editor::new(project.clone());
+    let more = || Command::PlaceFree {
+        curves: vec![line(0)],
+        layer,
+    };
+    assert_eq!(editor.execute(more()), Err(Refusal::Full.into()));
+    assert_eq!(*editor.project(), project);
+    let first = project.track().pieces().next().unwrap().id;
+    editor.execute(Command::Remove([first].into())).unwrap();
+    editor.execute(more()).unwrap();
 }
 
 #[test]

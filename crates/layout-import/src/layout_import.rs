@@ -63,18 +63,28 @@ pub enum Suggestions {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum LayoutImportError {
-    /// There are more objects than a Project can number.
+    /// There are more objects than a Project can number, or more track than a plan holds.
     #[error("the layout has too many objects")]
     TooManyObjects,
     /// The layout contradicts itself.
     #[error(transparent)]
-    Track(#[from] Refusal),
+    Track(Refusal),
     /// A piece has no article.
     #[error(transparent)]
     Project(#[from] ProjectError),
     /// A setting makes no sense.
     #[error(transparent)]
     Settings(#[from] ProjectSettingsError),
+}
+
+impl From<Refusal> for LayoutImportError {
+    fn from(refusal: Refusal) -> Self {
+        if refusal == Refusal::Full {
+            Self::TooManyObjects
+        } else {
+            Self::Track(refusal)
+        }
+    }
 }
 
 /// A Project made of an imported layout, with everything that a preview tells about it.

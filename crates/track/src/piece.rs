@@ -127,6 +127,13 @@ impl Piece {
         geometry.map_or(Length::ZERO, TrackGeometry::length)
     }
 
+    /// How many curves the ways of the piece have, as far as its shape is known.
+    pub(crate) fn curve_count(&self) -> usize {
+        self.geometry
+            .as_deref()
+            .map_or(0, TrackGeometry::curve_count)
+    }
+
     /// The way through the piece, unless it has several.
     #[must_use]
     pub fn only_way(&self) -> Option<&Route> {

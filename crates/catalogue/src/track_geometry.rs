@@ -197,6 +197,12 @@ impl TrackGeometry {
         self.positions.iter().flat_map(|position| &position.routes)
     }
 
+    /// How many curves all ways have, one that several ways use counted for each of them.
+    #[must_use]
+    pub fn curve_count(&self) -> usize {
+        self.routes().map(|way| way.curves().len()).sum()
+    }
+
     /// Every curve, each once, although several ways may use it.
     #[must_use]
     pub fn curves(&self) -> Vec<Curve> {
