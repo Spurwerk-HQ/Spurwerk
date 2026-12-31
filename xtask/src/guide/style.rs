@@ -117,6 +117,17 @@ mod tests {
     }
 
     #[test]
+    fn publication_tables_use_the_shared_paper_token() {
+        let tokens = include_str!("../../../docs/user/assets/flieder-tokens.css");
+        let flieder = include_str!("../../../docs/user/assets/flieder.css");
+        assert!(tokens.contains("--flieder-document-paper:"));
+        assert!(flieder.contains("var(--flieder-document-paper)"));
+        assert!(flieder.contains("var(--flieder-document-stripe)"));
+        assert!(!tokens.contains("light-dark("));
+        assert!(!flieder.contains("light-dark("));
+    }
+
+    #[test]
     fn each_bundled_face_has_one_local_source() {
         let flieder = include_str!("../../../docs/user/assets/flieder.css");
         let theme = spwk_theme::api::default_theme().unwrap();
