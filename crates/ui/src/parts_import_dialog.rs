@@ -251,6 +251,7 @@ fn outcome(row: &PartRow, translator: &Translator) -> String {
                 PartProblem::Brand => MessageId::new("price-row-brand"),
                 PartProblem::Number => MessageId::new("price-row-number"),
                 PartProblem::Quantity => MessageId::new("part-row-quantity"),
+                PartProblem::Formula => MessageId::new("price-row-formula"),
             };
             (id, row.line)
         }

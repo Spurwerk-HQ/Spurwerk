@@ -1,6 +1,6 @@
 # The parts of a list from a file
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-26.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -25,6 +25,10 @@ in [English](examples/comparison-en-GB.csv) and [German](examples/comparison-de-
 | `name` | What the file calls the part, or else the name of its article in the language of the export; empty where nobody knows |
 
 Each article is there once, with the sum of its quantities, in the order of the file.
+
+A row of the opened file is left out if its brand, number or name begins with `=` or `@`, or with `+` or
+`-` in front of more than letters, digits, spaces and the signs `.` `,` `-` `/`. A spreadsheet program
+could take such a text for a formula, and it would stand in the written files as it is.
 
 ## The comparison
 

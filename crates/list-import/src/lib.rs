@@ -6,6 +6,7 @@
 pub mod api;
 
 mod column;
+mod formula;
 mod known_articles;
 mod parts_import;
 mod parts_reading;

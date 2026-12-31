@@ -15,6 +15,7 @@ use spwk_prices::api::PriceList;
 use spwk_shared_kernel::api::ArticleKey;
 
 use crate::column;
+use crate::formula::is_formula;
 use crate::known_articles::KnownArticle;
 use crate::known_articles::KnownArticles;
 use crate::price_reading::PriceReading;
@@ -33,6 +34,8 @@ pub enum PriceProblem {
     Price,
     /// Its price is of another currency than the user states.
     Currency,
+    /// One of its texts is a formula, which a spreadsheet program would compute.
+    Formula,
 }
 
 /// What becomes of a row, in the order in which the user has to see them.
@@ -211,6 +214,12 @@ fn entry(record: &ImportedRecord, reading: &PriceReading) -> Result<PriceEntry, 
     };
     let brand = reading.brand.of(record);
     let number = column::field(record, reading.number);
+    if [reading.brand.written(record), number]
+        .into_iter()
+        .any(is_formula)
+    {
+        return Err(PriceProblem::Formula);
+    }
     PriceEntry::new(brand, number, price).map_err(|error| match error {
         PriceEntryError::Brand => PriceProblem::Brand,
         PriceEntryError::Number => PriceProblem::Number,
@@ -265,20 +274,22 @@ mod tests {
             "Example;;3",
             ";R360;3",
             "Example;R360;3 USD",
+            "Example;=1+1;3",
             "Example;J1;1,00",
             "example;g200;2,50",
         ];
         let import = import(&lines, &prices, UnknownArticles::LeftOut);
         let unreadable = PriceOutcome::Unreadable;
         let expected = [
-            (10, PriceOutcome::Replaces(price("2"))),
+            (11, PriceOutcome::Replaces(price("2"))),
             (5, unreadable(PriceProblem::Price)),
             (6, unreadable(PriceProblem::Number)),
             (7, unreadable(PriceProblem::Brand)),
             (8, unreadable(PriceProblem::Currency)),
+            (9, unreadable(PriceProblem::Formula)),
             (2, PriceOutcome::Unknown),
             (4, PriceOutcome::New),
-            (9, PriceOutcome::Same),
+            (10, PriceOutcome::Same),
             (3, PriceOutcome::Repeated),
         ];
         assert_eq!(outcomes(&import), expected);

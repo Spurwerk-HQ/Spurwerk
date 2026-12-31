@@ -2220,6 +2220,10 @@ msgid "Nothing changes before the last step. A price finds its article under its
 msgstr "Vor dem letzten Schritt ändert sich nichts. Ein Preis findet seinen Artikel unter dessen heutiger Nummer und unter jeder früheren. Zeilen mit einem Artikel, den der Katalog nicht kennt, werden ausgelassen, wenn du nicht _Auch unbekannte Artikel behalten_ ankreuzt. Nennt die Datei einen Artikel zweimal, zählt die spätere Zeile."
 
 #: src/parts.md
+msgid "Rows whose brand or number is a formula, such as one that begins with =, are left out as well. A spreadsheet program would compute it when you open a list that Spurwerk writes."
+msgstr "Zeilen, deren Marke oder Nummer eine Formel ist, etwa eine, die mit = beginnt, werden ebenfalls ausgelassen. Eine Tabellenkalkulation würde sie ausrechnen, wenn du eine Liste öffnest, die Spurwerk schreibt."
+
+#: src/parts.md
 msgid "A parts list from a file"
 msgstr "Eine Teileliste aus einer Datei"
 
@@ -2244,8 +2248,8 @@ msgid "Press the button that names the number of articles."
 msgstr "Drücke die Schaltfläche, die die Zahl der Artikel nennt."
 
 #: src/parts.md
-msgid "The list opens in the panel _Parts from a file_ in the workspace _Build_. An article that Spurwerk does not know stays in it with the text of the file. If the file names an article more than once, the quantities are added. Where the file gives no quantity, it is _Unknown_."
-msgstr "Die Liste öffnet sich im Panel _Teile aus Datei_ im Arbeitsbereich _Bauen_. Ein Artikel, den Spurwerk nicht kennt, bleibt mit dem Text der Datei darin stehen. Nennt die Datei einen Artikel mehrmals, werden die Mengen addiert. Wo die Datei keine Menge angibt, ist sie _Unbekannt_."
+msgid "The list opens in the panel _Parts from a file_ in the workspace _Build_. An article that Spurwerk does not know stays in it with the text of the file. If the file names an article more than once, the quantities are added. Where the file gives no quantity, it is _Unknown_. Rows with a formula as brand, number or name are left out, as in a [price list](#prices)."
+msgstr "Die Liste öffnet sich im Panel _Teile aus Datei_ im Arbeitsbereich _Bauen_. Ein Artikel, den Spurwerk nicht kennt, bleibt mit dem Text der Datei darin stehen. Nennt die Datei einen Artikel mehrmals, werden die Mengen addiert. Wo die Datei keine Menge angibt, ist sie _Unbekannt_. Zeilen mit einer Formel als Marke, Nummer oder Name werden ausgelassen, wie bei einer [Preisliste](#prices)."
 
 #: src/parts.md
 msgid "_Show > Comparison with the plan_ says for each article how many the plan needs, how many the file holds and what is missing or left over. An article counts under each of its former numbers. Parts without an article number cannot be compared."

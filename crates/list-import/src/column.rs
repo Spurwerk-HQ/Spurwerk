@@ -31,6 +31,14 @@ impl Brand {
             Self::Same(brand) => brand,
         }
     }
+
+    /// What `record` itself says about the brand; empty where the user says it.
+    pub(crate) fn written<'a>(&self, record: &'a ImportedRecord) -> &'a str {
+        match self {
+            Self::Column(column) => field(record, Some(*column)),
+            Self::Same(_) => "",
+        }
+    }
 }
 
 /// What a column holds.
