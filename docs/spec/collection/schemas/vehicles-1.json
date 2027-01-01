@@ -9,7 +9,7 @@
       "type": "integer"
     },
     "Line": {
-      "description": "A text of one line without control characters.",
+      "description": "A text of one line without control characters, U+2028, U+2029 and characters with the Unicode\nproperty `Bidi_Control`.",
       "maxLength": 200,
       "type": "string"
     },

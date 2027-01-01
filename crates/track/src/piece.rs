@@ -127,6 +127,13 @@ impl Piece {
         geometry.map_or(Length::ZERO, TrackGeometry::length)
     }
 
+    /// How many curves the ways of the piece have, as far as its shape is known.
+    pub(crate) fn curve_count(&self) -> usize {
+        self.geometry
+            .as_deref()
+            .map_or(0, TrackGeometry::curve_count)
+    }
+
     /// The way through the piece, unless it has several.
     #[must_use]
     pub fn only_way(&self) -> Option<&Route> {
@@ -152,6 +159,13 @@ impl Piece {
     pub(crate) fn is_plain(&self) -> bool {
         let way = self.only_way().map(|way| (way.from(), way.to()));
         matches!(way, Some((Some(_), Some(_))))
+    }
+
+    /// Whether a file can hold the piece: its placement and a shape of its own lie within reach.
+    pub(crate) fn is_within_reach(&self) -> bool {
+        let shape = self.geometry.as_deref();
+        let own = shape.filter(|_| !matches!(self.source, Source::Article(_)));
+        self.placement.is_within_reach() && own.is_none_or(TrackGeometry::is_within_reach)
     }
 
     /// Every curve of the piece on the layout.

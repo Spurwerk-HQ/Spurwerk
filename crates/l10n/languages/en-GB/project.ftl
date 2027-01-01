@@ -382,6 +382,12 @@ autosave-no-space = There is no space left to keep versions of your Project. If 
 autosave-too-large = The Project is too large to keep versions of it. If the program ends now, unsaved changes are lost.
 # Another reason, such as a folder without the right to write.
 autosave-not-written = Spurwerk cannot write its versions of your Project. If the program ends now, unsaved changes are lost. Save the Project.
+# Title of the dialog that appears when a fault of the program ended the part of it that reads and writes files.
+files-lost-title = Files can no longer be used
+# First paragraph of the dialog "Files can no longer be used".
+files-lost = A fault in Spurwerk ended the part that reads and writes files. Until the next start, nothing can be opened, saved, imported or exported.
+# Second paragraph of the dialog "Files can no longer be used". Versions are the earlier versions that the program keeps by itself.
+files-lost-restart = Close Spurwerk and start it again. It then offers the last version that it kept of unsaved changes. What you changed after that is lost.
 
 ## The dialog with the settings of the Project
 

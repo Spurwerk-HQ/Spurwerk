@@ -33,6 +33,8 @@ pub(crate) const TEXT_GAP: f64 = 1.0;
 const END_MARK: f64 = 1.0;
 /// The least distance between two lines of the grid.
 const LEAST_GRID: f64 = 5.0;
+/// The most lines of the grid in one direction, more than any paper has at the least distance.
+const MOST_GRID_LINES: u32 = 1_000;
 /// The least length of the scale bar.
 const LEAST_SCALE_BAR: f64 = 25.0;
 /// By how much a grid or a scale bar grows at each step, over and over.
@@ -99,18 +101,16 @@ impl Sheet {
         // The first lines right of and above the lower left corner of the drawn area.
         let on_layout = (least - self.origin) * self.ratio;
         let left = self.corner.x + on_layout.x;
-        let mut x = least.x + first(left) / self.ratio;
-        while x <= greatest.x {
+        let x = least.x + first(left) / self.ratio;
+        for x in multiples(paper_step, greatest.x - x).map(|from_first| x + from_first) {
             let [top, bottom] = [least.y, greatest.y].map(|y| DVec2::new(x, y));
             shapes.push(straight(top, bottom, Ink::Grid, LineWeight::Fine));
-            x += paper_step;
         }
         let below = self.corner.y - (greatest.y - self.origin.y) * self.ratio;
-        let mut y = greatest.y - first(below) / self.ratio;
-        while y >= least.y {
+        let y = greatest.y - first(below) / self.ratio;
+        for y in multiples(paper_step, y - least.y).map(|from_first| y - from_first) {
             let [start, end] = [least.x, greatest.x].map(|x| DVec2::new(x, y));
             shapes.push(straight(start, end, Ink::Grid, LineWeight::Fine));
-            y -= paper_step;
         }
     }
 
@@ -150,6 +150,12 @@ impl Sheet {
     fn length(&self, paper: f64) -> Text {
         Text::Length(Length::from_millimetres(paper * self.ratio))
     }
+}
+
+/// The multiples of `step` from zero to `last`, at most as many as a grid has lines.
+fn multiples(step: f64, last: f64) -> impl Iterator<Item = f64> {
+    let multiples = (0..MOST_GRID_LINES).map(move |index| f64::from(index) * step);
+    multiples.take_while(move |multiple| *multiple <= last)
 }
 
 /// A direction of the layout, whose y points up, on paper.
@@ -251,5 +257,18 @@ mod tests {
             };
             assert!((layout / 100.0 - (layout / 100.0).round()).abs() < 1e-9);
         }
+    }
+
+    #[test]
+    fn a_grid_ends_at_its_limit() {
+        let sheet = Sheet {
+            origin: DVec2::ZERO,
+            plan: DVec2::splat(1e5),
+            corner: DVec2::ZERO,
+            ratio: 1.0,
+        };
+        let mut shapes = Vec::new();
+        sheet.grid(Length::from_millimetres(10.0), &mut shapes);
+        assert_eq!(shapes.len(), 2 * MOST_GRID_LINES as usize);
     }
 }

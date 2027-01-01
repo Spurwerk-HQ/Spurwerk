@@ -16,7 +16,7 @@ use serde_json::Value;
 use crate::contract::Violation;
 
 /// With this environment variable, a check writes the published file instead of comparing it.
-const UPDATE: &str = "SPWK_UPDATE_SPEC";
+pub(crate) const UPDATE: &str = "SPWK_UPDATE_SPEC";
 
 const LICENCE: &str = "SPDX-License-Identifier: MIT OR Apache-2.0. \
     SPDX-FileCopyrightText: The Spurwerk contributors";

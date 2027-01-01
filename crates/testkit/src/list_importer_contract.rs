@@ -7,6 +7,7 @@ use spwk_ports_component::api::ExtensionPoint;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ListImporter;
 use spwk_ports_interchange::api::Separator;
+use spwk_shared_kernel::api::is_plain_line;
 
 use crate::contract::Violation;
 use crate::contract::expect;
@@ -57,6 +58,12 @@ pub fn check_list_importer(
         let Ok(read) = read else {
             return expect("a file of the format is read", &read.err(), &None);
         };
+        let mut fields = read.records.iter().flat_map(|record| &record.fields);
+        expect(
+            "a field is one line that disguises nothing",
+            &fields.all(|field| is_plain_line(field, usize::MAX)),
+            &true,
+        )?;
         expect(
             "the separator is recognised",
             &read.separator,

@@ -175,21 +175,44 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | A part, decompressed | 64 MiB |
 | All parts, decompressed | 128 MiB |
 | An attachment | 50 MiB |
+| All attachments | 900 and 200 MiB together |
 | The files of a note | 100 |
+| The figures of a group, the curves of a path | 10,000 |
+| The endpoints and the positions of a shape | 1,000 each |
+| The ways of a shape in all positions together | 1,000 |
+| The curves of all ways of a shape together | 10,000 |
+| The curves of the shapes of all pieces together | 500,000 |
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
 | The title of a Project | 200 characters |
+| A coordinate or a length in a part | 10,000,000 mm from zero |
+| The length of a curve, and of a way | above 0.0000001 mm and at most 10,000,000 mm |
+| A gauge | 1 mm to 2,000 mm |
+| The distance of the dots of the grid | 1 mm to 1,000 mm |
 
-The title is one line without control characters, the separators U+2028 and U+2029 and the characters
-with the Unicode property `Bidi_Control`, which change the direction of the text around them. A part
-with another title is damaged.
+Each piece counts with every curve of its shape, also a piece whose shape is that of an embedded
+article.
+
+The limit of a coordinate holds for the numbers in the file: the points of a shape about its own origin,
+and `atMm` of the placement that lays it. A curve whose points lie within it but whose length does not is
+refused too.
+
+A writer should not add an attachment beyond 900 of them or 200 MiB together, so that the parts keep
+their room.
+
+A text holds no control characters except tabs and line breaks (U+0009, U+000A, U+000D), none of the
+separators U+2028 and U+2029 and no character with the Unicode property `Bidi_Control`, which change the
+direction of the text around them. The title of a Project and that of a file are one line as well, without
+tabs and line breaks. A part with another text is damaged.
 
 ## Damaged and newer files
 
 - A part is damaged when its CRC-32, its checksum or its schema is wrong. The other parts stay
   readable. A reader must not write over a file with a damaged part of the core.
 - An attachment is damaged when its CRC-32 or its SHA-256 is wrong, or when it is an image that cannot
-  be read. The rest of the file stays readable.
+  be read, has too many pixels or carries metadata that a writer has to take out. A reader does not
+  take them out itself, because notes name the image by the SHA-256 of its content. The rest of the
+  file stays readable.
 - A part in an earlier `schemaVersion` is converted when it is read, and written in the present one.
 - A file with a newer `containerVersion` or a newer `schemaVersion` of a part may be read as far as
   it matches the schemas known, but not written over.

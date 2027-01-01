@@ -16,9 +16,12 @@ use spwk_shared_kernel::api::Angle;
 use crate::error::GeometryError;
 use crate::placement::Placement;
 use crate::pose::Pose;
+use crate::reach::LEAST_LENGTH;
+use crate::reach::curve_length;
+use crate::reach::curve_point;
 
 /// The precision of lengths along a Bézier, in millimetres.
-const PRECISION: f64 = 1e-7;
+const PRECISION: f64 = LEAST_LENGTH;
 /// How far from its ends a Bézier is asked for the direction where a handle has no length.
 const BESIDE_END: f64 = 1e-6;
 
@@ -31,22 +34,13 @@ pub(crate) struct Cubic {
 
 impl Cubic {
     pub(crate) fn new(points: [DVec2; 4]) -> Result<Self, GeometryError> {
-        if !points.iter().all(|point| point.is_finite()) {
-            return Err(GeometryError::NotFinite);
+        for point in points {
+            curve_point(point)?;
         }
         let [start, first, second, end] = points.map(|point| Point::new(point.x, point.y));
-        let cubic = Self::measured(CubicBez::new(start, first, second, end));
-        if cubic.length <= PRECISION {
-            return Err(GeometryError::NoLength);
-        }
-        Ok(cubic)
-    }
-
-    fn measured(curve: CubicBez) -> Self {
-        Self {
-            curve,
-            length: curve.arclen(PRECISION),
-        }
+        let curve = CubicBez::new(start, first, second, end);
+        let length = curve_length(curve.arclen(PRECISION))?;
+        Ok(Self { curve, length })
     }
 
     pub(crate) const fn length(&self) -> f64 {
@@ -106,8 +100,8 @@ impl Cubic {
         if to <= from {
             return Err(GeometryError::NoLength);
         }
-        let range = self.place(from)..self.place(to);
-        Ok(Self::measured(self.curve.subsegment(range)))
+        let CubicBez { p0, p1, p2, p3 } = self.curve.subsegment(self.place(from)..self.place(to));
+        Self::new([p0, p1, p2, p3].map(position))
     }
 
     pub(crate) fn nearest(&self, point: DVec2) -> f64 {

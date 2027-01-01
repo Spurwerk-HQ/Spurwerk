@@ -25,6 +25,9 @@ const ID: ComponentId = ComponentId::new("check-loose-ends");
 /// Within this share of the gauge, two ends are meant to be connected.
 const GAP_PER_GAUGE: f64 = 0.5;
 
+/// To how many others on each side an end is compared, far more than meet on a layout.
+const MOST_NEIGHBOURS: usize = 1_000;
+
 /// The widest gap of a Project without a gauge.
 const DEFAULT_GAP: Length = Length::from_millimetres(5.0);
 
@@ -60,7 +63,7 @@ impl CheckRule for LooseEnds {
         let widest = gauge.map_or(DEFAULT_GAP, |gauge| {
             Length::from_millimetres(gauge.millimetres() * GAP_PER_GAUGE)
         });
-        let gaps = gaps(&ends, widest.millimetres());
+        let gaps = gaps(&ends, widest.millimetres(), report);
         let mut is_near = vec![false; ends.len()];
         for (one, other, gap) in gaps {
             for index in [one, other] {
@@ -110,21 +113,48 @@ fn has_spare_exits(project: &Project, piece: ObjectId) -> bool {
     )
 }
 
-/// The pairs of `ends` of different pieces that lie at most `widest` apart, with their distance.
-fn gaps(ends: &[End], widest: f64) -> Vec<(usize, usize, f64)> {
+/// Each of `ends` with the nearest end of another piece at most `widest` apart, by their indices in
+/// ascending order, with their distance. A pair of which each is the nearest of the other is there
+/// once.
+fn gaps(ends: &[End], widest: f64, report: &Report<'_>) -> Vec<(usize, usize, f64)> {
     let mut order: Vec<_> = ends.iter().enumerate().collect();
     order.sort_by(|(_, one), (_, other)| one.place.x.total_cmp(&other.place.x));
     let mut gaps = Vec::new();
     for (rank, (index, end)) in order.iter().enumerate() {
-        let later = order.iter().skip(rank.saturating_add(1));
-        let near = later.take_while(|(_, other)| other.place.x - end.place.x <= widest);
-        for (other_index, other) in near {
-            let gap = end.place.distance(other.place);
-            if gap <= widest && end.piece != other.piece {
-                gaps.push((*index.min(other_index), *index.max(other_index), gap));
-            }
+        if report.is_outdated() {
+            break;
+        }
+        let (earlier, rest) = order.split_at(rank);
+        let later = nearest(end, rest.iter().skip(1), widest);
+        let earlier = nearest(end, earlier.iter().rev(), widest);
+        let nearest = later.into_iter().chain(earlier);
+        if let Some((other, gap)) = nearest.min_by(|(_, one), (_, other)| one.total_cmp(other)) {
+            gaps.push((*index.min(&other), *index.max(&other), gap));
         }
     }
     gaps.sort_by_key(|(one, other, _)| (*one, *other));
+    gaps.dedup_by_key(|(one, other, _)| (*one, *other));
     gaps
+}
+
+/// The index of the nearest of `others` to `end` with its distance, of those of other pieces at most
+/// `widest` apart; `others` lie further and further away in x.
+fn nearest<'a>(
+    end: &End,
+    others: impl Iterator<Item = &'a (usize, &'a End)>,
+    widest: f64,
+) -> Option<(usize, f64)> {
+    let mut nearest: Option<(usize, f64)> = None;
+    for (index, other) in others.take(MOST_NEIGHBOURS) {
+        let across = (other.place.x - end.place.x).abs();
+        if across > widest || nearest.is_some_and(|(_, gap)| across >= gap) {
+            break;
+        }
+        let gap = end.place.distance(other.place);
+        let is_nearer = nearest.is_none_or(|(_, least)| gap < least);
+        if end.piece != other.piece && gap <= widest && is_nearer {
+            nearest = Some((*index, gap));
+        }
+    }
+    nearest
 }

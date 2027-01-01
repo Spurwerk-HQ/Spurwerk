@@ -11,6 +11,9 @@ use spwk_geometry::api::Placement;
 use crate::track_body;
 use crate::words::Words;
 
+/// The farthest that the parabola may lead from its beginning, in inches. No layout is as wide.
+const FARTHEST: f64 = 100_000.0;
+
 /// A stretch of the cubic parabola `offset = distance³ / (6 · radius · length)`. Lengths are in
 /// inches.
 #[derive(Clone, Copy, Debug)]
@@ -46,7 +49,8 @@ impl Easement {
         })
     }
 
-    /// The curve, which a Bézier represents exactly.
+    /// The curve, which a Bézier represents exactly; `None` if it is only a point or leads off every
+    /// layout.
     pub(crate) fn curve(&self) -> Option<Curve> {
         if self.radius <= 0.0 || self.length <= 0.0 {
             return None;
@@ -58,8 +62,13 @@ impl Easement {
         };
         let side = if self.bends_left { 1.0 } else { -1.0 };
         let steepness = side / (6.0 * self.radius * self.length);
+        let offset = |along: f64| steepness * along.powi(3);
+        let is_near = |along: f64| along.abs().max(offset(along).abs()) <= FARTHEST;
+        if !is_near(start) || !is_near(end) {
+            return None;
+        }
         let third = (end - start) / 3.0;
-        let on_curve = |along: f64| track_body::point(along, steepness * along.powi(3));
+        let on_curve = |along: f64| track_body::point(along, offset(along));
         let control = |along: f64, step: f64| {
             track_body::point(
                 along + step,

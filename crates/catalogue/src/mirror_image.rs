@@ -3,6 +3,7 @@
 
 //! Which article looks like the mirror image of another (R-TRK-14).
 
+use std::cmp::Ordering;
 use std::sync::Arc;
 
 use spwk_geometry::api::Placement;
@@ -54,12 +55,15 @@ impl TrackGeometry {
         let first = *wanted.first()?;
         other.endpoints().iter().find_map(|lead| {
             let placement = Placement::aligning(*lead, first);
+            let known = other.endpoints().iter().map(|end| placement.pose(*end));
+            let mut known: Vec<_> = known.map(Some).collect();
             let mut ends = Vec::with_capacity(wanted.len());
             for end in &wanted {
-                let index = other.endpoints().iter().enumerate().find(|(index, known)| {
-                    !ends.contains(&EndpointIndex(*index)) && meets(placement.pose(**known), *end)
-                });
-                ends.push(EndpointIndex(index?.0));
+                let mut free = known.iter_mut().enumerate();
+                let (index, known) =
+                    free.find(|(_, known)| known.is_some_and(|known| meets(known, *end)))?;
+                *known = None;
+                ends.push(EndpointIndex(index));
             }
             let image = MirrorImage { placement, ends };
             has_same_ways(self, other, &image).then_some(image)
@@ -91,20 +95,44 @@ fn meets(one: Pose, other: Pose) -> bool {
     one.position.distance(other.position) <= GAP.millimetres() && kink.abs() <= KINK
 }
 
+/// The ends of a way in either direction, and its length in millimetres.
+type Way = ([Option<EndpointIndex>; 2], f64);
+
 /// Whether both shapes lead between the same endpoints over the same lengths.
 fn has_same_ways(shape: &TrackGeometry, other: &TrackGeometry, image: &MirrorImage) -> bool {
-    let is_same = |way: &Route, other: &Route| {
-        let ends = [way.from(), way.to()].map(|end| end.and_then(|end| image.end(end)));
-        let others = [other.from(), other.to()];
-        let difference = way.length().millimetres() - other.length().millimetres();
-        (ends == others || ends == [others[1], others[0]]) && difference.abs() <= GAP.millimetres()
+    let ways = sorted_ways(shape, |end| image.end(end));
+    let others = sorted_ways(other, Some);
+    has_all(&ways, &others) && has_all(&others, &ways)
+}
+
+/// The ways of a shape in an order in which [`has_all`] finds them, with `named` for its endpoints.
+fn sorted_ways(
+    shape: &TrackGeometry,
+    named: impl Fn(EndpointIndex) -> Option<EndpointIndex>,
+) -> Vec<Way> {
+    let way = |way: &Route| {
+        let mut ends = [way.from(), way.to()].map(|end| end.and_then(&named));
+        ends.sort_unstable();
+        (ends, way.length().millimetres())
     };
-    shape
-        .routes()
-        .all(|way| other.routes().any(|other| is_same(way, other)))
-        && other
-            .routes()
-            .all(|other| shape.routes().any(|way| is_same(way, other)))
+    let mut ways: Vec<_> = shape.routes().map(way).collect();
+    ways.sort_unstable_by(in_order);
+    ways
+}
+
+fn in_order((ends, length): &Way, (others, other): &Way) -> Ordering {
+    ends.cmp(others).then(length.total_cmp(other))
+}
+
+/// Whether each of `wanted` has the ends of one of `ways` and about its length.
+fn has_all(ways: &[Way], wanted: &[Way]) -> bool {
+    let gap = GAP.millimetres();
+    wanted.iter().all(|(ends, length)| {
+        let shortest = (*ends, length - gap);
+        let first = ways.partition_point(|way| in_order(way, &shortest).is_lt());
+        let nearest = ways.get(first);
+        nearest.is_some_and(|(others, other)| ends == others && *other <= length + gap)
+    })
 }
 
 #[cfg(test)]

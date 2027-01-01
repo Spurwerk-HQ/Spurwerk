@@ -11,6 +11,7 @@ use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
+use spwk_ports_interchange::api::ImportedPiece;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -22,8 +23,11 @@ const SAME_DIRECTION: f64 = 1e-4;
 const HANDLE: f64 = 1.0 / 3.0;
 
 /// The shape with the smoothest ways between `ends`, which look away from the piece; `None` if no
-/// way can join them.
+/// way can join them or there are more than [`ImportedPiece::MOST_ENDS`].
 pub(crate) fn geometry(ends: &[Pose]) -> Option<TrackGeometry> {
+    if ends.len() > ImportedPiece::MOST_ENDS {
+        return None;
+    }
     if let [end] = ends {
         let way = Curve::straight(end.reversed(), Length::from_millimetres(STUB)).ok()?;
         return TrackGeometry::new(ends.to_vec(), [(String::new(), vec![vec![way]])]).ok();
@@ -157,6 +161,16 @@ mod tests {
         let geometry = geometry(&[end(50.0, 0.0, 0.0)]).unwrap();
         let way = geometry.routes().next().unwrap();
         assert_eq!((way.from(), way.to()), (Some(EndpointIndex(0)), None));
+    }
+
+    #[test]
+    fn more_ends_than_a_piece_can_have_get_no_ways() {
+        let ends = |count: u16| -> Vec<_> {
+            let end = |number| end(f64::from(number), 0.0, 90.0);
+            (0..count).map(end).collect()
+        };
+        assert!(geometry(&ends(360)).is_some());
+        assert_eq!(geometry(&ends(361)), None);
     }
 
     #[test]

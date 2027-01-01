@@ -384,6 +384,8 @@ pub enum ProjectNotice {
     PricesNotSaved(SaveProblem),
     /// The file with the prices of the user cannot be used.
     PricesUnread,
+    /// Nothing can be read or written any more until the program starts again.
+    FilesLost,
     /// Something about the Collection.
     Collection(CollectionNotice),
 }

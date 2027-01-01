@@ -140,6 +140,10 @@ price-row-number = Number missing (line { $line })
 price-row-price = No price (line { $line })
 # In that column: the row states another currency than the chosen one. $line as above.
 price-row-currency = Another currency (line { $line })
+# In that column: the brand, number or name in the row begins like a formula, which a spreadsheet program would compute. $line as above.
+price-row-formula = Formula, not a text (line { $line })
+# In that column: the brand, number or name in the row has more characters than Spurwerk stores. $line as above.
+price-row-long-text = Text too long (line { $line })
 # In that column: the Catalogue has no such article, so the price is left out.
 price-row-unknown = Unknown article, left out
 # In that column: the Catalogue has no such article, but the user wants the price.

@@ -3807,6 +3807,7 @@ name = "spwk-article-tool"
 version = "0.0.0"
 dependencies = [
  "spwk-catalogue",
+ "spwk-shared-kernel",
  "spwk-store-catalogue",
  "spwk-testkit",
  "thiserror 2.0.21",
@@ -4500,6 +4501,7 @@ dependencies = [
  "egui_kittest",
  "flieder-egui",
  "spwk-ports-platform",
+ "spwk-shared-kernel",
  "spwk-testkit",
  "spwk-theme",
 ]

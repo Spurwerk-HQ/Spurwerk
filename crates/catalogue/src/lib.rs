@@ -13,6 +13,7 @@ mod catalogue;
 mod catalogue_editor;
 mod computed_geometry;
 mod data_set;
+mod gauge;
 mod ids;
 mod measure_list;
 mod measures;

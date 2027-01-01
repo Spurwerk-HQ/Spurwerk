@@ -130,6 +130,11 @@ import-other-file = { $place ->
     [line] Another file, import it as well (line { $line })
    *[none] Another file, import it as well
 }
+# In that column: a name or a number of the entry has more characters than a Project can store. $place and $line as above.
+import-long-text = { $place ->
+    [line] Name or number too long (line { $line })
+   *[none] Name or number too long
+}
 # Button that imports the articles. $count is their number.
 import-action = { $count ->
     [one] Import { $count } article

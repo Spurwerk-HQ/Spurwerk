@@ -3,11 +3,10 @@
 
 //! What one article costs.
 
+use spwk_shared_kernel::api::is_plain_line;
+
 use crate::amount::Amount;
 use crate::currency::Currency;
-
-/// The most characters of a brand and of an article number.
-const LONGEST_NAME: usize = 200;
 
 /// An amount in its currency.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -41,10 +40,10 @@ pub struct PriceEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum PriceEntryError {
-    /// The brand is empty, too long or holds control characters.
+    /// The brand is empty, too long or holds characters that disguise it.
     #[error("the brand cannot be used")]
     Brand,
-    /// The article number is empty, too long or holds control characters.
+    /// The article number is empty, too long or holds characters that disguise it.
     #[error("the article number cannot be used")]
     Number,
     /// The price is above the largest one.
@@ -53,6 +52,9 @@ pub enum PriceEntryError {
 }
 
 impl PriceEntry {
+    /// The most characters of a brand and of an article number.
+    pub const LONGEST_NAME: usize = 200;
+
     /// The price of the article `number` of `brand`, both without the spaces around them.
     ///
     /// # Errors
@@ -61,9 +63,7 @@ impl PriceEntry {
     pub fn new(brand: &str, number: &str, price: Price) -> Result<Self, PriceEntryError> {
         let name = |text: &str| {
             let text = text.trim();
-            let is_name = !text.is_empty()
-                && text.chars().count() <= LONGEST_NAME
-                && !text.chars().any(char::is_control);
+            let is_name = !text.is_empty() && is_plain_line(text, Self::LONGEST_NAME);
             is_name.then(|| text.to_owned())
         };
         if price.amount > Amount::LARGEST_PRICE {

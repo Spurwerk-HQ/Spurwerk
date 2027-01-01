@@ -3,11 +3,14 @@
 
 //! The lines that describe the track of an article, in parameter files and in layouts.
 
+use std::mem;
+
 use glam::DVec2;
 use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
+use spwk_ports_interchange::api::ImportedPiece;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -21,6 +24,8 @@ const DRAWING: &str = "ABFGHLMQYZ";
 const REMARKS: &str = "DTUX";
 /// The lines around arcs that only approximate the curve before them.
 pub(crate) const APPROXIMATION: [&str; 2] = ["SUBSEGS", "SUBSEND"];
+/// The most curves that the paths of a piece name, since a path may repeat them.
+const MOST_STEPS: usize = 10_000;
 
 /// A position of the moving parts with the ways that are open in it.
 #[derive(Clone, Debug, PartialEq)]
@@ -62,6 +67,8 @@ pub(crate) struct TrackBody {
     /// Everything that is drawn, as the paths count it.
     pub(crate) parts: Vec<Part>,
     pub(crate) paths: Vec<Path>,
+    /// The number of curves that the paths name.
+    pub(crate) steps: usize,
     is_approximation: bool,
 }
 
@@ -83,7 +90,7 @@ impl TrackBody {
         let kind = SegmentKind::read(words)?;
         let has_heights = kind.has_heights();
         match kind.letter {
-            'E' => self.endpoints.push(endpoint(words)?),
+            'E' => self.add_end(words)?,
             'S' => {
                 skip_stroke(words)?;
                 let start = point_of(words, has_heights)?;
@@ -105,11 +112,40 @@ impl TrackBody {
                 skip_stroke(words)?;
                 self.parts.push(Part::Track(bezier(words)?));
             }
-            'P' => self.paths.push(path(words)?),
+            'P' => self.add_path(words)?,
             letter if DRAWING.contains(letter) => self.parts.push(Part::Drawing),
             letter if REMARKS.contains(letter) => {}
             _ => return None,
         }
+        Some(())
+    }
+
+    /// Adds the end that the words place; `None` if they do not or the piece has too many.
+    pub(crate) fn add_end(&mut self, words: &mut Words<'_>) -> Option<()> {
+        let end = endpoint(words)?;
+        let has_room = self.endpoints.len() < ImportedPiece::MOST_ENDS;
+        has_room.then(|| self.endpoints.push(end))
+    }
+
+    /// Adds a name and the numbers of the curves, with zeros between the ways; `None` if the piece
+    /// has too many. The numbers end where something else begins.
+    fn add_path(&mut self, words: &mut Words<'_>) -> Option<()> {
+        let name = words.quoted()?.into_owned();
+        let mut ways = Vec::new();
+        let mut way = Vec::new();
+        while let Some(number) = words.flags() {
+            if number != 0 {
+                self.steps += 1;
+                if self.steps > MOST_STEPS {
+                    return None;
+                }
+                way.push(isize::try_from(number).ok()?);
+            } else if !way.is_empty() {
+                ways.push(mem::take(&mut way));
+            }
+        }
+        ways.extend((!way.is_empty()).then_some(way));
+        self.paths.push(Path { name, ways });
         Some(())
     }
 }
@@ -136,7 +172,7 @@ fn skip_stroke(words: &mut Words<'_>) -> Option<()> {
 }
 
 /// An endpoint, looking away from the track.
-pub(crate) fn endpoint(words: &mut Words<'_>) -> Option<Pose> {
+fn endpoint(words: &mut Words<'_>) -> Option<Pose> {
     let [x, y, bearing] = words.numbers()?;
     Some(Pose::new(point(x, y), direction(bearing)))
 }
@@ -174,22 +210,6 @@ impl Arc {
         );
         Curve::arc(start, self.radius, Side::Right, self.turn).ok()
     }
-}
-
-/// A name and the numbers of the curves, with zeros between the ways. The numbers end where
-/// something else begins.
-fn path(words: &mut Words<'_>) -> Option<Path> {
-    let name = words.quoted()?.into_owned();
-    let mut ways = vec![Vec::new()];
-    while let Some(number) = words.flags() {
-        match (isize::try_from(number).ok()?, ways.last_mut()) {
-            (0, _) => ways.push(Vec::new()),
-            (number, Some(way)) => way.push(number),
-            (_, None) => return None,
-        }
-    }
-    ways.retain(|way| !way.is_empty());
-    Some(Path { name, ways })
 }
 
 /// The next point.

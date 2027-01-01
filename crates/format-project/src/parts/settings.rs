@@ -5,10 +5,17 @@
 
 use serde::Deserialize;
 use serde::Serialize;
+#[cfg(test)]
+use spwk_catalogue::api::GREATEST_GAUGE;
+#[cfg(test)]
+use spwk_catalogue::api::LEAST_GAUGE;
 use spwk_format_article::api::Degrees;
 use spwk_format_article::api::Invalid;
+use spwk_format_article::api::Millimetres;
 use spwk_format_article::api::Number;
 use spwk_format_article::api::Text;
+#[cfg(test)]
+use spwk_project::api::GRID_SPACINGS;
 use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::Tolerance;
@@ -25,22 +32,30 @@ pub(crate) struct ProjectPart {
     scale: Option<Number>,
     /// The gauge of new track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    gauge_mm: Option<Number>,
+    #[cfg_attr(test, schemars(extend(
+        "minimum" = LEAST_GAUGE.millimetres(),
+        "maximum" = GREATEST_GAUGE.millimetres()
+    )))]
+    gauge_mm: Option<Millimetres>,
     /// The smallest radius allowed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    minimum_radius_mm: Option<Number>,
+    minimum_radius_mm: Option<Millimetres>,
     /// The distance of the dots of the grid, 50 if it is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    grid_spacing_mm: Option<Number>,
+    #[cfg_attr(test, schemars(extend(
+        "minimum" = GRID_SPACINGS.start().millimetres(),
+        "maximum" = GRID_SPACINGS.end().millimetres()
+    )))]
+    grid_spacing_mm: Option<Millimetres>,
     /// The greatest distance between two endpoints that are joined, 0.5 if it is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    joint_gap_mm: Option<Number>,
+    joint_gap_mm: Option<Millimetres>,
     /// The greatest kink between two endpoints that are joined, 1 if it is left out, at most 45.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     joint_kink_deg: Option<Degrees>,
     /// The greatest gap that moving track closes, 5 if it is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    closing_gap_mm: Option<Number>,
+    closing_gap_mm: Option<Millimetres>,
     /// The greatest kink that moving track straightens, 5 if it is left out, at most 45.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     closing_kink_deg: Option<Degrees>,
@@ -51,8 +66,8 @@ impl From<&ProjectSettings> for ProjectPart {
         Self {
             title: settings.title().into(),
             scale: settings.scale().map(|scale| Number(scale.ratio())),
-            gauge_mm: settings.gauge().map(Number::from),
-            minimum_radius_mm: settings.minimum_radius().map(Number::from),
+            gauge_mm: settings.gauge().map(Millimetres::from),
+            minimum_radius_mm: settings.minimum_radius().map(Millimetres::from),
             grid_spacing_mm: Some(settings.grid_spacing().into()),
             joint_gap_mm: Some(settings.tolerance().gap.into()),
             joint_kink_deg: Some(settings.tolerance().kink.into()),
@@ -70,13 +85,13 @@ impl TryFrom<ProjectPart> for ProjectSettings {
         let settings = Self::default()
             .with_scale(scale.transpose()?)
             .with_title(part.title.0)
-            .and_then(|settings| settings.with_gauge(part.gauge_mm.map(Number::length)))
+            .and_then(|settings| settings.with_gauge(part.gauge_mm.map(Millimetres::length)))
             .and_then(|settings| {
-                settings.with_minimum_radius(part.minimum_radius_mm.map(Number::length))
+                settings.with_minimum_radius(part.minimum_radius_mm.map(Millimetres::length))
             })
             .or(Err(Invalid))?;
-        let read = |usual: Tolerance, gap: Option<Number>, kink: Option<Degrees>| Tolerance {
-            gap: gap.map_or(usual.gap, Number::length),
+        let read = |usual: Tolerance, gap: Option<Millimetres>, kink: Option<Degrees>| Tolerance {
+            gap: gap.map_or(usual.gap, Millimetres::length),
             kink: kink.map_or(usual.kink, Degrees::angle),
         };
         let joint = read(settings.tolerance(), part.joint_gap_mm, part.joint_kink_deg);

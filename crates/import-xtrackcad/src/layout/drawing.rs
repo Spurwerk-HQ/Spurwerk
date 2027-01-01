@@ -153,6 +153,12 @@ impl DrawingRecord {
         for drawing in &mut self.drawings {
             drawing.shape = drawing.shape.clone().placed(placement);
         }
+        // Far from the origin the ends of a very short line round to one point.
+        let read = self.drawings.len();
+        self.drawings.retain(NewDrawing::is_valid);
+        let unseen = read - self.drawings.len();
+        self.left_out
+            .extend(std::iter::repeat_n(LeftOut::Drawings, unseen));
     }
 
     /// Makes the drawings one object, or as few as can hold them.

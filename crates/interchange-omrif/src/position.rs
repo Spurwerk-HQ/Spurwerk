@@ -32,10 +32,13 @@ pub(crate) fn positions(ends: &[[u64; 2]], legs: &[LegWay]) -> Vec<(String, Vec<
     } else {
         let mut open = combined(ends, legs);
         for (_, ways) in &mut open {
+            let taken = ways.iter().filter_map(|way| ends.get(*way));
+            let mut taken: BTreeSet<u64> = taken.flatten().copied().collect();
             for way in &fixed {
-                ways.push(*way);
-                if !are_apart(ways, ends) {
-                    ways.pop();
+                let ends = ends.get(*way).into_iter().flatten();
+                if ends.clone().all(|end| !taken.contains(end)) {
+                    taken.extend(ends);
+                    ways.push(*way);
                 }
             }
         }
@@ -74,9 +77,9 @@ fn combined(ends: &[[u64; 2]], legs: &[LegWay]) -> Vec<(String, Vec<usize>)> {
                     next.push((name.clone(), ways.clone()));
                     continue;
                 }
-                let mut ways = ways.clone();
-                ways.push(choice.way);
-                if are_apart(&ways, ends) {
+                if ways.iter().all(|way| !share_an_end(*way, choice.way, ends)) {
+                    let mut ways = ways.clone();
+                    ways.push(choice.way);
                     let name = format!("{name} {}", choice.leg.name());
                     next.push((name.trim_start().to_owned(), ways));
                 }
@@ -98,6 +101,13 @@ fn are_apart(ways: &[usize], ends: &[[u64; 2]]) -> bool {
     let mut seen = BTreeSet::new();
     let mut ends = ways.iter().filter_map(|way| ends.get(*way));
     ends.all(|[from, to]| seen.insert(from) && (from == to || seen.insert(to)))
+}
+
+/// Whether the ways `one` and `other` share an end.
+fn share_an_end(one: usize, other: usize, ends: &[[u64; 2]]) -> bool {
+    let [one, other] = [one, other].map(|way| ends.get(way).into_iter().flatten());
+    one.clone()
+        .any(|end| other.clone().any(|taken| taken == end))
 }
 
 fn sorted(mut ways: Vec<usize>) -> Vec<usize> {

@@ -163,6 +163,12 @@ impl Editor {
         if changes.is_empty() {
             return Ok(Outcome::default());
         }
+        if !changes.track.is_within_reach() {
+            return Err(Refusal::OutOfRange.into());
+        }
+        if !self.project.track.has_room_for(&changes.track) {
+            return Err(Refusal::Full.into());
+        }
         self.last_number += 1;
         let step = Step {
             number: self.last_number,

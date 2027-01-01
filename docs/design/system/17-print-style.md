@@ -123,7 +123,9 @@ or reuse the sheet title for a parts list.
   whole plan with the edges and numbers of the parts. Each part is captioned "Part 2 of 6, row 1, column
   2", has a thin frame and overlaps the next by 10 mm. In the middle of an overlap stand two crosses
   that lie on those of the next part when the sheets are glued, the first with the number of that part.
-  Parts that would show nothing are left out. Dimensions stand on the overview only.
+  Parts that would show nothing are left out. Dimensions stand on the overview only. A plan has at
+  most 100 parts; one that needs more in every scale is not drawn, and the dialog says so in place of
+  the preview.
 - An article of another tool has a letter behind its number, "G2 (A)", and the legend names the tool and
   the collection behind each letter in a row of its own.
 - An article that is missing on the computer prints as a crossed square of 3 mm with its number and

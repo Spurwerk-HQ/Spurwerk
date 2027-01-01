@@ -354,13 +354,14 @@ impl ExportDialog {
             Format::Document(exporter) => {
                 let printed = self.printed(context)?;
                 printed.layout.as_ref().ok()?;
-                let is_open = !printed.document.check().is_empty();
+                let document = printed.document.as_ref()?;
+                let is_open = !document.check().is_empty();
                 if exporter.findings == FindingPolicy::Refuse && is_open {
                     return None;
                 }
                 ExportJob::Document {
                     exporter: exporter.component.id,
-                    document: Arc::clone(&printed.document),
+                    document: Arc::clone(document),
                     data: data.filter(|_| exporter.data == DataPolicy::Embed),
                     listed,
                 }

@@ -108,6 +108,27 @@ mod tests {
     }
 
     #[test]
+    fn a_layout_has_a_limit_of_unpacked_bytes() {
+        let archive = packed(&[("plan.xtc", &vec![b' '; 1_000_000])]);
+        assert!(archive.len() < 5_000);
+        assert_eq!(layout(&archive, 1_000_000).unwrap().layout.len(), 1_000_000);
+        assert_eq!(layout(&archive, 999_999), Err(ImportError::TooLarge));
+    }
+
+    #[test]
+    fn an_archive_has_a_limit_of_files() {
+        let attachments = |count: usize| {
+            let names: Vec<_> = (0..count).map(|number| format!("{number}.png")).collect();
+            let images = names.iter().map(|name| (name.as_str(), b"".as_slice()));
+            let plan = ("plan.xtc", b"".as_slice());
+            let archive = packed(&images.chain([plan]).collect::<Vec<_>>());
+            layout(&archive, 10).map(|unpacked| unpacked.attachments)
+        };
+        assert_eq!(attachments(999), Ok(999));
+        assert_eq!(attachments(1_000), Err(ImportError::TooLarge));
+    }
+
+    #[test]
     fn a_damaged_archive_is_refused() {
         let archive = packed(&[("plan.xtc", b"VERSION 12")]);
         assert_eq!(layout(&archive[..20], 10), Err(ImportError::Damaged));

@@ -4,17 +4,12 @@
 //! The files that belong to a note, in the part `track`.
 
 use serde::Deserialize;
-
 use serde::Serialize;
-
 use spwk_format_article::api::Invalid;
-
 use spwk_format_article::api::Text;
-
+use spwk_format_article::deserialize_tagged;
 use spwk_shared_kernel::api::ContentHash;
-
 use spwk_track::api::Alternative;
-
 use spwk_track::api::NoteFile;
 
 /// A file that belongs to a note.
@@ -32,7 +27,7 @@ pub(crate) struct FileValue {
 }
 
 /// What stands for an image where it cannot be seen.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 enum AlternativeValue {
@@ -43,6 +38,14 @@ enum AlternativeValue {
         /// The text.
         text: Text,
     },
+}
+
+deserialize_tagged! {
+    AlternativeValue by kind {
+        text: Text,
+    }
+    Decorative {}
+    Text { text }
 }
 
 impl From<&NoteFile> for FileValue {
@@ -74,5 +77,17 @@ impl TryFrom<FileValue> for NoteFile {
                 Some(AlternativeValue::Text { text }) => Alternative::Text(text.0),
             },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unknown_member_is_refused_before_it_is_read() {
+        let read = serde_json::from_str::<AlternativeValue>(r#"{"spare":[0,0"#);
+        let error = read.expect_err("the JSON is refused").to_string();
+        assert!(error.contains("unknown field `spare`"), "{error}");
     }
 }

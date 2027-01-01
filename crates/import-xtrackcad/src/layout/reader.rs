@@ -96,7 +96,7 @@ pub(crate) fn read(text: &str) -> Result<ImportedLayout, ImportError> {
         }
         reader.add(&record)?;
     }
-    Ok(reader.finish(is_closed))
+    reader.finish(is_closed)
 }
 
 fn version(record: &Record<'_>) -> Result<FormatVersion, ImportError> {
@@ -220,7 +220,7 @@ impl Reader {
         });
     }
 
-    fn finish(self, is_closed: bool) -> ImportedLayout {
+    fn finish(self, is_closed: bool) -> Result<ImportedLayout, ImportError> {
         let Self {
             titles,
             scale: scale_name,
@@ -251,6 +251,9 @@ impl Reader {
         for number in used {
             layers.entry(number).or_insert_with(layer_line::undescribed);
         }
+        if layers.len() > ImportedLayout::MOST_LAYERS {
+            return Err(ImportError::TooLarge);
+        }
         let places: BTreeMap<_, _> = layers.keys().copied().zip(0..).collect();
         let place = |layer| places.get(&layer).copied().unwrap_or_default();
         let pieces = tracks.into_iter().map(|track| ImportedPiece {
@@ -268,7 +271,7 @@ impl Reader {
             layer: place(drawn.layer),
             drawing: drawn.drawing,
         });
-        ImportedLayout {
+        Ok(ImportedLayout {
             title: titles.join(BETWEEN_TITLES),
             scale: scale.map(|(scale, _)| scale),
             gauge: scale.map(|(_, gauge)| gauge),
@@ -280,6 +283,6 @@ impl Reader {
             problems,
             left_out,
             places: Places::Lines,
-        }
+        })
     }
 }

@@ -79,7 +79,7 @@ pub(super) static ARC: ClassLayout = class(
     ],
 );
 
-pub(super) static POLYGON: ClassLayout = class(
+pub(crate) static POLYGON: ClassLayout = class(
     "Polygon",
     &[0, 1, 2, 3, 4, 5],
     First,

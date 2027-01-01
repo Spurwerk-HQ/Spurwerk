@@ -5,7 +5,8 @@
 
 use serde::Deserialize;
 use serde::Serialize;
-use spwk_format_article::api::Number;
+use spwk_format_article::api::Millimetres;
+use spwk_format_article::deserialize_tagged;
 use spwk_track::api::Colour;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::LineType;
@@ -31,7 +32,7 @@ pub(crate) struct LookValue {
 }
 
 /// The width of a line.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -39,14 +40,22 @@ pub(crate) struct LookValue {
     rename_all_fields = "camelCase",
     deny_unknown_fields
 )]
-enum WidthValue {
+pub(super) enum WidthValue {
     /// Heavier than usual at every zoom.
     Heavy,
     /// A width on the layout.
     Real {
         /// The width, above 0.
-        width_mm: Number,
+        width_mm: Millimetres,
     },
+}
+
+deserialize_tagged! {
+    WidthValue by kind {
+        width_mm: Millimetres,
+    }
+    Heavy {}
+    Real { width_mm }
 }
 
 /// The pattern of a line.

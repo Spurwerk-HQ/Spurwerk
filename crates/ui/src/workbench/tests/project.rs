@@ -477,6 +477,22 @@ fn a_failed_save_keeps_the_project_open() {
 }
 
 #[test]
+fn lost_files_are_told_with_what_to_do() {
+    let mut window = open(unsaved(Some("Harbour.spwk")));
+    window.files.change(|content| {
+        let message = ProjectNotice::FilesLost.into();
+        content.messages.push_back(message);
+    });
+    window.harness.run_steps(3);
+    let dialog = window.text("files-lost-title");
+    window.harness.get_by_role_and_label(Role::Dialog, &dialog);
+    let what_to_do = window.text("files-lost-restart");
+    window.harness.get_by_label(&what_to_do);
+    window.press(Modifiers::NONE, Key::Escape);
+    assert!(!window.has_dialog());
+}
+
+#[test]
 fn an_untitled_project_is_saved_where_the_user_says() {
     let mut window = open(unsaved(None));
     window.files.change(|content| {

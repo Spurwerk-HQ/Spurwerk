@@ -18,6 +18,10 @@ use crate::api::XtrackcadImporter;
 /// line that no version of the format has and a way with a gap.
 const SAMPLE: &str = include_str!("../../../fuzz/corpus/xtrackcad/every-object.xtp");
 
+/// An invented file with a scale of its own, every kind of curve, positions with several ways and
+/// backward steps, and a name in Windows-1252.
+const LINES: &[u8] = include_bytes!("../../../fuzz/corpus/xtrackcad/every-line.xtp");
+
 fn read(file: &str) -> ImportedArticles {
     XtrackcadImporter.read(file.as_bytes(), "").unwrap()
 }
@@ -31,11 +35,18 @@ fn article<'a>(read: &'a ImportedArticles, number: &str) -> &'a Article {
 
 #[test]
 fn keeps_the_contract_of_importers() {
-    let samples = [ImportSample {
-        file: SAMPLE.as_bytes(),
-        articles: 3,
-        skipped: &[Some(29), Some(33), Some(36)],
-    }];
+    let samples = [
+        ImportSample {
+            file: SAMPLE.as_bytes(),
+            articles: 3,
+            skipped: &[Some(29), Some(33), Some(36)],
+        },
+        ImportSample {
+            file: LINES,
+            articles: 3,
+            skipped: &[Some(6)],
+        },
+    ];
     check_catalogue_importer(&XtrackcadImporter, &samples).unwrap();
 }
 
@@ -72,6 +83,23 @@ fn a_file_may_bring_its_own_scale_and_name_others() {
     };
     assert_eq!((skipped.line, &*skipped.name), (Some(2), "more.xtp"));
     assert_eq!(skipped.reason, SkipReason::OtherFile);
+}
+
+#[test]
+fn every_kind_of_line_gives_its_track() {
+    let read = XtrackcadImporter.read(LINES, "").unwrap();
+    assert_eq!(read.other_entries, 2);
+    let easement = article(&read, "J1");
+    assert_eq!(easement.name("en"), Some("Übergangsbogen"));
+    let routes = |number| article(&read, number).track.geometry.routes();
+    let curves = |number| {
+        routes(number)
+            .map(|route| route.curves().len())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(curves("J1"), [2]);
+    assert_eq!(curves("W1"), [2]);
+    assert_eq!(curves("D1"), [1; 4]);
 }
 
 #[test]

@@ -17,6 +17,7 @@ use spwk_track::api::Label;
 use spwk_track::api::NewDrawing;
 use spwk_track::api::Purpose;
 
+use crate::budget::Budget;
 use crate::geometry;
 use crate::outline;
 use crate::outline::Course;
@@ -64,13 +65,14 @@ pub(crate) fn has_figures(part: Node<'_>) -> bool {
     FIGURES.iter().any(|(name, _)| part.count(*name) > 0)
 }
 
-/// Draws a thing. What consists of several figures is one object.
-pub(crate) fn draw(thing: &DrawnThing<'_>) -> Drawn {
+/// Draws a thing. What consists of several figures is one object. The figures of parts are left out
+/// once the budget of `corners` is spent.
+pub(crate) fn draw(thing: &DrawnThing<'_>, corners: &mut Budget) -> Drawn {
     let mut drawn = Drawn::default();
     for member in &thing.members {
         let class = member.class();
         if class == &part::PART {
-            drawn.add_part(*member);
+            drawn.add_part(*member, corners);
         } else if drawn.add(class, *member).is_none() {
             drawn.is_damaged = true;
         }
@@ -103,7 +105,7 @@ pub(crate) fn draw(thing: &DrawnThing<'_>) -> Drawn {
 
 impl Drawn {
     /// Adds the figures of a part, the lowest first.
-    fn add_part(&mut self, part: Node<'_>) {
+    fn add_part(&mut self, part: Node<'_>, corners: &mut Budget) {
         let figures = FIGURES.into_iter();
         let figures = figures.flat_map(|(name, kind)| {
             let figures = part.objects(name);
@@ -113,7 +115,10 @@ impl Drawn {
         let level = |figure: Node<'_>| figure.number(Name::Order).unwrap_or_default();
         figures.sort_by(|(one, _), (other, _)| level(*one).total_cmp(&level(*other)));
         for (figure, kind) in figures {
-            if self.add_figure(figure, kind).is_none() {
+            let own = figure.count(Name::Points) + figure.count(Name::CornerStyles);
+            if corners.spend(own + 1).is_err() {
+                self.left_out.push(LeftOut::Drawings);
+            } else if self.add_figure(figure, kind).is_none() {
                 self.is_damaged = true;
             }
         }

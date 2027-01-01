@@ -9,8 +9,11 @@ use std::collections::BTreeSet;
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportedPiece;
 use spwk_shared_kernel::api::Angle;
 
+use crate::budget::Budget;
+use crate::budget::Spent;
 use crate::geometry;
 use crate::geometry::End;
 use crate::geometry::Line;
@@ -23,8 +26,10 @@ use crate::way::Way;
 use crate::way_finder;
 use crate::ways;
 
-/// The most lines, ends and ways of a part.
+/// The most lines and steps of a part.
 const MOST: usize = 1000;
+/// The most curves that the steps of a part name, since many may name the same one.
+const MOST_CURVES: usize = 10_000;
 /// The collections of the lines that vehicles run on.
 const LINES: [Name; 4] = [Name::Straights, Name::Curves, Name::Bends, Name::Gaps];
 
@@ -56,9 +61,18 @@ pub(crate) struct PartTrack {
 }
 
 impl PartTrack {
+    /// The most comparisons for the ways of all parts of a plan, since many parts may name the same
+    /// lines, ends and steps.
+    pub(crate) const MOST_COMPARISONS: usize = 5_000_000;
+
     /// Reads a part; `None` if a line or an end makes no sense. An end that only `joined` names is
-    /// an end as well.
-    pub(crate) fn read(part: Node<'_>, joined: &BTreeSet<ObjectId>) -> Option<Self> {
+    /// an end as well. The `budget` counts the comparisons, and once it is spent no ways are looked
+    /// for.
+    pub(crate) fn read(
+        part: Node<'_>,
+        joined: &BTreeSet<ObjectId>,
+        budget: &mut Budget,
+    ) -> Option<Self> {
         if let Some(flex) = part.object(Name::Flex) {
             return Self::flexible(flex);
         }
@@ -69,34 +83,31 @@ impl PartTrack {
             .map(Line::read)
             .collect();
         let lines = lines?;
-        if ends.is_empty() || ends.len() > MOST || lines.len() > MOST {
+        if ends.is_empty() || ends.len() > ImportedPiece::MOST_ENDS || lines.len() > MOST {
             return None;
         }
-        let curves: Vec<_> = lines.iter().map(|line| line.curve).collect();
-        if let Some(geometry) = ways::over_bridge(&curves, &poses(&ends)) {
+        let steps = part.count(Name::Steps).min(MOST);
+        let comparisons = ends.len() * (ends.len() + 2 * lines.len() + steps);
+        if budget.spend(comparisons).is_err() {
             return Some(Self {
                 ends,
-                geometry: Some(geometry),
+                geometry: None,
                 gaps: 0,
             });
         }
-        let ends = ends_of_lines(ends, &curves);
-        let (ends, ways) = stepped(part, &lines, ends);
-        let poses = poses(&ends);
-        let found = |tolerance| {
-            let ways = way_finder::ways(&curves, &poses, tolerance);
-            ways::geometry(&poses, &ways)
+        let curves: Vec<_> = lines.iter().map(|line| line.curve).collect();
+        let bridge = ways::over_bridge(&curves, &poses(&ends));
+        let gaps = part.count(Name::Gaps);
+        let (ends, geometry, gaps) = if bridge.is_some() {
+            (ends, bridge, 0)
+        } else {
+            let (ends, geometry) = with_ways(part, &lines, &curves, ends, budget);
+            (ends, geometry, gaps)
         };
-        let geometry = ways::geometry(&poses, &ways);
-        let geometry = geometry.or_else(|| {
-            [TrackGeometry::LARGEST_GAP, LOOSE]
-                .into_iter()
-                .find_map(found)
-        });
         Some(Self {
             ends,
             geometry,
-            gaps: part.count(Name::Gaps),
+            gaps,
         })
     }
 
@@ -150,53 +161,98 @@ fn ends_of_lines(ends: Vec<End>, lines: &[Curve]) -> Vec<End> {
     }
 }
 
+/// The ends of a part that lie at its track, with the shape of the ways between them.
+fn with_ways(
+    part: Node<'_>,
+    lines: &[Line],
+    curves: &[Curve],
+    ends: Vec<End>,
+    budget: &mut Budget,
+) -> (Vec<End>, Option<TrackGeometry>) {
+    let ends = ends_of_lines(ends, curves);
+    let stepped = budget.within(MOST_CURVES, |budget| stepped(part, lines, &ends, budget));
+    let (ends, ways) = stepped.unwrap_or_else(|Spent| (ends, Vec::new()));
+    let poses = poses(&ends);
+    if budget.spend(ways.len() * ends.len()).is_err() {
+        return (ends, None);
+    }
+    let mut found = |tolerance| {
+        let ways = way_finder::ways(curves, &poses, tolerance, budget).ok()?;
+        ways::geometry(&poses, &ways)
+    };
+    let geometry = ways::geometry(&poses, &ways);
+    let geometry = geometry
+        .or_else(|| found(TrackGeometry::LARGEST_GAP))
+        .or_else(|| found(LOOSE));
+    (ends, geometry)
+}
+
 /// The ways that a part describes step by step, with the ends that they lead between. An
 /// insulating gap is a way of its own there; here it joins the ways on both sides, and the ends
 /// beside it are none.
-fn stepped(part: Node<'_>, lines: &[Line], ends: Vec<End>) -> (Vec<End>, Vec<Way>) {
+///
+/// # Errors
+///
+/// Returns an error if the ways have more curves than the `budget` allows.
+fn stepped(
+    part: Node<'_>,
+    lines: &[Line],
+    ends: &[End],
+    budget: &mut Budget,
+) -> Result<(Vec<End>, Vec<Way>), Spent> {
     let lines: BTreeMap<_, _> = lines.iter().map(|line| (line.id, line)).collect();
+    let numbers: BTreeMap<_, _> = ends.iter().map(|end| end.id).zip(0..).collect();
+    let poses = poses(ends);
     let mut ways = Vec::new();
     let mut gaps = Vec::new();
     for step in part.objects(Name::Steps).take(MOST) {
         let route = step.object(Name::Route).unwrap_or(step);
-        let mut is_gap = false;
-        let mut curves = Some(Vec::new());
-        for segment in route.objects(Name::Segments) {
-            let line = segment.object(Name::Track);
-            is_gap |= line.is_some_and(|line| line.class() == &track::GAP);
-            let line = line.and_then(|line| lines.get(&line.id));
-            let [from, to] = [Name::From, Name::To].map(|name| segment.number(name));
-            // Some ways begin or end with nothing of a line.
-            if from == to {
-                continue;
-            }
-            let part = line.and_then(|line| line.part(from?, to?));
-            curves = curves.zip(part).map(|(mut curves, part)| {
-                curves.push(part);
-                curves
-            });
-        }
-        let numbers = [Name::From, Name::To].map(|name| {
-            let id = step.object(name)?.id;
-            ends.iter().position(|end| end.id == id)
-        });
-        let way = Way::along(&curves.unwrap_or_default(), numbers, &poses(&ends));
+        budget.spend(route.count(Name::Segments))?;
+        let (curves, is_gap) = curves_along(route, &lines);
+        let ends = [Name::From, Name::To].map(|name| numbers.get(&step.object(name)?.id).copied());
+        let way = Way::along(&curves.unwrap_or_default(), ends, &poses);
         if is_gap { &mut gaps } else { &mut ways }.push(way);
     }
-    if gaps.is_empty() {
-        return (ends, ways);
-    }
     let inner: BTreeSet<_> = gaps.iter().flat_map(|gap| gap.ends).flatten().collect();
-    for gap in gaps {
-        ways = ways::joined_by(&gap, ways, MOST);
+    let outer: Vec<_> = (0..ends.len()).filter(|end| !inner.contains(end)).collect();
+    // Gaps at every end tell no way.
+    if outer.is_empty() {
+        return Ok((ends.to_vec(), Vec::new()));
     }
-    let outer = (0..ends.len()).filter(|end| !inner.contains(end));
-    let outer: Vec<_> = outer.collect();
+    for gap in gaps {
+        ways = ways::joined_by(&gap, ways, budget)?;
+        if ways.len() > MOST {
+            return Err(Spent);
+        }
+    }
     for way in &mut ways {
         way.ends = way
             .ends
             .map(|end| outer.iter().position(|outer| Some(*outer) == end));
     }
     let ends = outer.iter().filter_map(|end| ends.get(*end).copied());
-    (ends.collect(), ways)
+    Ok((ends.collect(), ways))
+}
+
+/// The curves along a route, unless one of them makes no sense, and whether it runs over an
+/// insulating gap.
+fn curves_along(route: Node<'_>, lines: &BTreeMap<ObjectId, &Line>) -> (Option<Vec<Curve>>, bool) {
+    let mut is_gap = false;
+    let mut curves = Some(Vec::new());
+    for segment in route.objects(Name::Segments) {
+        let line = segment.object(Name::Track);
+        is_gap |= line.is_some_and(|line| line.class() == &track::GAP);
+        let line = line.and_then(|line| lines.get(&line.id));
+        let [from, to] = [Name::From, Name::To].map(|name| segment.number(name));
+        // Some ways begin or end with nothing of a line.
+        if from == to {
+            continue;
+        }
+        let part = line.and_then(|line| line.part(from?, to?));
+        curves = curves.zip(part).map(|(mut curves, part)| {
+            curves.push(part);
+            curves
+        });
+    }
+    (curves, is_gap)
 }

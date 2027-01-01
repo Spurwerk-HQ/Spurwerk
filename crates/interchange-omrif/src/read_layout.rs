@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use spwk_catalogue::api::TrackGeometry;
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedEnd;
 use spwk_ports_interchange::api::ImportedJoint;
 use spwk_ports_interchange::api::ImportedLayer;
@@ -45,6 +46,11 @@ const LARGEST_GAP: Length = Length::from_millimetres(1.0);
 /// The number of the one layer that the plan gets; the format knows none.
 const ONLY_LAYER: usize = 0;
 
+/// The most routes and the most switch points of a part.
+const MOST_ROUTES: usize = 360;
+/// The most curves that the ways of a part have in all its positions.
+const MOST_CURVES: usize = 10_000;
+
 /// An endpoint of the file.
 #[derive(Clone, Copy, Debug)]
 struct End {
@@ -61,7 +67,16 @@ struct Owner {
 }
 
 /// Reads `layout`, whose places are on `sheet`.
-pub(crate) fn read(layout: &Layout, sheet: Sheet) -> ImportedLayout {
+///
+/// # Errors
+///
+/// [`ImportError::TooLarge`] if the ways of all its parts have more than `most_curves` curves in
+/// all their positions.
+pub(crate) fn read(
+    layout: &Layout,
+    sheet: Sheet,
+    most_curves: usize,
+) -> Result<ImportedLayout, ImportError> {
     let has_heights = layout
         .endpoints
         .iter()
@@ -78,6 +93,7 @@ pub(crate) fn read(layout: &Layout, sheet: Sheet) -> ImportedLayout {
         ends,
         owners: BTreeMap::new(),
         joined: BTreeSet::new(),
+        curves: 0,
         imported: ImportedLayout {
             places: Places::Objects,
             layers: vec![ImportedLayer {
@@ -96,6 +112,9 @@ pub(crate) fn read(layout: &Layout, sheet: Sheet) -> ImportedLayout {
     };
     for (index, part) in layout.parts.iter().enumerate() {
         read.part(index + 1, part);
+        if read.curves > most_curves {
+            return Err(ImportError::TooLarge);
+        }
     }
     for connection in &layout.connections {
         read.joint(*connection);
@@ -106,7 +125,7 @@ pub(crate) fn read(layout: &Layout, sheet: Sheet) -> ImportedLayout {
     if controls > 0 {
         read.imported.left_out.insert(LeftOut::Controls, controls);
     }
-    read.imported
+    Ok(read.imported)
 }
 
 /// The endpoint; without a height it lies at 0 as soon as another one has a height, and one that
@@ -132,6 +151,8 @@ struct Reader {
     ends: BTreeMap<u64, End>,
     owners: BTreeMap<u64, Owner>,
     joined: BTreeSet<ImportedEnd>,
+    /// The curves of all ways so far, each counted in every position.
+    curves: usize,
     imported: ImportedLayout,
 }
 
@@ -142,6 +163,11 @@ impl Reader {
     }
 
     fn part(&mut self, line: usize, part: &Part) {
+        if part.endpoint_ids.len() > ImportedPiece::MOST_ENDS
+            || part.routes.len().max(part.switchpoints.len()) > MOST_ROUTES
+        {
+            return self.report(line, LayoutProblemKind::Damaged);
+        }
         let ids = self.joinable(part);
         let ends = ids.iter().map(|id| self.ends.get(id).copied());
         let ends: Option<Vec<End>> = ends.collect();
@@ -198,8 +224,8 @@ impl Reader {
     }
 
     /// The ways through `part`, whose endpoints lie at `ends`; `None` if the file does not tell
-    /// them or they do not fit.
-    fn ways(&self, part: &Part, ends: &[Pose]) -> Option<TrackGeometry> {
+    /// them, they do not fit or they have more than [`MOST_CURVES`].
+    fn ways(&mut self, part: &Part, ends: &[Pose]) -> Option<TrackGeometry> {
         let place = |id: u64| {
             let end = part.endpoint_ids.contains(&id).then(|| self.ends.get(&id));
             end.flatten().map(|end| end.pose.position)
@@ -226,8 +252,15 @@ impl Reader {
             })
         });
         let legs: Vec<_> = legs.collect();
-        let positions = position::positions(&of_ways, &legs).into_iter();
-        let positions = positions.map(|(name, open)| {
+        let positions = position::positions(&of_ways, &legs);
+        let open = positions.iter().flat_map(|(_, open)| open);
+        let curves = open.filter_map(|way| ways.get(*way)).map(Vec::len);
+        let curves: usize = curves.sum();
+        if curves > MOST_CURVES {
+            return None;
+        }
+        self.curves += curves;
+        let positions = positions.into_iter().map(|(name, open)| {
             let open = open.into_iter().filter_map(|way| ways.get(way).cloned());
             (name, open.collect())
         });

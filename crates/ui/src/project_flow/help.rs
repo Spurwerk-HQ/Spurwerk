@@ -33,7 +33,7 @@ impl Notice {
                 ProjectNotice::ListNotImported(ListPurpose::Parts, ..) => GuideTopic::PartsFile,
                 ProjectNotice::NotExported(..) => GuideTopic::Export,
                 ProjectNotice::NotAttached(..) => GuideTopic::ProjectFiles,
-                ProjectNotice::NotKept(_) => GuideTopic::Versions,
+                ProjectNotice::NotKept(_) | ProjectNotice::FilesLost => GuideTopic::Versions,
                 ProjectNotice::VehiclesNotImported(..) | ProjectNotice::Collection(_) => {
                     GuideTopic::Collection
                 }

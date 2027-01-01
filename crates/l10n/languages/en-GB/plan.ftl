@@ -441,6 +441,10 @@ finding-overlap = Lies on other track
 finding-overlap-layers = Lies on track of another layer
 # Finding: this part of the track is not joined to the longest part of the layout. $length is a length with its unit.
 finding-stranded = Not joined to the rest, { $length } long
+# Stands after the last finding of a check that found more than the findings list and the plan can hold.
+finding-more = This check found more than is shown
+# Stands after the last finding of the check "Track on other track" if comparing all the track would take too long.
+finding-incomplete = This check stopped before it had looked at all the track
 # Name of the check that compares radii with the minimum of the project.
 check-minimum-radius-name = Minimum radius
 # What the check "Minimum radius" does.
@@ -764,7 +768,7 @@ refused-layer-in-use = Nothing was changed: the layer still holds objects, or it
 refused-curve = Nothing was changed: no track has this shape.
 # Toast: a value is larger or smaller than the plan can hold.
 refused-out-of-range = Nothing was changed: a value is out of range.
-# Toast: the plan cannot hold more objects.
+# Toast: the plan cannot hold more objects, or its track would have more curves than a plan can have.
 refused-full = Nothing was changed: the plan can hold no more objects.
 # Toast: a file was to be attached to a note, or notes with files were pasted.
 refused-too-many-files = Nothing was changed: the Project can hold at most 900 attached files with 200 MiB in all.

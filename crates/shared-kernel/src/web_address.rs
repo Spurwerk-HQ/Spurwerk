@@ -6,12 +6,14 @@
 use std::fmt::Display;
 use std::fmt::Formatter;
 
+use crate::plain_line::is_disguising;
+
 /// The most bytes of an address.
 const LONGEST: usize = 2048;
 const SCHEMES: [&str; 2] = ["https://", "http://"];
 
 /// The address of a page of the web that the user can open. It holds nothing that another program than a
-/// browser could take for itself.
+/// browser could take for itself, and is shown as it is written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WebAddress(String);
 
@@ -25,7 +27,7 @@ impl WebAddress {
             .find_map(|scheme| text.strip_prefix(scheme))?;
         let host = rest.split(['/', '?', '#']).next()?;
         let is_plain = |letter: char| {
-            !letter.is_whitespace() && !letter.is_control() && !"\"'<>\\^`{|}".contains(letter)
+            !letter.is_whitespace() && !is_disguising(letter) && !"\"'<>\\^`{|}".contains(letter)
         };
         let is_address = !host.is_empty() && !host.contains('@') && text.chars().all(is_plain);
         (is_address && text.len() <= LONGEST).then(|| Self(text.to_owned()))
@@ -64,6 +66,7 @@ mod tests {
             "https://example.org/a b",
             "https://example.org/\" --option",
             "https://someone@example.org",
+            "https://example.org/\u{202e}gro.elpmaxe",
         ] {
             assert_eq!(WebAddress::parse(text), None, "{text}");
         }

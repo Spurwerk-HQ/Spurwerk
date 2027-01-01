@@ -3,20 +3,20 @@
 
 //! The places on the track that a dimension line follows, in the part `track`.
 
-use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::Point;
 use spwk_format_article::api::point;
 use spwk_format_article::api::vector;
+use spwk_format_article::deserialize_tagged;
 use spwk_track::api::Anchor;
 use spwk_track::api::AnchorPlace;
 
 use crate::parts::id::Id;
 
 /// A place on a piece, which moves with it.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -39,6 +39,16 @@ pub(crate) enum AnchorValue {
         /// The point about the origin of the piece, before its placement.
         at_mm: Point,
     },
+}
+
+deserialize_tagged! {
+    AnchorValue by kind {
+        piece: Id,
+        endpoint: u32,
+        at_mm: Point,
+    }
+    End { piece, endpoint }
+    Within { piece, at_mm }
 }
 
 impl From<Anchor> for AnchorValue {

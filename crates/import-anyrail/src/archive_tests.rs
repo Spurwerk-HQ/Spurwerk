@@ -3,15 +3,13 @@
 
 //! The versions of the format, and files that break its rules.
 
-use std::fs;
-use std::path::Path;
-
 use proptest::prelude::*;
 use spwk_catalogue::api::Catalogue;
 use spwk_layout_import::api::LayoutImport;
 use spwk_layout_import::api::Suggestions;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::LayoutImporter;
+use spwk_testkit::api::check_fuzz_seed;
 
 use crate::api::AnyrailLayoutImporter;
 use crate::byte_reader::Word;
@@ -95,12 +93,9 @@ fn an_unknown_class_is_named_unless_its_name_is_endless() {
         let file = [before, &text(name), &after[known.len()..]].concat();
         AnyrailLayoutImporter.read(&file).unwrap_err()
     };
-    let short = "CTurntable";
-    assert_eq!(
-        with_class(short),
-        ImportError::OtherVersion(short.to_owned())
-    );
-    assert_eq!(with_class(&"C".repeat(1000)), ImportError::Damaged);
+    let longest = "C".repeat(64);
+    assert_eq!(with_class(&longest), ImportError::OtherVersion(longest));
+    assert_eq!(with_class(&"C".repeat(65)), ImportError::Damaged);
 }
 
 #[test]
@@ -130,28 +125,59 @@ fn a_damaged_file_is_refused() {
 #[test]
 fn groups_nested_too_deep_are_refused_on_a_small_stack() {
     const STACK: usize = 1024 * 1024;
+    // The most groups in each other that a file can hold.
+    const DEEPEST: usize = 46;
     let group = |member: TestObject| {
         TestObject::new(&object::GROUP, [(Name::Elements, vec![member].into())])
     };
-    let nested = (0..60).fold(text("Deep"), |member, _| group(member));
-    let mut plan = station();
-    plan.lines.push(nested);
-    let file = Edition::LAST.file(&plan.object());
-    let thread = std::thread::Builder::new().stack_size(STACK);
-    let read = thread.spawn(move || AnyrailLayoutImporter.read(&file));
-    assert_eq!(read.unwrap().join().unwrap(), Err(ImportError::TooLarge));
+    let read = |groups: usize| {
+        let nested = (0..groups).fold(text("Deep"), |member, _| group(member));
+        let mut plan = station();
+        plan.lines.push(nested);
+        let file = Edition::LAST.file(&plan.object());
+        let thread = std::thread::Builder::new().stack_size(STACK);
+        let read = thread.spawn(move || AnyrailLayoutImporter.read(&file).map(|_layout| ()));
+        read.unwrap().join().unwrap()
+    };
+    assert_eq!(read(DEEPEST), Ok(()));
+    assert_eq!(read(DEEPEST + 1), Err(ImportError::TooLarge));
 }
 
 #[test]
-fn the_seed_of_the_fuzz_target_is_the_station() {
-    let seed = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let seed = seed.join("../../fuzz/corpus/anyrail/station.any");
-    let file = Edition::LAST.file(&station().object());
-    if std::env::var_os("SPWK_UPDATE_SPEC").is_some() {
-        fs::create_dir_all(seed.parent().unwrap()).unwrap();
-        fs::write(&seed, &file).unwrap();
+fn a_file_has_a_limit_of_bytes() {
+    let mut file = vec![0; 32 * 1024 * 1024];
+    assert_eq!(
+        AnyrailLayoutImporter.read(&file),
+        Err(ImportError::OtherKind)
+    );
+    file.push(0);
+    assert_eq!(
+        AnyrailLayoutImporter.read(&file),
+        Err(ImportError::TooLarge)
+    );
+}
+
+#[test]
+fn the_fuzz_target_starts_from_a_station_of_several_versions() {
+    let middle = Edition {
+        library: 9,
+        step: 3,
+        ..Edition::LAST
+    };
+    let oldest = Edition {
+        library: 4,
+        word: Word::Four,
+        step: 0,
+        ..Edition::LAST
+    };
+    for (name, edition) in [
+        ("station.any", Edition::LAST),
+        ("station-middle.any", middle),
+        ("station-oldest.any", oldest),
+    ] {
+        let file = edition.file(&station().object());
+        check_fuzz_seed("anyrail", name, &file).unwrap();
     }
-    assert!(fs::read(seed).unwrap() == file);
 }
 
 proptest! {

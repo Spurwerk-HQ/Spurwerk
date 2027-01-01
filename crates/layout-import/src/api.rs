@@ -6,6 +6,6 @@
 pub use crate::article_fit::is_shape_of;
 pub use crate::layout_import::LayoutImport;
 pub use crate::layout_import::LayoutImportError;
-pub use crate::layout_import::PieceGroup;
 pub use crate::layout_import::Suggestions;
 pub use crate::matcher::Recognition;
+pub use crate::piece_group::PieceGroup;

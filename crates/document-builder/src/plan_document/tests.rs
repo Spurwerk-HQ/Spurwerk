@@ -51,12 +51,29 @@ fn a_plan_without_visible_track_says_so() {
         style: STYLE,
     };
     for project in [Project::default(), test_project::hidden_circle()] {
-        let document = track_plan(&project, &test_project::request(), options);
+        let document = track_plan(&project, &test_project::request(), options).unwrap();
         let empty = Block::Paragraph(MessageId::new("print-plan-empty").into());
         assert_eq!(document.blocks, [empty]);
         assert_eq!(document.scale, None);
         assert_eq!(plan_scales(&project, PageFormat::default(), STYLE), []);
     }
+}
+
+#[test]
+fn a_plan_is_drawn_only_on_paper_that_holds_it() {
+    let curve = Curve::straight(Pose::default(), Length::from_millimetres(1e6)).unwrap();
+    let mut editor = Editor::new(Project::default());
+    let layer = editor.project().track().layers()[0].id;
+    let curves = vec![curve];
+    editor
+        .execute(Command::PlaceFree { curves, layer })
+        .unwrap();
+    let options = PlanOptions {
+        scale: Scale::FULL_SIZE,
+        style: STYLE,
+    };
+    let document = track_plan(editor.project(), &test_project::request(), options);
+    assert_eq!(document, None);
 }
 
 #[test]
@@ -74,7 +91,7 @@ fn every_offered_scale_keeps_the_figure_on_its_page() {
                         scale,
                         style: STYLE,
                     };
-                    let document = track_plan(&project, &request, options);
+                    let document = track_plan(&project, &request, options).unwrap();
                     assert_eq!(document.check(), []);
                     let figures = document.figures().count();
                     assert_eq!(figures, pages);
@@ -119,7 +136,7 @@ fn layers_have_their_colours_unless_the_printer_has_none() {
     for (colours, expected) in [(PlanColours::Layers, true), (PlanColours::Black, false)] {
         let style = PlanStyle { colours, ..STYLE };
         let options = PlanOptions { scale, style };
-        let document = track_plan(&project, &test_project::request(), options);
+        let document = track_plan(&project, &test_project::request(), options).unwrap();
         let figure = document.figures().next().unwrap();
         let has_colour = drawing(figure).shapes.iter().any(|shape| match shape {
             Shape::Stroke(stroke) => matches!(stroke.ink, Ink::Layer(_)),
@@ -149,7 +166,7 @@ fn hidden_track_is_dashed_and_a_bridge_has_edges() {
         style: STYLE,
     };
     let drawn = |editor: &Editor| {
-        let document = track_plan(editor.project(), &test_project::request(), options);
+        let document = track_plan(editor.project(), &test_project::request(), options).unwrap();
         let shapes = &drawing(document.figures().next().unwrap()).shapes;
         let dashed = shapes.iter().filter(
             |shape| matches!(shape, Shape::Stroke(stroke) if stroke.kind == LineKind::Dashed),
@@ -192,7 +209,7 @@ fn notes_are_listed_by_their_numbers_or_left_out() {
     let plan = |notes| {
         let style = PlanStyle { notes, ..STYLE };
         let options = PlanOptions { scale, style };
-        track_plan(&project, &test_project::request(), options)
+        track_plan(&project, &test_project::request(), options).unwrap()
     };
     let listed = plan(PlanNotes::Listed);
     let Some(Block::Section(section)) = listed.blocks.last() else {
@@ -227,7 +244,7 @@ fn someone_who_does_not_see_the_plan_hears_its_words() {
         scale,
         style: STYLE,
     };
-    let document = track_plan(&project, &test_project::request(), options);
+    let document = track_plan(&project, &test_project::request(), options).unwrap();
     let figure = document.figures().next().unwrap();
     let Alternative::Text(Text::Message(_, values)) = &figure.alternative else {
         panic!("no message: {:?}", figure.alternative);
@@ -244,7 +261,7 @@ fn images_follow_the_notes_with_what_the_user_says_about_them() {
     let plan = |notes| {
         let style = PlanStyle { notes, ..STYLE };
         let options = PlanOptions { scale, style };
-        track_plan(&project, &test_project::request(), options)
+        track_plan(&project, &test_project::request(), options).unwrap()
     };
     assert_eq!(plan(PlanNotes::Listed).figures().count(), 1);
     assert_eq!(plan(PlanNotes::LeftOut).figures().count(), 1);

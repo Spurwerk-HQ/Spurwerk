@@ -19,6 +19,7 @@ workspace = true
 eframe.workspace = true
 flieder-egui = { workspace = true, features = ["icons", "tiles"] }
 spwk-ports-platform.workspace = true
+spwk-shared-kernel.workspace = true
 spwk-theme.workspace = true
 
 [dev-dependencies]

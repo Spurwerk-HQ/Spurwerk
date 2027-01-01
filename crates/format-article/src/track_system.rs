@@ -7,11 +7,15 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::Conductors;
 use spwk_catalogue::api::TrackSystem;
+use spwk_catalogue::api::Value;
+use spwk_catalogue::api::is_gauge;
+use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 
 use crate::invalid::Invalid;
 use crate::measure_value::MeasureValue;
 use crate::names::NamesValue;
+use crate::values::Millimetres;
 use crate::values::Number;
 use crate::values::Text;
 use crate::values::Uuid;
@@ -30,17 +34,17 @@ pub struct TrackSystemValue {
     /// The number behind the colon of the scale, 87 for 1:87.
     scale: Number,
     /// The distance between the rails.
-    gauge_mm: MeasureValue<Number>,
+    gauge_mm: MeasureValue<Millimetres>,
     /// The height of the rail.
-    rail_height_mm: MeasureValue<Number>,
+    rail_height_mm: MeasureValue<Millimetres>,
     /// The length of a sleeper, across the track.
-    sleeper_length_mm: MeasureValue<Number>,
+    sleeper_length_mm: MeasureValue<Millimetres>,
     /// The distance between the middles of neighbouring sleepers.
-    sleeper_spacing_mm: MeasureValue<Number>,
+    sleeper_spacing_mm: MeasureValue<Millimetres>,
     /// What carries the current.
     conductors: MeasureValue<ConductorsValue>,
     /// The distance between the centre lines of parallel tracks for which its articles are made.
-    track_spacing_mm: MeasureValue<Number>,
+    track_spacing_mm: MeasureValue<Millimetres>,
     /// The number under which the brand sells the joiner that connects two rails.
     rail_joiner: MeasureValue<Text>,
     /// The number under which it sells the joiner that keeps two rails apart electrically.
@@ -102,6 +106,15 @@ impl From<&TrackSystem> for TrackSystemValue {
     }
 }
 
+fn possible_gauge(gauge: Value<Length>) -> Result<Value<Length>, Invalid> {
+    if let Value::Known { value, .. } = gauge
+        && !is_gauge(value)
+    {
+        return Err(Invalid);
+    }
+    Ok(gauge)
+}
+
 impl TryFrom<TrackSystemValue> for TrackSystem {
     type Error = Invalid;
 
@@ -111,12 +124,12 @@ impl TryFrom<TrackSystemValue> for TrackSystem {
             brand: value.brand.0,
             names: value.names.try_into()?,
             scale: Scale::new(value.scale.0).ok_or(Invalid)?,
-            gauge: value.gauge_mm.read(Number::length),
-            rail_height: value.rail_height_mm.read(Number::length),
-            sleeper_length: value.sleeper_length_mm.read(Number::length),
-            sleeper_spacing: value.sleeper_spacing_mm.read(Number::length),
+            gauge: possible_gauge(value.gauge_mm.read(Millimetres::length))?,
+            rail_height: value.rail_height_mm.read(Millimetres::length),
+            sleeper_length: value.sleeper_length_mm.read(Millimetres::length),
+            sleeper_spacing: value.sleeper_spacing_mm.read(Millimetres::length),
             conductors: value.conductors.read(Conductors::from),
-            track_spacing: value.track_spacing_mm.read(Number::length),
+            track_spacing: value.track_spacing_mm.read(Millimetres::length),
             rail_joiner: value.rail_joiner.read(|number| number.0),
             insulated_rail_joiner: value.insulated_rail_joiner.read(|number| number.0),
         })

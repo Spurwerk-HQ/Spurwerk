@@ -10,6 +10,10 @@ mod article_fit;
 mod derived_ways;
 mod layout_import;
 mod matcher;
+mod piece_group;
+mod storable;
 
+#[cfg(test)]
+mod storable_tests;
 #[cfg(test)]
 mod tests;

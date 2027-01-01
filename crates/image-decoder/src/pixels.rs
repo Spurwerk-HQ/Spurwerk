@@ -3,6 +3,9 @@
 
 //! Pixels as an image stores them.
 
+/// The opacity of a pixel through which nothing shines.
+pub(crate) const OPAQUE: u8 = u8::MAX;
+
 /// An image as stored, whatever its orientation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pixels {

@@ -46,6 +46,16 @@ pub struct ImportedLayout {
     pub left_out: BTreeMap<LeftOut, usize>,
 }
 
+impl ImportedLayout {
+    /// The most layers that an importer reads.
+    pub const MOST_LAYERS: usize = 1_000;
+}
+
+impl ImportedPiece {
+    /// The most ends of a piece, one for each degree of a turntable.
+    pub const MOST_ENDS: usize = 360;
+}
+
 /// What the number of a place in a file counts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Places {
@@ -179,6 +189,12 @@ pub enum LayoutProblemKind {
     NoScale,
     /// The scale with this name is not known.
     UnknownScale(String),
+    /// No track can have the gauge that the file tells.
+    NoGauge,
+    /// A text is longer than a Project stores and lacks its end.
+    CutText,
+    /// What the file calls the article is longer than a Project stores and is left out.
+    LongLabel,
     /// The entry cannot be read and is left out.
     Damaged,
     /// The entry is of this kind, which the importer does not know.

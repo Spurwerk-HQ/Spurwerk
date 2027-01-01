@@ -6,11 +6,16 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedLayer;
+use spwk_ports_interchange::api::ImportedLayout;
+use spwk_shared_kernel::api::LONGEST_TEXT;
+use spwk_shared_kernel::api::shortened;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Purpose;
 
 use crate::label;
+use crate::label::Titles;
 use crate::part;
 use crate::schema::Name;
 use crate::schema::object;
@@ -27,6 +32,10 @@ const COLLECTIONS: [Name; 6] = [
     Name::Rulers,
     Name::Groups,
 ];
+
+/// The most characters of the name of a layer, since many layers may share it. One more than a
+/// Project stores still tells that the name was longer.
+const LONGEST_NAME: usize = LONGEST_TEXT + 1;
 
 /// Something on a layer.
 #[derive(Clone, Debug)]
@@ -72,20 +81,31 @@ pub(crate) struct Plan<'a> {
     pub(crate) layers: Vec<ImportedLayer>,
     pub(crate) things: Vec<Thing<'a>>,
     seen: BTreeSet<ObjectId>,
+    /// What stands on a layer, by the layers that were read.
+    holders: BTreeSet<ObjectId>,
+    titles: Titles,
 }
 
 impl<'a> Plan<'a> {
-    pub(crate) fn new(plan: Node<'a>) -> Self {
+    /// Reads a plan, which has at most [`ImportedLayout::MOST_LAYERS`].
+    pub(crate) fn new(plan: Node<'a>) -> Result<Self, ImportError> {
+        if plan.count(Name::Layers) > ImportedLayout::MOST_LAYERS {
+            return Err(ImportError::TooLarge);
+        }
         let mut made = Self::default();
         for (layer, elements) in plan.pairs(Name::Layers) {
             made.layers.push(ImportedLayer {
-                name: layer.map_or_else(String::new, |layer| label::clean(layer.text(Name::Text))),
+                name: layer.map_or_else(String::new, |layer| {
+                    label::clean(shortened(layer.text(Name::Text), LONGEST_NAME))
+                }),
                 is_visible: layer.is_none_or(|layer| layer.is_on(Name::IsVisible)),
                 is_locked: layer.is_some_and(|layer| layer.is_on(Name::Locked)),
                 is_module: false,
                 colour: None,
             });
-            if let Some(elements) = elements {
+            if let Some(elements) = elements
+                && made.holders.insert(elements.id)
+            {
                 made.add_all(elements);
             }
         }
@@ -99,7 +119,7 @@ impl<'a> Plan<'a> {
             });
             made.add_all(plan);
         }
-        made
+        Ok(made)
     }
 
     /// Adds everything that a layer, or a plan without layers, holds.
@@ -127,7 +147,7 @@ impl<'a> Plan<'a> {
                     drawn.purpose = Purpose::Building;
                 }
                 if drawn.title.is_none() {
-                    drawn.title = label::of_group(node);
+                    drawn.title = self.titles.of_group(node);
                 }
                 let held = members(node).chain(node.object(Name::Group));
                 let new = held.filter(|member| self.seen.insert(member.id));
@@ -177,4 +197,45 @@ fn members(holder: Node<'_>) -> impl Iterator<Item = Node<'_>> {
 
 fn order(element: Node<'_>) -> f64 {
     element.number(Name::Order).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::object::PRODUCT;
+    use crate::schema::object::TEXT;
+    use crate::schema::plan::PLAN;
+    use crate::value::Objects;
+    use crate::value::Value;
+
+    #[test]
+    fn products_of_one_kind_share_their_title() {
+        let mut objects = Objects::default();
+        let kind = objects.add(&PRODUCT).unwrap();
+        objects.set(kind, Name::Article, Value::Text("B-1".to_owned()));
+        let products = [(); 2].map(|()| {
+            let text = objects.add(&TEXT).unwrap();
+            let product = objects.add(&PRODUCT).unwrap();
+            objects.set(product, Name::Base, Value::Object(kind));
+            objects.set(product, Name::Texts, Value::List(vec![Value::Object(text)]));
+            Value::Object(product)
+        });
+        let plan = objects.add(&PLAN).unwrap();
+        objects.set(plan, Name::Products, Value::List(products.to_vec()));
+
+        let plan = Plan::new(objects.node(plan).unwrap()).unwrap();
+        let titles: Vec<_> = plan
+            .things
+            .iter()
+            .map(|thing| match &thing.kind {
+                ThingKind::Drawing(drawn) => drawn.title.clone().unwrap(),
+                ThingKind::Track(part) => panic!("{part:?}"),
+            })
+            .collect();
+        let [one, other] = titles.as_slice() else {
+            panic!("{titles:?}");
+        };
+        assert_eq!(one.number, "B-1");
+        assert!(Arc::ptr_eq(one, other));
+    }
 }

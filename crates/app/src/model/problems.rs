@@ -3,6 +3,7 @@
 
 //! What the user learns about the problems of the file thread.
 
+use spwk_layout_import::api::LayoutImportError;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_storage::api::PartProblem;
@@ -98,9 +99,9 @@ pub(super) fn import_failure(problem: &FileProblem) -> ImportFailure {
     match problem {
         FileProblem::File(FileError::NotFound) => ImportFailure::Missing,
         FileProblem::File(FileError::Denied) => ImportFailure::Denied,
-        FileProblem::File(FileError::TooLarge) | FileProblem::Import(ImportError::TooLarge) => {
-            ImportFailure::TooLarge
-        }
+        FileProblem::File(FileError::TooLarge)
+        | FileProblem::Import(ImportError::TooLarge)
+        | FileProblem::Layout(LayoutImportError::TooManyObjects) => ImportFailure::TooLarge,
         FileProblem::Import(ImportError::OtherKind) => ImportFailure::OtherKind,
         FileProblem::Import(ImportError::OtherVersion(version)) => {
             ImportFailure::OtherVersion(version.clone())

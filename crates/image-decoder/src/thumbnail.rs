@@ -8,14 +8,12 @@ use spwk_attachment::api::MediaType;
 use spwk_attachment::api::Orientation;
 use zune_jpeg::JpegScale;
 
-use crate::decode;
 use crate::decode::DecodeError;
 use crate::jpeg;
-use crate::pixels::Pixels;
-
-const OPAQUE: u8 = u8::MAX;
-/// Red, green, blue and opacity.
-const CHANNELS: usize = 4;
+use crate::pixels::OPAQUE;
+use crate::png_image::PngImage;
+use crate::reduction::CHANNELS;
+use crate::reduction::Reduction;
 
 /// An upright image with few enough pixels to draw it in every frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -35,13 +33,35 @@ pub struct Thumbnail {
 /// Returns an error if the file is no image or cannot be read.
 pub fn thumbnail(attachment: &Attachment, side: usize) -> Result<Thumbnail, DecodeError> {
     let info = attachment.image().ok_or(DecodeError::NoImage)?;
-    let pixels = if attachment.media_type() == MediaType::Jpeg {
-        let longest = usize::try_from(info.width.max(info.height)).unwrap_or(usize::MAX);
-        jpeg::decode(attachment.content(), scale(longest, side))?
-    } else {
-        decode::decode(attachment)?
+    let reduction = match attachment.media_type() {
+        MediaType::Jpeg => {
+            let longest = usize::try_from(info.width.max(info.height)).unwrap_or(usize::MAX);
+            let pixels = jpeg::decode(attachment.content(), scale(longest, side))?;
+            let mut reduction = Reduction::new(pixels.width, pixels.height, side);
+            let channels = pixels.channels.count();
+            let rows = pixels.colour.chunks_exact(pixels.width * channels);
+            for (y, row) in rows.enumerate() {
+                for (x, colour) in row.chunks_exact(channels).enumerate() {
+                    reduction.add(x, y, pixel(colour, OPAQUE));
+                }
+            }
+            reduction
+        }
+        MediaType::Png => {
+            let mut image = PngImage::new(attachment.content())?;
+            let mut reduction = Reduction::new(image.width, image.height, side);
+            image.read(|x, y, colour, opacity| reduction.add(x, y, pixel(colour, opacity)))?;
+            reduction
+        }
+        MediaType::Other | _ => return Err(DecodeError::NoImage),
     };
-    Ok(turned(&reduced(&pixels, side), info.orientation))
+    let ([width, height], pixels) = reduction.finish();
+    let small = Thumbnail {
+        width,
+        height,
+        pixels,
+    };
+    Ok(turned(&small, info.orientation))
 }
 
 /// The strongest reduction that still leaves `side` of `longest` pixels.
@@ -51,43 +71,12 @@ fn scale(longest: usize, side: usize) -> Option<JpegScale> {
         .find(|scale| longest / scale.denominator() >= side)
 }
 
-/// The average of each square of pixels, as large as it has to be.
-fn reduced(pixels: &Pixels, side: usize) -> Thumbnail {
-    let step = pixels.width.max(pixels.height).div_ceil(side.max(1)).max(1);
-    let (width, height) = (pixels.width.div_ceil(step), pixels.height.div_ceil(step));
-    let average = |left: usize, top: usize| {
-        let mut sum = [0_usize; CHANNELS];
-        let mut count = 0;
-        for y in top..(top + step).min(pixels.height) {
-            for x in left..(left + step).min(pixels.width) {
-                let pixel = pixel(pixels, x, y);
-                for (sum, value) in sum.iter_mut().zip(pixel) {
-                    *sum += usize::from(value);
-                }
-                count += 1;
-            }
-        }
-        sum.map(|sum| u8::try_from(sum / count.max(1)).unwrap_or(u8::MAX))
-    };
-    let places = (0..height).flat_map(|y| (0..width).map(move |x| (x, y)));
-    Thumbnail {
-        width,
-        height,
-        pixels: places.map(|(x, y)| average(x * step, y * step)).collect(),
-    }
-}
-
-fn pixel(pixels: &Pixels, x: usize, y: usize) -> [u8; CHANNELS] {
-    let place = y * pixels.width + x;
-    let start = place * pixels.channels.count();
-    let colour = pixels.colour.get(start..start + pixels.channels.count());
-    let opacity = pixels.opacity.as_ref();
-    let opacity = opacity.and_then(|all| all.get(place)).copied();
-    let opacity = opacity.unwrap_or(OPAQUE);
+/// The channels of a pixel for the screen.
+fn pixel(colour: &[u8], opacity: u8) -> [u8; CHANNELS] {
     match colour {
-        Some([red, green, blue]) => [*red, *green, *blue, opacity],
-        Some([grey]) => [*grey, *grey, *grey, opacity],
-        Some(_) | None => [0; CHANNELS],
+        [red, green, blue] => [*red, *green, *blue, opacity],
+        [grey] => [*grey, *grey, *grey, opacity],
+        _ => [0; CHANNELS],
     }
 }
 

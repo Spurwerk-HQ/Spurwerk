@@ -104,6 +104,15 @@ fn the_read_only_field_copies_the_selection_without_a_commit() {
 }
 
 #[test]
+fn a_pasted_text_loses_what_disguises_it() {
+    let mut harness = form(None, FieldAccess::Editable);
+    focus_and_type(&mut harness, "Yard\u{202e} 2\u{200f}");
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().commits, ["Yard 2"]);
+}
+
+#[test]
 fn a_value_that_cannot_change_says_so() {
     let mut harness = form(None, FieldAccess::ReadOnly);
     assert!(field(&harness).accesskit_node().is_read_only());

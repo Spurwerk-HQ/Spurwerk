@@ -49,7 +49,8 @@ impl ExportDialog {
             return EditResponse::default();
         };
         let required = matches!(printed.layout, Err(LayoutError::SheetTitleRequired));
-        if !required && printed.document.sheet_title.is_none() {
+        let document = printed.document.as_ref();
+        if !required && document.is_none_or(|one| one.sheet_title.is_none()) {
             return EditResponse::default();
         }
         let translator = context.translator;

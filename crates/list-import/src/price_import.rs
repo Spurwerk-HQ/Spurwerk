@@ -15,6 +15,8 @@ use spwk_prices::api::PriceList;
 use spwk_shared_kernel::api::ArticleKey;
 
 use crate::column;
+use crate::column::is_long_name;
+use crate::formula::is_formula;
 use crate::known_articles::KnownArticle;
 use crate::known_articles::KnownArticles;
 use crate::price_reading::PriceReading;
@@ -33,6 +35,10 @@ pub enum PriceProblem {
     Price,
     /// Its price is of another currency than the user states.
     Currency,
+    /// One of its texts is a formula, which a spreadsheet program would compute.
+    Formula,
+    /// One of its texts is too long.
+    LongText,
 }
 
 /// What becomes of a row, in the order in which the user has to see them.
@@ -211,6 +217,15 @@ fn entry(record: &ImportedRecord, reading: &PriceReading) -> Result<PriceEntry, 
     };
     let brand = reading.brand.of(record);
     let number = column::field(record, reading.number);
+    if [reading.brand.written(record), number]
+        .into_iter()
+        .any(is_formula)
+    {
+        return Err(PriceProblem::Formula);
+    }
+    if [brand, number].into_iter().any(is_long_name) {
+        return Err(PriceProblem::LongText);
+    }
     PriceEntry::new(brand, number, price).map_err(|error| match error {
         PriceEntryError::Brand => PriceProblem::Brand,
         PriceEntryError::Number => PriceProblem::Number,
@@ -253,6 +268,18 @@ mod tests {
     }
 
     #[test]
+    fn a_row_with_a_text_that_is_too_long_is_told() {
+        let row = |length: usize| format!("Example;X{};3", "9".repeat(length - 1));
+        let lines = ["Marke;Nummer;Preis", &row(200), &row(201)];
+        let import = import(&lines, &PriceList::default(), UnknownArticles::Kept);
+        let expected = [
+            (3, PriceOutcome::Unreadable(PriceProblem::LongText)),
+            (2, PriceOutcome::UnknownKept),
+        ];
+        assert_eq!(outcomes(&import), expected);
+    }
+
+    #[test]
     fn what_replaces_a_price_comes_first_and_every_row_is_told() {
         let prices = PriceList::default().with([entry("G200", "2"), entry("J1", "1")]);
         let prices = prices.unwrap();
@@ -265,20 +292,22 @@ mod tests {
             "Example;;3",
             ";R360;3",
             "Example;R360;3 USD",
+            "Example;=1+1;3",
             "Example;J1;1,00",
             "example;g200;2,50",
         ];
         let import = import(&lines, &prices, UnknownArticles::LeftOut);
         let unreadable = PriceOutcome::Unreadable;
         let expected = [
-            (10, PriceOutcome::Replaces(price("2"))),
+            (11, PriceOutcome::Replaces(price("2"))),
             (5, unreadable(PriceProblem::Price)),
             (6, unreadable(PriceProblem::Number)),
             (7, unreadable(PriceProblem::Brand)),
             (8, unreadable(PriceProblem::Currency)),
+            (9, unreadable(PriceProblem::Formula)),
             (2, PriceOutcome::Unknown),
             (4, PriceOutcome::New),
-            (9, PriceOutcome::Same),
+            (10, PriceOutcome::Same),
             (3, PriceOutcome::Repeated),
         ];
         assert_eq!(outcomes(&import), expected);

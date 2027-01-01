@@ -276,6 +276,9 @@ autosave-failed-title = Keine Version gesichert
 autosave-no-space = Für Versionen deines Projekts ist kein Platz mehr frei. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere das Projekt.
 autosave-too-large = Das Projekt ist zu groß, um Versionen davon zu sichern. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren.
 autosave-not-written = Spurwerk kann seine Versionen deines Projekts nicht schreiben. Endet das Programm jetzt, gehen ungespeicherte Änderungen verloren. Speichere das Projekt.
+files-lost-title = Dateien sind nicht mehr erreichbar
+files-lost = Ein Fehler in Spurwerk hat den Teil beendet, der Dateien liest und schreibt. Bis zum nächsten Start lässt sich nichts öffnen, speichern, importieren oder exportieren.
+files-lost-restart = Schließe Spurwerk und starte es neu. Es bietet dir dann die letzte Version an, die es von ungespeicherten Änderungen gesichert hat. Was du danach geändert hast, geht verloren.
 
 ## The dialog with the settings of the Project
 

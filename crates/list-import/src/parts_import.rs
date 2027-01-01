@@ -9,8 +9,11 @@ use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_interchange::api::ImportedRecord;
 use spwk_project::api::ListedPart;
 use spwk_shared_kernel::api::ArticleKey;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::column;
+use crate::column::is_long_name;
+use crate::formula::is_formula;
 use crate::known_articles::KnownArticles;
 use crate::parts_reading::PartsReading;
 use crate::parts_reading::read_quantity;
@@ -26,6 +29,10 @@ pub enum PartProblem {
     Number,
     /// Its quantity is no whole number of pieces.
     Quantity,
+    /// One of its texts is a formula, which a spreadsheet program would compute.
+    Formula,
+    /// One of its texts is too long.
+    LongText,
 }
 
 /// What becomes of a row.
@@ -168,11 +175,21 @@ fn part(
     if number.is_empty() {
         return Err(PartProblem::Number);
     }
+    let name = written(reading.name);
+    if [reading.brand.written(record), number, name]
+        .into_iter()
+        .any(is_formula)
+    {
+        return Err(PartProblem::Formula);
+    }
+    if [brand, number].into_iter().any(is_long_name) || !is_storable_text(name) {
+        return Err(PartProblem::LongText);
+    }
     let article = known.find(brand, number);
     let part = ListedPart {
         brand: brand.to_owned(),
         number: number.to_owned(),
-        name: written(reading.name).to_owned(),
+        name: name.to_owned(),
         quantity,
         keys: article.map_or_else(
             || vec![ArticleKey::new(brand, number)],
@@ -239,6 +256,56 @@ mod tests {
             ("Example", "W3", "", None),
         ];
         assert_eq!(parts, expected);
+    }
+
+    #[test]
+    fn a_row_with_a_formula_is_left_out() {
+        let import = import(&[
+            "Marke;Nummer;Menge;Bezeichnung",
+            "=1+1;G230;1;Gerade",
+            "Example;+1+1;1;Gerade",
+            "Example;W3;1;@SUM(1)",
+            "Example;-24;1;Gerade",
+        ]);
+        let rows = import.rows().iter();
+        let outcomes: Vec<_> = rows.map(|row| (row.line, row.outcome)).collect();
+        let formula = PartOutcome::Unreadable(PartProblem::Formula);
+        let expected = [
+            (2, formula),
+            (3, formula),
+            (4, formula),
+            (5, PartOutcome::Unknown),
+        ];
+        assert_eq!(outcomes, expected);
+        assert_eq!(import.parts().len(), 1);
+    }
+
+    #[test]
+    fn a_row_with_a_text_that_is_too_long_is_left_out() {
+        let row = |number: usize, name: usize| {
+            format!("Example;X{};1;{}", "9".repeat(number - 1), "a".repeat(name))
+        };
+        let rows = [row(200, 10_000), row(201, 1), row(1, 10_001)];
+        let [longest, long_number, long_name] = &rows;
+        let import = import(&[
+            "Marke;Nummer;Menge;Bezeichnung",
+            longest,
+            long_number,
+            long_name,
+        ]);
+        let rows = import.rows().iter();
+        let outcomes: Vec<_> = rows.map(|row| (row.line, row.outcome)).collect();
+        let long = PartOutcome::Unreadable(PartProblem::LongText);
+        assert_eq!(outcomes, [(3, long), (4, long), (2, PartOutcome::Unknown)]);
+    }
+
+    #[test]
+    fn the_brand_that_the_user_enters_stays_as_it_is() {
+        let list = list(&["Nummer;Menge", "G230;1"]);
+        let mut reading = PartsReading::recognised(&list);
+        reading.brand = column::Brand::Same("@Example".to_owned());
+        let import = PartsImport::new(&list, &reading, &known());
+        assert_eq!(import.parts().len(), 1);
     }
 
     #[test]

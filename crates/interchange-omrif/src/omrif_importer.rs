@@ -13,6 +13,7 @@ use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::shortened;
 
 use crate::file::File;
 use crate::read_layout;
@@ -22,6 +23,10 @@ use crate::way::Sheet;
 const MOST_BYTES: u64 = 32 * 1024 * 1024;
 /// The version whose files are read; a file may also name none.
 pub(crate) const VERSION: &str = "1.0";
+/// The most characters of another version that the refusal shows.
+const LONGEST_VERSION: usize = 20;
+/// The most curves that the ways of all parts have in all their positions.
+const MOST_CURVES: usize = 2_000_000;
 const BYTE_ORDER_MARK: &[u8] = b"\xEF\xBB\xBF";
 pub(crate) const FILE: FileType = FileType {
     name: MessageId::new("file-type-omrif"),
@@ -59,13 +64,14 @@ impl LayoutImporter for OmrifImporter {
         let file = file.strip_prefix(BYTE_ORDER_MARK).unwrap_or(file);
         let head: Head = serde_json::from_slice(file).map_err(|_error| ImportError::OtherKind)?;
         if let Some(version) = head.version.filter(|version| version != VERSION) {
-            return Err(ImportError::OtherVersion(version));
+            let shown = shortened(&version, LONGEST_VERSION).to_owned();
+            return Err(ImportError::OtherVersion(shown));
         }
         let file: File = serde_json::from_slice(file).map_err(|_error| ImportError::Damaged)?;
         let attributes = &file.layout.attributes;
         let sheet = Sheet::new(attributes.units, attributes.width);
         let sheet = sheet.ok_or(ImportError::Damaged)?;
-        Ok(read_layout::read(&file.layout, sheet))
+        read_layout::read(&file.layout, sheet, MOST_CURVES)
     }
 }
 

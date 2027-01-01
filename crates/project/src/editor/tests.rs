@@ -16,21 +16,29 @@ use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
+use spwk_catalogue::api::TrackGeometry;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::FARTHEST;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::LONGEST_TEXT;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
 use spwk_track::api::BedChange;
 use spwk_track::api::Cover;
+use spwk_track::api::DrawingObject;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::Group;
 use spwk_track::api::Note;
+use spwk_track::api::Object;
+use spwk_track::api::Piece;
 use spwk_track::api::Purpose;
+use spwk_track::api::Source;
 use spwk_track::api::Stock;
 use spwk_track::api::Tolerance;
+use spwk_track::api::TrackPlan;
 
 use super::*;
 use crate::article_update::ArticleUpdate;
@@ -187,12 +195,12 @@ fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
     let uses: Vec<_> = project.used_articles().cloned().collect();
     assert!(matches!(&uses[..], [ArticleUse::Referenced(_)]));
 
-    let bare = spwk_track::api::Piece {
+    let bare = Piece {
         geometry: None,
-        ..spwk_track::api::Piece::clone(project.track().pieces().next().unwrap())
+        ..Piece::clone(project.track().pieces().next().unwrap())
     };
     let layers = project.track().layers().to_vec();
-    let track = spwk_track::api::TrackPlan::from_parts(layers, [bare], []).unwrap();
+    let track = TrackPlan::from_parts(layers, [bare], []).unwrap();
     let read = Project::from_parts(ProjectSettings::default(), uses, track).unwrap();
     let imported = |article: &Arc<Article>| {
         let Origin::ThirdParty(source) = &article.origin else {
@@ -332,12 +340,12 @@ fn the_history_gets_the_shapes_of_the_versions_of_its_time() {
     let new = article_of(90.0, third_party("2"));
     let saved = two_of(&old).project().clone();
     let pieces = saved.track().pieces();
-    let bare = pieces.map(|piece| spwk_track::api::Piece {
+    let bare = pieces.map(|piece| Piece {
         geometry: None,
-        ..spwk_track::api::Piece::clone(piece)
+        ..Piece::clone(piece)
     });
     let layers = saved.track().layers().to_vec();
-    let track = spwk_track::api::TrackPlan::from_parts(layers, bare, saved.track().connections());
+    let track = TrackPlan::from_parts(layers, bare, saved.track().connections());
     let uses: Vec<_> = saved.used_articles().cloned().collect();
     let settings = ProjectSettings::default();
     let read = Project::from_parts(settings, uses, track.unwrap()).unwrap();
@@ -702,4 +710,114 @@ fn a_refit_is_one_step_that_takes_the_articles_along() {
     assert_eq!(summary.kind, EditKind::Refit);
     editor.undo().unwrap();
     assert_eq!(editor.project().track(), before.track());
+}
+
+/// What a file can hold: parts that a plan takes again.
+fn can_be_read_again(project: &Project) -> bool {
+    let track = project.track();
+    let pieces = track.pieces().map(|piece| Piece::clone(piece));
+    let layers = track.layers().to_vec();
+    let read = TrackPlan::from_parts(layers, pieces, track.connections());
+    let drawings = track
+        .drawings()
+        .map(|drawing| DrawingObject::clone(drawing));
+    read.and_then(|plan| plan.with_drawings(drawings)).as_ref() == Ok(track)
+}
+
+#[test]
+fn a_full_plan_only_lets_track_go() {
+    let layer = ObjectId::FIRST;
+    let line = |index: u32| {
+        let [from, to] = [index, index + 1].map(|x| DVec2::new(x.into(), 0.0));
+        Curve::between(from, to).unwrap()
+    };
+    let mut editor = Editor::new(Project::default());
+    editor.execute(place(0.0)).unwrap();
+    let way = (0..).map(line).take(TrackGeometry::MOST_CURVES).collect();
+    let shape = TrackGeometry::new(Vec::new(), [(String::new(), vec![way])]).unwrap();
+    let track = editor.project().track();
+    let mut piece = Piece::clone(track.pieces().next().unwrap());
+    piece.source = Source::Free;
+    piece.geometry = Some(Arc::new(shape));
+    let count = TrackPlan::MOST_CURVES / TrackGeometry::MOST_CURVES;
+    let pieces = (2..).take(count).map(|id| Piece {
+        id: ObjectId::new(id).unwrap(),
+        ..piece.clone()
+    });
+    let track = TrackPlan::from_parts(track.layers().to_vec(), pieces, []).unwrap();
+    let project = Project::from_parts(ProjectSettings::default(), [], track).unwrap();
+
+    let mut editor = Editor::new(project.clone());
+    let more = || Command::PlaceFree {
+        curves: vec![line(0)],
+        layer,
+    };
+    assert_eq!(editor.execute(more()), Err(Refusal::Full.into()));
+    assert_eq!(*editor.project(), project);
+    let first = project.track().pieces().next().unwrap().id;
+    editor.execute(Command::Remove([first].into())).unwrap();
+    editor.execute(more()).unwrap();
+}
+
+#[test]
+fn a_layer_has_a_name_that_a_file_can_hold() {
+    let mut editor = Editor::new(Project::default());
+    let longest = "ä".repeat(LONGEST_TEXT);
+    let before = editor.project().clone();
+    for name in [format!("{longest}ä"), "a\u{202e}b".to_owned()] {
+        let refusal = editor.execute(Command::AddLayer(name));
+        assert_eq!(refusal, Err(Refusal::OutOfRange.into()));
+        assert_eq!(*editor.project(), before);
+    }
+    editor.execute(Command::AddLayer(longest)).unwrap();
+}
+
+#[test]
+fn nothing_leaves_the_reach_of_a_plan() {
+    let far = FARTHEST.millimetres();
+    let out = Placement::new(DVec2::new(far, 0.0), Angle::ZERO);
+    let layer = ObjectId::FIRST;
+    let line = |from, to| DrawingShape::Line([DVec2::new(from, 0.0), DVec2::new(to, 0.0)]);
+    let mut editor = Editor::new(Project::default());
+    editor.execute(place(far - 200.0)).unwrap();
+    let shape = line(far - 10.0, far);
+    editor.execute(Command::Annotate { shape, layer }).unwrap();
+    let before = editor.project().clone();
+    let ids: Vec<_> = before.track().objects().map(Object::id).collect();
+    let curve = Curve::between(DVec2::new(far - 100.0, 0.0), DVec2::new(far, 0.0)).unwrap();
+    let moved = |piece| Command::Move {
+        pieces: [piece].into(),
+        movement: out,
+    };
+    let turned = Placement::turning(DVec2::new(-far, 0.0), Angle::HALF_TURN);
+    let refused = [
+        place(far + 1.0),
+        moved(ids[0]),
+        moved(ids[1]),
+        Command::Arrange(vec![([ids[0]].into(), out)]),
+        Command::Mirror {
+            pieces: [ids[1]].into(),
+            movement: out.mirrored(),
+            counterparts: BTreeMap::new(),
+        },
+        Command::Move {
+            pieces: [ids[0], ids[1]].into(),
+            movement: turned,
+        },
+        Command::Annotate {
+            shape: line(far - 10.0, far + 1.0),
+            layer,
+        },
+    ];
+    for command in refused {
+        let name = format!("{command:?}");
+        let refusal = editor.execute(command);
+        assert_eq!(refusal, Err(Refusal::OutOfRange.into()), "{name}");
+        assert_eq!(*editor.project(), before, "{name}");
+    }
+    let curves = vec![curve];
+    editor
+        .execute(Command::PlaceFree { curves, layer })
+        .unwrap();
+    assert!(can_be_read_again(editor.project()));
 }

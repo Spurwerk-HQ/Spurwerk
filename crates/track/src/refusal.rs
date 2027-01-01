@@ -54,7 +54,7 @@ pub enum Refusal {
     /// The value is infinite, undefined or out of range.
     #[error("the value is out of range")]
     OutOfRange,
-    /// The plan has given out every ID.
+    /// The plan has given out every ID, or its track would have too many curves.
     #[error("the plan is full")]
     Full,
     /// The curve cannot be made.

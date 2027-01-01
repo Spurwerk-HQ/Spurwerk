@@ -300,8 +300,19 @@ fn a_piece_has_a_limit_of_ends() {
 
 #[test]
 fn paths_that_repeat_their_track_have_a_limit() {
-    let path = format!("P \"Normal\"{}", " 1".repeat(2_000_001));
-    let file = VERSION_7.replace("P \"Normal\" 1 0 2", &path);
+    let turnout = |steps: usize| {
+        let path = "1 ".repeat(steps);
+        format!(
+            "TURNOUT 1 0 0 0 0 HO 2 0.0 0.0 0.0 \"\"\n\tE 0.0 0.0 270.0\n\tP \"Normal\" {path}\n\
+            \tS 0 0.0 0.0 0.0 6.0 0.0\n\tEND\n"
+        )
+    };
+    let head = "VERSION 7 4.0\nSCALE HO\n";
+    let pieces = |steps| read(&format!("{head}{}END\n", turnout(steps))).pieces;
+    assert_eq!(pieces(10_000).len(), 1);
+    assert_eq!(pieces(10_001), []);
+
+    let file = format!("{head}{}{}", turnout(10_000).repeat(200), turnout(1));
     let refused = XtrackcadLayoutImporter.read(file.as_bytes());
     assert_eq!(refused, Err(ImportError::TooLarge));
 }

@@ -7,6 +7,7 @@ use fluent_bundle::FluentArgs;
 use fluent_bundle::FluentValue;
 use fluent_bundle::types::FluentNumber;
 use fluent_bundle::types::FluentNumberOptions;
+use spwk_shared_kernel::api::plain_line;
 
 use crate::convention::Conventions;
 
@@ -59,7 +60,7 @@ impl<'a> Arguments<'a> {
         Self::default()
     }
 
-    /// Adds a text that stays as it is, such as a name the user chose.
+    /// Adds a text, such as a name the user chose. It is shown as one line that disguises nothing.
     #[must_use]
     pub fn text(self, name: &'static str, text: &'a str) -> Self {
         self.with(name, Argument::Text(text))
@@ -86,7 +87,7 @@ impl<'a> Arguments<'a> {
         let mut fluent = FluentArgs::with_capacity(self.0.len());
         for (name, argument) in &self.0 {
             let value = match *argument {
-                Argument::Text(text) => FluentValue::from(text),
+                Argument::Text(text) => FluentValue::from(plain_line(text)),
                 Argument::Number(number) => FluentValue::Number(fluent_number(number)),
                 Argument::Date(date) => FluentValue::from(conventions.format_date(date)),
             };

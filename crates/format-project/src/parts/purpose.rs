@@ -5,14 +5,15 @@
 
 use serde::Deserialize;
 use serde::Serialize;
-use spwk_format_article::api::Number;
+use spwk_format_article::api::Millimetres;
+use spwk_format_article::deserialize_tagged;
 use spwk_track::api::Laid;
 use spwk_track::api::Profile;
 use spwk_track::api::Purpose;
 use spwk_track::api::Timber;
 
 /// What a drawing object stands for on the layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -37,6 +38,16 @@ pub(crate) enum PurposeValue {
     Building,
 }
 
+deserialize_tagged! {
+    PurposeValue by kind {
+        timber: TimberValue,
+    }
+    Sketch {}
+    TableEdge {}
+    Benchwork { ; timber }
+    Building {}
+}
+
 /// The timber of a piece of benchwork.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
@@ -45,7 +56,7 @@ pub(crate) struct TimberValue {
     /// The form of its cross-section.
     profile: ProfileValue,
     /// The nominal width and height of the cross-section, both above 0.
-    size_mm: [Number; 2],
+    size_mm: [Millimetres; 2],
     /// The side that it lies on.
     laid: LaidValue,
 }
@@ -112,7 +123,7 @@ impl From<Timber> for TimberValue {
                 Profile::LGirder => ProfileValue::LGirder,
                 Profile::TGirder => ProfileValue::TGirder,
             },
-            size_mm: [timber.width, timber.height].map(Number::from),
+            size_mm: [timber.width, timber.height].map(Millimetres::from),
             laid: match timber.laid {
                 Laid::OnEdge => LaidValue::OnEdge,
                 Laid::Flat => LaidValue::Flat,

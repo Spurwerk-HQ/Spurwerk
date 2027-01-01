@@ -27,7 +27,7 @@ use spwk_track::api::Support;
 
 use crate::api::OmrifImporter;
 
-fn part(ends: &Value, routes: &Value) -> Value {
+pub(crate) fn part(ends: &Value, routes: &Value) -> Value {
     json!({
         "attributes": { "id": 1, "type": "unknown", "bridge": false, "hidden": false },
         "drawing": null,
@@ -36,7 +36,7 @@ fn part(ends: &Value, routes: &Value) -> Value {
     })
 }
 
-fn route(from: u64, to: u64, segments: &Value) -> Value {
+pub(crate) fn route(from: u64, to: u64, segments: &Value) -> Value {
     json!({
         "from": from, "to": to, "length": 10, "direction-of-travel": "both", "route": segments,
     })
@@ -44,7 +44,7 @@ fn route(from: u64, to: u64, segments: &Value) -> Value {
 
 /// In centimetres on a sheet of 100 by 50: a straight from 10 to 20 at y 40, joined to a turnout
 /// that leads on to 30 and to the left by a quarter turn of the radius 10.
-fn sample() -> Value {
+pub(crate) fn sample() -> Value {
     let straight = part(
         &json!([0, 1]),
         &json!([route(

@@ -32,7 +32,7 @@ fn plan(project: &Project, ratio: f64) -> Document {
         scale: Scale::new(ratio).unwrap(),
         style: PlanStyle::default(),
     };
-    track_plan(project, &test_project::request(), options)
+    track_plan(project, &test_project::request(), options).unwrap()
 }
 
 fn drawings(document: &Document) -> Vec<&Drawing> {

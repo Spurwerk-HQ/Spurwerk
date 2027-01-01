@@ -12,14 +12,9 @@ use spwk_catalogue::api::Value;
 use crate::values::Text;
 
 /// A measure, or the statement that there is none.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(
-    tag = "state",
-    rename_all = "camelCase",
-    deny_unknown_fields,
-    bound(deserialize = "N: Deserialize<'de>")
-)]
+#[serde(tag = "state", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum MeasureValue<N> {
     /// The measure is known.
     Known {
@@ -36,6 +31,17 @@ pub(crate) enum MeasureValue<N> {
     Unknown,
     /// The article cannot have it.
     Inapplicable,
+}
+
+crate::deserialize_tagged! {
+    MeasureValue<N> by state {
+        value: N,
+        tolerance: N,
+        evidence: EvidenceValue,
+    }
+    Known { value; tolerance, evidence }
+    Unknown {}
+    Inapplicable {}
 }
 
 /// What a measure rests on.

@@ -52,6 +52,6 @@ impl CatalogueImporter for AnyrailImporter {
             licence: None,
             version: ContentHash::of(file).to_string(),
         };
-        Ok(articles::articles(plan, source))
+        articles::articles(plan, source)
     }
 }

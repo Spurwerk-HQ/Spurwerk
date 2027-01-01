@@ -7,6 +7,7 @@ use std::ops::RangeInclusive;
 
 use eframe::egui::Ui;
 use glam::DVec2;
+use spwk_geometry::api::FARTHEST;
 use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
@@ -14,8 +15,6 @@ use spwk_shared_kernel::api::MessageId;
 
 use crate::measure_text::MeasureForm;
 
-/// No layout reaches further from its origin.
-pub(crate) const FARTHEST: Length = Length::from_millimetres(1_000_000.0);
 pub(crate) const SHORTEST_TRACK: Length = Length::from_millimetres(1.0);
 pub(crate) const LONGEST_TRACK: Length = Length::from_millimetres(100_000.0);
 pub(crate) const SMALLEST_TURN: Angle = Angle::from_degrees(0.1);

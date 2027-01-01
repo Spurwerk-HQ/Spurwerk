@@ -6,16 +6,17 @@
 use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::Article;
-use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::MeasuresError;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::SetFault;
 use spwk_format_article::api::ArticleValue;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::SourceValue;
+use spwk_format_article::api::Sources;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::TrackSystemValue;
 use spwk_format_article::api::Uuid;
+use spwk_format_article::deserialize_tagged;
 
 const FORMAT: &str = "org.spurwerk.catalogue";
 /// The version of what the file of a data set holds.
@@ -43,7 +44,7 @@ pub(crate) struct DataSet {
 }
 
 /// Where the articles of a data set come from.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
@@ -78,6 +79,20 @@ pub(crate) enum OriginValue {
         /// Counts the imports of a Catalogue: a later one has a greater number.
         order: u32,
     },
+}
+
+deserialize_tagged! {
+    OriginValue by kind {
+        company: Text,
+        licence: Text,
+        range_checked: Text,
+        tool: Text,
+        collection: Text,
+        sha256: Text,
+        order: u32,
+    }
+    Published { company, licence; range_checked }
+    Imported { tool, collection, sha256, order; licence }
 }
 
 /// The two members that every version of the format has.
@@ -162,7 +177,7 @@ impl DataSet {
 pub(crate) fn article(
     value: ArticleValue,
     origin: Origin,
-    sources: &[DataSource],
+    sources: &Sources<'_>,
 ) -> Result<Article, DataSetError> {
     let label = value.label();
     let article = value.into_article(origin, sources);

@@ -9,6 +9,7 @@ use spwk_ports_interchange::api::ImportedShape;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_testkit::api::check_fuzz_seed;
 
 use crate::api::AnyrailLayoutImporter;
 use crate::schema::Name;
@@ -26,12 +27,8 @@ use crate::test_plan::part;
 use crate::test_plan::step;
 use crate::test_plan::straight;
 
-/// Reads a plan of one part.
-fn read(
-    lines: [Vec<TestObject>; 3],
-    ends: Vec<TestObject>,
-    steps: Vec<TestObject>,
-) -> ImportedLayout {
+/// The file of a plan of one part.
+fn file(lines: [Vec<TestObject>; 3], ends: Vec<TestObject>, steps: Vec<TestObject>) -> Vec<u8> {
     let [straights, curves, gaps] = lines;
     let fields = vec![
         (Name::Straights, straights.into()),
@@ -42,14 +39,19 @@ fn read(
     ];
     let plan = TestPlan {
         parts: vec![part("X-1", fields)],
-        joints: Vec::new(),
-        lines: Vec::new(),
-        old_lines: Vec::new(),
-        texts: Vec::new(),
-        rulers: Vec::new(),
+        ..TestPlan::default()
     };
-    let file = Edition::LAST.file(&plan.object());
-    AnyrailLayoutImporter.read(&file).unwrap()
+    Edition::LAST.file(&plan.object())
+}
+
+fn read(
+    lines: [Vec<TestObject>; 3],
+    ends: Vec<TestObject>,
+    steps: Vec<TestObject>,
+) -> ImportedLayout {
+    AnyrailLayoutImporter
+        .read(&file(lines, ends, steps))
+        .unwrap()
 }
 
 /// The name of each position with the ends and the rounded length of each of its ways.
@@ -182,7 +184,9 @@ fn an_insulating_gap_is_part_of_the_way() {
         step([before, after], &gap, 0.5),
         step([after, finish], &lines[1], 9.5),
     ];
-    let layout = read([lines.to_vec(), vec![], vec![gap]], ends.to_vec(), steps);
+    let file = file([lines.to_vec(), vec![], vec![gap]], ends.to_vec(), steps);
+    check_fuzz_seed("anyrail", "gap.any", &file).unwrap();
+    let layout = AnyrailLayoutImporter.read(&file).unwrap();
     assert_eq!(positions(&layout), one(&[([Some(0), Some(1)], 200.0)]));
     assert_eq!(layout.left_out.get(&LeftOut::Controls), Some(&1));
 }

@@ -676,6 +676,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-document-builder"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "spwk-attachment",
+ "spwk-catalogue",
+ "spwk-document",
+ "spwk-geometry",
+ "spwk-prices",
+ "spwk-project",
+ "spwk-shared-kernel",
+ "spwk-track",
+]
+
+[[package]]
 name = "spwk-format-article"
 version = "0.0.0"
 dependencies = [
@@ -726,6 +741,8 @@ dependencies = [
  "spwk-backup",
  "spwk-catalogue",
  "spwk-data-root",
+ "spwk-document",
+ "spwk-document-builder",
  "spwk-format-project",
  "spwk-image-decoder",
  "spwk-import-anyrail",
@@ -737,6 +754,7 @@ dependencies = [
  "spwk-l10n",
  "spwk-layout-import",
  "spwk-list-import",
+ "spwk-plan-check",
  "spwk-ports-interchange",
  "spwk-ports-platform",
  "spwk-ports-storage",

@@ -53,6 +53,9 @@ pub(crate) fn problem(
             none.text("scale", name),
         ),
         LayoutProblemKind::NoScale => (MessageId::new("layout-no-scale"), none),
+        LayoutProblemKind::NoGauge => (MessageId::new("layout-no-gauge"), none),
+        LayoutProblemKind::CutText => (MessageId::new("layout-cut-text"), none),
+        LayoutProblemKind::LongLabel => (MessageId::new("layout-long-label"), none),
         LayoutProblemKind::MissingEnds(count) => (
             MessageId::new("layout-missing-ends"),
             none.number("count", Number::whole(*count)),

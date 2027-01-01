@@ -76,13 +76,18 @@ fn texts_have_a_greatest_length() {
 
 #[test]
 fn a_text_other_than_the_note_has_one_line() {
-    let two_lines = NewVehicle::new(named("Tank\nwagon"));
-    assert_eq!(two_lines, Err(VehicleError::Text));
-    let note = VehicleData {
-        note: "\u{7}bell".to_owned(),
+    for name in ["Tank\nwagon", "Tank\u{202e}wagon"] {
+        let vehicle = NewVehicle::new(named(name));
+        assert_eq!(vehicle, Err(VehicleError::Text), "{name:?}");
+    }
+    let note = |note: &str| VehicleData {
+        note: note.to_owned(),
         ..named("Tank wagon")
     };
-    assert_eq!(NewVehicle::new(note), Err(VehicleError::Note));
+    assert!(NewVehicle::new(note("one\n\ttwo")).is_ok());
+    for text in ["\u{7}bell", "\u{202e}lleb"] {
+        assert_eq!(NewVehicle::new(note(text)), Err(VehicleError::Note));
+    }
 }
 
 #[test]

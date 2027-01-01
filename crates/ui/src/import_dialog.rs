@@ -77,6 +77,7 @@ impl Rows<'_> {
             SkipReason::OtherShapes => MessageId::new("import-other-shapes"),
             SkipReason::Flexible => MessageId::new("import-flexible"),
             SkipReason::OtherFile => MessageId::new("import-other-file"),
+            SkipReason::LongText => MessageId::new("import-long-text"),
         };
         let arguments = Arguments::new();
         let arguments = match entry.line {

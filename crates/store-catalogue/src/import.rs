@@ -8,6 +8,7 @@ use spwk_catalogue::api::ImportedSet;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_format_article::api::Invalid;
+use spwk_format_article::api::Sources;
 use spwk_format_article::api::Text;
 
 use crate::data_set;
@@ -54,11 +55,12 @@ pub(crate) fn read(json: &[u8]) -> Result<(ImportedSet, u32), DataSetError> {
         licence: licence.map(|licence| licence.0),
         version: sha256.0,
     };
+    let known = Sources::new(&[]);
     let count = set.articles.len();
     let mut articles = Vec::with_capacity(count);
     for value in set.articles {
         let label = value.label();
-        let article = data_set::article(value, Origin::ThirdParty(source.clone()), &[])?;
+        let article = data_set::article(value, Origin::ThirdParty(source.clone()), &known)?;
         if !article.knows_its_sources() {
             return Err(DataSetError::Entry(label));
         }

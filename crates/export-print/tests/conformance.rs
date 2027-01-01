@@ -97,7 +97,7 @@ fn plan_of(project: &Project, request: &DocumentRequest, notes: PlanNotes) -> Do
     };
     let scales = plan_scales(project, request.page, style);
     let scale = scales.iter().find(|one| one.pages == 1).unwrap().scale;
-    track_plan(project, request, PlanOptions { scale, style })
+    track_plan(project, request, PlanOptions { scale, style }).unwrap()
 }
 
 /// A plan with two layers, a missing article and the marks of another tool, on several sheets.
@@ -107,7 +107,7 @@ fn plan_in_parts() -> Document {
         scale: Scale::FULL_SIZE,
         style: PlanStyle::default(),
     };
-    track_plan(&sample_layers(), &request, options)
+    track_plan(&sample_layers(), &request, options).unwrap()
 }
 
 /// A plan with lines of every type and a filled area.

@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::EndpointIndex;
 use spwk_format_article::api::Invalid;
-use spwk_format_article::api::Number;
+use spwk_format_article::api::Millimetres;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::Cover;
 use spwk_track::api::Sleepers;
@@ -24,7 +24,7 @@ pub(crate) struct HeightValue {
     /// The place of the endpoint in the list of the geometry, from 0.
     endpoint: u32,
     /// The height of the track above the zero level of the plan, at most 10 m above or below it.
-    height_mm: Number,
+    height_mm: Millimetres,
 }
 
 /// What a piece lies on and what covers it. What is not given is as usual.

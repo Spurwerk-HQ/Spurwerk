@@ -18,7 +18,7 @@ use spwk_prices::api::PriceList;
 const FORMAT: &str = "org.spurwerk.prices";
 /// The version of what the file holds.
 pub const SCHEMA_VERSION: u32 = 1;
-/// Room for the largest list with names of the usual length.
+/// Room for the largest list, in which JSON writes each quotation mark as two characters.
 pub(crate) const SIZE_LIMIT: u64 = 64 << 20;
 
 /// What tells the kind and version of a file.
@@ -142,6 +142,27 @@ mod tests {
     fn it_keeps_the_rules_of_the_port() {
         let scopes = [list(&[]), list(&[("G1", "3.95"), ("Ü \"2\"", "0.0125")])];
         assert_eq!(check_storage(|| PriceFile, &scopes), Ok(()));
+    }
+
+    #[test]
+    fn the_largest_list_can_be_written() {
+        let length = |entries| PriceFile.write(&list(entries)).unwrap().len();
+        let others = length(&[]);
+        // Everything but its names, and the comma between two prices.
+        let entry = length(&[("1", "999999.9999")]) - others - "Example1".len() + 1;
+        let escaped = length(&[("\"\\", "1")]) - length(&[("ab", "1")]);
+        assert_eq!(escaped, 2);
+        let largest = others + PriceList::MOST_PRICES * entry + 2 * PriceList::MOST_TEXT;
+        assert!(largest as u64 <= SIZE_LIMIT, "{largest}");
+    }
+
+    #[test]
+    fn a_file_has_a_limit_of_bytes() {
+        let mut file = PriceFile.write(&list(&[("G1", "3.95")])).unwrap();
+        file.resize(usize::try_from(SIZE_LIMIT).unwrap(), b' ');
+        assert!(PriceFile.read(&file).is_ok());
+        file.push(b' ');
+        assert_eq!(PriceFile.read(&file), Err(ReadError::TooLarge));
     }
 
     #[test]

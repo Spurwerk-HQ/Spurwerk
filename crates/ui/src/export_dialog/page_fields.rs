@@ -78,10 +78,11 @@ impl ExportDialog {
         let translator = context.translator;
         let printed = self.printed(context);
         let chosen = printed.and_then(|printed| {
+            let drawn = printed.document.as_ref()?.scale?;
             let scales = printed.scales.iter();
             let scales = scales.map(|scale| (printed::scale_name(*scale, context), scale.scale));
             let label = MessageId::new("export-scale");
-            Choice::new(label).show(ui, context.look(), scales, printed.document.scale?)
+            Choice::new(label).show(ui, context.look(), scales, drawn)
         });
         self.scale = chosen.or(self.scale);
         let label = translator.text(MessageId::new("export-layer-colours"));

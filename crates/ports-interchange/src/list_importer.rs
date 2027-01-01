@@ -40,7 +40,8 @@ impl Separator {
 pub struct ImportedRecord {
     /// The number of its first line in the file, from 1.
     pub line: usize,
-    /// Its fields in the order of the columns, without the spaces around them.
+    /// Its fields in the order of the columns, without the spaces around them, each as one line that
+    /// is shown as it is written.
     pub fields: Vec<String>,
 }
 

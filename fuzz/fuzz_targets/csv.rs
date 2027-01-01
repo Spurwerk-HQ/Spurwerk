@@ -5,6 +5,8 @@
 
 #![no_main]
 
+use std::iter;
+
 use libfuzzer_sys::fuzz_target;
 use spwk_catalogue::api::Catalogue;
 use spwk_import_csv::api::CsvImporter;
@@ -24,7 +26,7 @@ use spwk_project::api::Project;
 
 fuzz_target!(|file: &[u8]| {
     let known = KnownArticles::of(&Catalogue::default(), &Project::default());
-    for separator in [None, Some(Separator::Tab)] {
+    for separator in iter::once(None).chain(Separator::ALL.map(Some)) {
         let Ok(list) = CsvImporter.read(file, separator) else {
             continue;
         };

@@ -6,19 +6,19 @@
 use std::collections::BTreeSet;
 
 use glam::DVec2;
+use spwk_geometry::api::is_place;
 use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_shared_kernel::api::is_plain_line;
+use spwk_shared_kernel::api::is_storable_text;
 
 use crate::annotating::redrawn;
 use crate::drawing_object::DrawingObject;
 use crate::drawing_object::DrawingShape;
-use crate::drawing_object::LONGEST_TEXT;
 use crate::edit::Edit;
 use crate::plan::TrackPlan;
 
-/// The most files of one note.
-const MOST_FILES: usize = 100;
 /// The most characters of the title of a file.
 const LONGEST_TITLE: usize = 200;
 
@@ -70,20 +70,22 @@ impl NoteFile {
     }
 
     fn is_valid(&self) -> bool {
-        let is_text = |text: &str, longest| text.chars().count() <= longest;
         let is_described = match &self.alternative {
             Alternative::Missing | Alternative::Decorative => true,
-            Alternative::Text(text) => !text.trim().is_empty() && is_text(text, LONGEST_TEXT),
+            Alternative::Text(text) => !text.trim().is_empty() && is_storable_text(text),
         };
-        is_described && is_text(&self.title, LONGEST_TITLE)
+        is_described && is_plain_line(&self.title, LONGEST_TITLE)
     }
 }
 
 impl Note {
+    /// The most files of one note.
+    pub const MOST_FILES: usize = 100;
+
     pub(crate) fn is_valid(&self) -> bool {
-        self.at.is_finite()
-            && self.text.chars().count() <= LONGEST_TEXT
-            && self.files.len() <= MOST_FILES
+        is_place(self.at)
+            && is_storable_text(&self.text)
+            && self.files.len() <= Self::MOST_FILES
             && self.files.iter().all(NoteFile::is_valid)
     }
 }
@@ -175,7 +177,7 @@ mod tests {
                 files,
             })
         };
-        assert!(note(vec![file.clone(); MOST_FILES]).is_valid());
+        assert!(note(vec![file.clone(); Note::MOST_FILES]).is_valid());
         assert!(
             note(vec![with(
                 "Signal",
@@ -184,12 +186,14 @@ mod tests {
             .is_valid()
         );
         for files in [
-            vec![file.clone(); MOST_FILES + 1],
+            vec![file.clone(); Note::MOST_FILES + 1],
             vec![with(
                 &"a".repeat(LONGEST_TITLE + 1),
                 Alternative::Decorative,
             )],
             vec![with("", Alternative::Text(" ".to_owned()))],
+            vec![with("two\nlines", Alternative::Decorative)],
+            vec![with("gnp.\u{202e}", Alternative::Decorative)],
         ] {
             assert!(!note(files).is_valid());
         }

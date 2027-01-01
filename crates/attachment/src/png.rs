@@ -7,6 +7,7 @@ use spwk_shared_kernel::api::crc32;
 
 use crate::attachment::AttachmentError;
 use crate::byte_reader::ByteReader;
+use crate::image::ImageHead;
 use crate::image::ImageInfo;
 use crate::orientation::Orientation;
 
@@ -25,24 +26,40 @@ struct Chunk<'a> {
     data: &'a [u8],
 }
 
-/// The chunks up to the last, with nothing that follows it.
-fn chunks(png: &[u8]) -> Result<Vec<Chunk<'_>>, AttachmentError> {
-    let mut rest = ByteReader(png);
-    if rest.array() != Some(SIGNATURE) {
-        return Err(AttachmentError::Image);
+/// The chunks up to the last. An error is the last one.
+struct Chunks<'a> {
+    /// What follows the chunks that were taken.
+    rest: ByteReader<'a>,
+    is_ended: bool,
+}
+
+impl<'a> Chunks<'a> {
+    fn new(png: &'a [u8]) -> Result<Self, AttachmentError> {
+        let mut rest = ByteReader(png);
+        let is_png = rest.array() == Some(SIGNATURE);
+        is_png
+            .then_some(Self {
+                rest,
+                is_ended: false,
+            })
+            .ok_or(AttachmentError::Image)
     }
-    let mut chunks = Vec::new();
-    loop {
-        let chunk = chunk(&mut rest).ok_or(AttachmentError::Image)?;
-        let is_critical = chunk.name[0].is_ascii_uppercase();
-        if is_critical && !LOOK.contains(&chunk.name) {
-            return Err(AttachmentError::Image);
+}
+
+impl<'a> Iterator for Chunks<'a> {
+    type Item = Result<Chunk<'a>, AttachmentError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.is_ended {
+            return None;
         }
-        let is_last = chunk.name == *b"IEND";
-        chunks.push(chunk);
-        if is_last {
-            return Ok(chunks);
-        }
+        let is_known = |chunk: &Chunk<'_>| {
+            let is_critical = chunk.name[0].is_ascii_uppercase();
+            !is_critical || LOOK.contains(&chunk.name)
+        };
+        let chunk = chunk(&mut self.rest).filter(is_known);
+        self.is_ended = chunk.as_ref().is_none_or(|chunk| chunk.name == *b"IEND");
+        Some(chunk.ok_or(AttachmentError::Image))
     }
 }
 
@@ -54,34 +71,41 @@ fn chunk<'a>(rest: &mut ByteReader<'a>) -> Option<Chunk<'a>> {
     Some(Chunk { name, data })
 }
 
-/// What the image is like.
-pub(crate) fn info(png: &[u8]) -> Result<ImageInfo, AttachmentError> {
-    info_of(&chunks(png)?)
-}
-
-fn info_of(chunks: &[Chunk<'_>]) -> Result<ImageInfo, AttachmentError> {
-    let [first, others @ ..] = chunks else {
-        return Err(AttachmentError::Image);
-    };
-    let has_pixels = others.iter().any(|chunk| chunk.name == *b"IDAT");
-    if first.name != *b"IHDR" || first.data.len() != HEADER || !has_pixels {
+/// What the image is like and what else it holds.
+pub(crate) fn head(png: &[u8]) -> Result<ImageHead, AttachmentError> {
+    let mut chunks = Chunks::new(png)?;
+    let first = chunks.next().ok_or(AttachmentError::Image)??;
+    if first.name != *b"IHDR" || first.data.len() != HEADER {
         return Err(AttachmentError::Image);
     }
+    let mut orientation = None;
+    let mut has_pixels = false;
+    let mut has_metadata = false;
+    for chunk in &mut chunks {
+        let chunk = chunk?;
+        let is_exif = chunk.name == *b"eXIf";
+        if is_exif {
+            orientation.get_or_insert_with(|| Orientation::of_exif(chunk.data));
+        }
+        let is_bare = is_exif && Orientation::is_alone(chunk.data);
+        has_metadata |= !LOOK.contains(&chunk.name) && !is_bare;
+        has_pixels |= chunk.name == *b"IDAT";
+    }
+    has_metadata |= !chunks.rest.0.is_empty();
     let mut header = ByteReader(first.data);
-    let (Some(width), Some(height)) = (header.u32(), header.u32()) else {
+    let (Some(width), Some(height), true) = (header.u32(), header.u32(), has_pixels) else {
         return Err(AttachmentError::Image);
     };
-    let exif = others.iter().find(|chunk| chunk.name == *b"eXIf");
-    let orientation = exif.map(|chunk| Orientation::of_exif(chunk.data));
-    ImageInfo::new(width, height, orientation.unwrap_or_default())
+    let info = ImageInfo::new(width, height, orientation.unwrap_or_default())?;
+    Ok(ImageHead { info, has_metadata })
 }
 
 /// The image without the chunks that do not say how it looks.
 pub(crate) fn cleaned(png: &[u8]) -> Result<Vec<u8>, AttachmentError> {
-    let chunks = chunks(png)?;
-    let orientation = info_of(&chunks)?.orientation;
+    let orientation = head(png)?.info.orientation;
     let mut clean = SIGNATURE.to_vec();
-    for chunk in &chunks {
+    for chunk in Chunks::new(png)? {
+        let chunk = chunk?;
         if LOOK.contains(&chunk.name) {
             write(&mut clean, chunk.name, chunk.data);
         }

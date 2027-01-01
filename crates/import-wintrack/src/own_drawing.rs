@@ -54,6 +54,16 @@ impl OwnDrawing {
         }
     }
 
+    /// The points and bytes of text of [`Self::shapes`].
+    pub(crate) const fn size(&self) -> usize {
+        match self {
+            Self::FlexTrack { .. } => 0,
+            Self::Line { ends, text } => ends.len() + text.len(),
+            Self::Freehand(points) => points.len(),
+            Self::Text(text) => text.len(),
+        }
+    }
+
     /// What is drawn for it on the plan; nothing for track.
     pub(crate) fn shapes(&self) -> Vec<DrawingShape> {
         let written = |start: Pose, text: &str| {

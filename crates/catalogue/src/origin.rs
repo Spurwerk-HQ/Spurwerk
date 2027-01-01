@@ -18,7 +18,7 @@ pub enum Origin {
 }
 
 /// The data of someone else that an article was read from.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ThirdPartySource {
     /// The program that the data belongs to, such as `XTrackCAD`.
     pub tool: String,

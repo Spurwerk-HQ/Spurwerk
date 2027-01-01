@@ -3,6 +3,10 @@
 
 //! What the user decides for a whole Project.
 
+use std::ops::RangeInclusive;
+
+use spwk_catalogue::api::is_gauge;
+use spwk_geometry::api::is_size;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
@@ -14,6 +18,10 @@ const LONGEST_TITLE: usize = 200;
 
 /// The distance of the dots of the grid until the user sets another one.
 const GRID_SPACING: Length = Length::from_millimetres(50.0);
+
+/// How close the dots of the grid can be, and how far apart.
+pub const GRID_SPACINGS: RangeInclusive<Length> =
+    Length::from_millimetres(1.0)..=Length::from_millimetres(1_000.0);
 
 /// What can be closed by moving track until the user sets it.
 const CLOSING: Tolerance = Tolerance {
@@ -57,8 +65,8 @@ pub enum ProjectSettingsError {
     /// The title is too long or no plain line.
     #[error("the title is too long or holds a character that hides or reorders text")]
     Title,
-    /// A length is not above zero.
-    #[error("a length is not above zero")]
+    /// A length is not above zero or outside its range.
+    #[error("a length is not above zero or outside its range")]
     Length,
     /// An angle is not above zero or too large.
     #[error("an angle is not above zero or too large")]
@@ -130,9 +138,11 @@ impl ProjectSettings {
     ///
     /// # Errors
     ///
-    /// Returns an error if the gauge is not above zero.
+    /// Returns an error if track cannot have the gauge.
     pub fn with_gauge(self, gauge: Option<Length>) -> Result<Self, ProjectSettingsError> {
-        let gauge = gauge.map(positive).transpose()?;
+        if !gauge.is_none_or(is_gauge) {
+            return Err(ProjectSettingsError::Length);
+        }
         Ok(Self { gauge, ..self })
     }
 
@@ -140,12 +150,12 @@ impl ProjectSettings {
     ///
     /// # Errors
     ///
-    /// Returns an error if the radius is not above zero.
+    /// Returns an error if the radius is not above zero or beyond reach.
     pub fn with_minimum_radius(
         self,
         minimum_radius: Option<Length>,
     ) -> Result<Self, ProjectSettingsError> {
-        let minimum_radius = minimum_radius.map(positive).transpose()?;
+        let minimum_radius = minimum_radius.map(size).transpose()?;
         Ok(Self {
             minimum_radius,
             ..self
@@ -156,11 +166,13 @@ impl ProjectSettings {
     ///
     /// # Errors
     ///
-    /// Returns an error if the distance is not above zero.
+    /// Returns an error if the distance is not among the [`GRID_SPACINGS`].
     pub fn with_grid_spacing(self, spacing: Length) -> Result<Self, ProjectSettingsError> {
-        let grid_spacing = positive(spacing)?;
+        if !GRID_SPACINGS.contains(&spacing) {
+            return Err(ProjectSettingsError::Length);
+        }
         Ok(Self {
-            grid_spacing,
+            grid_spacing: spacing,
             ..self
         })
     }
@@ -169,7 +181,7 @@ impl ProjectSettings {
     ///
     /// # Errors
     ///
-    /// Returns an error if the gap is not above zero or the kink is not between 0° and
+    /// Returns an error if the gap is not above zero or beyond reach, or the kink is not between 0° and
     /// [`GREATEST_KINK`].
     pub fn with_tolerance(self, tolerance: Tolerance) -> Result<Self, ProjectSettingsError> {
         let tolerance = usable(tolerance)?;
@@ -188,7 +200,7 @@ impl ProjectSettings {
 }
 
 fn usable(tolerance: Tolerance) -> Result<Tolerance, ProjectSettingsError> {
-    positive(tolerance.gap)?;
+    size(tolerance.gap)?;
     if tolerance.kink > Angle::ZERO && tolerance.kink <= GREATEST_KINK {
         Ok(tolerance)
     } else {
@@ -196,8 +208,8 @@ fn usable(tolerance: Tolerance) -> Result<Tolerance, ProjectSettingsError> {
     }
 }
 
-fn positive(length: Length) -> Result<Length, ProjectSettingsError> {
-    if length.millimetres().is_finite() && length > Length::ZERO {
+fn size(length: Length) -> Result<Length, ProjectSettingsError> {
+    if is_size(length) {
         Ok(length)
     } else {
         Err(ProjectSettingsError::Length)
@@ -228,6 +240,27 @@ mod tests {
         }
         let gap = Length::ZERO;
         let refused = settings.with_tolerance(Tolerance { gap, ..usual });
+        assert_eq!(refused, Err(ProjectSettingsError::Length));
+    }
+
+    #[test]
+    fn lengths_have_a_range() {
+        let settings = ProjectSettings::default;
+        for gauge in [0.9, 2000.1, f64::NAN] {
+            let gauge = Length::from_millimetres(gauge);
+            let refused = settings().with_gauge(Some(gauge));
+            assert_eq!(refused, Err(ProjectSettingsError::Length), "{gauge:?}");
+        }
+        for spacing in [0.9, 1000.1, f64::NAN] {
+            let spacing = Length::from_millimetres(spacing);
+            let refused = settings().with_grid_spacing(spacing);
+            assert_eq!(refused, Err(ProjectSettingsError::Length), "{spacing:?}");
+        }
+        let far = Length::from_millimetres(1.1e7);
+        let refused = settings().with_minimum_radius(Some(far));
+        assert_eq!(refused, Err(ProjectSettingsError::Length));
+        let usual = Tolerance::default();
+        let refused = settings().with_closing(Tolerance { gap: far, ..usual });
         assert_eq!(refused, Err(ProjectSettingsError::Length));
     }
 }

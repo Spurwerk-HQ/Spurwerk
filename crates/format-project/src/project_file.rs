@@ -74,7 +74,11 @@ impl Storage for ProjectFile {
 
     fn read(&mut self, file: &[u8]) -> Result<Opened<Project>, ReadError> {
         let opened = self.0.open::<Manifest>(file)?;
-        let attached = opened.manifest.attachments.iter().zip(&opened.others);
+        let attached = &opened.manifest.attachments;
+        if !Project::has_room_for(attached.iter().map(|value| value.size)) {
+            return Err(ReadError::TooLarge);
+        }
+        let attached = attached.iter().zip(&opened.others);
         let attached = attached.map(|(value, entry)| value.read(entry));
         let attachments: Attachments = attached.collect::<Result<_, _>>().map_err(|error| {
             if opened.age == Age::Newer {

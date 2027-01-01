@@ -5,6 +5,7 @@
 
 use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_interchange::api::ImportedRecord;
+use spwk_prices::api::PriceEntry;
 
 /// Where the brand of an article stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +30,14 @@ impl Brand {
         match self {
             Self::Column(column) => field(record, Some(*column)),
             Self::Same(brand) => brand,
+        }
+    }
+
+    /// What `record` itself says about the brand; empty where the user says it.
+    pub(crate) fn written<'a>(&self, record: &'a ImportedRecord) -> &'a str {
+        match self {
+            Self::Column(column) => field(record, Some(*column)),
+            Self::Same(_) => "",
         }
     }
 }
@@ -146,6 +155,11 @@ fn letters(title: &str) -> String {
 pub(crate) fn field(record: &ImportedRecord, column: Option<usize>) -> &str {
     let field = column.and_then(|column| record.fields.get(column));
     field.map_or("", String::as_str)
+}
+
+/// Whether `text` is longer than a brand or an article number may be.
+pub(crate) fn is_long_name(text: &str) -> bool {
+    text.trim().chars().nth(PriceEntry::LONGEST_NAME).is_some()
 }
 
 /// What the first record of `list` says in each column that any record has.

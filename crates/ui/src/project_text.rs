@@ -219,17 +219,18 @@ pub(crate) fn notice(
             (MessageId::new("export-failed-title"), vec![text])
         }
         ProjectNotice::NotKept(problem) => {
-            let id = match problem {
-                SaveProblem::NoSpace => MessageId::new("autosave-no-space"),
-                SaveProblem::TooLarge => MessageId::new("autosave-too-large"),
-                SaveProblem::NoFolder
-                | SaveProblem::Denied
-                | SaveProblem::OwnFile
-                | SaveProblem::OtherProject
-                | SaveProblem::NotWritten => MessageId::new("autosave-not-written"),
-            };
-            let text = translator.text(id).into_owned();
+            let text = translator.text(not_kept_id(*problem)).into_owned();
             (MessageId::new("autosave-failed-title"), vec![text])
+        }
+        ProjectNotice::FilesLost => {
+            let texts = [
+                MessageId::new("files-lost"),
+                MessageId::new("files-lost-restart"),
+            ];
+            (
+                MessageId::new("files-lost-title"),
+                texts.map(|id| translator.text(id).into_owned()).into(),
+            )
         }
         ProjectNotice::MissingArticles(missing) => (
             MessageId::new("missing-articles-title"),
@@ -335,6 +336,18 @@ fn not_opened(file: &str, failure: &OpenFailure, translator: &Translator) -> Str
         OpenFailure::Unreadable => (MessageId::new("project-open-unreadable"), arguments),
     };
     translator.text_with(id, &arguments)
+}
+
+const fn not_kept_id(problem: SaveProblem) -> MessageId {
+    match problem {
+        SaveProblem::NoSpace => MessageId::new("autosave-no-space"),
+        SaveProblem::TooLarge => MessageId::new("autosave-too-large"),
+        SaveProblem::NoFolder
+        | SaveProblem::Denied
+        | SaveProblem::OwnFile
+        | SaveProblem::OtherProject
+        | SaveProblem::NotWritten => MessageId::new("autosave-not-written"),
+    }
 }
 
 const fn not_saved_id(problem: SaveProblem) -> MessageId {

@@ -5,6 +5,8 @@
 
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
+use spwk_shared_kernel::api::is_plain_line;
+use spwk_shared_kernel::api::is_plain_text;
 
 /// The most characters of a text of one line.
 const LONGEST_LINE: usize = 200;
@@ -50,11 +52,11 @@ pub enum VehicleError {
     /// Manufacturer, article number, name, railway company and road number are all empty.
     #[error("nothing tells the vehicle from others")]
     Unnamed,
-    /// A text of one line is too long or holds control characters.
-    #[error("a text is too long or holds control characters")]
+    /// A text of one line is too long or holds characters that disguise it.
+    #[error("a text is too long or holds characters that disguise it")]
     Text,
-    /// The note is too long or holds control characters other than line breaks and tabs.
-    #[error("the note is too long or holds control characters")]
+    /// The note is too long or holds characters that disguise it.
+    #[error("the note is too long or holds characters that disguise it")]
     Note,
     /// A size is not above zero or is too large for a model.
     #[error("a size cannot be that of a model")]
@@ -129,10 +131,10 @@ impl NewVehicle {
         if lines.iter().all(|line| line.is_empty()) {
             return Err(VehicleError::Unnamed);
         }
-        if !lines.iter().all(|line| is_text(line, LONGEST_LINE, &[])) {
+        if !lines.iter().all(|line| is_plain_line(line, LONGEST_LINE)) {
             return Err(VehicleError::Text);
         }
-        if !is_text(&data.note, LONGEST_NOTE, &['\n', '\r', '\t']) {
+        if !is_plain_text(&data.note, LONGEST_NOTE) {
             return Err(VehicleError::Note);
         }
         if !data.dimensions.are_sane() {
@@ -169,14 +171,6 @@ impl Vehicle {
     pub const fn data(&self) -> &VehicleData {
         &self.data
     }
-}
-
-/// Whether `text` is short enough and holds no control characters except `allowed`.
-fn is_text(text: &str, longest: usize, allowed: &[char]) -> bool {
-    text.chars().count() <= longest
-        && !text
-            .chars()
-            .any(|letter| letter.is_control() && !allowed.contains(&letter))
 }
 
 #[cfg(test)]

@@ -15,6 +15,7 @@ use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::ImportedArticles;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::SkipReason;
+use spwk_shared_kernel::api::LONGEST_TEXT;
 use spwk_testkit::api::ImportSample;
 use spwk_testkit::api::check_catalogue_importer;
 
@@ -152,6 +153,24 @@ fn a_piece_without_a_number_is_no_article() {
     let read = read(&plan);
     assert_eq!(skipped(&read)[0], ("TSTA", SkipReason::Unreadable));
     assert_eq!(read.set.articles().len(), 2);
+}
+
+#[test]
+fn a_piece_whose_number_is_too_long_is_no_article() {
+    let mut plan = station();
+    for longer in [0, 1] {
+        let number = "9".repeat(LONGEST_TEXT + longer);
+        plan.parts.push(plan.parts[0].with(Name::Article, &*number));
+    }
+    let read = read(&plan);
+    assert_eq!(read.set.articles().len(), 3);
+    let reasons = read.skipped.iter().map(|entry| entry.reason);
+    assert_eq!(
+        reasons
+            .filter(|reason| *reason == SkipReason::LongText)
+            .count(),
+        1
+    );
 }
 
 #[test]

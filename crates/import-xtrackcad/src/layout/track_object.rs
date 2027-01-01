@@ -43,8 +43,6 @@ pub(super) const KEYWORDS: [&str; 7] = [
     "TURNTABLE",
 ];
 const TURNOUT: &str = "TURNOUT";
-/// The most ends of a piece, one for every degree of a turntable.
-const MOST_ENDS: usize = 360;
 /// The bits of the options that tell the width of the rails; the others tell how XTrackCAD shows and
 /// edits the piece.
 const RAIL_WIDTH: i64 = 0b11;
@@ -169,8 +167,7 @@ impl TrackObject {
             heights,
             mut left_out,
         } = Lines::read(&record.body, record.version)?;
-        let steps = body.paths.iter().flat_map(|path| &path.ways).map(Vec::len);
-        let steps = steps.sum();
+        let steps = body.steps;
         let mut label = None;
         let ways = match record.keyword {
             "TURNTABLE" => {
@@ -208,7 +205,6 @@ impl TrackObject {
             left_out,
             heights,
             bed: head.bed,
-
             steps,
         })
     }
@@ -229,7 +225,7 @@ impl Lines {
             } else {
                 None
             };
-            read.body.endpoints.push(track_body::endpoint(&mut words)?);
+            read.body.add_end(&mut words)?;
             let height = words.flags().unwrap_or(NO_HEIGHT);
             match EndHeight::read(height, words) {
                 EndHeight::None => {}
@@ -248,7 +244,7 @@ impl Lines {
                 is_gapped,
             });
         }
-        (read.joining.len() <= MOST_ENDS).then_some(read)
+        Some(read)
     }
 }
 

@@ -4,6 +4,7 @@
 //! The state of a track plan.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::EndpointIndex;
@@ -59,6 +60,9 @@ impl Default for TrackPlan {
 }
 
 impl TrackPlan {
+    /// The most curves that the ways of all pieces have together.
+    pub const MOST_CURVES: usize = 500_000;
+
     /// Puts a plan together from its parts, as a file holds them.
     ///
     /// # Errors
@@ -78,11 +82,12 @@ impl TrackPlan {
             connections: BTreeMap::new(),
             layers,
         };
+        let layers = plan.layer_ids();
         for piece in pieces {
-            if plan.layer(piece.layer).is_none() {
+            if !layers.contains(&piece.layer) {
                 return Err(Refusal::UnknownLayer);
             }
-            if !piece.placement.is_finite() || !piece.heights.values().copied().all(is_height) {
+            if !piece.is_within_reach() || !piece.heights.values().copied().all(is_height) {
                 return Err(Refusal::OutOfRange);
             }
             let has_end = |end: &EndpointIndex| piece.endpoint(*end).is_some();
@@ -90,6 +95,9 @@ impl TrackPlan {
                 return Err(Refusal::UnknownEndpoint);
             }
             plan.pieces.insert(piece.id, Arc::new(piece));
+        }
+        if plan.curve_count() > Self::MOST_CURVES {
+            return Err(Refusal::Full);
         }
         for connection in connections {
             let [first, second] = connection.ends();
@@ -120,8 +128,9 @@ impl TrackPlan {
         drawings: impl IntoIterator<Item = DrawingObject>,
     ) -> Result<Self, Refusal> {
         self.drawings.clear();
+        let layers = self.layer_ids();
         for drawing in drawings {
-            if self.layer(drawing.layer).is_none() {
+            if !layers.contains(&drawing.layer) {
                 return Err(Refusal::UnknownLayer);
             }
             if !drawing.is_valid() {
@@ -136,6 +145,28 @@ impl TrackPlan {
             self.drawings.insert(drawing.id, Arc::new(drawing));
         }
         Ok(self)
+    }
+
+    /// Whether the plan still holds at most [`Self::MOST_CURVES`] curves after `edit`, or no more
+    /// than before it.
+    #[must_use]
+    pub fn has_room_for(&self, edit: &Edit) -> bool {
+        let count = |piece: &Option<Arc<Piece>>| piece.as_deref().map_or(0, Piece::curve_count);
+        let changed = edit.changes().iter().filter_map(|change| match change {
+            Change::Piece { before, after, .. } => Some((count(before), count(after))),
+            Change::Drawing { .. }
+            | Change::Joined(_)
+            | Change::Parted(_)
+            | Change::Layer { .. } => None,
+        });
+        let (gone, come) = changed.fold((0, 0), |(gone, come), (before, after)| {
+            (gone + before, come + after)
+        });
+        come <= gone || self.curve_count() + come - gone <= Self::MOST_CURVES
+    }
+
+    fn curve_count(&self) -> usize {
+        self.pieces().map(|piece| piece.curve_count()).sum()
     }
 
     /// Every piece in the order of its ID.
@@ -183,6 +214,11 @@ impl TrackPlan {
     #[must_use]
     pub fn layer(&self, id: ObjectId) -> Option<&Layer> {
         self.layers.iter().find(|layer| layer.id == id)
+    }
+
+    /// The IDs of all layers, for finding those of many objects.
+    fn layer_ids(&self) -> BTreeSet<ObjectId> {
+        self.layers.iter().map(|layer| layer.id).collect()
     }
 
     /// Every connection once.
@@ -350,9 +386,21 @@ impl TrackPlan {
 
 #[cfg(test)]
 mod tests {
+    use glam::DVec2;
+    use spwk_geometry::api::Curve;
+    use spwk_geometry::api::FARTHEST;
+    use spwk_geometry::api::Placement;
+    use spwk_shared_kernel::api::Angle;
+
     use super::*;
+    use crate::dimension::Anchor;
+    use crate::dimension::AnchorPlace;
+    use crate::dimension::Dimension;
+    use crate::drawing_look::NewDrawing;
+    use crate::drawing_object::Frame;
     use crate::test_track::id;
     use crate::test_track::line_of;
+    use crate::test_track::mm;
 
     #[test]
     fn an_endpoint_joined_to_itself_contradicts_the_plan() {
@@ -365,5 +413,95 @@ mod tests {
         let joined = [Connection::new(end, end)];
         let read = TrackPlan::from_parts(plan.layers().to_vec(), pieces, joined);
         assert_eq!(read, Err(Refusal::UnknownEndpoint));
+    }
+
+    #[test]
+    fn a_plan_has_room_for_so_many_curves() {
+        let straight = |index: u32| {
+            let [from, to] = [index, index + 1].map(|x| DVec2::new(x.into(), 0.0));
+            Curve::between(from, to).unwrap()
+        };
+        let way = (0..).map(straight).take(TrackGeometry::MOST_CURVES);
+        let way: Vec<_> = way.collect();
+        let shape = TrackGeometry::new(Vec::new(), [(String::new(), vec![way])]);
+        let shape = Arc::new(shape.unwrap());
+        let plan = line_of(1);
+        let piece = |number: usize| Piece {
+            id: id(number as u64),
+            geometry: Some(Arc::clone(&shape)),
+            ..Piece::clone(plan.pieces().next().unwrap())
+        };
+        let holding =
+            |count| TrackPlan::from_parts(plan.layers().to_vec(), (1..=count).map(piece), []);
+        let most = TrackPlan::MOST_CURVES / TrackGeometry::MOST_CURVES;
+        let full = holding(most).unwrap();
+        assert_eq!(holding(most + 1), Err(Refusal::Full));
+
+        let change = |number, before, after| {
+            let mut edit = Edit::default();
+            edit.push(Change::Piece {
+                id: id(number as u64),
+                before,
+                after,
+            });
+            edit
+        };
+        let one = Arc::new(piece(most));
+        let more = change(most + 1, None, Some(Arc::new(piece(most + 1))));
+        assert!(!full.has_room_for(&more));
+        let same = change(most, Some(Arc::clone(&one)), Some(Arc::clone(&one)));
+        assert!(full.has_room_for(&same));
+        let mut swap = change(most, Some(one), None);
+        swap.append(more);
+        assert!(full.has_room_for(&swap));
+    }
+
+    #[test]
+    fn nothing_beyond_reach_belongs_to_a_plan() {
+        let plan = line_of(1);
+        let far = FARTHEST.millimetres();
+        let placed_at = |x: f64| {
+            let pieces = plan.pieces().map(|piece| Piece {
+                placement: Placement::new(DVec2::new(0.0, x), Angle::ZERO),
+                ..Piece::clone(piece)
+            });
+            TrackPlan::from_parts(plan.layers().to_vec(), pieces, [])
+        };
+        assert!(placed_at(far).is_ok());
+        for x in [far + 1.0, 1e300, f64::NAN] {
+            assert_eq!(placed_at(x), Err(Refusal::OutOfRange), "{x}");
+        }
+        let frame = |x: f64, size: f64| Frame {
+            centre: Pose::new(DVec2::new(x, 0.0), Angle::ZERO),
+            width: mm(size),
+            height: mm(1.0),
+        };
+        let place = AnchorPlace::Within(DVec2::new(1e300, 0.0));
+        let anchor = Anchor {
+            piece: id(1),
+            place,
+        };
+        let dimension = |anchor| {
+            DrawingShape::Dimension(Dimension {
+                ends: [DVec2::ZERO, DVec2::X],
+                anchors: [anchor, None],
+                offset: mm(1.0),
+                text_size: mm(1.0),
+            })
+        };
+        let drawn = |shape| {
+            let drawing = DrawingObject::new(id(9), plan.layers()[0].id, NewDrawing::from(shape));
+            plan.clone().with_drawings([drawing])
+        };
+        assert!(drawn(DrawingShape::Ellipse(frame(far, far))).is_ok());
+        assert!(drawn(dimension(None)).is_ok());
+        for shape in [
+            DrawingShape::Rectangle(frame(-far - 1.0, 1.0)),
+            DrawingShape::Ellipse(frame(0.0, far + 1.0)),
+            DrawingShape::Line([DVec2::ZERO, DVec2::new(0.0, 1e160)]),
+            dimension(Some(anchor)),
+        ] {
+            assert_eq!(drawn(shape), Err(Refusal::OutOfRange));
+        }
     }
 }

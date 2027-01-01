@@ -10,6 +10,7 @@ use spwk_document::api::Paper;
 use spwk_document_builder::api::PlanNotes;
 use spwk_document_builder::api::PlanOptions;
 use spwk_document_builder::api::PlanStyle;
+use spwk_document_builder::api::track_plan;
 use spwk_export_print::api::PdfExporter;
 use spwk_export_print::api::SvgExporter;
 use spwk_l10n::api::Languages;
@@ -74,9 +75,7 @@ fn a_length_on_paper_is_that_of_the_plan() {
                 style: PlanStyle::default(),
             };
             let file = exporter
-                .export(&spwk_document_builder::api::track_plan(
-                    &project, &request, options,
-                ))
+                .export(&track_plan(&project, &request, options).unwrap())
                 .unwrap();
             let lines = straight_lines(&file);
             let is_right = |(width, found): &(f64, f64)| {

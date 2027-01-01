@@ -56,6 +56,9 @@ Nothing changes before the last step. A price finds its article under its presen
 its former ones. Rows with an article that the Catalogue does not know are left out unless you mark
 *Also keep unknown articles*. If the file names an article twice, the later row counts.
 
+Rows whose brand or number is a formula, such as one that begins with =, are left out as well. A spreadsheet
+program would compute it when you open a list that Spurwerk writes.
+
 ## A parts list from a file {#file}
 
 You can open a parts list that you have as a CSV file, such as a list of the track that you own or the
@@ -71,7 +74,8 @@ Project changes.
 
 The list opens in the panel *Parts from a file* in the workspace *Build*. An article that Spurwerk does
 not know stays in it with the text of the file. If the file names an article more than once, the quantities
-are added. Where the file gives no quantity, it is *Unknown*.
+are added. Where the file gives no quantity, it is *Unknown*. Rows with a formula as brand, number or name
+are left out, as in a [price list](#prices), and so are rows with a text that is too long.
 
 *Show > Comparison with the plan* says for each article how many the plan needs, how many the file holds and
 what is missing or left over. An article counts under each of its former numbers. Parts without an article

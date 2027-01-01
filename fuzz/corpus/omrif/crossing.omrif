@@ -1,0 +1,114 @@
+{
+  "layout": {
+    "attributes": {
+      "length": 100,
+      "units": "cm",
+      "width": 50
+    },
+    "connections": [],
+    "endpoints": [
+      {
+        "coord": [
+          10,
+          0
+        ],
+        "direction": 90,
+        "id": 0
+      },
+      {
+        "coord": [
+          20,
+          0
+        ],
+        "direction": 270,
+        "id": 1
+      },
+      {
+        "coord": [
+          10,
+          1
+        ],
+        "direction": 90,
+        "id": 2
+      },
+      {
+        "coord": [
+          20,
+          1
+        ],
+        "direction": 270,
+        "id": 3
+      }
+    ],
+    "parts": [
+      {
+        "attributes": {
+          "bridge": false,
+          "hidden": false,
+          "id": 1,
+          "type": "unknown"
+        },
+        "drawing": null,
+        "endpoint-ids": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "routes": [
+          {
+            "direction-of-travel": "both",
+            "from": 0,
+            "length": 10,
+            "route": [
+              {
+                "p1": [
+                  10.0,
+                  0
+                ],
+                "p2": [
+                  20.0,
+                  0
+                ],
+                "type": "line"
+              }
+            ],
+            "to": 1
+          },
+          {
+            "direction-of-travel": "both",
+            "from": 2,
+            "length": 10,
+            "route": [
+              {
+                "p1": [
+                  10.0,
+                  1
+                ],
+                "p2": [
+                  15.0,
+                  1
+                ],
+                "type": "line"
+              },
+              {
+                "p1": [
+                  15.0,
+                  1
+                ],
+                "p2": [
+                  20.0,
+                  1
+                ],
+                "type": "line"
+              }
+            ],
+            "to": 3
+          }
+        ]
+      }
+    ],
+    "sections": []
+  },
+  "version": "1.0"
+}

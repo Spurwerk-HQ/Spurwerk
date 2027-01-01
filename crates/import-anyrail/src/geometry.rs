@@ -5,6 +5,7 @@
 //! at the x axis. Both grow counter-clockwise.
 
 use glam::DVec2;
+use spwk_catalogue::api::is_gauge;
 use spwk_geometry::api::Bezier;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
@@ -22,6 +23,8 @@ use crate::value::ObjectId;
 const CENTIMETRE: f64 = 10.0;
 /// How far a point may lie from the corner of the plan, in centimetres.
 const FARTHEST: f64 = 1e6;
+/// How many points a cubic curve has.
+const CUBIC: usize = 4;
 /// How far a cubic curve may differ from the simpler curve that takes its place.
 const SAME: Length = Length::from_millimetres(0.01);
 
@@ -31,6 +34,13 @@ pub(crate) fn length(centimetres: f64) -> Length {
 
 pub(crate) fn direction(radians: f64) -> Angle {
     Angle::from_radians(radians) + Angle::QUARTER_TURN
+}
+
+/// The gauge of a line, unless no track can have it.
+pub(crate) fn gauge(line: Node<'_>) -> Option<Length> {
+    line.number(Name::Gauge)
+        .map(length)
+        .filter(|gauge| is_gauge(*gauge))
 }
 
 /// The point that an object with `x` and `y` stands for.
@@ -86,8 +96,8 @@ impl Line {
             let radius = length(node.number(Name::Radius)?);
             (arc, Along::Radians(radius))
         } else if class == &track::BEND {
-            let points: Option<Vec<_>> = node.objects(Name::Points).map(point).collect();
-            (cubic(points?.try_into().ok()?)?, Along::Shares)
+            let points = points(node, Name::Points)?;
+            (cubic(points.try_into().ok()?)?, Along::Shares)
         } else {
             (straight(node)?, Along::Centimetres)
         };
@@ -147,7 +157,13 @@ pub(crate) fn arc(node: Node<'_>) -> Option<Curve> {
         .flatten()
 }
 
-fn cubic(points: [DVec2; 4]) -> Option<Curve> {
+/// The points of a cubic curve, of which there are at most four.
+fn points(node: Node<'_>, name: Name) -> Option<Vec<DVec2>> {
+    let is_cubic = node.count(name) <= CUBIC;
+    is_cubic.then(|| node.objects(name).map(point).collect())?
+}
+
+fn cubic(points: [DVec2; CUBIC]) -> Option<Curve> {
     let cubic = Curve::bezier(Bezier(points)).ok()?;
     let simpler = [ShapeKind::Straight, ShapeKind::Arc].into_iter();
     let simpler = simpler.filter_map(|kind| cubic.converted(kind, SAME).ok());
@@ -157,8 +173,7 @@ fn cubic(points: [DVec2; 4]) -> Option<Curve> {
 /// The curve of flexible track between its ends.
 pub(crate) fn flexible(flex: Node<'_>, ends: [End; 2]) -> Option<Curve> {
     let [start, end] = ends.map(|end| end.pose.position);
-    let points: Option<Vec<_>> = flex.objects(Name::ControlPoints).map(point).collect();
-    let mut points = points?;
+    let mut points = points(flex, Name::ControlPoints)?;
     let single = [Name::FirstControl, Name::SecondControl];
     for control in single.into_iter().filter_map(|name| flex.object(name)) {
         points.push(point(control)?);

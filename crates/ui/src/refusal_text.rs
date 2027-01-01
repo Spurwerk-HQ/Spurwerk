@@ -3,6 +3,7 @@
 
 //! Why an edit changed nothing, in words for the user (design system 13 §10).
 
+use spwk_geometry::api::GeometryError;
 use spwk_l10n::api::Translator;
 use spwk_project::api::CommandError;
 use spwk_shared_kernel::api::MessageId;
@@ -35,8 +36,10 @@ const fn message(reason: CommandError) -> MessageId {
         Refusal::TooTight => MessageId::new("refused-too-tight"),
         Refusal::NoCounterpart => MessageId::new("refused-no-counterpart"),
         Refusal::LayerInUse => MessageId::new("refused-layer-in-use"),
+        Refusal::OutOfRange | Refusal::Curve(GeometryError::OutOfReach) => {
+            MessageId::new("refused-out-of-range")
+        }
         Refusal::Curve(_) => MessageId::new("refused-curve"),
-        Refusal::OutOfRange => MessageId::new("refused-out-of-range"),
         Refusal::Full => MessageId::new("refused-full"),
         _ => MessageId::new("refused"),
     }
