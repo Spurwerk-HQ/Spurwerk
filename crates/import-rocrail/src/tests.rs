@@ -177,6 +177,14 @@ fn unknown_elements_are_told_once_and_not_without_end() {
     let dragon = VehicleProblemKind::UnknownKind("dragon".to_owned());
     let expected = [(Some(1), dragon), (None, VehicleProblemKind::NoVehicles)];
     assert_eq!(problems(&twice), expected);
+    let disguised = read("<plan><dra\u{202e}gon/></plan>");
+    let shown = VehicleProblemKind::UnknownKind("dra\\u{202e}gon".to_owned());
+    let expected = [(Some(1), shown), (None, VehicleProblemKind::NoVehicles)];
+    assert_eq!(problems(&disguised), expected);
+    for (length, told) in [(100, 2), (101, 1)] {
+        let long = format!("<plan><{}/></plan>", "x".repeat(length));
+        assert_eq!(problems(&read(&long)).len(), told, "{length}");
+    }
     let many: Vec<_> = (0..100).map(|number| format!("<x{number}/>")).collect();
     let many = format!("<plan>{}</plan>", many.concat());
     assert_eq!(problems(&read(&many)).len(), 21);

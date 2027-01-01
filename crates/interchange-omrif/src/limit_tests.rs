@@ -153,11 +153,17 @@ fn the_parts_of_a_file_have_a_limit_of_curves() {
 }
 
 #[test]
-fn a_version_is_shown_up_to_a_limit_of_characters() {
-    let mut file = sample();
-    file["version"] = json!("2".repeat(21));
-    let shown = ImportError::OtherVersion("2".repeat(20));
-    assert_eq!(read(&file), Err(shown));
+fn a_version_is_shown_up_to_a_limit_and_without_disguise() {
+    let longest = "2".repeat(20);
+    for (version, shown) in [
+        (longest.clone(), longest.clone()),
+        (format!("{longest}2"), format!("{longest}…")),
+        ("2\u{202e}1".to_owned(), "2\\u{202e}1".to_owned()),
+    ] {
+        let mut file = sample();
+        file["version"] = json!(version);
+        assert_eq!(read(&file), Err(ImportError::OtherVersion(shown)));
+    }
 }
 
 #[test]

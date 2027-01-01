@@ -65,6 +65,21 @@ fn a_vehicle_keeps_what_tells_it_from_others() {
 }
 
 #[test]
+fn the_texts_of_a_vehicle_are_shown_as_they_are_written() {
+    for (file, texts) in [
+        (VERSION_10, ["Maker", "Wagon", "Really a"]),
+        (VERSION_12, ["Maker", "Engine", "Runs"]),
+    ] {
+        for text in texts {
+            let (first, rest) = text.split_at(2);
+            let disguised = file.replace(text, &format!("{first}\u{202e}{rest}"));
+            assert_ne!(disguised, file);
+            assert_eq!(read(&disguised).vehicles, read(file).vehicles, "{text}");
+        }
+    }
+}
+
+#[test]
 fn a_vehicle_keeps_its_sizes() {
     let expected = [Some(6.45), Some(6.85), Some(0.75), Some(5.713)];
     assert_eq!(inches(vehicles(&read(VERSION_10))[0]), expected);

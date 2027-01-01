@@ -5,6 +5,8 @@
 
 use std::borrow::Cow;
 
+use spwk_shared_kernel::api::plain_text;
+
 /// No number of a parameter file is larger, as no layout is.
 const LARGEST: f64 = 1_000_000.0;
 
@@ -95,7 +97,7 @@ impl<'a> Words<'a> {
     }
 
     /// The next text in quotation marks of a layout, in which `\n`, `\t`, `\\` and `\"` stand for
-    /// one character too; `None` if it is not closed.
+    /// one character too, without characters that disguise it; `None` if it is not closed.
     pub(crate) fn escaped_text(&mut self) -> Option<String> {
         let mut content = String::new();
         let mut letters = self.0.trim_start().strip_prefix('"')?.chars();
@@ -105,7 +107,7 @@ impl<'a> Words<'a> {
                     let rest = letters.as_str();
                     let Some(rest) = rest.strip_prefix('"') else {
                         self.0 = rest;
-                        return Some(content);
+                        return Some(plain_text(&content).into_owned());
                     };
                     content.push('"');
                     letters = rest.chars();

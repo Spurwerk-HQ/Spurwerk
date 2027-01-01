@@ -30,6 +30,7 @@ use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::LONGEST_TEXT;
 use spwk_shared_kernel::api::MessageId;
 use spwk_shared_kernel::api::is_storable_text;
+use spwk_shared_kernel::api::plain_line;
 use spwk_shared_kernel::api::shortened;
 
 use crate::entry::Entry;
@@ -91,13 +92,11 @@ impl CatalogueImporter for XtrackcadImporter {
             included,
             other_entries,
         } = ParameterFile::read(file)?;
+        let title = plain_line(&title);
+        let title = shortened(title.trim(), LONGEST_TEXT);
         let source = ThirdPartySource {
             tool: TOOL.to_owned(),
-            collection: if title.is_empty() {
-                TOOL.to_owned()
-            } else {
-                shortened(&title, LONGEST_TEXT).to_owned()
-            },
+            collection: if title.is_empty() { TOOL } else { title }.to_owned(),
             licence: None,
             version,
         };

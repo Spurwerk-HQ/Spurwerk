@@ -855,6 +855,12 @@ a layout that an importer accepts makes a Project that can be saved unless it is
 It makes no Project of a layout whose drawings have more than 1,000,000 figures and curves together
 (`MOST_DRAWN` of `ports-interchange`).
 
+What an importer takes over or tells of a file is shown as it is written: names and texts lose their
+control characters and the marks that change the direction of the text around them (`plain_line` and
+`plain_text` of `shared-kernel`). A version and a kind of entry that are not known are shown with an
+escape for each of these characters (`quoted`). The name of an entry that is left out is told up to 200
+characters.
+
 | Files | Of the whole file | Of one entry |
 |---|---|---|
 | XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |

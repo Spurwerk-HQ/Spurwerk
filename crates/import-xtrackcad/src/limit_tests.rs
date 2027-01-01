@@ -102,3 +102,40 @@ fn a_long_title_is_shortened() {
     let shortened = read.set.source().collection.chars().count();
     assert_eq!(shortened, LONGEST_TEXT);
 }
+
+#[test]
+fn what_a_file_calls_itself_and_its_parts_is_shown_as_it_is_written() {
+    let position = WAY.replace("Normal", "Nor\u{202e}mal");
+    let file = format!(
+        "CONTENTS \u{202e}Example\u{1} tracks\nINCLUDE more\u{202e}ptx.exe\n\
+         TURNOUT N \"Example\tTrack\tT1\"\n{position}{STRAIGHT}{END}\tEND\n"
+    );
+    let read = read(&file).unwrap();
+    assert_eq!(read.set.source().collection, "Example tracks");
+    let skipped = read
+        .skipped
+        .iter()
+        .map(|entry| (&*entry.name, entry.reason));
+    let skipped: Vec<_> = skipped.collect();
+    assert_eq!(skipped, [("moreptx.exe", SkipReason::OtherFile)]);
+    let article = read.set.articles().next().unwrap();
+    assert_eq!(article.track.geometry.positions()[0].name, "Normal");
+}
+
+#[test]
+fn a_title_that_shows_nothing_is_none() {
+    let read = read("CONTENTS \u{202e}\n").unwrap();
+    assert_eq!(read.set.source().collection, "XTrackCAD");
+}
+
+#[test]
+fn a_version_is_shown_up_to_a_limit_and_without_disguise() {
+    let refused = |version: &str| read(&format!("CONTENTS A\nPARAM {version}\n")).unwrap_err();
+    let shown = |version: &str| ImportError::OtherVersion(version.to_owned());
+    assert_eq!(refused(&"x".repeat(20)), shown(&"x".repeat(20)));
+    assert_eq!(
+        refused(&"x".repeat(21)),
+        shown(&format!("{}…", "x".repeat(20)))
+    );
+    assert_eq!(refused("x\u{202e}1"), shown("x\\u{202e}1"));
+}

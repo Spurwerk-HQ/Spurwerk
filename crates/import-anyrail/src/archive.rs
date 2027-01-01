@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 
 use spwk_ports_interchange::api::ImportError;
+use spwk_shared_kernel::api::quoted;
 
 use crate::byte_reader::ByteReader;
 use crate::byte_reader::Read;
@@ -154,7 +155,8 @@ impl Reader<'_> {
                 return Err(ImportError::Damaged);
             }
             let class = NAMED.iter().find(|class| class.name == name);
-            let class = class.ok_or(ImportError::OtherVersion(name))?;
+            let class =
+                class.ok_or_else(|| ImportError::OtherVersion(quoted(&name, LONGEST_NAME)))?;
             if self.number(Type::Object(class)) != number {
                 return Err(ImportError::Damaged);
             }

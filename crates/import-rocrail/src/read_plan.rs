@@ -11,6 +11,7 @@ use spwk_ports_interchange::api::ImportedVehicles;
 use spwk_ports_interchange::api::VehicleProblem;
 use spwk_ports_interchange::api::VehicleProblemKind;
 use spwk_rolling_stock::api::NewVehicle;
+use spwk_shared_kernel::api::quoted;
 
 use crate::element_reader::Element;
 use crate::element_reader::ElementReader;
@@ -92,7 +93,7 @@ impl<'a> Plan<'a> {
         let is_name = element.name.len() <= LONGEST_NAME;
         let is_told = self.unknown.len() < MOST_UNKNOWN_KINDS;
         if is_name && is_told && self.unknown.insert(element.name) {
-            let kind = VehicleProblemKind::UnknownKind(element.name.to_owned());
+            let kind = VehicleProblemKind::UnknownKind(quoted(element.name, LONGEST_NAME));
             self.tell(Some(element.line), kind);
         }
     }
