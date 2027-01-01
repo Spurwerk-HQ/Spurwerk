@@ -40,6 +40,23 @@ Protocol errors use 400 with a `failure` object. Use JSON for response bodies,
 and codes out of paths, logs, diagnostics, history and the evidence report.
 The strings in the checks are deliberately inert markers.
 
+## Seconds in JSON replies
+
+Depot must write `expires_in` and any `interval` as positive JSON numbers
+using ASCII digits only. Both clients must enforce this on the original
+tokens before numeric conversion. Reject leading zeroes, signs, quotes,
+decimal points and exponents, even for an integral value. For example,
+accept `600` for the device lifetime and reject `600.0`, `6e2` and `"600"`.
+Enforce the existing field ranges separately.
+
+The owner confirmed this profile on 21 December 2026. Compare
+[RFC 6749 Appendix A.14](https://www.rfc-editor.org/rfc/rfc6749.html#appendix-A.14)
+and [RFC 8628 §3.2](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.2).
+The interval spelling is a shared contract choice. The
+[JSON Schema integer type](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.1.1)
+checks the mathematical value. Run the [byte checks](wire-check/README.md#device-replies)
+as well. All three sources were checked on 21 December 2026.
+
 ## Approval and polling
 
 1. Bind an attempt to the requested inventory, service and client. Depot assigns the
@@ -140,6 +157,41 @@ Keep independent pairings intact. If unreachable, stop local use, clear local se
 and explain that remote revocation is unconfirmed. Follow the [recovery rules](README.md#saving-delivery-and-recovery).
 A restored generation requires new approval.
 
+### Device revocation
+
+On 22 December 2026 the owner required both desktop and headless to
+prove possession of the original pairing key on every revocation.
+Require a fresh proof for the POST to `/v0/oauth/revoke`, including on
+each [permitted retry](#proof-retries). Reserve the verified proof in
+the shared history before matching the renewal credential. Rotation
+keeps the original signer. Neither a copied credential nor a replacement
+key suffices. Refuse missing, expired, foreign or repeated evidence and
+stop if the history cannot record the proof. Only a matched grant can change.
+
+On 22 December 2026 the owner chose the following responses for this trial.
+
+| Condition | Response and next step |
+|---|---|
+| Missing, invalid, expired or reused proof | HTTP 400 before looking up the credential. Stop. |
+| Explicit, valid nonce challenge for the outstanding request | Retry within the original [proof limits](#proof-retries) with fresh evidence. |
+| Fresh valid proof | Empty HTTP 200 regardless of the lookup result. Withdraw only for the matching client, original signer and grant. |
+
+An unknown, retired or foreign credential consumes the verified proof
+under its actual signer too. Otherwise a second request could reveal a
+match through replay behaviour. If the history cannot reserve the proof,
+stop before lookup. Never represent an infrastructure failure as a
+successful withdrawal.
+
+After loss of the key, revoke the selected pairing from its owner's
+authenticated Depot session. A lost response leaves remote revocation
+unconfirmed. Never retry as bearer. Compare the [sender decisions](comparison-checks.md#two-pairings-after-renewal)
+and [client challenges](challenge-trial.md) without credentials or network access.
+
+This profile extends [RFC 7009 §2](https://www.rfc-editor.org/rfc/rfc7009.html#section-2)
+using the checks in [RFC 9449 §4.3](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3),
+both reviewed on 22 December 2026. ADR-0050 rule 9 confirms the revocation
+decision for the next contract version. Keep the bearer fixtures offline.
+
 ## Proof retries
 
 On 21 December 2026 the owner chose at most **two automatic retries per
@@ -156,7 +208,7 @@ Respect the earlier limit, the original deadline, current permission and
 generation. Preserve polling delays and the lost rotation reply rule.
 
 The separation follows [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8),
-checked on 21 December 2026. The numerical limit belongs to this trial.
+checked on 21 December 2026. ADR-0050 rule 8 confirms the retry limit.
 No proof fields enter the bearer schema of this draft.
 
 ## Decision boundary and sources
@@ -174,3 +226,24 @@ Checked on 21 December 2026 against [RFC 8628 §§3 and 5](https://www.rfc-edito
 [RFC 9700 §4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14).
 The client names, inventory parameter, paths, limits and immediate per-grant revocation
 are specific to this draft.
+
+### Device proof comparison
+
+Checked on 22 December 2026 for O-94. The individual Internet-Draft
+[draft-parecki-oauth-dpop-device-flow-01 §§3.1–3.2](https://datatracker.ietf.org/doc/html/draft-parecki-oauth-dpop-device-flow-01#section-3)
+of 18 December proposes binding the device code to the key at the initial
+request, checking that key at every poll and retaining the binding for
+both credentials of a public client. This matches the sequence in
+[ADR-0050](../../../adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+The draft is work in progress. Its device flow does not define the
+[revocation extension](#device-revocation).
+
+The draft recommends `invalid_dpop_proof` at initiation and uses `invalid_grant` for
+both poll failures. [RFC 9449 §5](https://www.rfc-editor.org/rfc/rfc9449.html#section-5)
+uses `invalid_dpop_proof` for a failed proof at the token endpoint.
+Corrected 2026-12-23. ADR-0050 rules 3 and 8 require a fresh proof
+on the initial request and each poll. At the token endpoint return
+`invalid_dpop_proof` for invalid evidence and `invalid_grant` for a valid
+proof from another key. Preserve the approval, attempt and grant in both
+cases. Both clients stop visibly. Only `use_dpop_nonce` permits an
+automatic [proof retry](#proof-retries).

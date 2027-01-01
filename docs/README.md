@@ -1,6 +1,6 @@
 # Documentation
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 `docs/` is the project's single source of truth ([`AGENTS.md`](../AGENTS.md), "The documentation
 is the project"). This file says what belongs where. A new directory or top-level file under
@@ -19,6 +19,6 @@ is the project"). This file says what belongs where. A new directory or top-leve
 | [spec/](spec/README.md) | The specifications of the formats and interfaces that programs or people outside the project read or write: per format a folder with the specification text, a JSON Schema per version (a CDDL schema for CBOR, as Spurwerk Link has, ADR-0026) and examples (ADR-0016 rule 2), for Spurwerk Link also its generated Wireshark dissector (ADR-0027). The Depot draft precedes the first persisted format in M0b. |
 | `user/` | The user guide: mdBook source in English, its German PO file and the guide's theme (ADR-0019); from the first milestone with a window |
 | [`runbook/`](runbook/README.md) | Operational procedures: the reference profile for performance measurements; from M0 also the release checklist, the security-review checklist and the opt-in hardware test procedure |
-| `security-reviews/` | One record per security review of a parser or network service: what was reviewed, the version, the checklist and the reviewers; from M0b (O-70) |
+| [`security-reviews/`](security-reviews/) | One record per security review of a parser or network service, including its scope, version, checklist and reviewers (O-70). The [isolated Depot trial](security-reviews/depot-wire-check.md) precedes M0b. |
 
 Diagrams are Mermaid or plain-text trees, never binary files.

@@ -1,0 +1,14 @@
+{
+  "context": {
+    "version": "0.1.0-draft.3",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op42",
+  "kind": "article",
+  "fields": {
+    "name": "Sample coach",
+    "category": "coach"
+  }
+}

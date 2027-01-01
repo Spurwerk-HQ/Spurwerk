@@ -1,6 +1,6 @@
 # Independent Rust trial for decoded record fields
 
-> **Doc type:** Living spec — isolated example for draft.2. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — isolated example for draft.2. Last reviewed: 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -217,5 +217,128 @@ fn absent_boundaries_are_independent_and_equal_endpoints_are_valid() {
     }
     assert!(cover(None, Some(Date { year: 2000, ..leap })));
     assert!(!cover(None, Some(Date { year: 2100, ..leap })));
+}
+```
+
+## Stale name and note edits
+
+For the [stale revision case](checks.md#offline-validator) under
+[ADR-0029 rule 10](../../../adr/0029-spurwerk-depot-inventory-interface.md),
+compare the last complete shared description, the local edit and the
+current authorised view. This is the outbound decision shared by desktop
+and headless. Check [incoming omissions](note-comparison.md) separately.
+Use only fully visible records after any outstanding receipt has been
+reconciled. A cleared note is visible.
+
+Run all nine views as the base, then the local view, then the remote view
+in the inner loop. In each view vary the note fastest. Compare each field
+independently. A local difference from both other values needs review if
+they also differ from each other. One competing field blocks the entire
+proposal. Keep the three values for review. A proposal uses the current
+revision and still needs approval at explicit save. Leave any pending
+movement untouched.
+
+For each triple the first symbol assumes a valid combination and the
+second refuses validation. The 1,458 bytes after `description-v1 `
+contain only decisions. The [joint suite](comparison-suite.md#compare-the-clients)
+checks the full order against an independent digest and Depot.
+
+| Result | Valid | Refused |
+|---|---:|---:|
+| No outstanding edit (`-`) | 225 | 225 |
+| Propose name, note or both (`N`, `T`, `B`) | 90, 90, 36 | 0, 0, 0 |
+| Review competing name, note or both (`n`, `t`, `b`) | 126, 126, 36 | 126, 126, 36 |
+| Review invalid combination (`!`) | 0 | 216 |
+
+Use the same isolated scratch package. Save the block below as
+`tests/record/description.rs`. Add a blank line followed by
+`#[path = "record/description.rs"]` and `mod description;` on separate
+lines in `tests/record.rs`. The joint suite assembles these files
+automatically. No operation, save or network request is created.
+
+```rust
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Compare outbound name and note proposals after a stale revision.
+
+use std::io::{self, Write as _};
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Name {
+    Coach,
+    Numbered,
+    DiningCar,
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Note {
+    Lighting,
+    Workshop,
+}
+
+#[derive(Clone, Copy)]
+struct View {
+    name: Name,
+    note: Option<Note>,
+}
+
+fn views() -> impl Iterator<Item = View> {
+    [Name::Coach, Name::Numbered, Name::DiningCar]
+        .into_iter()
+        .flat_map(|name| {
+            [None, Some(Note::Lighting), Some(Note::Workshop)]
+                .into_iter()
+                .map(move |note| View { name, note })
+        })
+}
+
+enum Change {
+    Keep,
+    Propose,
+    Review,
+}
+
+fn outbound<T: Copy + Eq>(base: T, local: T, remote: T) -> Change {
+    if local == base || local == remote {
+        Change::Keep
+    } else if remote == base {
+        Change::Propose
+    } else {
+        Change::Review
+    }
+}
+
+/// Returns the decisions for a valid and a rejected combination, in that order.
+fn review(base: View, local: View, remote: View) -> [u8; 2] {
+    use Change::{Keep, Propose, Review};
+
+    let name = outbound(base.name, local.name, remote.name);
+    let note = outbound(base.note, local.note, remote.note);
+    match (name, note) {
+        (Review, Review) => [b'b'; 2],
+        (Review, Keep | Propose) => [b'n'; 2],
+        (Keep | Propose, Review) => [b't'; 2],
+        (Keep, Keep) => [b'-'; 2],
+        (Propose, Keep) => *b"N!",
+        (Keep, Propose) => *b"T!",
+        (Propose, Propose) => *b"B!",
+    }
+}
+
+#[test]
+fn stale_descriptions() -> io::Result<()> {
+    let mut trace = Vec::new();
+    for base in views() {
+        for local in views() {
+            for remote in views() {
+                trace.extend(review(base, local, remote));
+            }
+        }
+    }
+    let mut output = io::stdout().lock();
+    output.write_all(b"description-v1 ")?;
+    output.write_all(&trace)?;
+    writeln!(output)
 }
 ```

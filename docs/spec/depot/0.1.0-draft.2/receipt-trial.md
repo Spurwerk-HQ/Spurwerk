@@ -1,6 +1,6 @@
 # Recovering a synthetic receipt
 
-> **Doc type:** Living spec — isolated example for draft.2. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — isolated example for draft.2. Last reviewed: 2026-12-23.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -24,7 +24,7 @@ The test supplies already decoded metadata, a previously checked local
 prefix and current access for a single pairing and inventory. Only the
 synthetic response bodies come from Depot. The digest marker represents
 an independent whole-file comparison with the known six bytes. The
-example performs no cryptography, header parsing, credential handling,
+Rust example performs no cryptography, header parsing, credential handling,
 network request, file import or storage of user data. The live client
 must also check the origin, media type, content safety, real SHA-256
 digest and current grant before storing anything.
@@ -36,6 +36,28 @@ digest refusal. The unmodified input passed again. Checked the
 and [representation digest scope](https://www.rfc-editor.org/rfc/rfc9530.html#section-3)
 on the same date. The required headers for each status are in
 [the OpenAPI description](openapi.json).
+
+## Whole-file digests after interruption
+
+The [joint run](comparison-suite.md#compare-the-clients) also checks
+`recovery-v1` from Depot. Both service tests must agree with the known
+suffix and replacement bodies. Use the same retained bytes for the two
+three-byte interruptions as for the original requests. In each case
+compute SHA-256 independently over the bytes returned by `recover`
+and check the whole representation digest, including after a partial reply.
+
+| First body | Retained | Service reply body | Expected complete file |
+|---|---:|---|---|
+| `abcdef` | 3 | `def` | `abcdef` |
+| `ABCDEF` | 3 | `abcdef` | `abcdef` |
+| `ABCDEFGH` | 7 | `abcdef` | `abcdef` |
+
+Require all three first bodies and their hashes as well. A match in
+length alone cannot authorise appending a suffix. A stale tag takes
+precedence even when the saved prefix is longer than the current file.
+Checked [RFC 9110 §13.1.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5)
+and [RFC 9530 §3](https://www.rfc-editor.org/rfc/rfc9530.html#section-3)
+on 23 December 2026. These are fixed ASCII fixtures and decoded replies.
 
 ## Reproduction
 
@@ -180,8 +202,9 @@ fn prefix() -> Prefix<'static> {
     }
 }
 
-#[test]
-fn recover_depot_receipts() -> Result<(), Refusal> {
+fn recovered_files() -> Result<Vec<u8>, Refusal> {
+    const RETAINED: usize = 3;
+    let mut output = Vec::new();
     let mut bodies = RESPONSES.as_slice();
     for first in 0..CURRENT.len() {
         let (body, remaining) = bodies
@@ -198,6 +221,9 @@ fn recover_depot_receipts() -> Result<(), Refusal> {
         let reply = Reply::Partial(segment, HEAD, body);
         let file = recover(Grant::Current, saved, reply, known_fixture)?;
         assert_eq!(file, CURRENT, "suffix from {first}");
+        if first == RETAINED {
+            output.extend_from_slice(&file);
+        }
         bodies = remaining;
     }
     for first in 1..OLD.len() {
@@ -216,10 +242,39 @@ fn recover_depot_receipts() -> Result<(), Refusal> {
         let reply = Reply::Whole(HEAD, body);
         let file = recover(Grant::Current, saved, reply, known_fixture)?;
         assert_eq!(file, CURRENT, "replace after {first}");
+        if first == RETAINED {
+            let same_length = Prefix {
+                bytes: saved.bytes,
+                meta: Metadata {
+                    tag: Tag(3),
+                    digest: Digest(3),
+                    length: Bytes(CURRENT.len()),
+                },
+            };
+            let replaced = recover(Grant::Current, same_length, reply, known_fixture)?;
+            assert_eq!(replaced, CURRENT);
+            output.push(b'|');
+            output.extend_from_slice(&replaced);
+        }
+        if first == OLD.len() - 1 {
+            output.push(b'|');
+            output.extend_from_slice(&file);
+        }
         bodies = remaining;
     }
     assert_eq!(bodies, b"");
-    Ok(())
+    Ok(output)
+}
+
+#[test]
+fn recover_depot_receipts() -> std::io::Result<()> {
+    use std::io::Write as _;
+
+    let files = recovered_files().map_err(|error| std::io::Error::other(format!("{error:?}")))?;
+    let mut output = std::io::stdout().lock();
+    output.write_all(b"recovered-v1 ")?;
+    output.write_all(&files)?;
+    writeln!(output)
 }
 
 fn rejected_before_inspection(grant: Grant, reply: Reply<'_>, expected: Refusal) {

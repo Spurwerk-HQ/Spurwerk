@@ -58,10 +58,12 @@
           "pattern": "^https://[^/?#@\\s]+/v0/oauth/verify(?![\\s\\S])"
         },
         "expires_in": {
+          "$comment": "Check the original token against [1-9][0-9]* in full before conversion (authorisation.md, Seconds in JSON replies).",
           "type": "integer",
           "const": 600
         },
         "interval": {
+          "$comment": "Check the original token against [1-9][0-9]* in full before conversion (authorisation.md, Seconds in JSON replies).",
           "type": "integer",
           "minimum": 1,
           "maximum": 600
@@ -102,6 +104,7 @@
         "access_token": { "$ref": "#/$defs/opaque" },
         "token_type": { "const": "Bearer" },
         "expires_in": {
+          "$comment": "Check the original token against [1-9][0-9]* in full before conversion (authorisation.md, Seconds in JSON replies).",
           "type": "integer",
           "minimum": 1,
           "maximum": 300

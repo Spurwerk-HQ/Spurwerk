@@ -1,0 +1,14 @@
+{
+  "context": {
+    "version": "0.1.0-draft.3",
+    "instance": "test-site",
+    "inventory": "sample-ho",
+    "generation": "g1"
+  },
+  "operation": "op-doc",
+  "fileId": "document-0050",
+  "category": "document",
+  "mediaType": "application/pdf",
+  "size": 52428800,
+  "sha256": "2eb4ce444bc900d72f0fd674de5a8880709a9b4089fad5dc41911276964bad40"
+}

@@ -1,7 +1,7 @@
 # Field directions and units
 
 > **Doc type:** Living spec — pre-release draft, decided under O-87 (ADR-0029). Last reviewed:
-> 2026-12-21.
+> 2026-12-22.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -39,6 +39,9 @@ travel only through the bounded upload and download of the [file transfer](READM
 Receipt and warranty bytes remain read-only. General document access never substitutes
 for those grants.
 
+Check the [eight basic fields](checks.md#basic-field-comparison) individually.
+A grant on the article reference does not grant access to the linked record.
+
 ## Operation visibility
 
 On 21 December 2026 the owner limited each operation ID to its original pairing.
@@ -59,6 +62,11 @@ a received change as a new local edit.
 
 ## Presence and units
 
+In single reads and on every page, only a lot can carry `placements`.
+Only a definition can carry `definitionVersion` or `valueType`. Apply
+the same restriction to an explicit clear. Check each item against
+its own kind before interpreting these fields or applying a change.
+
 An omitted field in an edit leaves its value unchanged. Explicit `null` clears a
 permitted optional value. Reject an empty patch, unknown write, unsupported unit,
 incomplete replacement of a partly visible group or unsupported definition version.
@@ -74,10 +82,16 @@ A decimal is a non-negative string, at most nine integral and three fractional d
 with a full stop, no sign or exponent. Compare as scaled integers. Reject precision
 loss. A piece count must be integral and a movement strictly positive. Prices and costs
 carry `amount` and an uppercase three-letter `currency`. Preserve the currency's actual
-precision. An unknown precision blocks import. Calendar dates are valid Gregorian
+precision. An unknown precision blocks import. Check [each amount separately](checks.md#price-precision-comparison).
+Calendar dates are valid Gregorian
 `YYYY-MM-DD` dates at day precision, with end no earlier than start. Omit unknown
 purchase or warranty dates rather than inventing a day. Use exact strings
 for text fields. Do not infer identity or permission from spelling.
+
+A [warranty offer](checks.md#warranty-grant-comparison) needs its provider.
+When the provider is withheld, omit the group. Grants for start, end, terms
+or extensions confer no right to read the provider. Keep warranty
+file access independent.
 
 Check [section arithmetic and warranty dates](record-checks.md) independently of
 schema shape before applying an edit.
@@ -91,12 +105,15 @@ schema shape before applying an edit.
 refers to a pantograph drive. A preparation does not imply a fitted function. Treat
 functions and protocols as descriptions only. Map at most one mobile decoder and
 show omitted modules before confirmation. Do not send control values or commands.
+Check the [technical permissions](checks.md#technical-permission-comparison)
+for both the member and the installation.
 
 Each physical measurement is either `unknown`, `inapplicable` or a value with
 `mm`, `source`, `configuration` and `origin`. The last distinguishes an article
 default from an individual override. Preserve the full group when changing a
 coupling. `endA` and `endB` identify fitting and measuring point. Keep `overBuffers`,
-`overCouplings`, `maximumWidth` and `lowered` separate. `raised` pairs each configuration
+`overCouplings`, `maximumWidth` and `lowered` separate. Check all eight
+[measurement permissions](checks.md#dimension-permission-comparison) together. `raised` pairs each configuration
 with `wire`, `working` and `extended`. Measure heights above the rail head.
 
 In `openings`, `direction` fixes left and right when looking from one end to the other.
