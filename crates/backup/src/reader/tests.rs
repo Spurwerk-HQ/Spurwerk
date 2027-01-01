@@ -168,6 +168,19 @@ fn one_file_cannot_be_named_twice() {
 }
 
 #[test]
+fn the_files_of_a_part_have_names_that_show_what_they_are() {
+    for name in ["a\u{202e}lmot.ftl", "a\u{2028}b.ftl", "a\u{61c}.ftl"] {
+        let disguised = |one: &mut Manifest| name.clone_into(&mut one.parts[0].files[0].path);
+        assert_eq!(
+            read_changed(disguised),
+            Err(BackupError::NoBackup),
+            "{}",
+            name.escape_debug()
+        );
+    }
+}
+
+#[test]
 fn a_size_beyond_the_limits_is_refused() {
     let large = |one: &mut Manifest| one.projects[0].content.size = u64::MAX;
     assert_eq!(read_changed(large), Err(BackupError::TooLarge));

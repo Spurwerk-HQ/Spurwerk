@@ -1,6 +1,6 @@
 # Backups
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-31.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -40,11 +40,11 @@ directory.
 
 Names have to work on every platform. They hold no control characters and none of
 `\ : * ? " < > |`, do not end in a space or a full stop, are not `.` or `..` and are not the name of
-a device of Windows such as `con`. Two names in one backup differ in more than their capitals.
-The name of a Project also ends in `.spwk`, in any case, and has something before that but no full stop
-at its beginning, so that nothing among the restored files is run or obeyed by a system, and no mark
-that changes the direction of text. Spurwerk leaves files with other names out and tells the user
-which.
+a device of Windows such as `con`. Nor do they hold a break of a line or a mark that changes the
+direction of text (`Bidi_Control` in Unicode), so that each shows what it is. Two names in one backup
+differ in more than their capitals. The name of a Project also ends in `.spwk`, in any case, and has
+something before that but no full stop at its beginning, so that nothing among the restored files is
+run or obeyed by a system. Spurwerk leaves files with other names out and tells the user which.
 
 ## The manifest
 

@@ -14,10 +14,10 @@ use std::io::Seek;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
 use spwk_ports_storage::api::is_portable;
-use spwk_ports_storage::api::is_portable_path;
 use zip::ZipArchive;
 
 use crate::error::BackupError;
+use crate::file_name::is_part_path;
 use crate::file_name::is_project_name;
 use crate::limits::FILE_LIMIT;
 use crate::limits::MANIFEST_LIMIT;
@@ -257,7 +257,7 @@ fn check_names(manifest: &Manifest, known: &[KnownPart]) -> Result<Vec<PartSumma
     let mut parts = Vec::new();
     let mut ids = BTreeSet::new();
     for part in &manifest.parts {
-        let has_names = part.files.iter().all(|file| is_portable_path(&file.path));
+        let has_names = part.files.iter().all(|file| is_part_path(&file.path));
         if !is_portable(&part.id) || !has_names || !ids.insert(&part.id) {
             return Err(BackupError::NoBackup);
         }

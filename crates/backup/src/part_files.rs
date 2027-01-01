@@ -8,9 +8,9 @@ use std::fs;
 use std::io::ErrorKind;
 
 use spwk_ports_platform::api::FileLocation;
-use spwk_ports_storage::api::is_portable_path;
 
 use crate::error::BackupError;
+use crate::file_name::is_part_path;
 use crate::limits::MAX_DEPTH;
 use crate::limits::MAX_FILES;
 
@@ -19,7 +19,7 @@ use crate::limits::MAX_FILES;
 pub(crate) struct PartFiles {
     /// The path below the folder, with `/` between folders, and the place on the disk.
     pub(crate) files: Vec<(String, FileLocation)>,
-    /// The paths of what no other platform could take.
+    /// The paths of what no other platform could take or what does not show its name as it is.
     pub(crate) left_out: Vec<String>,
 }
 
@@ -56,7 +56,7 @@ impl PartFiles {
             let path = format!("{path}{}", place.name());
             // A link counts as neither, so nothing outside the data root gets in.
             let kind = entry.file_type()?;
-            let is_usable = is_portable_path(&path) && entry.file_name().to_str().is_some();
+            let is_usable = is_part_path(&path) && entry.file_name().to_str().is_some();
             if is_usable && kind.is_file() {
                 self.files.push((path, place));
                 if self.files.len() > MAX_FILES {

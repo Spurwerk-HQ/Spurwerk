@@ -5,6 +5,7 @@
 
 use spwk_ports_storage::api::MAX_ENTRY_NAME;
 use spwk_ports_storage::api::is_portable;
+use spwk_ports_storage::api::is_portable_path;
 use spwk_shared_kernel::api::is_plain_line;
 
 /// What the names of Projects end in, behind the full stop.
@@ -21,6 +22,11 @@ pub fn is_project_name(name: &str) -> bool {
         && is_plain_line(name, MAX_ENTRY_NAME)
         && !name.starts_with('.')
         && name.rsplit_once('.').is_some_and(is_project)
+}
+
+/// Whether `path` can be that of a file of a part: portable and shown as it is written.
+pub(crate) fn is_part_path(path: &str) -> bool {
+    is_portable_path(path) && is_plain_line(path, MAX_ENTRY_NAME)
 }
 
 /// `name`, or the name with the first number behind it that is not taken.
