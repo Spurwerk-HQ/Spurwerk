@@ -8,12 +8,14 @@ use spwk_shared_kernel::api::Length;
 
 use crate::curve::Curve;
 
-/// How closely straight pieces follow the curves in the search, in millimetres.
-const SEARCH_TOLERANCE: f64 = 0.1;
+/// How closely straight pieces follow the curves in the search.
+const SEARCH_TOLERANCE: Length = Length::from_millimetres(0.1);
 /// Steps after which the search for one crossing has the precision of `f64`.
 const REFINEMENTS: u32 = 12;
 /// Two places closer than this along both curves are one crossing, in millimetres.
 const SAME_PLACE: f64 = 0.01;
+/// The work of comparing two straight pieces, and two crossings, in units of about a nanosecond.
+const PAIR: u64 = 4;
 
 /// A point that two curves share.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,14 +36,40 @@ pub fn crossings(first: &Curve, second: &Curve) -> Vec<Crossing> {
     if !first.bounds().meets(second.bounds()) {
         return Vec::new();
     }
+    crossings_while(first, second, |_| true)
+}
+
+/// The places where two curves whose bounds meet cross, as far as `may_work` allows, in the order
+/// of the first.
+///
+/// `may_work` is asked before each step of the search, with the work of the step in units of about
+/// a nanosecond; the search ends when it says no.
+pub fn crossings_while(
+    first: &Curve,
+    second: &Curve,
+    mut may_work: impl FnMut(u64) -> bool,
+) -> Vec<Crossing> {
     let mut found: Vec<Crossing> = Vec::new();
+    let polylines = [first, second].map(|curve| curve.work_of_polyline(SEARCH_TOLERANCE));
+    if !polylines.into_iter().all(&mut may_work) {
+        return found;
+    }
     let others = pieces(second);
-    for piece in pieces(first) {
+    let comparison = count(&others).saturating_mul(PAIR);
+    let places = first.work_of_place().saturating_add(second.work_of_place());
+    let refinement = places.saturating_mul(u64::from(REFINEMENTS).saturating_add(1));
+    'search: for piece in pieces(first) {
+        if !may_work(comparison) {
+            break;
+        }
         for other in &others {
-            let crossing = piece
-                .meets(other)
-                .and_then(|(along, across)| refined(first, second, along, across));
-            if let Some(crossing) = crossing
+            let Some((along, across)) = piece.meets(other) else {
+                continue;
+            };
+            if !may_work(refinement.saturating_add(count(&found).saturating_mul(PAIR))) {
+                break 'search;
+            }
+            if let Some(crossing) = refined(first, second, along, across)
                 && !found.iter().any(|known| is_same(known, &crossing))
             {
                 found.push(crossing);
@@ -50,6 +78,10 @@ pub fn crossings(first: &Curve, second: &Curve) -> Vec<Crossing> {
     }
     found.sort_by(|left, right| left.along_first.total_cmp(&right.along_first));
     found
+}
+
+fn count<T>(items: &[T]) -> u64 {
+    u64::try_from(items.len()).unwrap_or(u64::MAX)
 }
 
 /// A straight piece that stands for the curve between two lengths along it.
@@ -83,12 +115,12 @@ impl Piece {
 }
 
 fn is_near_piece(share: f64, way: DVec2) -> bool {
-    let room = 10.0 * SEARCH_TOLERANCE / way.length();
+    let room = 10.0 * SEARCH_TOLERANCE.millimetres() / way.length();
     (-room..=1.0 + room).contains(&share)
 }
 
 fn pieces(curve: &Curve) -> Vec<Piece> {
-    let points = curve.polyline(Length::from_millimetres(SEARCH_TOLERANCE));
+    let points = curve.polyline(SEARCH_TOLERANCE);
     let mut along = 0.0;
     let measured: Vec<f64> = points
         .windows(2)
@@ -183,6 +215,26 @@ mod tests {
         assert_eq!(found.len(), 2);
         assert!(found[0].position.abs_diff_eq(DVec2::new(-80.0, 60.0), 1e-9));
         assert!(found[1].position.abs_diff_eq(DVec2::new(80.0, 60.0), 1e-9));
+    }
+
+    #[test]
+    fn a_search_ends_where_its_work_does() {
+        let winding = |x: f64| {
+            let turns = Angle::from_radians(6.0);
+            let start = Pose::new(DVec2::new(x, 0.0), Angle::ZERO);
+            Curve::arc(start, millimetres(1e5), Side::Left, turns).unwrap()
+        };
+        let (first, second) = (winding(0.0), winding(50.0));
+        let mut steps = 0;
+        let mut left = 1_000_000_u64;
+        let found = crossings_while(&first, &second, |work| {
+            steps += 1;
+            left = left.saturating_sub(work);
+            left > 0
+        });
+        assert_eq!(found, []);
+        assert!((10..200).contains(&steps), "{steps}");
+        assert_ne!(crossings(&first, &second), []);
     }
 
     #[test]
