@@ -44,8 +44,6 @@ use crate::value::ObjectId;
 
 /// The largest gap in millimetres at a joint that is not told.
 const TOLD_GAP: f64 = 1.5;
-/// The most characters of the name of a scale.
-const LONGEST_SCALE: usize = 100;
 
 /// The ends that a plan joins.
 pub(crate) fn joined_ends(plan: Node<'_>) -> BTreeSet<ObjectId> {
@@ -138,7 +136,7 @@ impl PlanLayout {
         };
         let first = part::first_line(part);
         let scale = first.map_or("", |line| line.text(Name::Scale));
-        let scale = shortened(scale, LONGEST_SCALE);
+        let scale = shortened(scale, scale::LONGEST_NAME);
         if !scale.is_empty() {
             *self.scales.entry(label::clean(scale)).or_default() += 1;
         }
