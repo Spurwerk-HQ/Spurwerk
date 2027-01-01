@@ -52,10 +52,10 @@ fn a_layout_has_a_limit_of_figures_and_curves_to_draw() {
         drawing: DrawingShape::Path(path).into(),
     };
     let mut layout = ImportedLayout {
-        drawings: vec![drawn; 100],
+        drawings: vec![drawn; 50],
         ..ImportedLayout::default()
     };
-    assert_eq!(imported(&layout).map(|import| import.drawings()), Ok(100));
+    assert_eq!(imported(&layout).map(|import| import.drawings()), Ok(50));
     layout.drawings.push(ImportedDrawing {
         line: 2,
         layer: 0,

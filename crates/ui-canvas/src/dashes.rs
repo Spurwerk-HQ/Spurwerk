@@ -6,13 +6,14 @@
 use eframe::egui::Pos2;
 use eframe::egui::Rect;
 
-/// The dashes along the line through `points` that can be seen in `view`.
+/// The dashes along the line through `points` that can be seen in `view`, or `None` if there are
+/// more than `most`.
 ///
 /// `pattern` holds the lengths of dashes and gaps in turn in points, each above 0. A dash around a
 /// corner comes as one part on each side of it. Drawn as a path and not as a line segment, whose
 /// ends egui moves to whole pixels, even a dot keeps its size.
 #[must_use]
-pub fn dashes(points: &[Pos2], pattern: &[f32], view: Rect) -> Vec<[Pos2; 2]> {
+pub fn dashes(points: &[Pos2], pattern: &[f32], view: Rect, most: usize) -> Option<Vec<[Pos2; 2]>> {
     let pattern: Vec<_> = pattern.iter().copied().map(f64::from).collect();
     let period: f64 = pattern.iter().sum();
     let mut dashes = Vec::new();
@@ -32,6 +33,9 @@ pub fn dashes(points: &[Pos2], pattern: &[f32], view: Rect) -> Vec<[Pos2; 2]> {
                     let end = at + lengths.first().copied().unwrap_or_default();
                     let seen = [at.max(first), end.min(last)];
                     if seen[0] < seen[1] {
+                        if dashes.len() == most {
+                            return None;
+                        }
                         dashes.push(seen.map(|place| along(*from, *to, (place - start) / length)));
                     }
                     at += lengths.iter().sum::<f64>();
@@ -41,7 +45,7 @@ pub fn dashes(points: &[Pos2], pattern: &[f32], view: Rect) -> Vec<[Pos2; 2]> {
         }
         start += length;
     }
-    dashes
+    Some(dashes)
 }
 
 fn along(from: Pos2, to: Pos2, share: f64) -> Pos2 {
@@ -52,6 +56,7 @@ fn along(from: Pos2, to: Pos2, share: f64) -> Pos2 {
     let share = share as f32;
     from.lerp(to, share)
 }
+
 /// The shares of the line between which it can lie in `view`, or `None` if it never does.
 fn seen_share(from: Pos2, to: Pos2, view: Rect) -> Option<[f32; 2]> {
     let way = to - from;
@@ -94,7 +99,8 @@ mod tests {
             [pos2(14.0, 11.0), pos2(14.0, 14.0)],
             [pos2(14.0, 16.0), pos2(14.0, 19.0)],
         ];
-        let seen = dashes(&points, &[3.0, 2.0], VIEW);
+        let seen = dashes(&points, &[3.0, 2.0], VIEW, expected.len());
+        let seen = seen.unwrap();
         assert_eq!(seen.len(), expected.len());
         for (seen, expected) in seen
             .into_iter()
@@ -108,12 +114,10 @@ mod tests {
     #[test]
     fn only_what_is_seen_has_dashes() {
         let points = [pos2(-1e6, 50.0), pos2(1e6, 50.0)];
-        let seen = dashes(&points, &[3.0, 2.0], VIEW);
+        let seen = dashes(&points, &[3.0, 2.0], VIEW, 22).unwrap();
+        assert_eq!(dashes(&points, &[3.0, 2.0], VIEW, seen.len() - 1), None);
         assert!((18..=22).contains(&seen.len()), "{}", seen.len());
         let beside = [pos2(-10.0, 200.0), pos2(10.0, 200.0)];
-        assert_eq!(
-            dashes(&beside, &[3.0, 2.0], VIEW),
-            <[[Pos2; 2]; 0]>::default()
-        );
+        assert_eq!(dashes(&beside, &[3.0, 2.0], VIEW, 0), Some(Vec::new()));
     }
 }

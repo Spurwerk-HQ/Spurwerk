@@ -8,6 +8,7 @@ use std::io;
 use std::io::Write;
 use std::process::ExitCode;
 
+use spwk_ports_platform::api::FileLocation;
 use spwk_shared_kernel::api::quoted;
 
 use crate::command_line;
@@ -30,10 +31,10 @@ pub fn run() -> ExitCode {
         };
     };
     let mut code = ExitCode::SUCCESS;
-    for file in files {
+    for file in files.into_iter().map(FileLocation::new) {
         for problem in work(task, &file) {
             code = ExitCode::FAILURE;
-            let line = format!("{}: {problem}", file.display());
+            let line = format!("{}: {problem}", file.as_path().display());
             if writeln!(errors, "{}", quoted(&line, LONGEST_LINE)).is_err() {
                 return code;
             }

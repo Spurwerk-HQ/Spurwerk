@@ -45,6 +45,9 @@ use spwk_ui_kit::api::screen_colour;
 
 use crate::export_dialog::PreviewImages;
 
+/// The most dashes of a line; one that would need more is solid.
+const MOST_DASHES: usize = 20_000;
+
 const WHOLE_TEXTURE: Rect = Rect {
     min: Pos2::ZERO,
     max: Pos2::new(1.0, 1.0),
@@ -160,11 +163,14 @@ impl Sheet<'_> {
         let pattern: Vec<_> = pattern
             .map(|share| self.length(share * line.width))
             .collect();
-        if pattern.is_empty() {
+        let view = self.painter.clip_rect();
+        let seen = (!pattern.is_empty())
+            .then(|| dashes(&points, &pattern, view, MOST_DASHES))
+            .flatten();
+        let Some(seen) = seen else {
             self.painter.add(Shape::line(points, stroke));
             return;
-        }
-        let seen = dashes(&points, &pattern, self.painter.clip_rect());
+        };
         let seen = seen.into_iter();
         self.painter
             .extend(seen.map(|dash| Shape::line(dash.to_vec(), stroke)));

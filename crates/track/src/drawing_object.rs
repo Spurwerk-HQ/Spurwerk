@@ -8,7 +8,6 @@ use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Placement;
 use spwk_geometry::api::Pose;
-use spwk_geometry::api::Side;
 use spwk_geometry::api::is_distance;
 use spwk_geometry::api::is_place;
 use spwk_geometry::api::is_size;
@@ -190,24 +189,11 @@ impl Frame {
     }
 
     /// The ways from the centre to the middle of two sides.
-    fn axes(&self) -> [DVec2; 2] {
+    pub(crate) fn axes(&self) -> [DVec2; 2] {
         [
             self.centre.tangent() * (self.width.millimetres() / 2.0),
             self.centre.left() * (self.height.millimetres() / 2.0),
         ]
-    }
-
-    /// A closed line around the ellipse that fills the frame, within `tolerance`.
-    fn ellipse(&self, tolerance: Length) -> Vec<DVec2> {
-        let [along, across] = self.axes();
-        // A circle of 1 mm, because one as large as the frame could be longer than a curve can be.
-        let around = Pose::new(DVec2::X, Angle::QUARTER_TURN);
-        let radius = Length::from_millimetres(1.0);
-        let circle = Curve::arc(around, radius, Side::Left, Angle::FULL_TURN);
-        let tolerance = tolerance * along.length().max(across.length()).recip();
-        let points = circle.map_or_else(|_| Vec::new(), |circle| circle.polyline(tolerance));
-        let on_ellipse = |share: DVec2| self.centre.position + along * share.x + across * share.y;
-        points.into_iter().map(on_ellipse).collect()
     }
 }
 
@@ -257,24 +243,6 @@ impl Label {
 }
 
 impl DrawingShape {
-    /// The edge of the area that the shape can fill, as a polyline within `tolerance`, or `None` if
-    /// it encloses none.
-    #[must_use]
-    pub fn area_edge(&self, tolerance: Length) -> Option<Vec<DVec2>> {
-        let encloses = match self {
-            Self::Rectangle(_) | Self::Ellipse(_) => true,
-            Self::Path(path) => path.is_closed(),
-            Self::Line(_)
-            | Self::Dimension(_)
-            | Self::Text(_)
-            | Self::Note(_)
-            | Self::Marker(_)
-            | Self::Group(_) => false,
-        };
-        let edge = encloses.then(|| self.lines(tolerance))?;
-        edge.into_iter().next()
-    }
-
     /// Whether everything lies within reach and gives something to see.
     #[must_use]
     pub fn is_valid(&self) -> bool {
@@ -341,29 +309,6 @@ impl DrawingShape {
                     figures: figures.collect(),
                     ..group
                 })
-            }
-        }
-    }
-
-    /// The lines that draw the shape, within `tolerance`; a text, a note and a marker have none.
-    #[must_use]
-    pub fn lines(&self, tolerance: Length) -> Vec<Vec<DVec2>> {
-        match self {
-            Self::Line(ends) => vec![ends.to_vec()],
-            Self::Dimension(dimension) => dimension.lines(),
-            Self::Rectangle(frame) => {
-                let corners = frame.corners();
-                let [first, ..] = corners;
-                vec![corners.into_iter().chain([first]).collect()]
-            }
-            Self::Ellipse(frame) => vec![frame.ellipse(tolerance)],
-            Self::Path(path) => vec![path.line(tolerance)],
-            Self::Text(_) | Self::Note(_) | Self::Marker(_) => Vec::new(),
-            Self::Group(group) => {
-                let figures = group.figures.iter();
-                figures
-                    .flat_map(|figure| figure.shape.lines(tolerance))
-                    .collect()
             }
         }
     }
@@ -498,16 +443,6 @@ mod tests {
         assert_eq!(start.position, at(10.0, 5.0));
         let across = start.direction - Angle::QUARTER_TURN;
         assert!(across.abs() < Angle::from_degrees(1e-9));
-    }
-
-    #[test]
-    fn an_ellipse_fills_its_frame() {
-        let frame = Frame::between(at(0.0, 0.0), at(200.0, 100.0));
-        let ellipse = DrawingShape::Ellipse(frame).lines(mm(0.1)).remove(0);
-        let around = Bounds::around(ellipse.iter().copied()).unwrap();
-        assert!(around.least().distance(at(0.0, 0.0)) < 0.5);
-        assert!(around.greatest().distance(at(200.0, 100.0)) < 0.5);
-        assert!(ellipse[0].distance(ellipse[ellipse.len() - 1]) < 1e-9);
     }
 
     #[test]

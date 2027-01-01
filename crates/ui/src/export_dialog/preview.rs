@@ -45,7 +45,7 @@ impl ExportDialog {
             }
             return;
         };
-        self.images.prepare(ui, layout);
+        self.images.prepare(ui, page);
         let count = layout.pages.len();
         let numbered = |id, place: usize| {
             let arguments = Arguments::new()

@@ -174,7 +174,7 @@ fn a_change_of_the_names_or_the_sources_alone_is_told() {
 
     let offered = catalogue(|article| {
         for source in &mut article.sources {
-            source.edition = Some("2027".to_owned());
+            Arc::make_mut(source).edition = Some("2027".to_owned());
         }
     });
     let same = "All values are the same";

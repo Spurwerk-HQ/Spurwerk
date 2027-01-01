@@ -1,6 +1,6 @@
 # The Project format
 
-> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -182,6 +182,8 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The ways of a shape in all positions together | 1,000 |
 | The curves of all ways of a shape together | 10,000 |
 | The curves of the shapes of all pieces together | 500,000 |
+| The parts of all drawing objects together | 500,000 |
+| Layers | 1,000 |
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
 | The title of a Project | 200 characters |
@@ -191,7 +193,8 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The distance of the dots of the grid | 1 mm to 1,000 mm |
 
 Each piece counts with every curve of its shape, also a piece whose shape is that of an embedded
-article.
+article. Of a drawing object every figure of a group is a part, a path counts with each of its curves, and
+anything else is one part.
 
 The limit of a coordinate holds for the numbers in the file: the points of a shape about its own origin,
 and `atMm` of the placement that lays it. A curve whose points lie within it but whose length does not is

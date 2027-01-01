@@ -4,6 +4,7 @@
 //! Articles.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
@@ -53,8 +54,8 @@ pub struct Article {
     pub track: TrackArticle,
     /// The article that took its place in the range.
     pub replaced_by: Option<ArticleId>,
-    /// What its values rest on.
-    pub sources: Vec<DataSource>,
+    /// What its values rest on, shared with the other articles of a data set.
+    pub sources: Vec<Arc<DataSource>>,
 }
 
 impl Article {
@@ -76,7 +77,7 @@ impl Article {
     /// The source to which `evidence` refers.
     #[must_use]
     pub fn source(&self, evidence: &Evidence) -> Option<&DataSource> {
-        let mut sources = self.sources.iter();
+        let mut sources = self.sources.iter().map(AsRef::as_ref);
         sources.find(|source| source.key == evidence.source)
     }
 

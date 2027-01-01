@@ -4,6 +4,7 @@
 //! The 2D plan of the layout: retained drawing on the graphics device, level of detail, a spatial
 //! index, navigation and selection (04 §7.2, R-NF-1).
 
+mod annotation_lines;
 mod annotation_marks;
 mod annotations;
 pub mod api;
@@ -44,6 +45,7 @@ mod pipelines;
 mod placeholders;
 mod plan_canvas;
 mod points_left;
+mod room_left;
 mod selection;
 #[cfg(test)]
 mod test_plan;

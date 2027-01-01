@@ -1248,6 +1248,7 @@
       "items": {
         "$ref": "#/$defs/LayerValue"
       },
+      "maxItems": 1000,
       "type": "array"
     },
     "pieces": {

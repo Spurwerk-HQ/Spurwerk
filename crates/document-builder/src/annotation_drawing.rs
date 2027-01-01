@@ -24,6 +24,8 @@ use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
 use spwk_track::api::Note;
 
+use crate::room::NoRoom;
+use crate::room::Room;
 use crate::sheet::Sheet;
 use crate::sheet::TEXT_GAP;
 use crate::sheet::TOLERANCE;
@@ -36,31 +38,31 @@ const MARKER: f64 = 1.5;
 /// Half the width of the dot in it.
 const MARKER_DOT: f64 = 0.25;
 
-/// `shape` with text that is large enough to read on a plan where a length of the layout is this many
-/// times that on the paper.
-pub(crate) fn readable(shape: &DrawingShape, ratio: f64) -> DrawingShape {
-    let mut shape = shape.clone();
+/// The shape of a figure with larger text, if its own is too small to read on a plan where a length
+/// of the layout is this many times that on the paper.
+pub(crate) fn readable(shape: &DrawingShape, ratio: f64) -> Option<DrawingShape> {
     let least = LABEL_SIZE * ratio;
-    let size = match &mut shape {
-        DrawingShape::Dimension(dimension) => &mut dimension.text_size,
-        DrawingShape::Text(label) => &mut label.text_size,
-        DrawingShape::Group(group) => {
-            for figure in &mut group.figures {
-                figure.shape = readable(&figure.shape, ratio);
-            }
-            return shape;
+    match shape {
+        DrawingShape::Dimension(dimension) if dimension.text_size < least => {
+            let mut dimension = *dimension;
+            dimension.text_size = least;
+            Some(DrawingShape::Dimension(dimension))
         }
-        DrawingShape::Line(_)
+        DrawingShape::Text(label) if label.text_size < least => {
+            let mut label = label.clone();
+            label.text_size = least;
+            Some(DrawingShape::Text(label))
+        }
+        DrawingShape::Dimension(_)
+        | DrawingShape::Text(_)
+        | DrawingShape::Line(_)
         | DrawingShape::Rectangle(_)
         | DrawingShape::Ellipse(_)
         | DrawingShape::Path(_)
         | DrawingShape::Note(_)
-        | DrawingShape::Marker(_) => return shape,
-    };
-    if *size < least {
-        *size = least;
+        | DrawingShape::Marker(_)
+        | DrawingShape::Group(_) => None,
     }
-    shape
 }
 
 /// The cross at the point of a note.
@@ -113,19 +115,30 @@ const fn kind(line: LineType) -> LineKind {
 
 impl Sheet {
     /// The area that `figure` fills with `ink`.
-    pub(crate) fn area(&self, figure: Figure<'_>, ink: Ink) -> Option<Shape> {
-        if !figure.look.is_filled {
-            return None;
+    pub(crate) fn area(
+        &self,
+        figure: Figure<'_>,
+        ink: Ink,
+        room: Room,
+    ) -> Result<Option<Shape>, NoRoom> {
+        if !figure.look.is_filled || !figure.shape.encloses_area() {
+            return Ok(None);
         }
-        let edge = figure.shape.area_edge(self.tolerance())?;
-        let edge = self.course(&edge)?;
-        Some(Shape::Area(Area { edge, ink }))
+        let edge = figure.shape.area_edge(self.tolerance(), room.left());
+        let edge = self.course(&edge.ok_or(NoRoom)?);
+        Ok(edge.map(|edge| Shape::Area(Area { edge, ink })))
     }
 
     /// The lines and the words of `figure`. Without a colour of its own, its words and dimension
     /// lines are in the inks for text.
-    pub(crate) fn figure(&self, figure: Figure<'_>, inks: DrawingInks) -> Vec<Shape> {
-        let shape = &readable(figure.shape, self.ratio);
+    pub(crate) fn figure(
+        &self,
+        figure: Figure<'_>,
+        inks: DrawingInks,
+        room: Room,
+    ) -> Result<Vec<Shape>, NoRoom> {
+        let enlarged = readable(figure.shape, self.ratio);
+        let shape = enlarged.as_ref().unwrap_or(figure.shape);
         let is_dimension = matches!(shape, DrawingShape::Dimension(_));
         let usual = if is_dimension {
             Ink::Secondary
@@ -133,7 +146,8 @@ impl Sheet {
             inks.usual
         };
         let ink = inks.own.unwrap_or(usual);
-        let lines = shape.lines(self.tolerance());
+        let lines = shape.lines_within(self.tolerance(), room.left());
+        let lines = lines.ok_or(NoRoom)?;
         let paths = lines.iter().filter_map(|line| self.course(line));
         let strokes = paths.map(|path| {
             Shape::Stroke(Stroke {
@@ -174,7 +188,7 @@ impl Sheet {
             | DrawingShape::Note(_)
             | DrawingShape::Group(_) => {}
         }
-        shapes
+        Ok(shapes)
     }
 
     /// The mark of `note` with its number in the list of notes.
@@ -258,12 +272,13 @@ mod tests {
     fn drawn(object: &DrawingObject, inks: DrawingInks) -> Vec<Shape> {
         let figures = object.figures();
         figures
-            .flat_map(|figure| SHEET.figure(figure, inks))
+            .flat_map(|figure| SHEET.figure(figure, inks, Room::for_plan()).unwrap())
             .collect()
     }
 
     fn area_of(object: &DrawingObject, ink: Ink) -> Option<Shape> {
-        SHEET.area(object.figures().next()?, ink)
+        let figure = object.figures().next()?;
+        SHEET.area(figure, ink, Room::for_plan()).unwrap()
     }
 
     const INKS: DrawingInks = DrawingInks {
@@ -315,7 +330,7 @@ mod tests {
 
     #[test]
     fn text_is_never_too_small_to_read() {
-        assert_eq!(readable(&text(60.0), SHEET.ratio), text(60.0));
+        assert_eq!(readable(&text(60.0), SHEET.ratio), None);
         let labels = labels(drawn(&object(text(1.0)), INKS));
         let group = DrawingShape::Group(Group {
             figures: vec![text(1.0).into()],

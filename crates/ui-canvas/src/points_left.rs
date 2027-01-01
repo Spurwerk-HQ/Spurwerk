@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! How finely the track of a plan can still be drawn.
+//! A number of points that is used up as something is drawn or searched.
 
-/// The most points of lines and sleepers of the track of a plan, enough for about 10 km of hidden
-/// track in H0.
-const MOST_POINTS: usize = 2_000_000;
+use glam::DVec2;
 
-/// How many points the pieces that are not drawn yet can have.
+/// How many points what comes next can have.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PointsLeft(usize);
 
 impl PointsLeft {
-    #[cfg(test)]
     pub(crate) const fn of(points: usize) -> Self {
         Self(points)
     }
@@ -28,6 +25,23 @@ impl PointsLeft {
         left.is_some()
     }
 
+    /// The lines that `lines` makes of at most as many points as it is told, if so many are left;
+    /// they are taken then.
+    pub(crate) fn take_lines(
+        &mut self,
+        lines: impl FnOnce(usize) -> Option<Vec<Vec<DVec2>>>,
+    ) -> Option<Vec<Vec<DVec2>>> {
+        let lines = lines(self.0);
+        let count = |lines: &Vec<Vec<DVec2>>| lines.iter().map(Vec::len).sum();
+        let count = lines.as_ref().map_or(usize::MAX, count);
+        self.take(count).then_some(lines)?
+    }
+
+    /// How many points are left.
+    pub(crate) const fn count(self) -> usize {
+        self.0
+    }
+
     /// Whether nothing is left.
     pub(crate) const fn is_used_up(self) -> bool {
         self.0 == 0
@@ -36,12 +50,6 @@ impl PointsLeft {
     /// Gives back what a piece took that is no longer drawn.
     pub(crate) const fn give_back(&mut self, points: usize) {
         self.0 = self.0.saturating_add(points);
-    }
-}
-
-impl Default for PointsLeft {
-    fn default() -> Self {
-        Self(MOST_POINTS)
     }
 }
 

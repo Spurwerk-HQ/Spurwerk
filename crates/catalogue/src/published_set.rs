@@ -34,7 +34,7 @@ pub struct PublishedParts {
     /// writes a date.
     pub range_checked: Option<String>,
     /// What the values rest on.
-    pub sources: Vec<DataSource>,
+    pub sources: Vec<Arc<DataSource>>,
     /// The track systems of the company.
     pub systems: Vec<TrackSystem>,
     /// The articles of the company.
@@ -48,7 +48,7 @@ pub struct PublishedSet {
     company: String,
     licence: String,
     range_checked: Option<String>,
-    sources: Vec<DataSource>,
+    sources: Vec<Arc<DataSource>>,
     systems: BTreeMap<TrackSystemId, Arc<TrackSystem>>,
     articles: BTreeMap<ArticleId, Arc<Article>>,
 }
@@ -214,7 +214,7 @@ impl PublishedSet {
 
     /// What the values rest on.
     #[must_use]
-    pub fn sources(&self) -> &[DataSource] {
+    pub fn sources(&self) -> &[Arc<DataSource>] {
         &self.sources
     }
 

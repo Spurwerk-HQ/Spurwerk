@@ -303,19 +303,30 @@ impl Curve {
     /// Points on the curve, its ends included, whose polyline stays within `tolerance` of it.
     #[must_use]
     pub fn polyline(&self, tolerance: Length) -> Vec<DVec2> {
-        let tolerance = tolerance.millimetres();
+        let parts = self.parts(tolerance);
         match &self.0 {
-            Kind::Cubic(cubic) => cubic.polyline(tolerance, MOST_STEPS),
+            Kind::Cubic(cubic) => cubic.polyline(parts),
             Kind::Sweep(sweep) => {
-                let curvature = self.tightest().radians_per_millimetre().abs();
                 let length = sweep.length();
-                let steps = steps(length * (curvature / (8.0 * tolerance)).sqrt(), MOST_STEPS);
-                (0..=steps)
-                    .map(|step| {
-                        let share = f64::from(step) / f64::from(steps);
+                (0..=parts)
+                    .map(|part| {
+                        let share = f64::from(part) / f64::from(parts);
                         sweep.pose_at(length * share).position
                     })
                     .collect()
+            }
+        }
+    }
+
+    /// In how many parts a polyline stays within `tolerance` of the curve.
+    fn parts(&self, tolerance: Length) -> u32 {
+        let tolerance = tolerance.millimetres();
+        match &self.0 {
+            Kind::Cubic(cubic) => cubic.parts(tolerance, MOST_STEPS),
+            Kind::Sweep(sweep) => {
+                let curvature = self.tightest().radians_per_millimetre().abs();
+                let wanted = sweep.length() * (curvature / (8.0 * tolerance)).sqrt();
+                steps(wanted, MOST_STEPS)
             }
         }
     }
@@ -419,3 +430,4 @@ fn turns_to_axes(start: Angle, side: Side, angle: Angle) -> impl Iterator<Item =
 
 #[cfg(test)]
 mod tests;
+mod work;

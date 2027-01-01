@@ -101,13 +101,13 @@ fn id(number: u8) -> ArticleId {
 
 fn article(number: ArticleNumber, id: ArticleId, origin: Origin, measures: Measures) -> ArticleUse {
     let sources = match origin {
-        Origin::Bundled { .. } => vec![DataSource {
+        Origin::Bundled { .. } => vec![Arc::new(DataSource {
             key: OVERVIEW.to_owned(),
             kind: SourceKind::RangeOverview,
             title: "Example catalogue 2026, page 12".to_owned(),
             edition: Some("2026".to_owned()),
             address: None,
-        }],
+        })],
         Origin::Own | Origin::ThirdParty(_) => Vec::new(),
     };
     let names = [("de", "Beispielgleis"), ("en", "Example track")];

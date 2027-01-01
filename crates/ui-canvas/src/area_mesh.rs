@@ -10,14 +10,19 @@ use eframe::egui::Shape;
 use glam::DVec2;
 use lyon::math::point;
 use lyon::path::Path;
-use lyon::tessellation::BuffersBuilder;
+use lyon::tessellation::FillGeometryBuilder;
 use lyon::tessellation::FillOptions;
 use lyon::tessellation::FillTessellator;
 use lyon::tessellation::FillVertex;
-use lyon::tessellation::VertexBuffers;
+use lyon::tessellation::GeometryBuilder;
+use lyon::tessellation::GeometryBuilderError;
+use lyon::tessellation::VertexId;
 
 /// How far the triangles may leave the edge, in millimetres; the edge comes as points already.
 const TOLERANCE: f32 = 0.1;
+/// The most points of the triangles of an area. A line that crosses itself often has far more crossings
+/// than points.
+const MOST_POINTS: usize = 20_000;
 
 /// The area within a closed line. Where the line crosses itself, everything within is filled.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -27,14 +32,26 @@ pub struct AreaMesh {
     corners: Vec<u32>,
 }
 
+/// The triangles of an area while they are found.
+struct Filling {
+    origin: DVec2,
+    mesh: AreaMesh,
+}
+
 impl AreaMesh {
+    /// The most points of an edge whose area is filled.
+    pub const MOST_CORNERS: usize = 5_000;
+
     /// The area within `edge`, which a line from its last point closes. It is empty if the edge
-    /// holds none.
+    /// holds none, has more than [`Self::MOST_CORNERS`] points or crosses itself too often.
     #[must_use]
     pub fn within(edge: &[DVec2]) -> Self {
         let [origin, rest @ ..] = edge else {
             return Self::default();
         };
+        if edge.len() > Self::MOST_CORNERS {
+            return Self::default();
+        }
         let near = |at: DVec2| {
             let near = (at - *origin).as_vec2();
             point(near.x, near.y)
@@ -45,21 +62,15 @@ impl AreaMesh {
             path.line_to(near(*corner));
         }
         path.end(true);
-        let mut buffers = VertexBuffers::new();
-        let vertex = |vertex: FillVertex<'_>| {
-            let [x, y] = vertex.position().to_array().map(f64::from);
-            *origin + DVec2::from_array([x, y])
+        let mut filling = Filling {
+            origin: *origin,
+            mesh: Self::default(),
         };
-        let mut output = BuffersBuilder::new(&mut buffers, vertex);
         let options = FillOptions::non_zero().with_tolerance(TOLERANCE);
-        let filled = FillTessellator::new().tessellate_path(&path.build(), &options, &mut output);
+        let filled = FillTessellator::new().tessellate_path(&path.build(), &options, &mut filling);
         match filled {
-            Ok(()) => Self {
-                points: buffers.vertices,
-                corners: buffers.indices,
-            },
-            // Only an edge with more corners than an index can name fails.
-            Err(_too_large) => Self::default(),
+            Ok(()) => filling.mesh,
+            Err(_too_many_points) => Self::default(),
         }
     }
 
@@ -71,6 +82,28 @@ impl AreaMesh {
         }
         mesh.indices.clone_from(&self.corners);
         Shape::mesh(mesh)
+    }
+}
+
+impl GeometryBuilder for Filling {
+    fn add_triangle(&mut self, a: VertexId, b: VertexId, c: VertexId) {
+        self.mesh.corners.extend([a, b, c].map(u32::from));
+    }
+}
+
+impl FillGeometryBuilder for Filling {
+    fn add_fill_vertex(
+        &mut self,
+        vertex: FillVertex<'_>,
+    ) -> Result<VertexId, GeometryBuilderError> {
+        let points = &mut self.mesh.points;
+        if points.len() == MOST_POINTS {
+            return Err(GeometryBuilderError::TooManyVertices);
+        }
+        let id = VertexId::from_usize(points.len());
+        let [x, y] = vertex.position().to_array().map(f64::from);
+        points.push(self.origin + DVec2::from_array([x, y]));
+        Ok(id)
     }
 }
 
@@ -106,5 +139,17 @@ mod tests {
         for edge in [&[][..], &[(1.0, 1.0)], &[(0.0, 0.0), (5.0, 0.0)]] {
             assert!(size(edge) < 1e-9, "{edge:?}");
         }
+    }
+
+    #[test]
+    fn an_edge_that_crosses_itself_too_often_fills_nothing() {
+        // One zigzag over another, each with this many points.
+        let half = 200;
+        let places = (0..half).map(f64::from);
+        let side = |place: f64| if place % 2.0 == 0.0 { 0.0 } else { 200.0 };
+        let down = places.clone().map(|place| (place, side(place)));
+        let across = places.map(|place| (side(place), f64::from(half) - place));
+        let edge: Vec<_> = down.chain(across).map(DVec2::from).collect();
+        assert_eq!(AreaMesh::within(&edge), AreaMesh::default());
     }
 }

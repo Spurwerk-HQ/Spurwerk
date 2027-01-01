@@ -1,6 +1,6 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2027-01-01.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
 and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
@@ -28,7 +28,10 @@ Drawn from back to front:
 3. room and benchwork outlines in `text.secondary`; a drawing object that stands for a table edge or
    for benchwork takes this colour unless it has one of its own, and keeps its place in item 5;
 4. the filled areas of drawing objects, layer by layer, in a tint: three tenths of their colour on
-   `canvas.background`, so that grid, track and words on them stay readable;
+   `canvas.background`, so that grid, track and words on them stay readable. An area is filled if its
+   edge has at most 5,000 points and does not cross itself so often that its triangles have more than
+   20,000, and the edges of all filled areas of a plan have at most 100,000 points together; further
+   areas show only their edge;
 5. track, layer by layer, and over it the lines and words of the drawing objects in the same order:
    a layer's colour is Project data (ADR-0010 rule 11); a new
    layer starts in `text.primary`, and a colour the user picks below 3:1 against
@@ -43,8 +46,13 @@ Drawn from back to front:
    heavier one in the colour of the layer. Every line of track begins and ends with half a dash, so
    that joined track goes on without a seam. The track of a plan takes at most 2,000,000 points and
    sleepers, which is about 10 km of hidden track in H0; further track is drawn roughly, with whole
-   lines of a few parts and without sleepers. The ways of placeholders have at most 20,000 dashes in a
-   view; further ones are solid;
+   lines of a few parts and without sleepers, which takes at most 500,000 points more, and after that
+   every curve is a straight line. The ways of placeholders have at most 20,000 dashes in a
+   view; further ones are solid. The lines, letters and symbols over the track take at most 250,000
+   points in a view; further ones are drawn roughly, with as many points again: straight, solid lines
+   from corner to corner, the frame of an ellipse or a text, and a filled square for a symbol. The
+   selection and what the user draws or measures (item 7) have the same room once more, so that they are
+   seen in any plan;
 6. the overlay of the active facet (§5);
 7. the selection, its handles and snap feedback (§4);
 8. the focus ring.

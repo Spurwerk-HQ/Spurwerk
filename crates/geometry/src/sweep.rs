@@ -94,8 +94,7 @@ impl Sweep {
         let way = if self.is_even() {
             chord(along, turn)
         } else {
-            let parts = parts(self.greatest_turn(), INTEGRATION_STEP);
-            integral(0.0, along, parts, |place| {
+            integral(0.0, along, self.turn_intervals(), |place| {
                 DVec2::from_angle(self.turn_at(place))
             })
         };
@@ -135,7 +134,7 @@ impl Sweep {
 
     /// The place on the curve nearest to `point`.
     pub(crate) fn nearest(&self, point: DVec2) -> f64 {
-        let samples = parts(self.greatest_turn(), SEARCH_STEP).max(LEAST_SAMPLES);
+        let samples = self.samples();
         let step = self.length / f64::from(samples);
         let place = |sample: u32| step * f64::from(sample.min(samples));
         let distance = |sample: u32| self.distance_squared(place(sample), point);
@@ -167,6 +166,32 @@ impl Sweep {
         }
         f64::midpoint(before, after)
     }
+
+    /// At how many places [`Self::nearest`] looks at most.
+    pub(crate) fn most_places_for_nearest(&self) -> u64 {
+        // The direction to a point is square to the curve at most twice per turn, and a dip is one
+        // of those places or an end.
+        let dips = parts(self.greatest_turn(), TAU).saturating_add(1);
+        // Every sample is compared with its neighbours, which takes its distance and theirs.
+        let sampled = u64::from(self.samples())
+            .saturating_add(1)
+            .saturating_mul(4);
+        sampled.saturating_add(u64::from(dips).saturating_mul(BISECTIONS.into()))
+    }
+
+    /// Of how many intervals the integral up to a place on the curve consists, if it needs one.
+    pub(crate) fn intervals(&self) -> Option<u32> {
+        (!self.is_even()).then(|| self.turn_intervals())
+    }
+
+    fn turn_intervals(&self) -> u32 {
+        parts(self.greatest_turn(), INTEGRATION_STEP)
+    }
+
+    fn samples(&self) -> u32 {
+        parts(self.greatest_turn(), SEARCH_STEP).max(LEAST_SAMPLES)
+    }
+
     fn distance_squared(&self, along: f64, point: DVec2) -> f64 {
         self.pose_at(along).position.distance_squared(point)
     }

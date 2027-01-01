@@ -5,6 +5,7 @@
 #![expect(clippy::unwrap_used, reason = "the values are fixed and valid")]
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use spwk_catalogue::api::Conductors;
 use spwk_catalogue::api::DataSource;
@@ -75,9 +76,9 @@ fn evidence(source: &str, status: EvidenceStatus) -> Evidence {
 }
 
 /// The sources of all invented articles, in the order of their keys.
-pub(crate) fn sources() -> Vec<DataSource> {
+pub(crate) fn sources() -> Vec<Arc<DataSource>> {
     let address = WebAddress::parse("https://example.com/track/overview").unwrap();
-    vec![
+    let sources = [
         DataSource {
             key: INSTRUCTIONS.to_owned(),
             kind: SourceKind::Instructions,
@@ -92,7 +93,8 @@ pub(crate) fn sources() -> Vec<DataSource> {
             edition: Some("2026".to_owned()),
             address: Some(address),
         },
-    ]
+    ];
+    sources.map(Arc::new).into()
 }
 
 fn system() -> TrackSystem {

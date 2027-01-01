@@ -12,6 +12,7 @@ pub mod api;
 
 mod annotating;
 mod beside;
+mod capacity;
 mod clipping;
 mod closing;
 mod connecting;
@@ -19,6 +20,7 @@ mod connection;
 mod cutting;
 mod dimension;
 mod drawing;
+mod drawing_lines;
 mod drawing_look;
 mod drawing_object;
 mod drawing_path;

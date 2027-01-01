@@ -16,6 +16,7 @@ use spwk_track::api::ImportedAs;
 use spwk_track::api::Insulation;
 use spwk_track::api::NewDrawing;
 use spwk_track::api::TrackBed;
+use spwk_track::api::TrackPlan;
 
 use crate::imported_vehicles::ImportedVehicle;
 
@@ -48,10 +49,10 @@ pub struct ImportedLayout {
 
 impl ImportedLayout {
     /// The most layers that an importer reads.
-    pub const MOST_LAYERS: usize = 1_000;
+    pub const MOST_LAYERS: usize = TrackPlan::MOST_LAYERS;
     /// The most figures and curves of all drawings together that an importer reads, as
-    /// [`drawn_size`](crate::api::drawn_size) counts them.
-    pub const MOST_DRAWN: usize = 1_000_000;
+    /// [`drawn_size`](crate::api::drawn_size) counts them. So many fit into a plan.
+    pub const MOST_DRAWN: usize = TrackPlan::MOST_DRAWN_PARTS;
 }
 
 impl ImportedPiece {

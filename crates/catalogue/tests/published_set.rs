@@ -3,6 +3,8 @@
 
 //! A data set of our own data and what keeps it from being used or published.
 
+use std::sync::Arc;
+
 use spwk_catalogue::api::GeometryFault;
 use spwk_catalogue::api::MeasureField;
 use spwk_catalogue::api::Measures;
@@ -29,7 +31,7 @@ fn a_whole_data_set_has_no_faults() {
 
 #[test]
 fn entries_that_contradict_each_other_are_refused() {
-    let repeated = changed(|parts| parts.sources.push(parts.sources[0].clone()));
+    let repeated = changed(|parts| parts.sources.push(Arc::clone(&parts.sources[0])));
     let expected = SetFault::RepeatedSource("instructions".to_owned());
     assert_eq!(repeated, Err(expected));
 

@@ -111,7 +111,7 @@ impl PlanCanvas {
         ui: &Ui,
         view: PlanView<'_>,
         response: &Response,
-        marks: &Marks<'_>,
+        marks: &mut Marks<'_>,
     ) {
         if self.gesture.is_some() {
             self.paint_bent(ui, view, marks);
@@ -127,7 +127,7 @@ impl PlanCanvas {
     }
 
     /// The track that a drag draws or bends.
-    pub(super) fn paint_bent(&self, ui: &Ui, view: PlanView<'_>, marks: &Marks<'_>) {
+    pub(super) fn paint_bent(&self, ui: &Ui, view: PlanView<'_>, marks: &mut Marks<'_>) {
         let drawn = self
             .gesture
             .and_then(|gesture| self.drawn(ui, view, gesture, marks.camera));
@@ -146,7 +146,7 @@ pub(super) fn paint_track(
     drawn: &DrawnTrack,
     half_width: f64,
     view: PlanView<'_>,
-    marks: &Marks<'_>,
+    marks: &mut Marks<'_>,
 ) {
     marks.outline_of_curve(&drawn.curve, half_width);
     for end in [drawn.start, drawn.end].into_iter().flatten() {

@@ -412,6 +412,6 @@ refused-no-counterpart = Nichts wurde geändert: Der Katalog hat für ein Gleiss
 refused-layer-in-use = Nichts wurde geändert: Die Ebene enthält noch Objekte, oder sie ist die einzige.
 refused-curve = Nichts wurde geändert: Kein Gleis hat diese Form.
 refused-out-of-range = Nichts wurde geändert: Ein Wert liegt außerhalb des Bereichs.
-refused-full = Nichts wurde geändert: Der Plan fasst keine weiteren Objekte.
+refused-full = Nichts wurde geändert: Der Plan ist voll.
 refused-too-many-files = Nichts wurde geändert: Das Projekt fasst höchstens 900 angehängte Dateien mit zusammen 200 MiB.
 refused-other-version = Nichts wurde geändert: Das Projekt nutzt den Artikel in einer anderen Version.

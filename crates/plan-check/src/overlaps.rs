@@ -8,7 +8,7 @@ use std::cell::Cell;
 use glam::DVec2;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
-use spwk_geometry::api::crossings;
+use spwk_geometry::api::crossings_while;
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
@@ -40,16 +40,14 @@ const END_PER_REACH: f64 = 2.0;
 /// curve longer than that many times the reach.
 const MOST_PLACES: u32 = 10_000;
 
-/// The work of one run at most. A plan of 10,000 ordinary pieces takes a small part of it.
-const MOST_WORK: u64 = 2_000 * MILLION;
+/// The work of one run at most, in units of about a nanosecond. A plan of 10,000 ordinary pieces
+/// takes a small part of it.
+const MOST_WORK: u64 = 10_000 * MILLION;
 
 const MILLION: u64 = 1_000_000;
 
-/// The work of comparing the bounds of two pieces, about a nanosecond.
+/// The work of comparing the bounds of two pieces or curves.
 const BOUNDS: u64 = 1;
-
-/// The work of comparing two curves, or a place with a curve, some microseconds at most.
-const COMPARISON: u64 = 1_000;
 
 /// Finds pairs of pieces that lie on each other other than where they follow each other.
 #[derive(Clone, Copy, Debug, Default)]
@@ -60,7 +58,8 @@ pub struct Overlaps;
 struct Track {
     piece: ObjectId,
     layer: ObjectId,
-    curves: Vec<Curve>,
+    /// The centre lines with their bounds.
+    curves: Vec<(Curve, Bounds)>,
     length: Length,
     ends: Vec<DVec2>,
     /// The bounds of its centre lines, grown by half the reach.
@@ -91,6 +90,7 @@ impl CheckRule for Overlaps {
 /// does not suffice for all.
 fn search(project: &Project, reach: f64, work: u64, report: &mut Report<'_>) {
     let pieces = project.track().pieces();
+    let pieces = pieces.take_while(|_| !report.is_outdated());
     let mut tracks: Vec<_> = pieces.filter_map(|piece| Track::of(piece, reach)).collect();
     tracks.sort_by(|one, other| {
         let (one, other) = (one.bounds.least(), other.bounds.least());
@@ -153,11 +153,14 @@ impl Effort<'_> {
         self.left.get() == 0
     }
 }
+
 impl Track {
     /// The track of `piece`, or `None` if its shape is not known.
     fn of(piece: &Piece, reach: f64) -> Option<Self> {
-        let curves = piece.curves();
-        let bounds = curves.iter().map(Curve::bounds).reduce(Bounds::union)?;
+        let curves = piece.curves().into_iter();
+        let curves: Vec<_> = curves.map(|curve| (curve, curve.bounds())).collect();
+        let bounds = curves.iter().map(|(_, bounds)| *bounds);
+        let bounds = bounds.reduce(Bounds::union)?;
         Some(Self {
             piece: piece.id,
             layer: piece.layer,
@@ -186,9 +189,12 @@ impl Track {
             .curves
             .iter()
             .flat_map(|one| other.curves.iter().map(move |other| (one, other)))
-            .take_while(|_| effort.suffices_for(COMPARISON));
+            .take_while(|_| effort.suffices_for(BOUNDS))
+            .filter(|((_, one), (_, other))| one.meets(*other));
         let mut crossed = pairs
-            .flat_map(|(one, other)| crossings(one, other))
+            .flat_map(|((one, _), (other, _))| {
+                crossings_while(one, other, |work| effort.suffices_for(work))
+            })
             .map(|crossing| crossing.position);
         crossed.find(|place| !self.follows(other, [*place; 2], effort.reach))
     }
@@ -197,16 +203,16 @@ impl Track {
     fn closest(&self, other: &Self, effort: &Effort<'_>) -> Option<DVec2> {
         let reach = effort.reach;
         let area = other.bounds.grown(reach / 2.0);
-        let places = self.curves.iter().flat_map(|curve| places(curve, reach));
+        let curves = self.curves.iter();
+        let places = curves.flat_map(|(curve, _)| places(curve, reach, effort));
         let closest = places
-            .take_while(|_| effort.suffices_for(BOUNDS))
             .filter(|place| area.contains(*place))
             .filter_map(|here| {
                 let near = other
                     .curves
                     .iter()
-                    .take_while(|_| effort.suffices_for(COMPARISON))
-                    .map(|curve| curve.nearest(here).pose.position);
+                    .take_while(|(curve, _)| effort.suffices_for(curve.work_of_nearest()))
+                    .map(|(curve, _)| curve.nearest(here).pose.position);
                 let there = near.min_by(|one, other| {
                     let distance = |there: DVec2| here.distance_squared(there);
                     distance(*one).total_cmp(&distance(*other))
@@ -231,16 +237,23 @@ impl Track {
     }
 }
 
-/// Places along `curve` at most `step` apart as far as [`MOST_PLACES`] allows, both ends included.
+/// Places along `curve` at most `step` apart as far as [`MOST_PLACES`] and `effort` allow, both ends
+/// included.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "the number of steps is positive and at most MOST_PLACES"
 )]
-fn places(curve: &Curve, step: f64) -> impl Iterator<Item = DVec2> + '_ {
+fn places<'a>(
+    curve: &'a Curve,
+    step: f64,
+    effort: &'a Effort<'_>,
+) -> impl Iterator<Item = DVec2> + 'a {
     let length = curve.length().millimetres();
     let steps = (length / step).ceil().clamp(1.0, MOST_PLACES.into()) as u32;
-    (0..=steps).map(move |index| {
+    let work = curve.work_of_place();
+    let indices = (0..=steps).take_while(move |_| effort.suffices_for(work));
+    indices.map(move |index| {
         let along = length * f64::from(index) / f64::from(steps);
         curve.pose_at(Length::from_millimetres(along)).position
     })
@@ -279,8 +292,11 @@ fn incomplete(track: &Track) -> Finding {
 
 #[cfg(test)]
 mod tests {
+    use spwk_geometry::api::Pose;
+    use spwk_geometry::api::Side;
     use spwk_project::api::Command;
     use spwk_project::api::Editor;
+    use spwk_shared_kernel::api::Angle;
 
     use super::*;
 
@@ -317,7 +333,27 @@ mod tests {
         let overlap = MessageId::new("finding-overlap");
         let incomplete = MessageId::new("finding-incomplete");
         assert_eq!(found(MOST_WORK), [overlap]);
-        assert_eq!(found(1_000 * COMPARISON), [overlap, incomplete]);
+        assert_eq!(found(MILLION), [overlap, incomplete]);
         assert_eq!(found(0), [incomplete]);
+    }
+
+    #[test]
+    fn two_long_curves_take_as_much_work_as_they_have_parts() {
+        let mut editor = Editor::new(Project::default());
+        let layer = editor.project().track().layers()[0].id;
+        for x in [0.0, 50.0] {
+            let start = Pose::new(DVec2::new(x, 0.0), Angle::ZERO);
+            let radius = Length::from_millimetres(1e5);
+            let turn = Angle::from_radians(6.0);
+            let curves = vec![Curve::arc(start, radius, Side::Left, turn).unwrap()];
+            editor
+                .execute(Command::PlaceFree { curves, layer })
+                .unwrap();
+        }
+        let mut report = Report::new(&|| false);
+        search(editor.project(), REACH, MILLION, &mut report);
+        let findings = report.into_findings();
+        let found: Vec<_> = findings.iter().map(|finding| finding.message).collect();
+        assert_eq!(found, [MessageId::new("finding-incomplete")]);
     }
 }

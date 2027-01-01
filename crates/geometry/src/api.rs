@@ -16,6 +16,7 @@ pub use crate::easement::Easement;
 pub use crate::error::GeometryError;
 pub use crate::intersection::Crossing;
 pub use crate::intersection::crossings;
+pub use crate::intersection::crossings_while;
 pub use crate::placement::Placement;
 pub use crate::pose::Pose;
 pub use crate::reach::FARTHEST;
