@@ -76,13 +76,13 @@ impl Marks<'_> {
     }
 
     /// The track that a measurement follows.
-    pub(crate) fn followed(&self, curves: &[Curve]) {
+    pub(crate) fn followed(&mut self, curves: &[Curve]) {
         let stroke = self.kit.stroke(
             LengthToken::StrokeSelectionIndicator,
             ColourToken::SelectionIndicator,
         );
         for curve in curves {
-            self.painter.add(Shape::line(self.along(curve), stroke));
+            self.line_along(curve, stroke);
         }
     }
 

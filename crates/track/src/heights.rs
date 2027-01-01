@@ -23,6 +23,9 @@ use crate::plan::TrackPlan;
 /// The most neighbours that a joint may get while the others are worked out. No track on a layout
 /// comes near it; a damaged file could, and would take hours.
 const MOST_NEIGHBOURS: usize = 200;
+/// The most links between neighbours that are made while the joints of a plan are worked out. A joint
+/// on a line takes one and a joint at a turnout three.
+const MOST_LINKS: usize = 1_000_000;
 /// The length that shorter track counts as, in millimetres.
 const SHORTEST: f64 = 1e-3;
 
@@ -105,7 +108,7 @@ impl TrackPlan {
                 }
             }
         }
-        let known = network.solved();
+        let known = network.solved(MOST_LINKS);
         let heights = places.into_iter().filter_map(|(end, place)| {
             let height = known.get(place).copied().flatten()?;
             Some((end, Length::from_millimetres(height)))
@@ -186,8 +189,11 @@ impl Network {
     /// The height of every joint in millimetres.
     ///
     /// Joints without a set height are taken out one after the other, the one with the fewest
-    /// neighbours first, and each leaves links between its neighbours that have the same effect.
-    fn solved(mut self) -> Vec<Option<f64>> {
+    /// neighbours first, and each leaves links between its neighbours that have the same effect. Once
+    /// that takes more than `most_links`, the joints that are left and those whose height follows from
+    /// them have none.
+    fn solved(mut self, most_links: usize) -> Vec<Option<f64>> {
+        let mut links_left = most_links;
         let open = (0..self.set.len()).filter(|place| self.set.get(*place) == Some(&None));
         let mut open: BTreeSet<(usize, usize)> =
             open.map(|place| (self.degree(place), place)).collect();
@@ -196,6 +202,11 @@ impl Network {
             if degree > MOST_NEIGHBOURS {
                 break;
             }
+            let needed = degree * degree.saturating_sub(1) / 2;
+            let Some(left) = links_left.checked_sub(needed) else {
+                break;
+            };
+            links_left = left;
             let links = self.links.get_mut(place).map(std::mem::take);
             let links: Vec<_> = links.unwrap_or_default().into_iter().collect();
             let total: f64 = links.iter().map(|(_, weight)| weight).sum();
@@ -305,6 +316,31 @@ mod tests {
         // The straight way measures 100, 200 and 100 mm.
         assert!(close(heights.at(end(2, 0)), 10.0));
         assert!(close(heights.at(end(4, 1)), 10.0));
+    }
+
+    #[test]
+    fn heights_are_worked_out_while_there_are_links_left() {
+        const SIDE: usize = 12;
+        const COUNT: usize = SIDE * SIDE;
+        let solved = |most_links| {
+            // A square grid of joints, where the corners at its two ends have a set height.
+            let mut network = Network::default();
+            for place in 0..COUNT {
+                let is_set = place == 0 || place + 1 == COUNT;
+                network.add(is_set.then_some(mm(10.0)));
+            }
+            for place in 0..COUNT {
+                if (place + 1) % SIDE != 0 {
+                    network.link(place, place + 1, mm(100.0));
+                }
+                if place + SIDE < COUNT {
+                    network.link(place, place + SIDE, mm(100.0));
+                }
+            }
+            network.solved(most_links).iter().flatten().count()
+        };
+        assert_eq!(solved(MOST_LINKS), COUNT);
+        assert_eq!(solved(COUNT), 2);
     }
 
     #[test]

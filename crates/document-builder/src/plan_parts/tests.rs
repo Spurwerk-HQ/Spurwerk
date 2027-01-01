@@ -16,6 +16,8 @@ use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_testkit::api::sample_layers;
 use spwk_testkit::api::sample_project;
+use spwk_track::api::DrawingShape;
+use spwk_track::api::Group;
 
 use super::*;
 use crate::plan_document::PlanNotes;
@@ -155,6 +157,65 @@ fn a_part_without_track_is_left_out() {
     let parts = drawings(&document).len() - 1;
     // The sheets between the two ends of the plan show nothing.
     assert!((4..10).contains(&parts), "{parts}");
+}
+
+/// The parts of a piece of track and of a group are only on the sheets that they reach.
+#[test]
+fn a_part_holds_only_what_reaches_it() {
+    const COUNT: u32 = 200;
+    let mut editor = Editor::new(Project::default());
+    let layer = ObjectId::FIRST;
+    let ends = |rank: u32, y: f64| [rank, rank + 1].map(|x| DVec2::new(f64::from(x) * 10.0, y));
+    let curves = (0..COUNT).map(|rank| {
+        let [from, to] = ends(rank, 0.0);
+        Curve::between(from, to).unwrap()
+    });
+    let curves: Vec<_> = curves.collect();
+    let first = Command::PlaceFree {
+        curves: curves.iter().take(1).copied().collect(),
+        layer,
+    };
+    editor.execute(first).unwrap();
+    let piece = editor.project().track().pieces().next().unwrap().id;
+    editor.execute(Command::Reshape { piece, curves }).unwrap();
+    let figures = (0..COUNT).map(|rank| DrawingShape::Line(ends(rank, 50.0)).into());
+    let shape = DrawingShape::Group(Group {
+        figures: figures.collect(),
+        imported_as: None,
+    });
+    editor.execute(Command::Annotate { shape, layer }).unwrap();
+    let document = plan(editor.project(), 1.0);
+    let drawings = drawings(&document);
+    let (_, sheets) = drawings.split_first().unwrap();
+    assert!(sheets.len() > 8, "{}", sheets.len());
+    let seen = sheets.iter().flat_map(|sheet| &sheet.shapes);
+    let seen = seen.filter_map(|shape| match shape {
+        Shape::Cutout(cutout) => Some(&cutout.shapes),
+        Shape::Stroke(_) | Shape::Area(_) | Shape::Label(_) => None,
+    });
+    let strokes = seen.flatten().filter(|shape| match shape {
+        Shape::Stroke(stroke) => stroke.ink != Ink::Grid,
+        Shape::Area(_) | Shape::Label(_) | Shape::Cutout(_) => false,
+    });
+    let count = u32::try_from(strokes.count()).unwrap();
+    assert!((2 * COUNT..3 * COUNT).contains(&count), "{count}");
+}
+
+#[test]
+fn a_plan_has_room_for_so_many_lines() {
+    let project = sample_project();
+    let shown = ShownPlan::of(&project, PlanNotes::Listed).unwrap();
+    let options = PlanOptions {
+        scale: Scale::new(10.0).unwrap(),
+        style: PlanStyle::default(),
+    };
+    let page = test_project::request().page;
+    let draw = |room: &mut Room| plan_drawing::draw(&project, &shown, page, options, room).is_ok();
+    let mut room = Room::for_plan();
+    assert!(draw(&mut room));
+    let needed = Room::for_plan().left() - room.left();
+    assert!(draw(&mut Room::of(needed)));
+    assert!(!draw(&mut Room::of(needed - 1)));
 }
 #[test]
 fn layers_are_told_apart_without_colour() {

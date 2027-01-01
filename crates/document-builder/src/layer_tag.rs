@@ -66,11 +66,11 @@ impl Sheet {
             }
         }
         for drawing in &shown.drawings {
-            if !drawing.figures().any(has_ink_of_layer) {
+            if !drawing.object.figures().any(has_ink_of_layer) {
                 continue;
             }
-            let corner = drawing.shape.bounds().least();
-            if let Some(number) = shown.layer_number(drawing.layer) {
+            let corner = drawing.bounds.least();
+            if let Some(number) = shown.layer_number(drawing.object.layer) {
                 let below = DVec2::new(half_width(number), HALF_HEIGHT + GAP);
                 shapes.extend(tag(self.place(corner) + below, number));
             }
@@ -90,7 +90,7 @@ impl Sheet {
             let mut open = vec![first];
             let mut best: Option<(f64, &ShownPiece<'_>, DVec2)> = None;
             while let Some(shown) = open.pop().and_then(|id| pieces.get(&id)) {
-                let length = main_length(shown);
+                let length = shown.main.length().millimetres();
                 if best.is_none_or(|(most, ..)| length > most)
                     && let Some(at) = self.beside(shown)
                 {
@@ -111,7 +111,7 @@ impl Sheet {
 
     /// The middle of the frame beside the middle of a piece, across from its article number.
     fn beside(&self, shown: &ShownPiece<'_>) -> Option<DVec2> {
-        let curve = shown.curves.first()?;
+        let curve = shown.main;
         let middle = curve.pose_at(Length::from_millimetres(curve.length().millimetres() / 2.0));
         if !self.shows(middle.position) {
             return None;
@@ -136,11 +136,6 @@ const fn has_ink_of_layer(figure: Figure<'_>) -> bool {
         | DrawingShape::Group(_) => false,
     };
     has_lines && figure.look.colour.is_none() && !figure.purpose.is_benchwork()
-}
-
-fn main_length(shown: &ShownPiece<'_>) -> f64 {
-    let curve = shown.curves.first();
-    curve.map_or(0.0, |curve| curve.length().millimetres())
 }
 
 /// `number` in a frame around `middle`.

@@ -768,8 +768,8 @@ refused-layer-in-use = Nothing was changed: the layer still holds objects, or it
 refused-curve = Nothing was changed: no track has this shape.
 # Toast: a value is larger or smaller than the plan can hold.
 refused-out-of-range = Nothing was changed: a value is out of range.
-# Toast: the plan cannot hold more objects, or its track would have more curves than a plan can have.
-refused-full = Nothing was changed: the plan can hold no more objects.
+# Toast: the plan cannot hold more objects or layers, or its track would have more curves than a plan can have.
+refused-full = Nothing was changed: the plan is full.
 # Toast: a file was to be attached to a note, or notes with files were pasted.
 refused-too-many-files = Nothing was changed: the Project can hold at most 900 attached files with 200 MiB in all.
 # Toast: the Project already has another version of the same article.

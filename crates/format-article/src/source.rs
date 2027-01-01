@@ -3,7 +3,9 @@
 
 //! What values rest on.
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use serde::Deserialize;
 use serde::Serialize;
@@ -36,24 +38,29 @@ pub struct SourceValue {
 /// The sources that a file lists, for its articles to look up.
 #[derive(Clone, Debug)]
 pub struct Sources<'a> {
-    list: &'a [DataSource],
-    /// The key and the place in the list of every source.
-    places: BTreeSet<(&'a str, usize)>,
+    list: &'a [Arc<DataSource>],
+    /// The place in the list of the first source with each key.
+    places: BTreeMap<&'a str, usize>,
 }
 
 impl<'a> Sources<'a> {
     /// The sources in `list`.
     #[must_use]
-    pub fn new(list: &'a [DataSource]) -> Self {
-        let keys = list.iter().map(|source| source.key.as_str());
-        let places = keys.enumerate().map(|(place, key)| (key, place)).collect();
+    pub fn new(list: &'a [Arc<DataSource>]) -> Self {
+        let mut places = BTreeMap::new();
+        for (place, source) in list.iter().enumerate() {
+            places.entry(source.key.as_str()).or_insert(place);
+        }
         Self { list, places }
     }
 
-    /// Those with one of `keys`, in the order of the list.
-    pub(crate) fn with_keys<'k>(&self, keys: impl Iterator<Item = &'k str>) -> Vec<DataSource> {
-        let of_key = |key| self.places.range((key, 0)..=(key, usize::MAX));
-        let places: BTreeSet<_> = keys.flat_map(of_key).map(|(_, place)| *place).collect();
+    /// The first with each of `keys`, in the order of the list.
+    pub(crate) fn with_keys<'k>(
+        &self,
+        keys: impl Iterator<Item = &'k str>,
+    ) -> Vec<Arc<DataSource>> {
+        let places = keys.filter_map(|key| self.places.get(key).copied());
+        let places: BTreeSet<_> = places.collect();
         let sources = places.into_iter().filter_map(|place| self.list.get(place));
         sources.cloned().collect()
     }
@@ -140,5 +147,34 @@ impl TryFrom<SourceValue> for DataSource {
             edition: value.edition.map(|edition| edition.0),
             address: address.transpose()?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn source(key: &str, title: &str) -> DataSource {
+        DataSource {
+            key: key.to_owned(),
+            kind: SourceKind::Product,
+            title: title.to_owned(),
+            edition: None,
+            address: None,
+        }
+    }
+
+    #[test]
+    fn a_key_names_one_source_however_often_it_is_listed() {
+        let list = [
+            source("b", "first"),
+            source("a", "only"),
+            source("b", "second"),
+            source("c", "not asked for"),
+        ]
+        .map(Arc::new);
+        let found = Sources::new(&list).with_keys(["a", "b", "b"].into_iter());
+        let titles = found.iter().map(|source| source.title.as_str());
+        assert_eq!(titles.collect::<Vec<_>>(), ["first", "only"]);
     }
 }

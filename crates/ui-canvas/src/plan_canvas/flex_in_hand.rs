@@ -57,7 +57,7 @@ pub(super) fn paint(
     (hand, laying): (&Hand, Laying),
     view: PlanView<'_>,
     response: &Response,
-    marks: &Marks<'_>,
+    marks: &mut Marks<'_>,
 ) {
     let camera: Camera = marks.camera;
     let snapping = feedback::snapping(ui, view, camera);

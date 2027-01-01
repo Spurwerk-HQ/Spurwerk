@@ -19,25 +19,20 @@ use spwk_geometry::api::Pose;
 use spwk_shared_kernel::api::Length;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::LinePattern;
 use spwk_theme::api::TextToken;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Frame;
 use spwk_track::api::Label;
-use spwk_track::api::LineType;
 use spwk_track::api::LineWidth;
 use spwk_track::api::Marker;
 use spwk_track::api::Note;
 
-use crate::dashes::dashes;
 use crate::look::DrawnLook;
 use crate::marks::Marks;
 
 /// How much wider a heavy line is than a usual one.
 const HEAVY: f32 = 2.0;
-/// How far a drawn curve may leave the true one, in points.
-const TOLERANCE: f32 = 0.1;
 /// The sizes in points at which the glyphs are made. Others are scaled from them, so that zooming
 /// does not make glyphs of every size.
 const GLYPH_SIZES: [f32; 4] = [8.0, 16.0, 32.0, 64.0];
@@ -49,6 +44,8 @@ const FIGURE_GAP: f64 = 0.3;
 const WRITING: [f32; 3] = [0.3, 0.5, 0.7];
 /// The free edge beside that writing as a share of the width.
 const MARGIN: f32 = 0.2;
+/// The points of the outline of a selected object.
+const OUTLINE_POINTS: usize = 4;
 /// The radius of the dot in a marker as a share of half its height.
 const DOT: f32 = 0.3;
 
@@ -59,56 +56,32 @@ enum Anchor {
     Middle,
 }
 
-/// The pattern that shows this type of line.
-const fn pattern_of(line: LineType) -> LinePattern {
-    match line {
-        LineType::Solid => LinePattern::Solid,
-        LineType::Dashed => LinePattern::Dashed,
-        LineType::Dotted => LinePattern::Dotted,
-        LineType::DashDot => LinePattern::DashDot,
-        LineType::DashDotDot => LinePattern::DashDotDot,
-        LineType::Centre => LinePattern::Centre,
-        LineType::Phantom => LinePattern::Phantom,
-    }
-}
-
 #[expect(
     clippy::cast_possible_truncation,
     reason = "the screen has no finer lengths and angles"
 )]
-const fn on_screen(value: f64) -> f32 {
+pub(crate) const fn on_screen(value: f64) -> f32 {
     value as f32
 }
 
 impl Marks<'_> {
     /// Draws the lines and the words of `shape` in this look; `figures` words the length of a
-    /// dimension line.
+    /// dimension line. Once few points are left, straight lines and a square stand for them.
     pub(crate) fn drawing(
-        &self,
+        &mut self,
         shape: &DrawingShape,
         look: DrawnLook,
         figures: impl Fn(Length) -> String,
     ) {
-        let tolerance = Length::from_millimetres(self.camera.reach(TOLERANCE));
         let colour = look.colour;
         let stroke = Stroke::new(self.width_of(look.width), colour);
-        let pattern = pattern_of(look.line).dashes().iter();
-        let pattern: Vec<_> = pattern
-            .map(|share| on_screen(share * f64::from(stroke.width)))
-            .collect();
-        for line in shape.lines(tolerance) {
-            let points = line.into_iter();
-            let points = points.map(|point| self.camera.to_screen(point, self.view));
-            let points: Vec<_> = points.collect();
-            if pattern.is_empty() {
-                self.painter.add(Shape::line(points, stroke));
-            } else {
-                let seen = dashes(&points, &pattern, self.view.expand(stroke.width));
-                let seen = seen.into_iter();
-                self.painter
-                    .extend(seen.map(|dash| Shape::line(dash.to_vec(), stroke)));
-            }
-        }
+        let Some(lines) = self.fine_lines(shape, look.line, stroke.width) else {
+            self.rough_drawing(shape, stroke);
+            return;
+        };
+        let lines = lines.into_iter();
+        self.painter
+            .extend(lines.map(|line| Shape::line(line, stroke)));
         match shape {
             DrawingShape::Dimension(dimension) => {
                 self.figures(dimension, colour, &figures(dimension.length()));
@@ -229,7 +202,10 @@ impl Marks<'_> {
     }
 
     /// The outline of a selected drawing object, as it lies after `movement`.
-    pub(crate) fn outline_of_drawing(&self, shape: &DrawingShape, movement: Placement) {
+    pub(crate) fn outline_of_drawing(&mut self, shape: &DrawingShape, movement: Placement) {
+        if !self.points.take(OUTLINE_POINTS) {
+            return;
+        }
         let stroke = self.kit.stroke(
             LengthToken::StrokeSelectionIndicator,
             ColourToken::SelectionIndicator,

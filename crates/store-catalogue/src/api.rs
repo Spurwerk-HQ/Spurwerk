@@ -17,4 +17,5 @@ pub use crate::round_trip::can_be_planned_with;
 pub use crate::round_trip::survives_writing;
 pub use crate::store::CatalogueError;
 pub use crate::store::CatalogueStore;
+pub use crate::store::DATA_SET_LIMIT;
 pub use crate::store::UnreadSet;

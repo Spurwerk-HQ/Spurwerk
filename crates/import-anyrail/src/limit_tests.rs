@@ -211,15 +211,14 @@ fn the_search_for_ways_ends_for_the_whole_plan() {
 
 #[test]
 fn the_figures_of_a_plan_have_a_limit_of_corners() {
-    // A square with an entry for each corner counts five.
-    let corners = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
-    let corners = corners.map(|[x, y]| point(x, y));
-    let mut square = colour(LINE, [0, 0, 0]);
-    square.push((Name::Points, corners.to_vec().into()));
-    let square = TestObject::new(&figure::POLYGON, square);
+    // A line with four corners counts five. Three lie at one place, so there is little to draw.
+    let corners = [0.0, 0.0, 0.0, 10.0].map(|x| point(x, 0.0));
+    let mut line = colour(LINE, [0, 0, 0]);
+    line.push((Name::Points, corners.to_vec().into()));
+    let line = TestObject::new(&figure::POLYGON, line);
     let drawings = |figures: usize| {
         let half =
-            |figures: usize| part("B-1", vec![(Name::Polygons, vec![&square; figures].into())]);
+            |figures: usize| part("B-1", vec![(Name::Polygons, vec![&line; figures].into())]);
         let layout = read(vec![half(100_000), half(figures - 100_000)], Vec::new());
         let left_out = layout.left_out.get(&LeftOut::Drawings).copied();
         (figures_of(&layout), left_out)
@@ -270,16 +269,17 @@ fn the_drawings_of_a_plan_have_a_limit_of_curves() {
     let rounded = shed_walls().with(Name::CornerRadius, 1.0);
     let drawings = |rounded_ones: usize| {
         let fields = vec![
-            (Name::Polygons, vec![&long; 49].into()),
+            (Name::Polygons, vec![&long; 24].into()),
             (Name::Rectangles, vec![&rounded; rounded_ones].into()),
         ];
         let layout = read(vec![part("B-1", fields)], Vec::new());
         let left_out = layout.left_out.get(&LeftOut::Drawings).copied();
         (figures_of(&layout), left_out)
     };
-    assert_eq!(drawings(1_111), (2 * (49 + 1_111), None));
-    assert_eq!(drawings(1_112), (2 * (49 + 1_111), Some(1)));
+    assert_eq!(drawings(1_111), (2 * (24 + 1_111), None));
+    assert_eq!(drawings(1_112), (2 * (24 + 1_111), Some(1)));
 }
+
 #[test]
 fn a_plan_has_a_limit_of_layers() {
     let name = "x".repeat(10_002);

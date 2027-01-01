@@ -15,6 +15,7 @@ use crate::bytes::Bytes;
 use crate::detail::Detail;
 use crate::line_mesh;
 use crate::line_mesh::LineMesh;
+use crate::piece_mesh::PieceMesh;
 use crate::pipelines::Pipelines;
 use crate::tile::TileKey;
 use crate::tile::TileMesh;
@@ -55,6 +56,11 @@ struct Uniforms {
 struct TileBuffers {
     /// The triangles that the buffers hold; they go with the tile.
     source: Weak<TileMesh>,
+    parts: Vec<PartBuffers>,
+}
+
+/// A part of the pieces of a tile.
+struct PartBuffers {
     centre_lines: Option<LineBuffers>,
     rails: Option<LineBuffers>,
     sleepers: Option<wgpu::Buffer>,
@@ -148,23 +154,25 @@ impl PlanGpu {
             return;
         };
         let offsets = (0..).step_by(UNIFORM_STRIDE as usize);
-        let held = offsets.zip(tiles).filter_map(|(offset, tile): (u32, _)| {
-            Some((offset, tile.detail, canvas.meshes.get(&tile.key)?))
+        let held = offsets.zip(tiles).flat_map(|(offset, tile): (u32, _)| {
+            let buffers = canvas.meshes.get(&tile.key).into_iter();
+            let parts = buffers.flat_map(|buffers| &buffers.parts);
+            parts.map(move |part| (offset, tile.detail, part))
         });
         let held: Vec<_> = held.collect();
         pass.set_pipeline(&self.pipelines.sleepers);
-        for (offset, detail, tile) in &held {
-            if let (Detail::Sleepers, Some(sleepers)) = (detail, &tile.sleepers) {
+        for (offset, detail, part) in &held {
+            if let (Detail::Sleepers, Some(sleepers)) = (detail, &part.sleepers) {
                 pass.set_bind_group(0, &canvas.tiles.group, &[*offset]);
                 pass.set_vertex_buffer(0, sleepers.slice(..));
-                pass.draw(0..CORNERS, 0..tile.sleeper_count);
+                pass.draw(0..CORNERS, 0..part.sleeper_count);
             }
         }
         pass.set_pipeline(&self.pipelines.lines);
-        for (offset, detail, tile) in &held {
+        for (offset, detail, part) in &held {
             let lines = match detail {
-                Detail::CentreLine => &tile.centre_lines,
-                Detail::Rails | Detail::Sleepers => &tile.rails,
+                Detail::CentreLine => &part.centre_lines,
+                Detail::Rails | Detail::Sleepers => &part.rails,
             };
             if let Some(lines) = lines {
                 pass.set_bind_group(0, &canvas.tiles.group, &[*offset]);
@@ -225,10 +233,22 @@ impl TileBuffers {
     fn new(device: &wgpu::Device, mesh: &Arc<TileMesh>) -> Self {
         Self {
             source: Arc::downgrade(mesh),
-            centre_lines: LineBuffers::new(device, &mesh.track.centre_lines),
-            rails: LineBuffers::new(device, &mesh.track.rails),
-            sleepers: filled(device, &mesh.track.sleepers, wgpu::BufferUsages::VERTEX),
-            sleeper_count: mesh.track.sleeper_count,
+            parts: mesh
+                .track
+                .iter()
+                .map(|part| PartBuffers::new(device, part))
+                .collect(),
+        }
+    }
+}
+
+impl PartBuffers {
+    fn new(device: &wgpu::Device, part: &PieceMesh) -> Self {
+        Self {
+            centre_lines: LineBuffers::new(device, &part.centre_lines),
+            rails: LineBuffers::new(device, &part.rails),
+            sleepers: filled(device, &part.sleepers, wgpu::BufferUsages::VERTEX),
+            sleeper_count: part.sleeper_count,
         }
     }
 }
@@ -251,13 +271,14 @@ impl LineBuffers {
     }
 }
 
-/// A buffer with this content, or `None` without any.
+/// A buffer with this content, or `None` without any or with more than the device takes.
 fn filled(
     device: &wgpu::Device,
     content: &Bytes,
     usage: wgpu::BufferUsages,
 ) -> Option<wgpu::Buffer> {
-    if content.is_empty() {
+    let size = u64::try_from(content.len()).ok()?;
+    if size == 0 || size > device.limits().max_buffer_size {
         return None;
     }
     let descriptor = wgpu::util::BufferInitDescriptor {

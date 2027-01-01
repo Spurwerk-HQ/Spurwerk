@@ -49,11 +49,7 @@ pub struct Layout {
 impl Layout {
     /// The images on the pages, in reading order.
     pub fn pictures(&self) -> impl Iterator<Item = &PlacedPicture> {
-        let items = self.pages.iter().flat_map(|page| &page.items);
-        items.filter_map(|item| match &item.mark {
-            Mark::Picture(picture) => Some(picture),
-            Mark::Text(_) | Mark::Line(_) | Mark::Area(_) => None,
-        })
+        self.pages.iter().flat_map(Page::pictures)
     }
 
     /// Whether a mark ends at the edge of a window.
@@ -79,6 +75,14 @@ impl Page {
             palette,
             items: Vec::new(),
         }
+    }
+
+    /// The images on the page, in reading order.
+    pub fn pictures(&self) -> impl Iterator<Item = &PlacedPicture> {
+        self.items.iter().filter_map(|item| match &item.mark {
+            Mark::Picture(picture) => Some(picture),
+            Mark::Text(_) | Mark::Line(_) | Mark::Area(_) => None,
+        })
     }
 }
 

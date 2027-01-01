@@ -32,6 +32,7 @@ use crate::grid_view::GridSnap;
 use crate::height_marks::HeightTexts;
 use crate::look::DrawnLook;
 use crate::marks::Marks;
+use crate::room_left::RoomLeft;
 use crate::selection::Selection;
 use crate::tool::Tool;
 
@@ -44,20 +45,23 @@ impl PlanCanvas {
         camera: Camera,
         selection: &Selection,
     ) {
-        let marks = Marks {
+        let mut marks = Marks {
             painter: ui.painter_at(response.rect),
             kit: view.kit,
             camera,
             view: response.rect,
+            points: RoomLeft::for_view(),
         };
         let held = self
             .gesture
             .and_then(|gesture| held(ui, view, gesture, camera, selection));
         let movement = held.map_or(Placement::IDENTITY, |held| held.movement);
         let seen = camera.seen(response.rect.size());
-        self.paint_insulation(view, &marks, seen);
-        self.paint_symbols(view, &marks, seen);
+        self.paint_insulation(view, &mut marks, seen);
+        self.paint_symbols(view, &mut marks, seen);
         self.paint_heights(view, &marks, seen);
+        // What the user works on is seen however much the plan holds.
+        marks.points = RoomLeft::for_view();
         for curve in view.preview {
             marks.outline_of_curve(curve, self.plan.new_half_width());
         }
@@ -91,12 +95,12 @@ impl PlanCanvas {
                 marks.label(pointer, held_text(held, view));
             }
         }
-        self.paint_hand(ui, view, response, &marks);
+        self.paint_hand(ui, view, response, &mut marks);
         match self.tool {
-            Tool::Draw => self.paint_drawn(ui, view, response, &marks),
-            Tool::Annotate(_) => self.paint_annotated(ui, view, response, &marks),
-            Tool::Measure(_) => self.paint_measurement(ui, view, response, &marks),
-            Tool::Select => self.paint_bent(ui, view, &marks),
+            Tool::Draw => self.paint_drawn(ui, view, response, &mut marks),
+            Tool::Annotate(_) => self.paint_annotated(ui, view, response, &mut marks),
+            Tool::Measure(_) => self.paint_measurement(ui, view, response, &mut marks),
+            Tool::Select => self.paint_bent(ui, view, &mut marks),
             Tool::Cut => {}
         }
         if response.has_focus()
@@ -121,7 +125,7 @@ impl PlanCanvas {
     }
 
     /// The placeholders and the drawing objects, which lie over the track.
-    fn paint_symbols(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
+    fn paint_symbols(&self, view: PlanView<'_>, marks: &mut Marks<'_>, seen: Bounds) {
         // Symbols and figures reach beyond the shape itself.
         let more = marks
             .camera
@@ -178,24 +182,30 @@ impl PlanCanvas {
     }
 
     /// The drawing object that the drag draws, or the free endpoint where a drag would begin.
-    fn paint_annotated(&self, ui: &Ui, view: PlanView<'_>, response: &Response, marks: &Marks<'_>) {
+    fn paint_annotated(
+        &self,
+        ui: &Ui,
+        view: PlanView<'_>,
+        response: &Response,
+        marks: &mut Marks<'_>,
+    ) {
         let Tool::Annotate(figure) = self.tool else {
             return;
         };
         let snapping = snapping(ui, view, marks.camera);
-        let ring = |point| {
+        let ring = |marks: &Marks<'_>, point| {
             if let Some(place) = self.caught(view, snapping, figure, point) {
                 marks.snap_ring(place);
             }
         };
         let pointer = response.hover_pos();
         if let Some(pointer) = pointer {
-            ring(marks.camera.to_plan(pointer, response.rect));
+            ring(marks, marks.camera.to_plan(pointer, response.rect));
         }
         let Some(Gesture::Annotate { figure, from, to }) = self.gesture else {
             return;
         };
-        ring(from);
+        ring(marks, from);
         let [from, to] = [from, to].map(|at| self.annotated_to(view, snapping, figure, at));
         let shape = figure.shape(from, to);
         if !shape.is_valid() {
@@ -210,7 +220,7 @@ impl PlanCanvas {
     }
 
     /// The insulated joints between the pieces that are drawn.
-    fn paint_insulation(&self, view: PlanView<'_>, marks: &Marks<'_>, seen: Bounds) {
+    fn paint_insulation(&self, view: PlanView<'_>, marks: &mut Marks<'_>, seen: Bounds) {
         let track = view.project.track();
         for connection in track.connections() {
             let insulation = connection.insulation();

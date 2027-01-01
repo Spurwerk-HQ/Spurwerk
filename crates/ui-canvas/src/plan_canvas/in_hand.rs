@@ -225,7 +225,7 @@ impl PlanCanvas {
         ui: &Ui,
         view: PlanView<'_>,
         response: &Response,
-        marks: &Marks<'_>,
+        marks: &mut Marks<'_>,
     ) {
         let Some(hand) = &self.hand else {
             return;

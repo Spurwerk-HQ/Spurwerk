@@ -115,7 +115,11 @@ impl From<&ArticleUse> for UseValue {
                     Origin::Bundled { licence } => Some(licence.as_str().into()),
                     Origin::Own | Origin::ThirdParty(_) => None,
                 },
-                sources: article.sources.iter().map(SourceValue::from).collect(),
+                sources: article
+                    .sources
+                    .iter()
+                    .map(|source| source.as_ref().into())
+                    .collect(),
                 article: Box::new(article.as_ref().into()),
             },
             ArticleUse::Embedded(article) => Self::from(&ArticleUse::of(article)),
@@ -173,7 +177,8 @@ fn embedded(
         Some(licence) => Origin::Bundled { licence: licence.0 },
         None => Origin::Own,
     };
-    let sources = sources.into_iter().map(DataSource::try_from);
+    let sources = sources.into_iter();
+    let sources = sources.map(|source| DataSource::try_from(source).map(Arc::new));
     let sources: Vec<_> = sources.collect::<Result<_, _>>()?;
     let article = article.into_article(origin, &Sources::new(&sources))?;
     if article.knows_its_sources() {

@@ -21,7 +21,9 @@ mod plan_drawing;
 mod plan_parts;
 mod plan_scale;
 mod request;
+mod room;
 mod sheet;
+mod shown_drawing;
 mod shown_plan;
 #[cfg(test)]
 mod test_project;

@@ -18,10 +18,6 @@ impl Bytes {
         self.0.len()
     }
 
-    pub(crate) const fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
     pub(crate) fn push(&mut self, value: f32) {
         self.0.extend(value.to_ne_bytes());
     }

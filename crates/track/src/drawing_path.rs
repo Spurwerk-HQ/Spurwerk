@@ -49,15 +49,18 @@ impl DrawingPath {
         Self(self.0.iter().map(|curve| curve.placed(movement)).collect())
     }
 
-    /// The points along the path, within `tolerance`.
-    pub(crate) fn line(&self, tolerance: Length) -> Vec<DVec2> {
+    /// The points along the path, within `tolerance`, or `None` if there are more than `most`.
+    pub(crate) fn line_within(&self, tolerance: Length, most: usize) -> Option<Vec<DVec2>> {
         let mut line = Vec::new();
         for curve in &self.0 {
             // The first point of a part is the last one of the part before.
             line.pop();
             line.extend(curve.polyline(tolerance));
+            if line.len() > most {
+                return None;
+            }
         }
-        line
+        Some(line)
     }
 
     /// Where the parts begin and end.
@@ -103,8 +106,9 @@ mod tests {
         assert!(!open.is_closed());
         let closed = DrawingPath::new(vec![first, second, third]).unwrap();
         assert!(closed.is_closed());
-        let line = closed.line(Length::from_millimetres(0.1));
-        assert_eq!(line.len(), 4);
+        let line = |most| closed.line_within(Length::from_millimetres(0.1), most);
+        assert_eq!(line(4).unwrap().len(), 4);
+        assert_eq!(line(3), None);
         assert!((closed.bounds().size() - DVec2::new(30.0, 40.0)).length() < 0.01);
         assert_eq!(
             DrawingPath::new(vec![first; DrawingPath::MOST_CURVES + 1]),

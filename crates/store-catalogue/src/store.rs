@@ -20,7 +20,8 @@ use crate::import_file::ImportFile;
 use crate::import_file::SIZE_LIMIT;
 use crate::import_file::Stored;
 
-pub(crate) const LIMIT: ByteLimit = ByteLimit::new(SIZE_LIMIT);
+/// The most bytes that the file of a data set may have.
+pub const DATA_SET_LIMIT: ByteLimit = ByteLimit::new(SIZE_LIMIT);
 pub(crate) const EXTENSION: &str = "json";
 
 /// Why a change of the Catalogue was not kept; the text names no path (R-NF-22).
@@ -155,7 +156,9 @@ fn file_name(id: DataSetId) -> String {
 }
 
 fn read(files: &dyn FileService, file: &FileLocation) -> Result<Stored, UnreadSet> {
-    let json = files.read(file, LIMIT).map_err(UnreadSet::Unreadable)?;
+    let json = files
+        .read(file, DATA_SET_LIMIT)
+        .map_err(UnreadSet::Unreadable)?;
     match ImportFile.read(&json) {
         Ok(opened) => {
             let name = file_name(opened.scope.import.id());

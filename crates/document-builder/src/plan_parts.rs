@@ -27,6 +27,8 @@ use crate::plan_document::alternative;
 use crate::plan_drawing;
 use crate::plan_drawing::plan_area;
 use crate::plan_scale::RATIOS;
+use crate::room::NoRoom;
+use crate::room::Room;
 use crate::sheet::EDGE;
 use crate::sheet::SCALE_BAR_ROW;
 use crate::sheet::Sheet;
@@ -52,8 +54,9 @@ pub(crate) fn blocks(
     page: PageFormat,
     options: PlanOptions,
     tiles: &[Tile],
-) -> Vec<Block> {
-    let mut blocks = overview(project, shown, page, options, tiles);
+) -> Result<Vec<Block>, NoRoom> {
+    let mut room = Room::for_plan();
+    let mut blocks = overview(project, shown, (page, options), tiles, &mut room)?;
     let legend = shown.part_legend(project, options);
     let size = part_size(page, page.legend_rows(&legend).len());
     for tile in tiles {
@@ -66,7 +69,7 @@ pub(crate) fn blocks(
         };
         let mut drawing = Drawing::new(size + 2.0 * DVec2::splat(EDGE) + DVec2::Y * SCALE_BAR_ROW);
         let mut seen = Vec::new();
-        sheet.plan(project, &part, options, &mut seen);
+        sheet.plan(project, &part, options, (&mut seen, &mut room))?;
         drawing.shapes.push(Shape::Cutout(Cutout {
             corner: sheet.origin,
             size,
@@ -90,22 +93,22 @@ pub(crate) fn blocks(
         }));
         blocks.push(Block::Legend(legend.clone()));
     }
-    blocks
+    Ok(blocks)
 }
 
 /// The whole plan on one page, with the edges and the numbers of the parts.
 fn overview(
     project: &Project,
     shown: &ShownPlan<'_>,
-    page: PageFormat,
-    options: PlanOptions,
+    (page, options): (PageFormat, PlanOptions),
     tiles: &[Tile],
-) -> Vec<Block> {
+    room: &mut Room,
+) -> Result<Vec<Block>, NoRoom> {
     let options = PlanOptions {
         scale: overview_scale(project, shown, page, options),
         ..options
     };
-    let (mut drawing, sheet) = plan_drawing::draw(project, shown, page, options);
+    let (mut drawing, sheet) = plan_drawing::draw(project, shown, page, options, room)?;
     let whole = shown.bounds(options.scale);
     for tile in tiles {
         let least = tile.cell.least().max(whole.least());
@@ -124,10 +127,10 @@ fn overview(
         caption: Some(Text::Message(MessageId::new("print-plan-overview"), ratio)),
         alternative: Alternative::Text(alternative(shown, options.scale)),
     };
-    vec![
+    Ok(vec![
         Block::Figure(figure),
         Block::Legend(shown.legend(project, options)),
-    ]
+    ])
 }
 
 /// The largest usual scale in which the whole plan fits below its caption, or else the exact one.

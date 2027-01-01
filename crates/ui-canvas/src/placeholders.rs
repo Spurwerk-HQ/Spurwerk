@@ -26,6 +26,7 @@ use crate::dashes::dashes;
 use crate::look::Input;
 use crate::look::Look;
 use crate::marks::Marks;
+use crate::marks::SYMBOL_POINTS;
 
 /// The most dashes in a view; the ways to further joints are solid.
 const MOST_DASHES: usize = 20_000;
@@ -109,14 +110,14 @@ impl Placeholder {
 
 impl Marks<'_> {
     /// Draws `placeholders`, each with dashed ways to its joints and over them a crossed square.
-    pub(crate) fn placeholders<'a>(&self, placeholders: impl Iterator<Item = &'a Placeholder>) {
+    pub(crate) fn placeholders<'a>(&mut self, placeholders: impl Iterator<Item = &'a Placeholder>) {
         placeholders.fold(MOST_DASHES, |left, placeholder| {
             left - self.placeholder(placeholder, left)
         });
     }
 
     /// Draws a placeholder with at most `most` dashes and returns how many it has.
-    fn placeholder(&self, placeholder: &Placeholder, most: usize) -> usize {
+    fn placeholder(&mut self, placeholder: &Placeholder, most: usize) -> usize {
         let mut stroke = self
             .kit
             .stroke(LengthToken::StrokeControl, ColourToken::TextPrimary);
@@ -128,15 +129,20 @@ impl Marks<'_> {
         let mut drawn = 0;
         for joint in &placeholder.stand_in.joints {
             let way = [place, self.camera.to_screen(*joint, self.view)];
-            let dashes = dashes(&way, &pattern, seen);
-            if dashes.len() > most - drawn {
+            let dashes = dashes(&way, &pattern, seen, most - drawn);
+            let dashes = dashes.filter(|dashes| self.points.fine.take(way.len() * dashes.len()));
+            if let Some(dashes) = dashes {
+                drawn += dashes.len();
+                for dash in dashes {
+                    self.painter.line_segment(dash, stroke);
+                }
+            } else if self.points.rough.take(way.len()) {
                 self.painter.line_segment(way, stroke);
-                continue;
             }
-            drawn += dashes.len();
-            for dash in dashes {
-                self.painter.line_segment(dash, stroke);
-            }
+        }
+        if !self.points.fine.take(SYMBOL_POINTS) {
+            self.rough_symbol(place, placeholder.colour);
+            return drawn;
         }
         let square = self.symbol(placeholder.stand_in.place);
         let fill = self.kit.colour(ColourToken::CanvasBackground);
@@ -180,6 +186,7 @@ mod tests {
 
     use super::*;
     use crate::camera::Camera;
+    use crate::room_left::RoomLeft;
     use crate::test_plan::with_placeholder;
 
     #[test]
@@ -189,11 +196,12 @@ mod tests {
         let placeholders = Placeholders::of(project.track(), &Look::of(&project, &kit));
         let (_, placeholder) = placeholders.open().next().unwrap();
         let view = Rect::from_min_size(Pos2::ZERO, Vec2::splat(400.0));
-        let marks = Marks {
+        let mut marks = Marks {
             painter: Painter::new(Context::default(), LayerId::background(), view),
             kit: &kit,
             camera: Camera::default(),
             view,
+            points: RoomLeft::for_view(),
         };
         let all = marks.placeholder(placeholder, MOST_DASHES);
         assert!(all > 2, "{all}");

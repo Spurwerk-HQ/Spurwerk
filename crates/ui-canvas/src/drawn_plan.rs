@@ -23,6 +23,7 @@ use spwk_track::api::TrackPoint;
 
 use crate::annotations::Annotation;
 use crate::annotations::Annotations;
+use crate::annotations::MOST_AREA_POINTS;
 use crate::keyboard::Direction;
 use crate::look::DrawnPiece;
 use crate::look::Input;
@@ -32,6 +33,7 @@ use crate::piece_mesh::PieceMesh;
 use crate::placeholders::Placeholder;
 use crate::placeholders::Placeholders;
 use crate::points_left::PointsLeft;
+use crate::room_left::RoomLeft;
 use crate::tile::TileKey;
 use crate::tile::TileMesh;
 
@@ -41,7 +43,7 @@ const HALF_WIDTH: f64 = 5.0;
 type Entry = GeomWithData<Rectangle<[f64; 2]>, ObjectId>;
 
 /// The seen objects with their places, and the triangles of the pieces.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct DrawnPlan {
     look: Look,
     pieces: BTreeMap<ObjectId, Placed>,
@@ -50,9 +52,24 @@ pub(crate) struct DrawnPlan {
     annotations: Annotations,
     placeholders: Placeholders,
     /// How finely further pieces can be drawn.
-    left: PointsLeft,
+    left: RoomLeft,
     /// The Project that all of this shows.
     shown: Option<Arc<Project>>,
+}
+
+impl Default for DrawnPlan {
+    fn default() -> Self {
+        Self {
+            look: Look::default(),
+            pieces: BTreeMap::new(),
+            tiles: BTreeMap::new(),
+            index: RTree::new(),
+            annotations: Annotations::default(),
+            placeholders: Placeholders::default(),
+            left: RoomLeft::for_track(),
+            shown: None,
+        }
+    }
 }
 
 /// A piece where it is drawn.
@@ -136,7 +153,8 @@ impl DrawnPlan {
         for key in changed {
             self.draw(key);
         }
-        self.annotations = Annotations::of(track, &self.look);
+        let left = PointsLeft::of(MOST_AREA_POINTS);
+        self.annotations.update(track, &self.look, left);
         self.placeholders = Placeholders::of(track, &self.look);
         self.shown = Some(Arc::clone(project));
     }

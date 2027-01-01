@@ -5,6 +5,7 @@
 
 use std::fs;
 use std::io;
+use std::sync::Arc;
 
 use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::Origin;
@@ -24,8 +25,8 @@ use crate::data_set;
 use crate::data_set::DataSet;
 use crate::data_set::DataSetError;
 use crate::data_set::OriginValue;
+use crate::store::DATA_SET_LIMIT;
 use crate::store::EXTENSION;
-use crate::store::LIMIT;
 
 /// Why a data set of our own data cannot be used.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
@@ -54,7 +55,8 @@ pub fn read_published(json: &[u8]) -> Result<PublishedSet, DataSetError> {
     else {
         return Err(DataSetError::Origin);
     };
-    let sources = set.sources.into_iter().map(DataSource::try_from);
+    let sources = set.sources.into_iter();
+    let sources = sources.map(|source| DataSource::try_from(source).map(Arc::new));
     let sources = sources.collect::<Result<Vec<_>, _>>();
     let sources = sources.map_err(|Invalid| {
         let message = "the address of a source is none of the web";
@@ -100,7 +102,7 @@ pub fn write_published(set: &PublishedSet) -> serde_json::Result<Vec<u8>> {
     };
     let articles = set.articles().map(AsRef::as_ref);
     let mut value = DataSet::new(set.id().into(), origin, articles);
-    let mut sources: Vec<_> = set.sources().iter().collect();
+    let mut sources: Vec<_> = set.sources().iter().map(AsRef::as_ref).collect();
     sources.sort_by_key(|source| source.key.as_str());
     value.sources = sources.into_iter().map(SourceValue::from).collect();
     let mut systems: Vec<_> = set.systems().map(AsRef::as_ref).collect();
@@ -151,7 +153,7 @@ pub fn read_published_folder(
 }
 
 fn read_file(files: &dyn FileService, file: &FileLocation) -> Result<PublishedSet, PublishedError> {
-    Ok(read_published(&files.read(file, LIMIT)?)?)
+    Ok(read_published(&files.read(file, DATA_SET_LIMIT)?)?)
 }
 
 #[cfg(test)]

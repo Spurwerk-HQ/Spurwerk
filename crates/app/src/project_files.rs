@@ -24,6 +24,7 @@ use crate::file_job::FileJob;
 use crate::file_job::FileResult;
 use crate::file_job::Start;
 use crate::file_job::VersionNote;
+use crate::file_jobs::FileJobs;
 use crate::file_problem::FileProblem;
 use crate::list_importers::ListImporters;
 use crate::log::event::Event;
@@ -52,14 +53,15 @@ pub(crate) struct FileWorker<'a> {
 }
 
 impl FileWorker<'_> {
-    /// Tells what is there at the `start`, and does the waiting jobs in their order until no more
-    /// can come.
+    /// Tells what is there at the `start`, and does the waiting jobs in the order of [`FileJobs`]
+    /// until no more can come.
     pub(crate) fn work(
         mut self,
         start: Start,
         waiting: &Receiver<FileJob>,
         done: &Sender<Message>,
     ) {
+        let mut jobs = FileJobs::new(waiting);
         let mut result = FileResult::Started(start);
         loop {
             // The program may be ending.
@@ -68,7 +70,7 @@ impl FileWorker<'_> {
                 collection: self.collection.versions(),
             };
             let _received = done.send(Message::File(Box::new(result), versions));
-            let Ok(job) = waiting.recv() else {
+            let Some(job) = jobs.next() else {
                 return;
             };
             result = self.run(job);
