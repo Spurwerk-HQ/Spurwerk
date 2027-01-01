@@ -15,7 +15,8 @@ use spwk_track::api::Support;
 use spwk_track::api::TrackBed;
 
 use crate::detail::SLEEPER_PITCH;
-use crate::points_left::PointsLeft;
+use crate::room_left::RoomLeft;
+use crate::room_left::Taken;
 use crate::track_dashes::track_dashes;
 
 /// How far the drawn lines may leave the curves, in millimetres.
@@ -30,7 +31,7 @@ const CENTRE_LINE_DASH: f64 = 6.0;
 const USUAL_GAUGE: f64 = 10.0;
 /// The most parts that one curve is drawn with.
 const MOST_PARTS: f64 = 4_096.0;
-/// The most parts of a curve once the plan has used up its points.
+/// The most parts of a curve that is drawn roughly.
 const MOST_ROUGH_PARTS: f64 = 8.0;
 
 /// What is drawn of a curve of track.
@@ -47,22 +48,33 @@ pub(crate) struct TrackCourse {
 }
 
 impl TrackCourse {
-    /// The course of `curve` and how many points it takes of `left`: fine if there are enough, else
-    /// rough, which takes none.
+    /// The course of `curve` and what it takes of `left`: fine if there are enough points, else
+    /// rough, and at last a straight line, which takes none.
     pub(crate) fn within(
-        left: &mut PointsLeft,
+        left: &mut RoomLeft,
         curve: &Curve,
         gauge: Option<f64>,
         bed: TrackBed,
-    ) -> (Self, usize) {
-        if !left.is_used_up() {
-            let fine = Self::fine(curve, gauge, bed);
-            let points = fine.points();
-            if left.take(points) {
-                return (fine, points);
+    ) -> (Self, Taken) {
+        let mut taken = Taken::default();
+        if !left.fine.is_used_up() {
+            let course = Self::fine(curve, gauge, bed);
+            taken.fine = course.points();
+            if left.fine.take(taken.fine) {
+                return (course, taken);
             }
+            taken.fine = 0;
         }
-        (Self::rough(curve, gauge, bed), 0)
+        if !left.rough.is_used_up() {
+            let course = Self::rough(curve, gauge, bed);
+            taken.rough = course.points();
+            if left.rough.take(taken.rough) {
+                return (course, taken);
+            }
+            taken.rough = 0;
+        }
+        let ends = vec![curve.start().position, curve.end().position];
+        (Self::without_gauge(vec![ends]), taken)
     }
 
     /// How many points and sleepers it has.
@@ -185,6 +197,7 @@ fn evenly(curve: &Curve, parts: f64, share: f64) -> Vec<Pose> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::points_left::PointsLeft;
 
     #[test]
     fn a_plan_without_points_left_is_drawn_roughly() {
@@ -194,18 +207,28 @@ mod tests {
             ..TrackBed::default()
         };
         for bed in [TrackBed::default(), hidden] {
-            let mut left = PointsLeft::default();
+            let mut left = RoomLeft::for_track();
             let (fine, taken) = TrackCourse::within(&mut left, &curve, Some(16.5), bed);
-            assert_eq!(fine.points(), taken);
-            assert!(taken > 1_000, "{taken}");
-            while !left.is_used_up() {
-                left.take(1_000_000);
-            }
+            assert_eq!([fine.points(), 0], [taken.fine, taken.rough]);
+            assert!(taken.fine > 1_000, "{taken:?}");
+            let mut left = RoomLeft {
+                fine: PointsLeft::of(1_000),
+                rough: PointsLeft::of(6),
+            };
+            let lines = |course: TrackCourse| {
+                let lines = [
+                    course.centre.len(),
+                    course.rails.len(),
+                    course.sleepers.len(),
+                ];
+                (lines, course.points())
+            };
             let (rough, taken) = TrackCourse::within(&mut left, &curve, Some(16.5), bed);
-            assert_eq!(taken, 0);
-            let lines = [rough.centre.len(), rough.rails.len(), rough.sleepers.len()];
-            assert_eq!(lines, [1, 2, 0]);
-            assert_eq!(rough.points(), 6);
+            assert_eq!(taken, Taken { fine: 0, rough: 6 });
+            assert_eq!(lines(rough), ([1, 2, 0], 6));
+            let (straight, taken) = TrackCourse::within(&mut left, &curve, Some(16.5), bed);
+            assert_eq!(taken, Taken::default());
+            assert_eq!(lines(straight), ([1, 1, 0], 4));
         }
     }
 }

@@ -45,6 +45,7 @@ mod pipelines;
 mod placeholders;
 mod plan_canvas;
 mod points_left;
+mod room_left;
 mod selection;
 #[cfg(test)]
 mod test_plan;
@@ -52,4 +53,3 @@ mod tile;
 mod tool;
 mod track_course;
 mod track_dashes;
-mod view_points;

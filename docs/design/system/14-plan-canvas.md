@@ -46,7 +46,8 @@ Drawn from back to front:
    heavier one in the colour of the layer. Every line of track begins and ends with half a dash, so
    that joined track goes on without a seam. The track of a plan takes at most 2,000,000 points and
    sleepers, which is about 10 km of hidden track in H0; further track is drawn roughly, with whole
-   lines of a few parts and without sleepers. The ways of placeholders have at most 20,000 dashes in a
+   lines of a few parts and without sleepers, which takes at most 500,000 points more, and after that
+   every curve is a straight line. The ways of placeholders have at most 20,000 dashes in a
    view; further ones are solid. The lines, letters and symbols over the track take at most 250,000
    points in a view; further ones are drawn roughly, with as many points again: straight, solid lines
    from corner to corner, the frame of an ellipse or a text, and a filled square for a symbol. The

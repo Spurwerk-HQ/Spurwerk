@@ -13,7 +13,8 @@ use crate::line_mesh::LineMesher;
 use crate::line_mesh::LineStyle;
 use crate::look::DrawnPiece;
 use crate::look::Look;
-use crate::points_left::PointsLeft;
+use crate::room_left::RoomLeft;
+use crate::room_left::Taken;
 use crate::track_course::EDGE;
 use crate::track_course::TrackCourse;
 
@@ -36,22 +37,17 @@ pub(crate) struct PieceMesh {
     pub(crate) sleepers: Bytes,
     pub(crate) sleeper_count: u32,
     /// How many of the points of the plan it takes.
-    pub(crate) points: usize,
+    pub(crate) points: Taken,
 }
 
 impl PieceMesh {
     /// The triangles of `drawn` relative to `origin`, as fine as `left` allows.
-    pub(crate) fn new(
-        origin: DVec2,
-        drawn: &DrawnPiece,
-        look: &Look,
-        left: &mut PointsLeft,
-    ) -> Self {
+    pub(crate) fn new(origin: DVec2, drawn: &DrawnPiece, look: &Look, left: &mut RoomLeft) -> Self {
         let mut centre_lines = LineMesher::new(origin);
         let mut rails = LineMesher::new(origin);
         let mut sleepers = Bytes::default();
         let mut sleeper_count = 0;
-        let mut points = 0;
+        let mut points = Taken::default();
         let bed = drawn.piece.bed;
         let centre_line = LineStyle {
             half_width: 0.0,
@@ -68,7 +64,7 @@ impl PieceMesh {
         let edge = gauge.and_then(|gauge| edge(bed.support, gauge, drawn, look));
         for curve in drawn.piece.curves() {
             let (course, taken) = TrackCourse::within(left, &curve, gauge, bed);
-            points += taken;
+            points.add(taken);
             for line in &course.centre {
                 centre_lines.add(line, centre_line);
             }
@@ -98,13 +94,20 @@ impl PieceMesh {
         }
     }
 
+    /// The size of its largest buffer in bytes.
+    pub(crate) fn largest_buffer(&self) -> usize {
+        let lines = [&self.centre_lines, &self.rails];
+        let lines = lines.map(|lines| lines.vertices.len().max(lines.index_bytes()));
+        lines.into_iter().fold(self.sleepers.len(), usize::max)
+    }
+
     /// Adds the triangles of a piece with the same origin.
     pub(crate) fn append(&mut self, other: &Self) {
         self.centre_lines.append(&other.centre_lines);
         self.rails.append(&other.rails);
         self.sleepers.append(&other.sleepers);
         self.sleeper_count += other.sleeper_count;
-        self.points += other.points;
+        self.points.add(other.points);
     }
 }
 

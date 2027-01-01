@@ -43,6 +43,10 @@ pub(crate) struct LineMesh {
 }
 
 impl LineMesh {
+    /// The size of the buffer for the indices in bytes.
+    pub(crate) const fn index_bytes(&self) -> usize {
+        self.indices.len() * size_of::<u32>()
+    }
     /// Adds the triangles of `other`.
     pub(crate) fn append(&mut self, other: &Self) {
         let held = u64::try_from(self.vertices.len()).unwrap_or(u64::MAX) / VERTEX_BYTES;

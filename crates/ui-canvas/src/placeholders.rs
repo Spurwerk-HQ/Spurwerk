@@ -186,8 +186,8 @@ mod tests {
 
     use super::*;
     use crate::camera::Camera;
+    use crate::room_left::RoomLeft;
     use crate::test_plan::with_placeholder;
-    use crate::view_points::ViewPoints;
 
     #[test]
     fn a_way_without_dashes_left_is_solid() {
@@ -201,7 +201,7 @@ mod tests {
             kit: &kit,
             camera: Camera::default(),
             view,
-            points: ViewPoints::default(),
+            points: RoomLeft::for_view(),
         };
         let all = marks.placeholder(placeholder, MOST_DASHES);
         assert!(all > 2, "{all}");

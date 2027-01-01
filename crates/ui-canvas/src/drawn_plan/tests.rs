@@ -69,7 +69,10 @@ fn a_plan_has_so_many_points() {
     let straight = |y: f64| Curve::between(DVec2::new(0.0, y), DVec2::new(1e5, y)).unwrap();
     let mut editor = editor_with((0..3).map(|row| straight(f64::from(row) * 50.0)).collect());
     let mut plan = DrawnPlan {
-        left: PointsLeft::of(10_000),
+        left: RoomLeft {
+            fine: PointsLeft::of(10_000),
+            ..RoomLeft::for_track()
+        },
         ..DrawnPlan::default()
     };
     let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);

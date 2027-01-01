@@ -32,9 +32,9 @@ use crate::grid_view::GridSnap;
 use crate::height_marks::HeightTexts;
 use crate::look::DrawnLook;
 use crate::marks::Marks;
+use crate::room_left::RoomLeft;
 use crate::selection::Selection;
 use crate::tool::Tool;
-use crate::view_points::ViewPoints;
 
 impl PlanCanvas {
     pub(super) fn paint_marks(
@@ -50,7 +50,7 @@ impl PlanCanvas {
             kit: view.kit,
             camera,
             view: response.rect,
-            points: ViewPoints::default(),
+            points: RoomLeft::for_view(),
         };
         let held = self
             .gesture
@@ -61,7 +61,7 @@ impl PlanCanvas {
         self.paint_symbols(view, &mut marks, seen);
         self.paint_heights(view, &marks, seen);
         // What the user works on is seen however much the plan holds.
-        marks.points = ViewPoints::default();
+        marks.points = RoomLeft::for_view();
         for curve in view.preview {
             marks.outline_of_curve(curve, self.plan.new_half_width());
         }

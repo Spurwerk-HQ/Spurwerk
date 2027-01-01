@@ -135,7 +135,7 @@ mod tests {
     use crate::camera::Camera;
     use crate::look::DrawnLook;
     use crate::points_left::PointsLeft;
-    use crate::view_points::ViewPoints;
+    use crate::room_left::RoomLeft;
 
     /// The numbers of points of the lines that draw `shape` in this type of line, with so many points
     /// left for it as it is and for a rough drawing.
@@ -148,7 +148,7 @@ mod tests {
             kit: &kit,
             camera: Camera::default(),
             view,
-            points: ViewPoints { fine, rough },
+            points: RoomLeft { fine, rough },
         };
         let mut look = DrawnLook::usual(Color32::WHITE);
         look.line = line;

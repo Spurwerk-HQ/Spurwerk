@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! How finely the track of a plan can still be drawn.
+//! A number of points that is used up as something is drawn or searched.
 
 use glam::DVec2;
 
-/// The most points of lines and sleepers of the track of a plan, enough for about 10 km of hidden
-/// track in H0.
-const MOST_POINTS: usize = 2_000_000;
-
-/// How many points what is not drawn yet can have; at first those of the track of a plan.
+/// How many points what comes next can have.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PointsLeft(usize);
 
@@ -54,12 +50,6 @@ impl PointsLeft {
     /// Gives back what a piece took that is no longer drawn.
     pub(crate) const fn give_back(&mut self, points: usize) {
         self.0 = self.0.saturating_add(points);
-    }
-}
-
-impl Default for PointsLeft {
-    fn default() -> Self {
-        Self(MOST_POINTS)
     }
 }
 

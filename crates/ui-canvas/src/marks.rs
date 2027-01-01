@@ -27,7 +27,7 @@ use spwk_track::api::Piece;
 use spwk_ui_kit::api::Kit;
 
 use crate::camera::Camera;
-use crate::view_points::ViewPoints;
+use crate::room_left::RoomLeft;
 
 /// How far a drawn outline may leave the curve, in points.
 const OUTLINE_TOLERANCE: f32 = 0.1;
@@ -46,7 +46,7 @@ pub(crate) struct Marks<'a> {
     pub(crate) kit: &'a Kit,
     pub(crate) camera: Camera,
     pub(crate) view: Rect,
-    pub(crate) points: ViewPoints,
+    pub(crate) points: RoomLeft,
 }
 
 impl Marks<'_> {
