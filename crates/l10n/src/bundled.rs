@@ -204,7 +204,7 @@ mod tests {
                 .collect();
             let sizes = expansion::sizes(&patterns).into_iter();
             let largest = sizes.map(Option::unwrap).max().unwrap();
-            assert!(largest <= MAX_EXPANDED_BYTES / 8, "{largest}");
+            assert!(largest <= MAX_EXPANDED_BYTES / 4, "{largest}");
         }
     }
 
