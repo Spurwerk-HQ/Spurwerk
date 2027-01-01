@@ -60,9 +60,6 @@ impl Default for TrackPlan {
 }
 
 impl TrackPlan {
-    /// The most curves that the ways of all pieces have together.
-    pub const MOST_CURVES: usize = 500_000;
-
     /// Puts a plan together from its parts, as a file holds them.
     ///
     /// # Errors
@@ -129,7 +126,12 @@ impl TrackPlan {
     ) -> Result<Self, Refusal> {
         self.drawings.clear();
         let layers = self.layer_ids();
+        let mut parts = 0;
         for drawing in drawings {
+            parts += drawing.part_count();
+            if parts > Self::MOST_DRAWN_PARTS {
+                return Err(Refusal::Full);
+            }
             if !layers.contains(&drawing.layer) {
                 return Err(Refusal::UnknownLayer);
             }
@@ -145,28 +147,6 @@ impl TrackPlan {
             self.drawings.insert(drawing.id, Arc::new(drawing));
         }
         Ok(self)
-    }
-
-    /// Whether the plan still holds at most [`Self::MOST_CURVES`] curves after `edit`, or no more
-    /// than before it.
-    #[must_use]
-    pub fn has_room_for(&self, edit: &Edit) -> bool {
-        let count = |piece: &Option<Arc<Piece>>| piece.as_deref().map_or(0, Piece::curve_count);
-        let changed = edit.changes().iter().filter_map(|change| match change {
-            Change::Piece { before, after, .. } => Some((count(before), count(after))),
-            Change::Drawing { .. }
-            | Change::Joined(_)
-            | Change::Parted(_)
-            | Change::Layer { .. } => None,
-        });
-        let (gone, come) = changed.fold((0, 0), |(gone, come), (before, after)| {
-            (gone + before, come + after)
-        });
-        come <= gone || self.curve_count() + come - gone <= Self::MOST_CURVES
-    }
-
-    fn curve_count(&self) -> usize {
-        self.pieces().map(|piece| piece.curve_count()).sum()
     }
 
     /// Every piece in the order of its ID.
@@ -387,7 +367,6 @@ impl TrackPlan {
 #[cfg(test)]
 mod tests {
     use glam::DVec2;
-    use spwk_geometry::api::Curve;
     use spwk_geometry::api::FARTHEST;
     use spwk_geometry::api::Placement;
     use spwk_shared_kernel::api::Angle;
@@ -413,47 +392,6 @@ mod tests {
         let joined = [Connection::new(end, end)];
         let read = TrackPlan::from_parts(plan.layers().to_vec(), pieces, joined);
         assert_eq!(read, Err(Refusal::UnknownEndpoint));
-    }
-
-    #[test]
-    fn a_plan_has_room_for_so_many_curves() {
-        let straight = |index: u32| {
-            let [from, to] = [index, index + 1].map(|x| DVec2::new(x.into(), 0.0));
-            Curve::between(from, to).unwrap()
-        };
-        let way = (0..).map(straight).take(TrackGeometry::MOST_CURVES);
-        let way: Vec<_> = way.collect();
-        let shape = TrackGeometry::new(Vec::new(), [(String::new(), vec![way])]);
-        let shape = Arc::new(shape.unwrap());
-        let plan = line_of(1);
-        let piece = |number: usize| Piece {
-            id: id(number as u64),
-            geometry: Some(Arc::clone(&shape)),
-            ..Piece::clone(plan.pieces().next().unwrap())
-        };
-        let holding =
-            |count| TrackPlan::from_parts(plan.layers().to_vec(), (1..=count).map(piece), []);
-        let most = TrackPlan::MOST_CURVES / TrackGeometry::MOST_CURVES;
-        let full = holding(most).unwrap();
-        assert_eq!(holding(most + 1), Err(Refusal::Full));
-
-        let change = |number, before, after| {
-            let mut edit = Edit::default();
-            edit.push(Change::Piece {
-                id: id(number as u64),
-                before,
-                after,
-            });
-            edit
-        };
-        let one = Arc::new(piece(most));
-        let more = change(most + 1, None, Some(Arc::new(piece(most + 1))));
-        assert!(!full.has_room_for(&more));
-        let same = change(most, Some(Arc::clone(&one)), Some(Arc::clone(&one)));
-        assert!(full.has_room_for(&same));
-        let mut swap = change(most, Some(one), None);
-        swap.append(more);
-        assert!(full.has_room_for(&swap));
     }
 
     #[test]

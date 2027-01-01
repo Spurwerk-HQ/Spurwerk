@@ -12,6 +12,7 @@ pub mod api;
 
 mod annotating;
 mod beside;
+mod capacity;
 mod clipping;
 mod closing;
 mod connecting;
