@@ -859,7 +859,8 @@ ends, which are compared to find the ways; 77 turntables with 360 ends each have
 What an importer takes over or tells of a file is shown as it is written: names and texts lose their
 control characters and the marks that change the direction of the text around them (`plain_line` and
 `plain_text` of `shared-kernel`). A version and a kind of entry that are not known are shown with an
-escape for each of these characters (`quoted`). The name of an entry that is left out is told up to 200
+escape for each of these characters (`quoted`): up to 20 characters of an XTrackCAD or an OMRIF file, and
+up to 64 bytes of the name of a class of AnyRail. The name of an entry that is left out is told up to 200
 characters.
 
 | Files | Of the whole file | Of one entry |
@@ -867,9 +868,9 @@ characters.
 | XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |
 | XTrackCAD layouts | 64 MiB also unpacked, 1,000 files in an archive, 500,000 objects, 1,000 layers, 2,000,000 curves named by the paths of all pieces, 1,000,000 figures and curves of its drawings | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
 | AnyRail plans | 32 MiB, 1,000,000 objects, 150 levels of objects in each other, 1,000 layers, 5,000,000 comparisons for the ways of all parts, 10,000 bends for which a simpler curve is looked for, 1,000,000 corners and figures that parts, lines and areas name, 1,000,000 figures and curves drawn for them, 32 MiB of names of products | 100 characters of the name of a scale, 1,000 lines, 1,000 steps, 360 ends, 10,000 curves named by its steps, points up to 10 km from the corner of the plan |
-| WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places | 200 ends |
-| OMRIF | 32 MiB, 500,000 connections, endpoints, parts and sections each, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of a route and of its ways in all positions, 64 positions from choices at several ends, 20 shown characters of an unknown version |
-| Rocrail plans | 64 MiB, 1,000,000 elements, 64 levels of elements in each other, 20 told kinds of unknown elements | 10 characters of a reference to a character, 100 of the name of an unknown element |
+| WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places, 16 characters of its version | 200 ends |
+| OMRIF | 32 MiB, 500,000 connections, endpoints, parts and sections each, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of a route and of its ways in all positions, 64 positions from choices at several ends |
+| Rocrail plans | 64 MiB, 1,000,000 elements, 64 levels of elements in each other, 20 told kinds of unknown elements | 10 bytes of a reference to a character, 100 bytes of the name of an unknown element |
 | CSV lists | 16 MiB, 200,000 records, 4,000,000 fields, 1,000 records that cannot be read | 200 fields, 64 KiB |
 
 The reader of OMRIF keeps of a list that is too long only as much as tells so, and it reads places and
