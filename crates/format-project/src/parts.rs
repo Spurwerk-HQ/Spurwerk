@@ -19,6 +19,7 @@ use crate::parts::track::TrackPart;
 
 pub(crate) mod articles;
 pub(crate) mod geometry;
+pub(crate) mod measures;
 pub(crate) mod settings;
 pub(crate) mod track;
 pub(crate) mod values;
