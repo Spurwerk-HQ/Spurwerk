@@ -524,4 +524,7 @@ blocker for the isolated trial.
 - Keep the trial on trusted finite synthetic streams. External messages,
   real records, connections and publication require separate review.
 
-Owner review of standard input is pending.
+On 1 January 2027 the owner reviewed the isolated standard input example
+at `0ec4b5c70a49522d69f983c6d5a740ffbcedc8acb13dc6b95de9661bdb4a70d7`
+and raised no objections. This completes the review of that example
+only. The wider draft.3 checklist remains open.
