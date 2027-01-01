@@ -13,7 +13,7 @@ use eframe::egui::TextureHandle;
 use eframe::egui::TextureId;
 use eframe::egui::TextureOptions;
 use spwk_attachment::api::Attachment;
-use spwk_document_layout::api::Layout;
+use spwk_document_layout::api::Page;
 use spwk_image_decoder::api::Thumbnail;
 use spwk_shared_kernel::api::ContentHash;
 
@@ -41,9 +41,9 @@ impl std::fmt::Debug for PreviewImages {
 }
 
 impl PreviewImages {
-    /// Asks for the images of `layout` that are not known and makes the others ready to be drawn.
-    pub(super) fn prepare(&mut self, context: &Context, layout: &Layout) {
-        for placed in layout.pictures() {
+    /// Asks for the images of `page` that are not known and makes the others ready to be drawn.
+    pub(super) fn prepare(&mut self, context: &Context, page: &Page) {
+        for placed in page.pictures() {
             let attachment = &placed.picture.attachment;
             let state = self.images.entry(attachment.hash()).or_insert_with(|| {
                 self.wanted.push(attachment.clone());
@@ -79,5 +79,48 @@ impl PreviewImages {
             State::Drawn(texture) => Some(texture.id()),
             State::Missing | State::Decoded(_) => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::DVec2;
+    use spwk_document::api::Picture;
+    use spwk_document_layout::api::Artifact;
+    use spwk_document_layout::api::Item;
+    use spwk_document_layout::api::Mark;
+    use spwk_document_layout::api::Owner;
+    use spwk_document_layout::api::PlacedPicture;
+    use spwk_testkit::api::sample_jpeg;
+    use spwk_testkit::api::sample_photo;
+
+    use super::*;
+
+    #[test]
+    fn only_images_of_the_shown_page_are_asked_for() {
+        let images = [sample_photo("someone"), sample_jpeg()];
+        let images = images.map(|file| Attachment::new(&file, "").unwrap());
+        let [first, second] = images.clone().map(|attachment| {
+            let picture = Picture::fitting(attachment, DVec2::ONE).unwrap();
+
+            let at = DVec2::ZERO;
+            Page {
+                items: vec![Item {
+                    owner: Owner::Artifact(Artifact::Layout),
+                    mark: Mark::Picture(PlacedPicture { at, picture }),
+                    window: None,
+                }],
+            }
+        });
+        let context = Context::default();
+        let mut shown = PreviewImages::default();
+        let mut wanted = |page| {
+            shown.prepare(&context, page);
+            shown.take_wanted()
+        };
+        let [photo, jpeg] = images;
+        assert_eq!(wanted(&first), [photo]);
+        assert_eq!(wanted(&second), [jpeg]);
+        assert_eq!(wanted(&first), []);
     }
 }
