@@ -26,7 +26,7 @@ use spwk_track::api::Support;
 use spwk_track::api::TrackBed;
 use spwk_track::api::is_height;
 
-use crate::budget::Budget;
+use crate::budget::TrackBudget;
 use crate::drawing;
 use crate::drawing::DrawingBudget;
 use crate::geometry;
@@ -66,7 +66,7 @@ pub(crate) fn layout(node: Node<'_>) -> Result<ImportedLayout, ImportError> {
         scales: BTreeMap::new(),
         gauges: BTreeMap::new(),
         with_track: BTreeMap::new(),
-        comparisons: Budget::new(PartTrack::MOST_COMPARISONS),
+        track: TrackBudget::new(),
         drawings: DrawingBudget::new(),
     };
     let mut things: Vec<_> = plan.things.iter().collect();
@@ -93,7 +93,7 @@ struct PlanLayout {
     gauges: BTreeMap<u64, usize>,
     /// Whether the parts beside joints have track.
     with_track: BTreeMap<ObjectId, bool>,
-    comparisons: Budget,
+    track: TrackBudget,
     drawings: DrawingBudget,
 }
 
@@ -130,7 +130,7 @@ impl PlanLayout {
 
     fn add_piece(&mut self, thing: &Thing<'_>, part: Node<'_>) {
         let line = thing.number;
-        let Some(track) = PartTrack::read(part, &self.joined, &mut self.comparisons) else {
+        let Some(track) = PartTrack::read(part, &self.joined, &mut self.track) else {
             self.tell(Some(line), LayoutProblemKind::Damaged);
             return;
         };

@@ -33,6 +33,29 @@ impl Budget {
     }
 }
 
+/// What the track of a plan may still take, since many parts may name the same lines, ends and
+/// steps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TrackBudget {
+    /// How often places and curves are compared.
+    pub(crate) comparisons: Budget,
+    /// For how many cubic curves a simpler one is looked for.
+    pub(crate) conversions: Budget,
+}
+
+impl TrackBudget {
+    const MOST_COMPARISONS: usize = 5_000_000;
+    /// A conversion takes up to a millisecond.
+    const MOST_CONVERSIONS: usize = 10_000;
+
+    pub(crate) const fn new() -> Self {
+        Self {
+            comparisons: Budget::new(Self::MOST_COMPARISONS),
+            conversions: Budget::new(Self::MOST_CONVERSIONS),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -31,7 +31,7 @@ use spwk_ports_interchange::api::SkippedEntry;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::is_storable_text;
 
-use crate::budget::Budget;
+use crate::budget::TrackBudget;
 use crate::geometry;
 use crate::label;
 use crate::label::TOOL;
@@ -71,7 +71,7 @@ pub(crate) fn articles(
 ) -> Result<ImportedArticles, ImportError> {
     let mut found = BTreeMap::new();
     let mut without_track = BTreeSet::new();
-    let mut budget = Budget::new(PartTrack::MOST_COMPARISONS);
+    let mut budget = TrackBudget::new();
     for thing in Plan::new(node)?.things {
         match thing.kind {
             ThingKind::Track(part) => add(&mut found, part, &mut budget),
@@ -105,7 +105,7 @@ pub(crate) fn articles(
 fn add(
     found: &mut BTreeMap<Label, Result<TrackArticle, SkipReason>>,
     part: Node<'_>,
-    budget: &mut Budget,
+    budget: &mut TrackBudget,
 ) {
     let label = Label::of(part);
     let track = if label.number.is_empty() {
@@ -136,19 +136,20 @@ fn add(
 }
 
 /// Whether both have one shape, as far as the budget allows to compare them.
-fn is_same_track(one: &TrackArticle, other: &TrackArticle, budget: &mut Budget) -> bool {
+fn is_same_track(one: &TrackArticle, other: &TrackArticle, budget: &mut TrackBudget) -> bool {
     let comparisons = |track: &TrackArticle| {
         let ends = track.geometry.endpoints().len();
         ends * (ends + track.geometry.routes().count())
     };
-    budget.spend(comparisons(one) + comparisons(other)).is_ok()
+    let work = comparisons(one) + comparisons(other);
+    budget.comparisons.spend(work).is_ok()
         && one.scale == other.scale
         && one.gauge == other.gauge
         && is_shape_of(&ImportedShape::Ways(one.geometry.clone()), &other.geometry)
         && is_shape_of(&ImportedShape::Ways(other.geometry.clone()), &one.geometry)
 }
 
-fn track(part: Node<'_>, budget: &mut Budget) -> Result<TrackArticle, SkipReason> {
+fn track(part: Node<'_>, budget: &mut TrackBudget) -> Result<TrackArticle, SkipReason> {
     if part::is_flexible(part) {
         return Err(SkipReason::Flexible);
     }
