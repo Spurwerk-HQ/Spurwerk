@@ -1,6 +1,6 @@
 # Brand
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-10.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-31.
 
 The logo, the app icon and the other brand assets of Spurwerk: what they are, how they are built
 and how they are used. The files are in [`branding/`](../../../branding/README.md) under CC BY-SA
@@ -8,6 +8,15 @@ and how they are used. The files are in [`branding/`](../../../branding/README.m
 [03](03-colour-and-themes.md) and the typeface of [04](04-typography.md).
 
 ## 1. Decisions
+
+Lead with Spurwerk. Identify the sender in the introduction or footer with “by greluc”.
+When greluc stands alone, leave at least one em clear on every side. Keep the spelling,
+lower case and product artwork. Use Flieder for the design system and Flieder UI for its
+libraries. Use `#3C1F66` for brand fields. Use the
+[mode-specific action colours](03-colour-and-themes.md#5-the-accent) from ADR-0082.
+The [handbook](https://github.com/greluc/flieder/blob/v0.11.1/brand/handbook.md) and
+[ADR-0072](../../adr/0072-flieder-brand-and-media.md) govern each medium. Logo swatches
+below belong to the approved files and stay independent of the interface tokens.
 
 Claude drafted the assets as SVG and @greluc chose them on 2026-12-09, in three rounds (O-77):
 
@@ -63,8 +72,8 @@ The logo is the symbol to the left of the wordmark:
 
 | Variant | Background | Symbol | Wordmark |
 |---|---|---|---|
-| On light | From `#ECEDEF` (`surface.window`, Light) to white | `#3C1F66` (`accent.fill`), at least 11.3:1 | `#1A1C1F` (`text.primary`, Light), at least 14.6:1 |
-| On dark | From black to `#1D1F22` (`surface.panel`, Dark) | `#8E63DB` (`accent.edge`, Dark), at least 3.9:1 | `#E8E9EB` (`text.primary`, Dark), at least 13.6:1 |
+| On light | From `#ECEDEF` to white | `#3C1F66`, at least 11.3:1 | `#1A1C1F`, at least 14.6:1 |
+| On dark | From black to `#1D1F22` | `#8E63DB`, at least 3.9:1 | `#E8E9EB`, at least 13.6:1 |
 
 - Logos are exempt from the text contrast of WCAG 2.2 (SC 1.4.3), but the wordmark still meets
   4.5:1 and the symbol 3:1 on every background of its range.
@@ -81,7 +90,7 @@ The logo is the symbol to the left of the wordmark:
 ## 6. App icon and avatar
 
 - **App icon** (`spurwerk-app-icon.svg`): a 48-unit tile with a corner radius of 10 in `#17181A`
-  (`surface.window`, Dark), the symbol in `#8E63DB` at 0.66 of its size, centred, 4.2:1 against
+ , the symbol in `#8E63DB` at 0.66 of its size, centred, 4.2:1 against
   the tile. It has no edge, so on a dark desktop it is found by its symbol.
 - The icon of each package format is made from this master when the package is built, its sizes
   checked at the source then (O-77).
@@ -106,8 +115,7 @@ this element for READMEs ("Quickstart for writing on GitHub", GitHub Docs, check
 
 ## 9. What the brand never does
 
-- It adds no colour to the palette: the violet stays the accent of [03](03-colour-and-themes.md)
-  §5.
+- Keep the logo independent of the action colour in [03](03-colour-and-themes.md) §5.
 - No gradients, shadows, outlines, glows or textures; no rotating, stretching, cropping or
   recolouring.
 - The symbol never stands in for an icon of [09](09-iconography.md) and never marks a state, a

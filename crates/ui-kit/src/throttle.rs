@@ -5,6 +5,7 @@
 
 use std::ops::Range;
 
+use eframe::egui::Align;
 use eframe::egui::AsIdSalt;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
@@ -13,6 +14,7 @@ use eframe::egui::Ui;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Live;
 use eframe::egui::accesskit::Role;
+use flieder_egui::responsive::Toolbar;
 use spwk_ports_platform::api::Marked;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
@@ -176,16 +178,34 @@ impl<'a> Throttle<'a> {
             });
         }
         let has_control = self.state.control == ThrottleControl::Full;
-        let ((speed, place), main) = ui
-            .horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space4);
-                let shown = match steered {
-                    Some(ThrottleInput::Speed(speed)) => speed,
-                    _ => self.state.speed,
+        let shown = match steered {
+            Some(ThrottleInput::Speed(speed)) => speed,
+            _ => self.state.speed,
+        };
+        let (place, input) = ui
+            .scope(|ui| {
+                let gap = kit.length(LengthToken::Space4);
+                ui.spacing_mut().item_spacing.x = gap;
+                let width = Slider::throttle_minimum(kit);
+                let room = ui.available_width();
+                let minimum = Button::new("stop", self.texts.stop).action_width(ui, kit);
+                let mut row = Toolbar::new(ui, id.with("controls"));
+                let (speed, place) = row.group(id.with("slider"), width, |ui| {
+                    let speed =
+                        ui.add_enabled_ui(has_control, |ui| self.show_speed(ui, kit, shown));
+                    (speed.inner, speed.response.rect)
+                });
+                let remaining = room - width.max(place.width()) - gap;
+                let main = if remaining >= minimum {
+                    remaining
+                } else {
+                    room
                 };
-                let speed = ui.add_enabled_ui(has_control, |ui| self.show_speed(ui, kit, shown));
-                let main = ui.vertical(|ui| self.show_main(ui, kit, id));
-                ((speed.inner, speed.response.rect), main.inner)
+                let controls = row.group(id.with("main"), main, |ui| {
+                    ui.vertical(|ui| self.show_main(ui, kit, id)).inner
+                });
+                let _layout = row.finish();
+                (place, speed.or(controls))
             })
             .inner;
         let buttons = ui.vertical(|ui| {
@@ -195,7 +215,7 @@ impl<'a> Throttle<'a> {
             functions.or(self.show_let_go(ui, kit, id))
         });
         Shown {
-            input: speed.or(main).or(buttons.inner),
+            input: input.or(buttons.inner),
             speed: place,
             buttons: buttons.response.rect,
         }
@@ -209,13 +229,22 @@ impl<'a> Throttle<'a> {
         Some(ThrottleInput::Speed(to_step(chosen)))
     }
 
-    /// Adds the readout, the direction and the stop.
+    /// Adds the readout and stop before the direction controls.
     fn show_main(&self, ui: &mut Ui, kit: &Kit, id: Id) -> Option<ThrottleInput> {
         let style = (TextToken::Speed, ColourToken::ThrottleReadout);
         text::paragraph(ui, kit, id.with("readout"), self.texts.readout, style);
         let style = (TextToken::NumberCaption, ColourToken::TextSecondary);
         text::paragraph(ui, kit, id.with("step"), self.texts.step, style);
 
+        let can_stop = self.state.control != ThrottleControl::None;
+        let stop = ui.add_enabled_ui(can_stop, |ui| {
+            let response = Button::new("stop", self.texts.stop).show(ui, kit);
+            if response.gained_focus() {
+                response.scroll_to_me(Some(Align::Center));
+            }
+            response.clicked()
+        });
+        let stop = stop.inner.then_some(ThrottleInput::Stop);
         let has_control = self.state.control == ThrottleControl::Full;
         let turned = ui.add_enabled_ui(has_control, |ui| {
             let present = self.state.direction;
@@ -229,11 +258,6 @@ impl<'a> Throttle<'a> {
             let direction = ThrottleDirection::ALL.get(chosen)?;
             Some(ThrottleInput::Turn(*direction))
         });
-        let can_stop = self.state.control != ThrottleControl::None;
-        let stop = ui.add_enabled_ui(can_stop, |ui| {
-            Button::new("stop", self.texts.stop).show(ui, kit).clicked()
-        });
-        let stop = stop.inner.then_some(ThrottleInput::Stop);
         stop.or(turned.inner)
     }
 
@@ -246,7 +270,7 @@ impl<'a> Throttle<'a> {
             role: Role::Group,
             name: self.texts.functions,
         };
-        let gap = kit.length(LengthToken::Space1);
+        let gap = kit.length(LengthToken::Space2);
         group.show(ui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::splat(gap);
             let mut switched = None;
@@ -269,7 +293,7 @@ impl<'a> Throttle<'a> {
         let mut start = 0;
         let mut taken = 0.0;
         for (index, function) in self.functions.iter().enumerate() {
-            let width = Button::new(index, &function.label).width(ui, kit);
+            let width = ToggleButton::new(index, &function.label).width(ui, kit);
             if index > start && taken + width > room {
                 rows.push(start..index);
                 start = index;
@@ -313,11 +337,13 @@ impl ThrottleNotice<'_> {
             let (_, place) = ui.allocate_space(Vec2::splat(kit.length(side)));
             match self.kind {
                 ThrottleNoticeKind::Warning => {
+                    kit.protect(ui.painter(), place, ColourToken::StatusWarning);
                     let colour = kit.colour(ColourToken::StatusWarning);
                     let centre = place.center();
                     SafetySymbol::Warning.paint(ui.painter(), kit, centre, side, colour);
                 }
                 ThrottleNoticeKind::Error => {
+                    kit.protect(ui.painter(), place, ColourToken::StatusError);
                     let colour = kit.colour(ColourToken::StatusError);
                     mark::paint(ui.painter(), kit, place, Mark::Error, colour);
                 }

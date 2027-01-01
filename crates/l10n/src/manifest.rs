@@ -10,6 +10,7 @@ use spwk_shared_kernel::api::TomlTooDeep;
 use spwk_shared_kernel::api::check_toml_depth;
 use spwk_shared_kernel::api::is_blank;
 use spwk_shared_kernel::api::is_plain_line;
+use unic_langid::LanguageIdentifier;
 
 use crate::convention::Conventions;
 use crate::error;
@@ -24,8 +25,8 @@ use crate::pack::CatalogueFile;
 /// The name of the manifest in every language pack.
 pub const MANIFEST_NAME: &str = "language.toml";
 
-/// The version of the manifest that this program knows.
-const SCHEMA: u32 = 1;
+/// The version of the format that the program reads.
+const PACK_SCHEMA: u32 = 1;
 
 /// What `language.toml` says about a language.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -72,11 +73,11 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, LanguageError> {
         error::at_line(MANIFEST_NAME, line, LanguageProblem::ManifestTooDeep)
     })?;
     let format: Format = read(text)?;
-    if format.schema != SCHEMA {
+    if format.schema != PACK_SCHEMA {
         return Err(wrong(text, "a language pack of schema 1"));
     }
     let manifest: Manifest = read(text)?;
-    if !is_tag(&manifest.tag) {
+    if !is_tag(&manifest.tag) || !is_usual(&manifest.tag) {
         return Err(wrong_tag(text));
     }
     if manifest.fallback.len() > MAX_FALLBACKS || !manifest.fallback.iter().all(|tag| is_tag(tag)) {
@@ -84,7 +85,7 @@ pub(crate) fn parse(text: &str) -> Result<Manifest, LanguageError> {
     }
     if ![&manifest.native_name, &manifest.english_name]
         .into_iter()
-        .all(|name| !is_blank(name) && is_plain_line(name, MAX_NAME_CHARS))
+        .all(|name| is_shown(name))
     {
         return Err(wrong(text, "names of 1 to 64 characters in one line"));
     }
@@ -114,10 +115,21 @@ fn read<T: DeserializeOwned>(text: &str) -> Result<T, LanguageError> {
     })
 }
 
+/// Whether `name` shows something and can be shown as it is.
+fn is_shown(name: &str) -> bool {
+    !is_blank(name) && is_plain_line(name, MAX_NAME_CHARS)
+}
+
 /// Whether `tag` has the characters of a language tag and can name a folder on every platform.
 fn is_tag(tag: &str) -> bool {
     let is_part = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-';
     tag.len() <= MAX_NAME_CHARS && tag.bytes().all(is_part) && is_portable(tag)
+}
+
+/// Whether `tag` is a language tag in its usual form.
+fn is_usual(tag: &str) -> bool {
+    let parsed = tag.parse::<LanguageIdentifier>();
+    parsed.is_ok_and(|parsed| parsed == tag)
 }
 
 /// The refusal of a manifest whose tag is none.

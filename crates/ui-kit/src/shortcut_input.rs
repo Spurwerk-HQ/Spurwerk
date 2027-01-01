@@ -63,16 +63,24 @@ pub(crate) fn pressed(
     if is_modifier(key) {
         return None;
     }
+    Some(binding(key, held, platform))
+}
+
+pub(crate) fn binding(
+    key: PressedKey,
+    held: HeldModifiers,
+    platform: Platform,
+) -> Result<Shortcut, ShortcutError> {
     let is_control = platform == Platform::MacOs && held.ctrl;
     let Some(key) = known(key).filter(|_| !is_control) else {
-        return Some(Err(ShortcutError::UnknownKey));
+        return Err(ShortcutError::UnknownKey);
     };
     let modifiers = Modifiers {
         primary: held.command,
         shift: held.shift,
         alt: held.alt,
     };
-    Some(Shortcut::new(modifiers, key))
+    Shortcut::new(modifiers, key)
 }
 
 /// The key that egui replaced with a clipboard event.

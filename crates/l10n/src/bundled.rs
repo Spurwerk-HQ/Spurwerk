@@ -114,6 +114,9 @@ pub(crate) fn packs() -> Result<Vec<Pack>, LanguageError> {
 }
 
 #[cfg(test)]
+mod flieder;
+
+#[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
     use std::collections::BTreeSet;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod indexed;
+
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -177,7 +179,10 @@ fn the_nodes_are_a_grid_of_rows_and_cells() {
     let cell = harness.get_by_role_and_label(Role::GridCell, "10 mm");
     let cell = cell.accesskit_node();
     assert_eq!(cell.data().is_selected(), Some(true));
-    assert_eq!(cell.data().position_in_set(), Some(2));
+    assert_eq!(cell.data().position_in_set(), Some(1));
+    assert_eq!(row.data().position_in_set(), Some(1));
+    let first = harness.get_by_role_and_label(Role::GridCell, "Track 0");
+    assert_eq!(first.accesskit_node().data().position_in_set(), Some(0));
     harness.get_by_role_and_label(Role::ColumnHeader, "Name, sorted");
     harness.get_by_role_and_label(Role::ColumnHeader, "Length");
 }
@@ -240,6 +245,12 @@ fn the_current_cell_stays_with_its_object_after_sorting() {
     harness.state_mut().is_reversed = true;
     harness.run();
     assert_eq!(current(&harness).as_deref(), Some("Track 1"));
+    let cell = harness.get_by_role_and_label(Role::GridCell, "Track 1");
+    let position = harness.state().row_of(1);
+    assert_eq!(
+        cell.accesskit_node().data().position_in_set(),
+        Some(position)
+    );
 }
 
 #[test]
@@ -319,7 +330,10 @@ fn a_long_table_asks_only_for_the_rows_in_view() {
     let mut harness = table(100_000);
     enter(&mut harness, &[Key::End]);
     assert_eq!(current(&harness).as_deref(), Some("Track 99999"));
-    let last = harness.get_by_label("Track 99999").rect();
+    let last = harness.get_by_label("Track 99999");
+    assert_eq!(last.accesskit_node().data().position_in_set(), Some(99_999));
+    assert_eq!(last.accesskit_node().data().size_of_set(), Some(100_000));
+    let last = last.rect();
     let above = harness.get_by_label("Track 99998").rect();
     assert!((last.top() - above.bottom()).abs() < 0.01);
     assert!(last.bottom() <= harness.ctx.content_rect().bottom() + 0.5);

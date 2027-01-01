@@ -19,11 +19,7 @@ use spwk_theme::api::InstalledTheme;
 #[cfg(feature = "desktop")]
 use spwk_theme::api::Pack as ThemePack;
 #[cfg(feature = "desktop")]
-use spwk_theme::api::PackSource as ThemeSource;
-#[cfg(feature = "desktop")]
 use spwk_theme::api::ThemeError;
-#[cfg(feature = "desktop")]
-use spwk_theme::api::TokenFile;
 
 use crate::start_error::StartError;
 
@@ -36,7 +32,7 @@ const LANGUAGES: PackShape = PackShape {
 #[cfg(feature = "desktop")]
 const THEMES: PackShape = PackShape {
     endings: &["toml"],
-    files: spwk_theme::api::MAX_TOKEN_FILES + 1,
+    files: 1,
     file_size: ByteLimit::new(spwk_theme::api::MAX_FILE_BYTES as u64),
 };
 
@@ -52,6 +48,10 @@ pub(crate) enum PackRefusal {
     /// The folder has another name than the pack.
     #[error("the folder must be called {0}")]
     WrongFolder(String),
+    /// A profile ID cannot be used as a portable folder name.
+    #[cfg(feature = "desktop")]
+    #[error("the profile needs a portable folder name")]
+    ForbiddenName,
     /// A file of a language pack is wrong.
     #[error(transparent)]
     Language(#[from] LanguageError),
@@ -84,6 +84,7 @@ pub(crate) fn languages(data_root: &DataRoot, problems: &mut Vec<StartError>) ->
 pub(crate) fn themes(
     data_root: &DataRoot,
     default: &InstalledTheme,
+    bundled: &[InstalledTheme],
     problems: &mut Vec<StartError>,
 ) -> Vec<InstalledTheme> {
     let refused = |name, refusal| StartError::ThemePack { name, refusal };
@@ -95,7 +96,7 @@ pub(crate) fn themes(
         refused,
         problems,
     );
-    let (themes, unusable) = spwk_theme::api::install(default, packs);
+    let (themes, unusable) = spwk_theme::api::install(default, bundled, packs);
     problems.extend(
         unusable
             .into_iter()
@@ -157,17 +158,12 @@ fn language(name: &str, files: &[PackFile]) -> Result<LanguagePack, PackRefusal>
 /// Reads the theme in the folder `name`, which has to be its ID.
 #[cfg(feature = "desktop")]
 fn theme(name: &str, files: &[PackFile]) -> Result<ThemePack, PackRefusal> {
-    let (manifest, others) = split(files, spwk_theme::api::MANIFEST_NAME)?;
-    let token_files: Vec<_> = others
-        .map(|file| TokenFile {
-            name: &file.name,
-            text: &file.text,
-        })
-        .collect();
-    let pack = ThemePack::parse(&ThemeSource {
-        manifest,
-        token_files: &token_files,
-    })?;
+    let (profile, _) = split(files, spwk_theme::api::MANIFEST_NAME)?;
+    let pack = ThemePack::parse(profile)?;
+    let path = format!("{name}/{}", spwk_theme::api::MANIFEST_NAME);
+    if name.starts_with('.') || !spwk_ports_storage::api::is_portable_path(&path) {
+        return Err(PackRefusal::ForbiddenName);
+    }
     check_folder(name, &pack.manifest().id)?;
     Ok(pack)
 }

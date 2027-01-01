@@ -349,8 +349,10 @@ impl SafetyView {
     ) -> Option<SafetyAction> {
         let is_power_clicked = stop_view::with_control(kit, translator, &self.stop, |control| {
             let gap = spwk_ui_kit::api::safety_gap(kit);
+            let power = self.least_power_width(ui, kit, translator);
+            let control = control.fit(ui, kit, power);
             let beside = ui.available_width() - gap - control.width(ui, kit);
-            let places = if self.least_power_width(ui, kit, translator) <= beside {
+            let places = if power <= beside {
                 SafetyPlaces::Beside
             } else {
                 SafetyPlaces::Below
@@ -436,35 +438,42 @@ const fn next(state: PowerState) -> TrackPower {
 }
 
 fn power_label(state: PowerState, translator: &Translator) -> PowerLabel {
-    let (full, short) = match state {
+    let (full, short, compact) = match state {
         PowerState::Off => (
             MessageId::new("track-power-off"),
+            MessageId::new("track-power-off-short"),
             MessageId::new("track-power-off-short"),
         ),
         PowerState::On => (
             MessageId::new("track-power-on"),
             MessageId::new("track-power-on-short"),
+            MessageId::new("track-power-on-short"),
         ),
         PowerState::SwitchingOn => (
             MessageId::new("track-power-switching-on"),
             MessageId::new("track-power-switching-on-short"),
+            MessageId::new("track-power-switching-on-compact"),
         ),
         PowerState::SwitchingOff => (
             MessageId::new("track-power-switching-off"),
             MessageId::new("track-power-switching-off-short"),
+            MessageId::new("track-power-switching-off-compact"),
         ),
         PowerState::PartlyOn => (
             MessageId::new("track-power-partly-on"),
             MessageId::new("track-power-partly-on-short"),
+            MessageId::new("track-power-partly-on-compact"),
         ),
         PowerState::Unknown => (
             MessageId::new("track-power-unknown"),
             MessageId::new("track-power-unknown-short"),
+            MessageId::new("track-power-unknown-compact"),
         ),
     };
     PowerLabel {
         full: translator.text(full).into_owned(),
         short: translator.text(short).into_owned(),
+        compact: translator.text(compact).into_owned(),
     }
 }
 

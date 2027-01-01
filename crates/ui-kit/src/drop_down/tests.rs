@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Event;
+use eframe::egui::Key;
+use eframe::egui::Modifiers;
+use eframe::egui::accesskit::HasPopup;
+use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::Node;
@@ -117,9 +122,9 @@ fn the_selected_state_follows_the_focus() {
         (Key::ArrowDown, "Buffer"),
         (Key::ArrowUp, "24612 right"),
         (Key::End, "Curve"),
-        (Key::ArrowDown, "Curve"),
+        (Key::ArrowDown, "24611 left"),
         (Key::Home, "24611 left"),
-        (Key::ArrowUp, "24611 left"),
+        (Key::ArrowUp, "Curve"),
     ];
     for (key, label) in steps {
         harness.key_press(key);
@@ -193,6 +198,9 @@ fn a_click_chooses_and_a_click_outside_closes() {
     assert!(is_open(&harness));
     let corner = harness.ctx.content_rect().max - vec2(1.0, 1.0);
     harness.drag_at(corner);
+    harness.run();
+    assert!(is_open(&harness));
+    harness.drop_at(corner);
     harness.run();
     assert!(!is_open(&harness));
     assert_eq!(*harness.state(), 4);

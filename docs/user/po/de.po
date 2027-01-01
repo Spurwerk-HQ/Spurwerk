@@ -60,6 +60,18 @@ msgid "This guide comes with the program and works without an internet connectio
 msgstr "Dieses Handbuch wird mit dem Programm geliefert und funktioniert ohne Internetverbindung. Spurwerk sendet nichts über das Netz, und das Handbuch auch nicht."
 
 #: src/index.md
+msgid "Open _Appearance_ to choose colours for this page. _System_ follows your browser on screen. Under _Print colours_, _Light_ starts each page on white paper. You can also choose _Dark_, _Dark high contrast_ or _Light high contrast_. The screen colours stay the same. For a dark PDF, choose _Dark_ before saving."
+msgstr "Öffne *Darstellung*, um die Farben für diese Seite zu wählen. *System* folgt am Bildschirm deinem Browser. Unter *Druckfarben* ist *Hell* für weißes Papier voreingestellt. Du kannst auch *Dunkel*, *Dunkel mit hohem Kontrast* oder *Hell mit hohem Kontrast* wählen. Die Bildschirmfarben bleiben dabei gleich. Wähle für eine dunkle PDF vor dem Speichern *Dunkel*."
+
+#: src/index.md
+msgid "Use Tab to move between groups and the arrow keys to change a choice. Without confirmed touch, _Automatic_ uses _Comfortable_. With touch it uses _Touch_. On mixed devices you can choose _Compact_ or _Comfortable_ under _Control size_. Under _Page layout_, _A4 portrait_ is selected by default. Choose _A4 landscape_ for wide tables. These settings work without JavaScript. Check the orientation in print preview."
+msgstr "Wechsle mit der Tabulatortaste zwischen den Gruppen und ändere die Auswahl mit den Pfeiltasten. Ohne erkannte Touch-Eingabe gilt *Automatisch · Komfortabel*, bei Touch *Automatisch · Touch*. Bei gemischter Eingabe kannst du unter *Bediengröße* auch *Kompakt* oder *Komfortabel* wählen. Unter *Seitenformat* ist *A4 Hochformat* voreingestellt. Wähle für breite Tabellen *A4 Querformat*. Diese Einstellungen funktionieren ohne JavaScript. Prüfe die Ausrichtung in der Druckvorschau."
+
+#: src/index.md
+msgid "The choices above apply only to the open page. You can also [set the control size in Spurwerk](languages.md#control-size)."
+msgstr "Die Auswahl oben gilt nur für die geöffnete Seite. Du kannst auch [die Größe der Bedienelemente in Spurwerk ändern](languages.md#control-size)."
+
+#: src/index.md
 msgid "You want to"
 msgstr "Du möchtest"
 
@@ -452,6 +464,14 @@ msgid "The main window has a menu bar at the top, a tab for each workspace below
 msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
+msgid "On Windows and Linux, Tab reaches the menu bar in one step in the tab order. F10 or the left Alt key also takes you there. If you open a menu with a click or tap, select a command before pressing Enter. Escape takes you back to the previous focus when you leave the menu."
+msgstr "Unter Windows und Linux hat die Menüleiste einen Platz in der Tab-Reihenfolge. Du erreichst sie auch mit F10 oder der linken Alt-Taste. Wenn du ein Menü per Klick oder Berührung öffnest, wähle vor dem Drücken der Eingabetaste einen Befehl aus. Wenn du das Menü mit Esc verlässt, kehrt der Fokus an die vorherige Stelle zurück."
+
+#: src/workbench.md
+msgid "In standard drop-down lists, press Down on the last option to reach the first. Press Up on the first option to reach the last. To dismiss the list without choosing an option, press Escape or click and release outside it."
+msgstr "In normalen Auswahllisten springst du mit der Pfeiltaste nach unten vom letzten zum ersten Eintrag. Mit der Pfeiltaste nach oben kommst du vom ersten zum letzten Eintrag. Mit Esc oder einem vollständigen Klick außerhalb der Liste schließt du sie ohne Auswahl."
+
+#: src/workbench.md
 msgid "Workspaces"
 msgstr "Arbeitsbereiche"
 
@@ -632,8 +652,8 @@ msgid "Arrange the panels"
 msgstr "Die Panels anordnen"
 
 #: src/workbench.md
-msgid "Every panel has a header with its title and a button for its menu."
-msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü."
+msgid "Every panel has a header with its title and a button for its menu. If a workspace or panel tab shows a short title or just its icon, rest the pointer on it to read the full title."
+msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü. Zeigt ein Reiter eines Arbeitsbereichs oder Panels nur einen kurzen Titel oder sein Symbol, halte den Mauszeiger darauf, um den vollständigen Titel zu lesen."
 
 #: src/workbench.md
 msgid "**Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go."
@@ -662,6 +682,10 @@ msgstr "Einem Panel ein eigenes Fenster geben"
 #: src/workbench.md
 msgid "Choose _Float_ in the menu of the panel, for example to show it on a second monitor. Close the window to bring the panel back into the main window. A floating window belongs to its workspace and is hidden while you work in another one."
 msgstr "Wähle im Menü des Panels _Eigenes Fenster_, zum Beispiel um es auf einem zweiten Monitor zu zeigen. Schließe das Fenster, um das Panel ins Hauptfenster zurückzuholen. Ein eigenes Fenster gehört zu seinem Arbeitsbereich und ist ausgeblendet, solange du in einem anderen arbeitest."
+
+#: src/workbench.md
+msgid "Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader."
+msgstr "Mit den Pfeiltasten wechselst du zwischen Tabellenzellen. Ob du die Zeilennummer und die Gesamtzahl der Zeilen hörst, hängt von deinem System und deinem Screenreader ab."
 
 #: src/workbench.md
 msgid "Screen readers cannot read a floating window yet. Keep panels in the main window if you use one."
@@ -710,6 +734,10 @@ msgstr "Einen Fahrregler hinzufügen"
 #: src/driving.md
 msgid "Enter the address of a locomotive in the field _Locomotive address_ and press Enter or choose _Drive_. Add a throttle for every locomotive that you want to drive. All of them work at the same time."
 msgstr "Gib die Adresse einer Lokomotive in das Feld _Lokadresse_ ein und drücke die Eingabetaste oder wähle _Fahren_. Füge für jede Lokomotive, die du fahren willst, einen Fahrregler hinzu. Alle arbeiten gleichzeitig."
+
+#: src/driving.md
+msgid "In a narrow panel, scroll below the speed control to find the speed, _Stop_ and the direction buttons."
+msgstr "Scrolle in einem schmalen Panel unter den Geschwindigkeitsregler. Dort findest du die Geschwindigkeit, _Halt_ und die Richtungstasten."
 
 #: src/driving.md
 msgid "Drive a locomotive"
@@ -828,6 +856,10 @@ msgid "Open the panel _Accessories_. Enter the address of a turnout, a signal or
 msgstr "Öffne das Panel _Zubehör_. Gib die Adresse einer Weiche, eines Signals oder eines anderen Zubehörs in das Feld _Zubehöradresse_ ein und drücke die Eingabetaste oder wähle _Hinzufügen_. Wähle dann _Gerade_ oder _Abzweig_. Bei einem Signal bedeutet _Gerade_ Fahrt und _Abzweig_ Halt."
 
 #: src/driving.md
+msgid "If the panel is narrow, _Diverging_ appears below _Straight_."
+msgstr "In einem schmalen Panel steht _Abzweig_ unter _Gerade_."
+
+#: src/driving.md
 msgid "The line above the buttons shows the position that the command station has reported, not the one that you chose. Until the command station answers, it shows both. If no answer comes within three seconds, the position is unknown."
 msgstr "Die Zeile über den Tasten zeigt die Stellung, die die Zentrale gemeldet hat, nicht die, die du gewählt hast. Bis die Zentrale antwortet, zeigt sie beide. Kommt innerhalb von drei Sekunden keine Antwort, ist die Stellung unbekannt."
 
@@ -852,8 +884,8 @@ msgid "An input is _Occupied_, _Free_ or _Unknown_. It is unknown until the comm
 msgstr "Ein Eingang ist _Besetzt_, _Frei_ oder _Unbekannt_. Er ist unbekannt, bis die Zentrale ihn gemeldet hat, und wieder, nachdem die Verbindung verloren ging. Ein unbekanntes Gleis kann besetzt sein."
 
 #: src/driving.md
-msgid "Type in the field _Filter feedback_ to see only some of the rows, for example _occupied_ or _1.3_. Click the title of a column to sort by it. Click it again to reverse the order."
-msgstr "Tippe in das Feld _Rückmeldungen filtern_, um nur einige Zeilen zu sehen, zum Beispiel _besetzt_ oder _1.3_. Klicke auf den Titel einer Spalte, um danach zu sortieren. Klicke noch einmal darauf, um die Reihenfolge umzukehren."
+msgid "Use the search field with the magnifying glass to filter the list. In _Filter feedback_, type _occupied_ or _1.3_, for example. Click a column title to sort the list. Click it again to reverse the order."
+msgstr "Mit dem Suchfeld mit der Lupe filterst du die Liste. Gib in _Rückmeldungen filtern_ zum Beispiel _besetzt_ oder _1.3_ ein. Klicke auf einen Spaltentitel, um die Liste zu sortieren. Klicke erneut darauf, um die Reihenfolge umzukehren."
 
 #: src/driving.md
 msgid "See the messages on a connection"
@@ -866,6 +898,10 @@ msgstr "Das Panel _Protokollmonitor_ listet auf, was Spurwerk an die Zentrale se
 #: src/driving.md
 msgid "Spurwerk records messages only while the panel is in view and _Record_ is on, and keeps the last 5,000. If messages come too fast, a row says how many are missing. The commands of the emergency stop do not appear, because they take a path of their own."
 msgstr "Spurwerk zeichnet Nachrichten nur auf, solange das Panel zu sehen und _Aufzeichnen_ an ist, und behält die letzten 5.000. Kommen Nachrichten zu schnell, sagt eine Zeile, wie viele fehlen. Die Befehle des Nothalts erscheinen nicht, weil sie einen eigenen Weg nehmen."
+
+#: src/driving.md
+msgid "Use _Filter messages_ beside the magnifying glass to narrow the list."
+msgstr "Grenze die Liste mit _Nachrichten filtern_ neben der Lupe ein."
 
 #: src/driving.md
 msgid "_Save…_ writes all recorded messages into a CSV file that you choose, also those that the filter hides. The file holds the names of your connections and what you switched and drove, but no passwords and no keys."
@@ -902,6 +938,22 @@ msgstr "den Stecker oder den Schalter der Stromversorgung der Gleise."
 #: src/safety.md
 msgid "Try it before the first train runs. Never leave a layout alone while the track power is on."
 msgstr "Probiere es aus, bevor der erste Zug fährt. Lass eine Anlage nie allein, solange die Gleisspannung eingeschaltet ist."
+
+#: src/safety.md
+msgid "Use the emergency stop in a small window"
+msgstr "Den Nothalt in einem kleinen Fenster bedienen"
+
+#: src/safety.md
+msgid "When space is tight and the system text is very large, _Emergency stop_ reads _Stop_. The _Track power_ control shows a short status such as _On_ or _Off_. Both controls keep the full text size. Assistive technology still receives their full names."
+msgstr "Bei wenig Platz und sehr großer Systemschrift steht auf der Taste _Nothalt_ nur _Halt_. Für die _Gleisspannung_ siehst du eine kurze Zustandsangabe wie _Ein_ oder _Aus_. Beide Bedienelemente behalten die volle Schriftgröße. Hilfsmittel wie Screenreader erhalten weiterhin die vollständigen Namen."
+
+#: src/safety.md
+msgid "Pressing _Stop_ triggers the emergency stop immediately. Pressing it again never releases the stop. The band below the button shows whether the command stations have confirmed the stop. In a narrow band, this status, its symbol and the _Release_ button stay in view. Choose _Release_ only when the layout is safe again."
+msgstr "Der Nothalt wird ausgelöst, sobald du _Halt_ drückst. Erneutes Drücken hebt ihn nie auf. Der Balken unter der Taste zeigt, ob die Zentralen den Nothalt bestätigt haben. Auch im schmalen Balken bleiben dieser Status, sein Symbol und die Taste _Lösen_ sichtbar. Wähle _Lösen_ erst, wenn die Anlage wieder sicher ist."
+
+#: src/safety.md
+msgid "Scroll through _Stop details_ to read the cause of the stop, the reports from each command station and any warnings. Press Tab until you reach _Stop details_, or use F6 to reach _Release_ and then press Shift+Tab. Once _Stop details_ has focus, use Page Up and Page Down to scroll."
+msgstr "Scrolle in den _Nothaltmeldungen_, um die Ursache des Nothalts, die Meldungen der einzelnen Zentralen und alle Warnungen zu lesen. Wechsle mit Tab zu den _Nothaltmeldungen_ oder gehe mit F6 zu _Lösen_ und drücke dann Umschalt+Tab. Haben die _Nothaltmeldungen_ den Fokus, blätterst du mit Bild auf und Bild ab."
 
 #: src/safety.md
 msgid "What the emergency stop cannot do"
@@ -1068,12 +1120,12 @@ msgid "**A version for testing saved the file:** such versions, whose number has
 msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren Nummer eine Endung wie `-beta.1` hat, öffnen nur Dateien, die sie selbst gespeichert haben."
 
 #: src/languages.md
-msgid "Choose language, theme and scale"
-msgstr "Sprache, Theme und Skalierung wählen"
+msgid "Choose language, theme, scale and control size"
+msgstr "Sprache, Theme, Skalierung und Größe der Bedienelemente wählen"
 
 #: src/languages.md
-msgid "On the tab _General_, choose the language, the theme or the scale."
-msgstr "Wähle auf dem Tab _Allgemein_ die Sprache, das Theme oder die Skalierung."
+msgid "On the tab _General_, choose the language, theme, scale or control size."
+msgstr "Wähle auf dem Tab *Allgemein* die Sprache, das Theme, die Skalierung oder die Größe der Bedienelemente."
 
 #: src/languages.md
 msgid "A change takes effect at once and is kept for the next start."
@@ -1084,12 +1136,60 @@ msgid "**Language:** English and German come with the program. Every language is
 msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
 
 #: src/languages.md
-msgid "**Theme:** the colours of the program."
-msgstr "**Theme:** die Farben des Programms."
+msgid "**Theme** starts with _System_. Spurwerk follows the light or dark setting of your system and uses _Dark_ if there is no preference. When the system requests high contrast, Spurwerk uses a high-contrast theme. On Windows it takes the colours from your contrast theme. If a safety symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background just behind it. For fixed colours, choose _Dark_, _Light_, _Dimmed_, _High contrast dark_ or _High contrast light_. Your choice stays in effect when system colours change. The primary button is lime in Dark and violet in Light and both high contrast themes. Moving focus keeps the button width steady. Dimmed and personal themes keep their own colours. With system contrast enabled, the pointer highlights the whole check box including its label."
+msgstr "**Theme** steht anfangs auf *System*. Spurwerk folgt der hellen oder dunklen Darstellung deines Systems. Ohne Vorgabe verwendet es *Dunkel*. Fordert das System hohen Kontrast an, verwendet Spurwerk ein Kontrastdesign. Unter Windows übernimmt es die Farben deines Kontrastdesigns. Ist ein Sicherheitssymbol auch mit der Ersatzfarbe schwer zu erkennen, hinterlegt Spurwerk nur dieses Symbol mit einer kontrastreichen Fläche. Für feste Farben wählst du *Dunkel*, *Hell*, *Gedimmt*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell*. Deine Wahl bleibt bei Änderungen der Systemfarben erhalten. Die Schaltfläche für die Hauptaktion ist in Dunkel limettengrün und in Hell sowie in beiden Kontrastdesigns violett. Beim Fokuswechsel bleibt die Breite der Schaltfläche gleich. Gedimmt und persönliche Themes behalten ihre eigenen Farben. Bei aktivem Systemkontrast hebt der Mauszeiger das gesamte Kontrollkästchen samt Beschriftung hervor."
 
 #: src/languages.md
-msgid "**Scale:** the size of everything in the window, from 80 % to 200 %."
-msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %."
+msgid "**Profile mode** appears below _Theme_ when you choose a personal profile. _Profile default_ uses the profile's own settings. The other choices use its _Dark_, _Light_, _High contrast dark_ or _High contrast light_ palette. Press Tab to reach the list, Space to open it and the arrows to move. Enter applies the mode. Escape keeps the previous choice. Choosing a different profile resets the mode to _Profile default_."
+msgstr "**Profilmodus** erscheint unter *Theme*, wenn du ein persönliches Profil wählst. *Profilvorgabe* übernimmt die Einstellungen des Profils. Du kannst auch seine Farbpalette *Dunkel*, *Hell*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell* wählen. Mit Tab erreichst du die Liste, mit der Leertaste öffnest du sie und mit den Pfeiltasten bewegst du dich darin. Die Eingabetaste übernimmt den Modus. Escape behält die bisherige Auswahl bei. Wählst du ein anderes Profil, wechselt sein Modus zur *Profilvorgabe*."
+
+#: src/languages.md
+msgid "**Scale** changes the size of everything in the window from 80 % to 200 %. With any theme, Spurwerk also follows the text size, text cursor width and reduced motion settings that your system reports. On macOS, only the light or dark setting is available to this version."
+msgstr "**Skalierung** ändert die Größe aller Elemente im Fenster von 80 % bis 200 %. Bei jedem Theme übernimmt Spurwerk zusätzlich die vom System gemeldeten Einstellungen für Textgröße, Breite der Schreibmarke und reduzierte Bewegung. Unter macOS steht dieser Version nur die helle oder dunkle Darstellung zur Verfügung."
+
+#: src/languages.md
+msgid "If personal colours make a safety symbol hard to see, Spurwerk uses colours from the base theme. The same notice lists the affected colours and tells you how many other colour pairs have too little contrast."
+msgstr "Sind Sicherheitssymbole mit deinen eigenen Farben schwer zu erkennen, verwendet Spurwerk Farben aus dem Basis-Theme. Derselbe Hinweis nennt die ersetzten Farben und die Anzahl weiterer Farbpaare mit zu geringem Kontrast."
+
+#: src/languages.md
+msgid "Control size"
+msgstr "Größe der Bedienelemente"
+
+#: src/languages.md
+msgid "Find _Control size_ just after _Scale_. Press Tab to reach the selected size. The arrow keys move the focus. Press Enter to apply the new size. Spurwerk keeps your choice for the next start. If it cannot read the saved size, it uses _Automatic_."
+msgstr "Du findest *Größe der Bedienelemente* direkt nach *Skalierung*. Mit der Tabulatortaste erreichst du die gewählte Größe. Die Pfeiltasten bewegen den Fokus. Mit der Eingabetaste übernimmst du die neue Größe. Spurwerk speichert deine Wahl für den nächsten Start. Kann es die gespeicherte Größe nicht lesen, verwendet es *Automatisch*."
+
+#: src/languages.md
+msgid "_Automatic_ shows which size applies. On Windows, Spurwerk checks which pointing devices the system reports. If it reports only a mouse, a pen or both, you see _Automatic · Comfortable_. You can also choose _Compact_, _Comfortable_ or _Touch_. Narrowing the window never selects _Compact_ for you."
+msgstr "*Automatisch* zeigt die jeweils gültige Größe an. Unter Windows prüft Spurwerk, welche Zeigegeräte das System meldet. Meldet es ausschließlich eine Maus, einen Stift oder beides, siehst du *Automatisch · Komfortabel*. Du kannst auch *Kompakt*, *Komfortabel* oder *Touch* wählen. Ein schmaleres Fenster schaltet nie von selbst auf *Kompakt* um."
+
+#: src/languages.md
+msgid "Without confirmed touch, _Automatic_ uses _Comfortable_. With a touchscreen you see _Automatic · Touch_. If you also use a mouse or pen, you can choose _Compact_ or _Comfortable_. With touch alone, Spurwerk keeps your choice and uses _Touch_ until a precise device is available again."
+msgstr "Ohne erkannte Touch-Eingabe gilt *Automatisch · Komfortabel*. Mit Touchscreen siehst du *Automatisch · Touch*. Wenn du auch eine Maus oder einen Stift benutzt, kannst du *Kompakt* oder *Komfortabel* wählen. Bei reiner Touch-Eingabe merkt sich Spurwerk deine Wahl und verwendet *Touch*, bis wieder ein präzises Zeigegerät verfügbar ist."
+
+#: src/languages.md
+msgid "The minimum target sizes and gaps below are in logical pixels. Scaling can make them larger on screen."
+msgstr "Die folgenden Mindestgrößen der Bedienflächen und die Abstände sind in logischen Pixeln angegeben. Durch die Skalierung können sie auf dem Bildschirm größer erscheinen."
+
+#: src/languages.md
+msgid "_Comfortable_ gives you targets of 36 with a gap of 8."
+msgstr "*Komfortabel* bietet Bedienflächen von 36 mit einem Abstand von 8."
+
+#: src/languages.md
+msgid "_Compact_ uses 32 for standard action buttons, switches and search fields, and 28 for other controls, with a gap of 6."
+msgstr "*Kompakt* verwendet 32 für normale Aktionsschaltflächen, Schalter und Suchfelder sowie 28 für andere Bedienelemente. Der Abstand beträgt 6."
+
+#: src/languages.md
+msgid "_Touch_ gives you targets of 48 with a gap of 12."
+msgstr "*Touch* bietet Bedienflächen von 48 mit einem Abstand von 12."
+
+#: src/languages.md
+msgid "A line along the bottom of a toggle button shows that it is on. Press Space or Enter to switch it on or off."
+msgstr "Eine Linie am unteren Rand zeigt an, dass ein Umschaltknopf eingeschaltet ist. Mit der Leertaste oder der Eingabetaste schaltest du ihn ein oder aus."
+
+#: src/languages.md
+msgid "Context menus keep the target height for your chosen size. The gap between entries is always 4."
+msgstr "In Kontextmenüs bleiben die Bedienflächen so hoch wie bei der gewählten Größe. Der Abstand zwischen den Einträgen beträgt immer 4."
 
 #: src/languages.md
 msgid "Add a language"
@@ -1110,6 +1210,10 @@ msgstr "Ein Theme hinzufügen"
 #: src/languages.md
 msgid "Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again."
 msgstr "Lege den Ordner des Themes in den Ordner `themes` deines Datenordners und starte Spurwerk neu."
+
+#: src/languages.md
+msgid "If your theme uses the same ID as a bundled theme, Spurwerk reports the conflict and skips your theme. Your files stay unchanged."
+msgstr "Hat dein Theme dieselbe Kennung wie ein mitgeliefertes Theme, meldet Spurwerk den Konflikt und überspringt dein Theme. Deine Dateien bleiben unverändert."
 
 #: src/languages.md
 msgid "A theme cannot hide what keeps a layout safe. If the emergency stop, track power, errors, occupied track or signals would be hard to see or to tell apart with its colours and sizes, Spurwerk uses those of the theme it is based on and says so in the settings."

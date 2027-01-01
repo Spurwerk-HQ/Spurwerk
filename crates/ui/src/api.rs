@@ -39,6 +39,7 @@ pub use crate::help::Guide;
 pub use crate::help::GuideFailure;
 pub use crate::help::GuideState;
 pub use crate::help::GuideTopic;
+pub use crate::look::PlatformLooks;
 pub use crate::message_desk::MessageDesk;
 pub use crate::message_desk::MonitorEntry;
 pub use crate::message_desk::NotedMessage;
@@ -112,12 +113,9 @@ pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<(), W
     let has_x11 = setup.has_x11;
     let mut workbench = Workbench::new(setup, Platform::current())?;
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
-    let mut viewport = ViewportBuilder::default()
+    let viewport = ViewportBuilder::default()
         .with_title(TITLE)
         .with_min_inner_size(min_size);
-    if let Some(place) = workbench.window_place() {
-        viewport = viewport.with_inner_size(Vec2::from(place.size) * workbench.zoom());
-    }
     let mut options = NativeOptions {
         viewport,
         renderer: Renderer::Wgpu,
@@ -125,6 +123,11 @@ pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<(), W
         ..NativeOptions::default()
     };
     prepare_event_loop(&mut options, &mut workbench, has_x11);
+    if let Some(place) = workbench.window_place() {
+        options.viewport = options
+            .viewport
+            .with_inner_size(Vec2::from(place.size) * workbench.zoom());
+    }
     eframe::run_native(
         TITLE,
         options,
@@ -163,8 +166,10 @@ fn prepare_event_loop(
     has_x11: fn() -> bool,
 ) {
     let display = Display::for_process(workbench.display_path(), has_x11);
-    if display == Display::NoX11 {
-        workbench.note_missing_x11();
+    match display {
+        Display::Wayland => {}
+        Display::NoX11 => workbench.note_missing_x11(),
+        Display::X11 | Display::X11Session => workbench.take_text_out_of_display(),
     }
     options.event_loop_builder = display.event_loop_builder();
 }

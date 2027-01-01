@@ -12,6 +12,8 @@ use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 use spwk_theme::api::ColourToken;
@@ -44,7 +46,7 @@ struct OpenMenu {
 impl MenuButton<'_> {
     /// Adds the button to `ui` and returns the command that the user chose.
     pub(crate) fn show(self, ui: &mut Ui, kit: &Kit) -> Option<CommandId> {
-        let size = Vec2::splat(kit.length(LengthToken::SizeControl));
+        let size = Vec2::splat(kit.length(LengthToken::SizeTargetMin));
         let (_, rect) = ui.allocate_space(size);
         let button = ui.interact(rect, self.id, Sense::click());
         let open = opened(ui, &button, state::take(ui, self.id));
@@ -85,9 +87,12 @@ impl MenuButton<'_> {
             node.set_has_popup(HasPopup::Menu);
             node.set_expanded(is_open);
         });
+        let layout = ControlLayout::new(ui, ControlRole::Toolbar);
+        let surface = layout.surface(button.rect);
         if is_open || button.hovered() {
             let fill = kit.colour(ColourToken::SurfaceHover);
-            ui.painter().rect_filled(button.rect, 0.0, fill);
+            ui.painter().rect_filled(surface, 0.0, fill);
+            crate::hover::paint_outline(ui, kit, surface);
         }
         let colour = kit.colour(ColourToken::TextPrimary);
         mark::paint(ui.painter(), kit, button.rect, Mark::More, colour);

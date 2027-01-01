@@ -3,14 +3,19 @@
 
 //! The panels of the workspace that is shown.
 
+use crate::command::Command;
+use eframe::egui::Align;
+use eframe::egui::Memory;
 use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::vec2;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::LengthToken;
+use spwk_theme::api::TextToken;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Tabs;
+use spwk_ui_kit::api::WorkspaceIcon;
 
 use crate::docking::docks::DockContext;
 use crate::docking::docks::DockEvents;
@@ -24,11 +29,57 @@ use crate::operation_view::OperationView;
 use crate::preferences::FloatingNotice;
 use crate::safety::SafetyView;
 use crate::workbench::Workbench;
+use crate::workspace::Workspace;
 
 /// The least height of a panel with a table, in heights of a row.
 const TABLE_PANEL_ROWS: f32 = 10.0;
 
+/// Reserves the toolbar, a stop action, two lines of status and one work target.
+pub(super) fn needs_tool_scroll(ui: &Ui, kit: &Kit) -> bool {
+    let control = kit.length(LengthToken::SizeControl);
+    let status = kit.theme().text_style(TextToken::Caption).line_height.get();
+    let safety = kit.length(LengthToken::SizeSafetyMin);
+    let gap = kit.length(LengthToken::Space2);
+    ui.available_height() < 3.0 * control + safety + 2.0 * status + 3.0 * gap
+}
+
+fn workspace_icon(task: Workspace) -> WorkspaceIcon {
+    match task {
+        Workspace::Plan => WorkspaceIcon::Measure,
+        Workspace::Simulate => WorkspaceIcon::Record,
+        Workspace::Build => WorkspaceIcon::Layers,
+        Workspace::Manage => WorkspaceIcon::Grid,
+        Workspace::Operate => WorkspaceIcon::Settings,
+    }
+}
+
 impl Workbench {
+    /// Keeps the non-safety tools reachable below the fixed controls at large text sizes.
+    pub(super) fn scrolled_tools(
+        &mut self,
+        ui: &mut Ui,
+        monitors: &dyn Fn() -> Vec<Monitor>,
+        safety: &SafetyView,
+        command: &mut Option<Command>,
+    ) -> DockEvents {
+        let control = self.kit.length(LengthToken::SizeControl);
+        let gap = self.kit.length(LengthToken::Space2);
+        let height = ui.available_height().max(4.0 * (control + gap));
+        ScrollArea::vertical()
+            .id_salt("workbench-tools")
+            .min_scrolled_height(0.0)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_height(height);
+                if self.platform_menus.is_none() {
+                    *command = self.menu_bar(ui).or(*command);
+                }
+                self.safety.show_status(ui, &self.kit, &self.translator);
+                self.workspace_tabs(ui, monitors, safety)
+            })
+            .inner
+    }
+
     /// The workspaces as tabs with the panels of the one that is shown; returns what the user did
     /// in them and in the floating windows.
     pub(super) fn workspace_tabs(
@@ -49,6 +100,12 @@ impl Workbench {
             .collect();
         let names: Vec<_> = names.iter().map(AsRef::as_ref).collect();
         let shown = self.workspaces.iter().position(|one| *one == self.shown);
+        let icons: Vec<_> = self
+            .workspaces
+            .iter()
+            .copied()
+            .map(workspace_icon)
+            .collect();
         let label = translator.text(MessageId::new("workspaces"));
         let is_modal = self.has_dialog();
         let has_notice = self.floating_notice != NoticeState::Closed;
@@ -105,12 +162,23 @@ impl Workbench {
         };
         let docks = &mut self.docks;
         let mut events = DockEvents::default();
-        let chosen = Tabs::new("workspaces", &label, &names).show(
-            ui,
-            &self.kit,
-            shown.unwrap_or_default(),
-            |ui, _| events = docks.show(ui, context, &mut fill),
-        );
+        let control = kit.length(LengthToken::SizeControl);
+        let gap = kit.length(LengthToken::Space2);
+        let inset = kit.length(LengthToken::Space3);
+        let least = control + gap + control + 2.0 * inset + control;
+        let height = ui.available_height().max(least);
+        let chosen = ScrollArea::vertical()
+            .min_scrolled_height(control)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_height(height);
+                Tabs::new("workspaces", &label, &names)
+                    .workspace(&icons, &self.title)
+                    .show(ui, kit, shown.unwrap_or_default(), |ui, _| {
+                        events = docks.show(ui, context, &mut fill);
+                    })
+            })
+            .inner;
         if let Some(workspace) = chosen.and_then(|index| self.workspaces.get(index)) {
             self.shown = *workspace;
         }
@@ -150,7 +218,32 @@ impl Workbench {
 
 /// Draws `content` into `ui` with a scroll bar where it is higher.
 fn scrolled(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
-    ScrollArea::vertical().show(ui, content);
+    let pane = ui.available_rect_before_wrap();
+    let clipped = !ui.clip_rect().contains_rect(pane);
+    let view = ScrollArea::vertical()
+        .min_scrolled_height(pane.height())
+        .show(ui, |ui| {
+            content(ui);
+            let focus = ui.memory(Memory::focused);
+            if let Some(focused) = focus.and_then(|id| ui.read_response(id))
+                && focused.gained_focus()
+                && focused.layer_id == ui.layer_id()
+                && ui.min_rect().contains(focused.rect.center())
+                && !ui.clip_rect().contains_rect(focused.rect)
+            {
+                // egui centres on the clipped height before the outer scroll reveals the pane.
+                let offset = (ui.clip_rect().height() - pane.height()) / 2.0;
+                ui.scroll_to_rect(
+                    focused.rect.translate(vec2(0.0, offset)),
+                    Some(Align::Center),
+                );
+                return clipped;
+            }
+            false
+        });
+    if view.inner {
+        ui.scroll_to_rect(view.inner_rect, Some(Align::Center));
+    }
 }
 
 /// Fills a panel with `content`, whose table scrolls by itself; the panel scrolls only where it is

@@ -1,4 +1,4 @@
-# Drive trains
+# Drive trains {#drive-trains}
 
 The panels *Throttles*, *Accessories*, *Feedback* and *Protocol monitor* in the workspace *Operate* work
 through a command station. Choose one by its title. This version of Spurwerk cannot connect to a
@@ -10,6 +10,8 @@ command station yet, so the panels are still without a function. Before you driv
 Enter the address of a locomotive in the field *Locomotive address* and press Enter or choose
 *Drive*. Add a throttle for every locomotive that you want to drive. All of them work at the same
 time.
+
+In a narrow panel, scroll below the speed control to find the speed, *Stop* and the direction buttons.
 
 ## Drive a locomotive {#drive}
 
@@ -55,6 +57,8 @@ Open the panel *Accessories*. Enter the address of a turnout, a signal or anothe
 field *Accessory address* and press Enter or choose *Add*. Then choose *Straight* or *Diverging*. For
 a signal, *Straight* means proceed and *Diverging* means stop.
 
+If the panel is narrow, *Diverging* appears below *Straight*.
+
 The line above the buttons shows the position that the command station has reported, not the one that
 you chose. Until the command station answers, it shows both. If no answer comes within three seconds,
 the position is unknown.
@@ -72,8 +76,9 @@ RailCom has detected. *Input 1.3* is the third input of the first feedback modul
 An input is *Occupied*, *Free* or *Unknown*. It is unknown until the command station has reported it,
 and again after the connection was lost. An unknown track can be occupied.
 
-Type in the field *Filter feedback* to see only some of the rows, for example *occupied* or *1.3*. Click
-the title of a column to sort by it. Click it again to reverse the order.
+Use the search field with the magnifying glass to filter the list. In *Filter feedback*,
+type *occupied* or *1.3*, for example. Click a column title to sort the list. Click it
+again to reverse the order.
 
 ## See the messages on a connection {#protocol-monitor}
 
@@ -84,6 +89,8 @@ counted in seconds since Spurwerk started. Choose a message to read it in full b
 Spurwerk records messages only while the panel is in view and *Record* is on, and keeps the last 5,000. If
 messages come too fast, a row says how many are missing. The commands of the emergency stop do not
 appear, because they take a path of their own.
+
+Use *Filter messages* beside the magnifying glass to narrow the list.
 
 *Save…* writes all recorded messages into a CSV file that you choose, also those that the filter hides.
 The file holds the names of your connections and what you switched and drove, but no passwords and no

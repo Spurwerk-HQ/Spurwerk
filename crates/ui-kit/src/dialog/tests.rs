@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod shared;
+
 use eframe::egui::Event;
 use eframe::egui::Modifiers;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
+use eframe::egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 
 use super::*;
+use crate::button::Button;
 use crate::drop_down::DropDown;
 use crate::emergency_stop_control::EmergencyStopControl;
+use crate::platform::Platform;
 use crate::safety_row::SafetyPlaces;
 use crate::safety_row::show_safety_row;
 use crate::tabs::Tabs;
@@ -337,6 +342,23 @@ fn the_emergency_stop_does_not_cancel() {
     harness.key_press_modifiers(Modifiers::SHIFT, Key::Escape);
     harness.run();
     assert!(harness.state().is_open);
+}
+
+#[test]
+fn confirming_a_list_choice_leaves_the_dialog_open() {
+    let mut harness = window(Platform::Windows, export);
+    press(&mut harness, Key::Tab);
+    for change in [false, true] {
+        press(&mut harness, Key::Enter);
+        assert!(harness.query_by_role(Role::ListBox).is_some());
+        if change {
+            press(&mut harness, Key::ArrowDown);
+        }
+        press(&mut harness, Key::Enter);
+        assert!(harness.query_by_role(Role::ListBox).is_none());
+        assert!(harness.state().is_open);
+        assert_eq!(harness.state().outcomes, []);
+    }
 }
 
 #[test]

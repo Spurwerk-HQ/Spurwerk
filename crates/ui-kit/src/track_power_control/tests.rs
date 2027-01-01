@@ -44,6 +44,7 @@ fn label(state: PowerState) -> PowerLabel {
     PowerLabel {
         full: format!("Power: {short}"),
         short: short.to_owned(),
+        compact: short.to_owned(),
     }
 }
 

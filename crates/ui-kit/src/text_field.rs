@@ -7,15 +7,14 @@ use eframe::egui::AsIdSalt;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
 use eframe::egui::Key;
-use eframe::egui::Response;
-use eframe::egui::TextBuffer;
 use eframe::egui::Ui;
+
+use flieder_egui::inputs::Edit;
 
 use crate::field;
 use crate::keys;
 use crate::kit::Kit;
 use crate::state;
-use crate::text_line::TextLine;
 
 /// What the user can do with the value of a field.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -86,6 +85,15 @@ impl<'a> TextField<'a> {
     /// Escape goes back to `value`.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: &str) -> Option<String> {
         let id = ui.make_persistent_id(self.key);
+        if self.access == FieldAccess::ReadOnly {
+            let mut field = Edit::new(id, self.label).error(self.error);
+            if let Some(hint) = self.hint {
+                field = field.hint(hint);
+            }
+            let response = field.read_only(ui, value);
+            crate::focus::reveal_input(ui, &response);
+            return None;
+        }
         ui.vertical(|ui| {
             let label_id = field::label(ui, kit, id, self.label);
 
@@ -101,12 +109,6 @@ impl<'a> TextField<'a> {
     }
 
     fn edit(&self, ui: &mut Ui, kit: &Kit, id: Id, value: &str) -> Option<String> {
-        if self.access == FieldAccess::ReadOnly {
-            let mut shown = value;
-            self.line(ui, kit, id, &mut shown);
-            return None;
-        }
-
         let draft: Option<Draft> = state::take(ui, id);
         let mut typed = match draft {
             Some(_) if ui.memory(|memory| memory.has_focus(id)) && keys::take_cancel(ui, kit) => {
@@ -115,7 +117,7 @@ impl<'a> TextField<'a> {
             Some(Draft(typed)) => typed,
             None => value.to_owned(),
         };
-        let response = self.line(ui, kit, id, &mut typed);
+        let response = crate::text_line::show(ui, kit, id, &mut typed, self.error);
         if typed == value {
             return None;
         }
@@ -126,18 +128,6 @@ impl<'a> TextField<'a> {
         } else {
             Some(typed)
         }
-    }
-
-    /// Draws the line that holds the text.
-    fn line(&self, ui: &mut Ui, kit: &Kit, id: Id, buffer: &mut dyn TextBuffer) -> Response {
-        let line = TextLine {
-            access: self.access,
-            error: self.error,
-            placeholder: "",
-            mark: None,
-            space_at_end: 0.0,
-        };
-        line.show(ui, kit, id, buffer)
     }
 }
 

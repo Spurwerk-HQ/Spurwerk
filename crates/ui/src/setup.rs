@@ -11,6 +11,7 @@ use spwk_ports_platform::api::NativeMenuBar;
 use spwk_theme::api::InstalledTheme;
 
 use crate::help::Guide;
+use crate::look::PlatformLooks;
 use crate::message_desk::MessageDesk;
 use crate::operation_desk::OperationDesk;
 use crate::path_dialog::Places;
@@ -31,6 +32,8 @@ pub struct Setup {
     pub languages: Languages,
     /// The default theme and the others that can be chosen.
     pub themes: (InstalledTheme, Vec<InstalledTheme>),
+    /// Reports appearance changes without blocking the window.
+    pub looks: Box<dyn PlatformLooks>,
     /// The first workspace and the others of this build.
     pub workspaces: (Workspace, Vec<Workspace>),
     /// What the user chose.

@@ -3,6 +3,8 @@
 
 //! The band that reports the emergency stop and releases it (design system 16 §6).
 
+mod compact;
+
 use eframe::egui::Area;
 use eframe::egui::Frame;
 use eframe::egui::Id;
@@ -74,6 +76,7 @@ pub struct StopBand<'a> {
     lines: &'a [StopLine],
     outcome: Option<(StopOutcome, &'a str)>,
     action: Option<Action<'a>>,
+    compact: Option<compact::Labels<'a>>,
 }
 
 /// The button of the band.
@@ -104,10 +107,11 @@ impl<'a> StopBand<'a> {
             lines,
             outcome: None,
             action: None,
+            compact: None,
         }
     }
 
-    /// Says below the title, where it never scrolls away, what has become of the stop.
+    /// Shows the outcome below the title or as a pinned summary with scrollable details.
     pub const fn outcome(mut self, outcome: StopOutcome, text: &'a str) -> Self {
         self.outcome = Some((outcome, text));
         self
@@ -125,6 +129,21 @@ impl<'a> StopBand<'a> {
         self
     }
 
+    /// Supplies a fixed summary and a short action caption for a confined window.
+    pub const fn compact_labels(
+        mut self,
+        status: &'a str,
+        action: &'a str,
+        details: &'a str,
+    ) -> Self {
+        self.compact = Some(compact::Labels {
+            status,
+            action,
+            details,
+        });
+        self
+    }
+
     /// Adds the band to `ui` over its whole width, above every dialog of the window, and returns
     /// whether the user activates its button.
     ///
@@ -133,6 +152,7 @@ impl<'a> StopBand<'a> {
         let id = Id::unique(("stop-band", ui.viewport_id()));
         let start = ui.cursor().min;
         let width = ui.available_width();
+        let available = ui.available_height();
         let area = Area::new(id)
             .order(Order::TOP)
             .movable(false)
@@ -141,7 +161,7 @@ impl<'a> StopBand<'a> {
             .fixed_pos(start)
             .show(ui, |ui| {
                 ui.set_width(width);
-                self.content(ui, kit, id, focus)
+                self.content(ui, kit, id, focus, available)
             });
         let height = area.response.rect.height();
         let place = Rect::from_min_size(start, vec2(width, height));
@@ -153,13 +173,27 @@ impl<'a> StopBand<'a> {
         area.inner
     }
 
-    fn content(self, ui: &mut Ui, kit: &Kit, id: Id, focus: StopBandFocus) -> bool {
+    fn content(self, ui: &mut Ui, kit: &Kit, id: Id, focus: StopBandFocus, available: f32) -> bool {
         let gap = kit.length(LengthToken::Space2);
         let border = kit.stroke(LengthToken::StrokeFocus, ColourToken::StatusError);
+        let button = match self.action {
+            Some(Action::Release(label)) => Some(Button::new("release", label)),
+            Some(Action::Close(label)) => Some(Button::new("close", label)),
+            None => None,
+        };
+        let compact = button.and_then(|button| {
+            self.compact
+                .filter(|_| compact::needed(ui, kit, available, button))
+        });
+        let inset = if compact.is_some() {
+            kit.length(LengthToken::Space1)
+        } else {
+            gap
+        };
         let frame = Frame::NONE
             .fill(kit.colour(ColourToken::StopBandFill))
             .stroke(border)
-            .inner_margin(Margin::from(gap));
+            .inner_margin(Margin::from(inset));
         let band = Container {
             id,
             role: Role::Group,
@@ -167,24 +201,29 @@ impl<'a> StopBand<'a> {
         };
         let content = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(gap, gap);
-            let button = match self.action {
-                Some(Action::Release(label)) => Button::new("release", label),
-                Some(Action::Close(label)) => Button::new("close", label),
-                None => {
-                    self.report(ui, kit, id);
-                    return false;
-                }
+            let Some(button) = button else {
+                self.report(ui, kit, id);
+                return false;
             };
+            let caption = compact.map(|labels| labels.action);
+            let visible = caption.map_or(button, |label| Button::new("caption", label));
             ui.horizontal_top(|ui| {
-                let width = ui.available_width() - gap - button.width(ui, kit);
+                let width = (ui.available_width() - gap - visible.width(ui, kit)).max(0.0);
                 ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::default(), |ui| {
                     ui.set_width(width);
-                    self.report(ui, kit, id);
+                    if let Some(labels) = compact {
+                        self.summary(ui, kit, id, labels);
+                    } else {
+                        self.report(ui, kit, id);
+                    }
                 });
                 if focus == StopBandFocus::Taken {
                     focus::move_to(ui, button.id(ui));
                 }
-                let response = button.show(ui, kit);
+                let response = match caption {
+                    Some(text) => button.show_caption(ui, kit, text),
+                    None => button.show_fixed(ui, kit),
+                };
                 // It appears where the button for the release was, under a pointer that may click
                 // twice.
                 let is_repeated = matches!(self.action, Some(Action::Close(_)))
@@ -193,14 +232,26 @@ impl<'a> StopBand<'a> {
             })
             .inner
         };
-        frame.show(ui, |ui| band.show(ui, content)).inner
+        let shown = frame.show(ui, |ui| band.show(ui, content));
+        if let Some(ground) = kit.safety_surface(ColourToken::StatusError) {
+            let width = kit.length(LengthToken::StrokeContrastBorder);
+            let inside = shown.response.rect.shrink(border.width);
+            ui.painter().rect_stroke(
+                inside,
+                0.0,
+                (width, ground),
+                eframe::egui::StrokeKind::Inside,
+            );
+        }
+        shown.inner
     }
 
-    fn report(self, ui: &mut Ui, kit: &Kit, id: Id) {
+    fn heading(self, ui: &mut Ui, kit: &Kit, id: Id) {
         let title = id.with("title");
         let style = (TextToken::BodyStrong, ColourToken::StopBandText);
         let symbol = |ui: &Ui, place: Rect| {
             let size = LengthToken::SizeIcon;
+            kit.protect(ui.painter(), place, ColourToken::StatusError);
             let colour = kit.colour(ColourToken::StatusError);
             SafetySymbol::Stop.paint(ui.painter(), kit, place.center(), size, colour);
         };
@@ -211,16 +262,23 @@ impl<'a> StopBand<'a> {
         if let Some((outcome, text)) = self.outcome {
             show_outcome(ui, kit, id.with("outcome"), outcome, text);
         }
+    }
 
+    fn report(self, ui: &mut Ui, kit: &Kit, id: Id) {
+        self.heading(ui, kit, id);
         let most = ui.content_rect().height() * LINES_PART;
         ScrollArea::vertical()
             .auto_shrink([false, true])
             .max_height(most)
             .show(ui, |ui| {
-                for (index, line) in self.lines.iter().enumerate() {
-                    show_line(ui, kit, id.with(index), line);
-                }
+                self.details(ui, kit, id);
             });
+    }
+
+    fn details(self, ui: &mut Ui, kit: &Kit, id: Id) {
+        for (index, line) in self.lines.iter().enumerate() {
+            show_line(ui, kit, id.with(index), line);
+        }
     }
 }
 
@@ -232,6 +290,7 @@ fn show_outcome(ui: &mut Ui, kit: &Kit, id: Id, outcome: StopOutcome, text: &str
         }
         StopOutcome::Unconfirmed => {
             let size = LengthToken::SizeIcon;
+            kit.protect(ui.painter(), place, ColourToken::StatusWarning);
             let colour = kit.colour(ColourToken::StatusWarning);
             SafetySymbol::Warning.paint(ui.painter(), kit, place.center(), size, colour);
         }
@@ -251,6 +310,7 @@ fn show_line(ui: &mut Ui, kit: &Kit, id: Id, line: &StopLine) {
         StopProgress::Lost => (Mark::Error, ColourToken::StatusError, Live::Assertive),
     };
     let symbol = |ui: &Ui, place: Rect| {
+        kit.protect(ui.painter(), place, colour);
         mark::paint(ui.painter(), kit, place, mark, kit.colour(colour));
     };
     let style = (TextToken::Body, ColourToken::StopBandText);
@@ -271,148 +331,4 @@ fn with_symbol(ui: &mut Ui, kit: &Kit, symbol: impl FnOnce(&Ui, Rect), text: imp
 }
 
 #[cfg(test)]
-mod tests {
-    use eframe::egui::Event;
-    use eframe::egui::Modifiers;
-    use eframe::egui::PointerButton;
-    use eframe::egui::pos2;
-    use egui_kittest::Harness;
-    use egui_kittest::kittest::NodeT;
-    use egui_kittest::kittest::Queryable;
-
-    use super::*;
-    use crate::dialog::Dialog;
-    use crate::emergency_stop_control::EmergencyStopControl;
-    use crate::platform::Platform;
-    use crate::safety_row::SafetyPlaces;
-    use crate::safety_row::show_safety_row;
-    use crate::test_kit::focused;
-    use crate::test_kit::harness;
-
-    /// What a test shows and sees.
-    #[derive(Default)]
-    struct Shown {
-        focus: StopBandFocus,
-        is_released: bool,
-        /// What follows the release.
-        after: After,
-        below: f32,
-    }
-
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    enum After {
-        #[default]
-        Nothing,
-        /// A band that says what is left to do.
-        Warning,
-    }
-
-    fn open(shown: Shown) -> Harness<'static, Shown> {
-        harness(Platform::Windows, shown, |ui, kit, shown| {
-            show_safety_row(ui, kit, SafetyPlaces::Beside, |ui| {
-                EmergencyStopControl::new("Stop", "Stop active", "").show(ui, kit)
-            });
-            if !shown.is_released {
-                let line = |text: &str, progress| StopLine {
-                    text: text.to_owned(),
-                    progress,
-                };
-                let lines = [
-                    line("One: sent", StopProgress::Awaited),
-                    line("Two: confirmed", StopProgress::Confirmed),
-                    line("Three: lost", StopProgress::Lost),
-                ];
-                let band = StopBand::new("Emergency stop", "Stopped", &lines)
-                    .outcome(StopOutcome::Unconfirmed, "Trains may run")
-                    .release("Release");
-                shown.is_released = band.show(ui, kit, shown.focus);
-            } else if shown.after == After::Warning {
-                let band = StopBand::new("Emergency stop", "Not confirmed", &[]).close("Close");
-                if band.show(ui, kit, StopBandFocus::Left) {
-                    shown.after = After::Nothing;
-                }
-            }
-            shown.below = ui.cursor().top();
-            let _outcome = Dialog::<()>::new("dialog", "Question", "Cancel").show(ui, kit, |_| {});
-        })
-    }
-
-    #[test]
-    fn announces_the_stop_and_what_every_backend_does() {
-        let harness = open(Shown::default());
-        harness.get_by_role_and_label(Role::Group, "Emergency stop");
-        for (text, live) in [
-            ("Stopped", Live::Assertive),
-            ("Trains may run", Live::Polite),
-            ("One: sent", Live::Polite),
-            ("Two: confirmed", Live::Polite),
-            ("Three: lost", Live::Assertive),
-        ] {
-            let node = harness.get_by_value(text);
-            assert_eq!(node.accesskit_node().live(), live, "{text}");
-        }
-        let band = harness.get_by_label("Emergency stop").rect();
-        assert!(harness.state().below >= band.bottom());
-    }
-
-    #[test]
-    fn is_released_with_its_button_above_a_dialog() {
-        let mut harness = open(Shown {
-            focus: StopBandFocus::Taken,
-            ..Shown::default()
-        });
-        harness.run();
-        assert_eq!(focused(&harness).as_deref(), Some("Release"));
-        harness.get_by_label("Release").click();
-        harness.run();
-        assert!(harness.state().is_released);
-        assert!(harness.query_by_label("Emergency stop").is_none());
-        assert_eq!(focused(&harness).as_deref(), Some("Stop"));
-    }
-
-    #[test]
-    fn says_what_is_left_to_do_until_the_user_closes_it() {
-        let mut harness = open(Shown {
-            is_released: true,
-            after: After::Warning,
-            ..Shown::default()
-        });
-        let title = harness.get_by_value("Not confirmed");
-        assert_eq!(title.accesskit_node().live(), Live::Assertive);
-        assert!(harness.query_by_label("Release").is_none());
-        harness.get_by_label("Close").click();
-        harness.run();
-        assert!(harness.query_by_label("Emergency stop").is_none());
-        assert_eq!(focused(&harness).as_deref(), Some("Stop"));
-    }
-
-    #[test]
-    fn a_double_click_on_the_release_leaves_the_warning_open() {
-        let mut harness = open(Shown {
-            after: After::Warning,
-            ..Shown::default()
-        });
-        // The harness gives every event a frame of a quarter of a second.
-        harness
-            .ctx
-            .options_mut(|options| options.input_options.max_double_click_delay = 10.0);
-        let release = harness.get_by_label("Release").rect();
-        let place = pos2(release.right() - 4.0, release.center().y);
-        for _ in 0..2 {
-            for pressed in [true, false] {
-                harness.event(Event::PointerMoved(place));
-                harness.event(Event::PointerButton {
-                    pos: place,
-                    button: PointerButton::Primary,
-                    pressed,
-                    modifiers: Modifiers::NONE,
-                });
-                harness.step();
-            }
-        }
-        assert!(harness.state().is_released);
-        let close = harness.get_by_label("Close").rect();
-        assert!(close.contains(place), "{close:?} {place:?}");
-        assert_eq!(harness.state().after, After::Warning);
-    }
-}
+mod tests;

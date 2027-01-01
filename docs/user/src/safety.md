@@ -1,4 +1,4 @@
-# Safety
+# Safety {#safety}
 
 Read this page before you let Spurwerk drive real trains.
 
@@ -17,6 +17,21 @@ Always have something within reach that stops the layout without the computer:
 - the plug or the switch of the power supply of the tracks.
 
 Try it before the first train runs. Never leave a layout alone while the track power is on.
+
+## Use the emergency stop in a small window {#short-labels}
+
+When space is tight and the system text is very large, *Emergency stop* reads *Stop*.
+The *Track power* control shows a short status such as *On* or *Off*. Both controls keep the
+full text size. Assistive technology still receives their full names.
+
+Pressing *Stop* triggers the emergency stop immediately. Pressing it again never releases the stop.
+The band below the button shows whether the command stations have confirmed the stop. In a narrow
+band, this status, its symbol and the *Release* button stay in view. Choose *Release* only when the
+layout is safe again.
+
+Scroll through *Stop details* to read the cause of the stop, the reports from each command station
+and any warnings. Press Tab until you reach *Stop details*, or use F6 to reach *Release* and then
+press Shift+Tab. Once *Stop details* has focus, use Page Up and Page Down to scroll.
 
 ## What the emergency stop cannot do {#limits}
 

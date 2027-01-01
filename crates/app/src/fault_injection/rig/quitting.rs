@@ -6,10 +6,15 @@
 use std::thread;
 use std::time::Duration;
 
+use spwk_emergency_stop::api::Stop;
+use spwk_emergency_stop::api::StopCause;
+use spwk_emergency_stop::api::StopInput;
+use spwk_emergency_stop::api::Watched;
 use spwk_hal::api::TrackPower;
 use spwk_runtime::api::ConnectionState;
 use spwk_runtime::api::LayoutPower;
 use spwk_shared_kernel::api::Clock as _;
+use spwk_shared_kernel::api::Timestamp;
 use spwk_testkit::api::QueueFlow;
 use spwk_ui::api::OperationDesk as _;
 
@@ -27,6 +32,7 @@ use crate::fault_injection::rig::plug;
 use crate::fault_injection::wait_until;
 use crate::fault_injection::window::Answer;
 use crate::fault_injection::window::Closing;
+use crate::fault_injection::window::Resources;
 use crate::fault_injection::window::Window;
 use crate::operation;
 use crate::system_clock::SystemClock;
@@ -40,15 +46,42 @@ pub(in crate::fault_injection) enum Situation {
     Unknown,
 }
 
-/// Quits while the layout of `peers` is in `situation` and `fault` is broken, and agrees to stop.
-///
-/// Returns the longest time from the click on the answer until a command station had taken the stop
-/// in and, where it does what it is told, until its track had no power.
+/// Who must trigger the first stop while the window asks.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::fault_injection) enum Question {
+    Confirm {
+        situation: Situation,
+        fault: Option<Fault>,
+    },
+    Unanswered,
+}
+
+/// The runtime must be able to return before the operation ends, also on failure.
+struct Restore<'a, F: Peer> {
+    peers: [&'a F; 2],
+    hang: &'a Hang,
+}
+
+impl<F: Peer> Drop for Restore<'_, F> {
+    fn drop(&mut self) {
+        self.peers[0].set_queue(QueueFlow::Free);
+        self.hang.end();
+        for peer in self.peers {
+            peer.restore();
+        }
+    }
+}
+
+/// Measures the stop at both peers from confirmation or the runtime watchdog deadline.
 pub(in crate::fault_injection) fn quit<F: Peer>(
     peers: [&F; 2],
-    situation: Situation,
-    fault: Option<Fault>,
+    question: Question,
 ) -> Result<Duration, Failure> {
+    let (situation, fault) = match question {
+        Question::Confirm { situation, fault } => (situation, fault),
+        Question::Unanswered => (Situation::Running, Some(Fault::HungRuntime)),
+    };
+    let resources = Resources::load();
     let clock = SystemClock::new();
     let hang = Hang::new(clock);
     if situation == Situation::Unknown {
@@ -60,29 +93,60 @@ pub(in crate::fault_injection) fn quit<F: Peer>(
         plug(1, |sinks| hang.wire(connect(peers[0], sinks, clock))),
         plug(2, |sinks| connect(peers[1], sinks, clock)),
     ];
-    let repair = || {
-        peers[0].set_queue(QueueFlow::Free);
-        hang.end();
-        for peer in peers {
-            peer.restore();
-        }
-    };
     let outcome = operation::run(clock, plugs, |scope, mut operation| {
         let injection = prepare(peers, situation, &mut operation).and_then(|()| {
-            let inject =
+            let mut inject =
                 |fault| Injection::start(scope, fault, peers[0], &hang, &mut operation.runtime);
-            fault.map(inject).transpose()
+            match fault {
+                None | Some(Fault::HungRuntime) => Ok(None),
+                Some(other) => inject(other).map(Some),
+            }
         });
-        let mut window = Window::open(operation);
-        let latency = injection.and_then(|injection| {
-            let latency = stop(peers, situation, clock, &mut window);
-            drop(injection);
-            latency
-        });
-        repair();
-        let latency = latency?;
-        let is_closed = || window.wants_to_close();
-        wait_until(is_closed, Failure::WrongEnd)?;
+        let (_end, open) = resources.attach(operation);
+        let restore = Restore { peers, hang: &hang };
+        let injection = injection?;
+        let mut window = open();
+        if fault == Some(Fault::HungRuntime) {
+            window.pause(&hang)?;
+        }
+        let closing = window.close();
+        if window.first_stop().is_some() || peers.into_iter().any(|peer| !peer.stops().is_empty()) {
+            return Err(Failure::BeforeAnswer(while_asking(&mut window)?));
+        }
+        if closing != Closing::Asked {
+            return Err(Failure::WrongQuestion);
+        }
+
+        let (expected, earliest) = match question {
+            Question::Confirm { .. } => {
+                let answered_at = clock.now();
+                window.answer(Answer::Stop);
+                (StopCause::Input(StopInput::Quit), answered_at)
+            }
+            Question::Unanswered => {
+                let last = hang.passed_at().ok_or(Failure::NoFault)?;
+                let runtime = Watched::Runtime;
+                (StopCause::Silence(runtime), last.after(runtime.limit()))
+            }
+        };
+        let latency = measure(peers, situation, earliest)?;
+        drop(injection);
+        drop(restore);
+
+        let observed = match question {
+            Question::Confirm { .. } => {
+                wait_until(|| window.wants_to_close(), Failure::WrongEnd)?;
+                window.first_stop().ok_or(Failure::Lost)?
+            }
+            Question::Unanswered => while_asking(&mut window)?,
+        };
+        if observed.cause != expected || observed.at < earliest {
+            return Err(Failure::WrongStop {
+                expected,
+                earliest,
+                observed,
+            });
+        }
         layout::expect_rest(peers)?;
         Ok(latency)
     });
@@ -95,6 +159,7 @@ pub(in crate::fault_injection) fn stay<F: Peer>(
     peers: [&F; 2],
     power: TrackPower,
 ) -> Result<(), Failure> {
+    let resources = Resources::load();
     let clock = SystemClock::new();
     let plugs = vec![
         plug(1, |sinks| connect(peers[0], sinks, clock)),
@@ -108,7 +173,8 @@ pub(in crate::fault_injection) fn stay<F: Peer>(
                 wait_until(is_off, Failure::NoStart)?;
             }
         }
-        let mut window = Window::open(operation);
+        let (_end, open) = resources.attach(operation);
+        let mut window = open();
         let expected = match power {
             TrackPower::On => Closing::Asked,
             TrackPower::Off => Closing::Free,
@@ -152,26 +218,32 @@ fn prepare<F: Peer>(
     }
 }
 
-/// Closes the window, agrees to stop the layout and follows the stop to `peers`.
-fn stop<F: Peer>(
+/// Reads the first stop as the window sees it, without answering the question.
+fn while_asking(window: &mut Window) -> Result<Stop, Failure> {
+    let mut closed = false;
+    let received = || {
+        if window.first_stop().is_none() {
+            closed = window.wants_to_close();
+        }
+        closed || window.first_stop().is_some()
+    };
+    wait_until(received, Failure::Lost)?;
+    if closed {
+        return Err(Failure::WrongEnd);
+    }
+    window.first_stop().ok_or(Failure::Lost)
+}
+
+fn measure<F: Peer>(
     peers: [&F; 2],
     situation: Situation,
-    clock: SystemClock,
-    window: &mut Window,
+    cause: Timestamp,
 ) -> Result<Duration, Failure> {
-    if window.close() != Closing::Asked {
-        return Err(Failure::WrongQuestion);
-    }
-    if peers.into_iter().any(|peer| !peer.stops().is_empty()) {
-        return Err(Failure::Unwanted);
-    }
-    let answered_at = clock.now();
-    window.answer(Answer::Stop);
     let mut latency = Duration::ZERO;
     for peer in peers {
-        latency = latency.max(layout::arrival(peer, 0, answered_at)?);
+        latency = latency.max(layout::arrival(peer, 0, cause)?);
         if situation == Situation::Running {
-            latency = latency.max(layout::effect(peer, answered_at)?);
+            latency = latency.max(layout::effect(peer, cause)?);
         }
     }
     thread::sleep(AFTERMATH);

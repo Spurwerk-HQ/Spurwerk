@@ -1,6 +1,6 @@
 # Typography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 Typefaces, text styles and how text scales. Sources: the [synthesis](../research/05-synthesis.md)
 §2.5 and part 03 §6 of the research.
@@ -36,7 +36,7 @@ Typefaces, text styles and how text scales. Sources: the [synthesis](../research
 |---|---|---|---|---|---|
 | `type.caption` | Noto Sans | 400 | 12 | 16 | Supporting text, status bar, hints |
 | `type.caption-strong` | Noto Sans | 600 | 12 | 16 | Column headers, small group labels |
-| `type.body` | Noto Sans | 400 | 14 | 20 | Default: controls, lists, inspector values, messages |
+| `type.body` | Noto Sans | 400 | 14 | 20 | Lists, inspector values and messages |
 | `type.body-strong` | Noto Sans | 600 | 14 | 20 | Group headings in panels, emphasis |
 | `type.subtitle` | Noto Sans | 600 | 16 | 24 | Section headings in dialogs and pages |
 | `type.title` | Noto Sans | 600 | 20 | 28 | Window, dialog and page titles |
@@ -45,12 +45,15 @@ Typefaces, text styles and how text scales. Sources: the [synthesis](../research
 | `type.safety` | Noto Sans | 600 | 20 | 28 | Labels of the emergency-stop and track-power controls |
 | `type.speed` | Noto Sans Mono | 600 | 32 | 40 | The speed readout of a throttle |
 
+- Use the [density-specific label size](05-layout-and-density.md#2-density-and-targets)
+  for ordinary actions, searches and selectors. Apply text scaling once. Preserve the
+  separate safety and status roles.
 - Nothing is larger than `type.title` except `type.speed`. `type.safety` has the size of
   `type.title` but is a token of its own, so that the safety labels never shrink with the titles
   of a theme ([16](16-safety-controls.md) §9).
-- Every line height is a multiple of the base unit of 4 dip, so that a control of 28 dip holds one
-  line of `type.body` with 4 dip above and below ([05](05-layout-and-density.md) §2).
-- No style counts as large text under WCAG 2.2 (24 dip, or 18.67 dip bold), so every text pair is
+- Every line height is a multiple of the base unit of 4 dip, so that a regular control of 36 dip holds one
+  line of `type.body` with 8 dip above and below ([05](05-layout-and-density.md) §2).
+- Apply the normal-text thresholds even to headings. Every text pair is
   held to 4.5:1 ([02](02-design-tokens.md) §4).
 
 ## 4. Numbers

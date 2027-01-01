@@ -1,120 +1,125 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: The Spurwerk contributors
 
-[palette]
-grey-1 = "#121315"
+schema = 2
+id = "dark"
+name = "Dark"
+accent = "#58279C"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+required = false
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+mode = "dark"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[extensions."org.spurwerk.spurwerk".data.names]
+de-DE = "Dunkel"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.palette]
 grey-2 = "#141518"
-grey-3 = "#17181A"
-grey-4 = "#1D1F22"
+grey-3 = "#10181E"
 grey-5 = "#1E2023"
-grey-6 = "#26292D"
-grey-7 = "#2E3136"
 grey-8 = "#2F3237"
-grey-9 = "#373A40"
 grey-10 = "#3A3E44"
 grey-11 = "#6A6F76"
-grey-12 = "#767B83"
-grey-13 = "#A8ACB2"
 grey-14 = "#B0B5BC"
-grey-15 = "#E8E9EB"
 white = "#FFFFFF"
-violet-deep = "#3C1F66"
-violet = "#8E63DB"
 red-strong = "#DA1A32"
 red = "#E5484D"
-red-light = "#FF9592"
 yellow = "#D6A11F"
-yellow-light = "#F2C94C"
 green = "#3DA35D"
-green-light = "#7BD88F"
 orange = "#E8833A"
 turquoise = "#2BB3C0"
 
-[surface]
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
 # The frame of the window, around the docked panels.
 window = "palette.grey-3"
 # Docked panels, dialogs and pages.
-panel = "palette.grey-4"
+panel = "#202E39"
 # Menus, popovers and tooltips, which lie above the rest.
-raised = "palette.grey-6"
+raised = "#202E39"
 # The inside of input fields and wells.
-sunken = "palette.grey-1"
+sunken = "#202E39"
 # The fill of a control or row under the pointer.
-hover = "palette.grey-7"
+hover = "#362657"
 # The fill of a control or row while it is pressed.
-pressed = "palette.grey-9"
+pressed = "#15212B"
 
-[border]
+[extensions."org.spurwerk.spurwerk".data.tokens.border]
 # Separators between panels and rows, which carry no meaning.
-hairline = "palette.grey-8"
+hairline = "#384955"
 # The outline of a control and of a menu or popover.
-control = "palette.grey-12"
+control = "#708593"
 
-[text]
+[extensions."org.spurwerk.spurwerk".data.tokens.text]
 # Content and labels.
-primary = "palette.grey-15"
+primary = "#F7F9FC"
 # Supporting text, such as hints and the status bar.
-secondary = "palette.grey-13"
+secondary = "#C0CDD8"
 # Labels of controls that are not available; never information that is needed.
-disabled = "palette.grey-11"
+disabled = "#C0CDD8"
 # Links, which are always underlined.
-link = "text.primary"
+link = "#BD75FF"
 
-[accent]
+[extensions."org.spurwerk.spurwerk".data.tokens.accent]
 # The fill of the primary action, the active tool and what the user switched on.
-fill = "palette.violet-deep"
+fill = "#B2EC5E"
 # Text and symbols on `accent.fill`.
-on-fill = "palette.white"
+on-fill = "#152305"
 # Lines in the accent colour: the edge of the primary button, the marker of the active tool.
-edge = "palette.violet"
+edge = "#B2EC5E"
 
-[selection]
+[extensions."org.spurwerk.spurwerk".data.tokens.selection]
 # The background of selected rows and items.
-fill = "palette.violet-deep"
+fill = "#362657"
 # Text and symbols on `selection.fill`.
-on-fill = "palette.white"
+on-fill = "#F7F9FC"
 # The bar at the leading edge of a selected row and the outline of a selected object.
-indicator = "palette.violet"
+indicator = "#BD75FF"
 
-[focus]
+[extensions."org.spurwerk.spurwerk".data.tokens.focus]
 # The outer tone of the focus indicator.
-ring = "palette.violet"
+ring = "#BD75FF"
 # The inner tone of the focus indicator, between the ring and the element.
-inner = "palette.white"
+inner = "#202E39"
 
-[status]
+[extensions."org.spurwerk.spurwerk".data.tokens.status]
 # Symbols, borders and bars of an error.
-error = "palette.red"
+error = "#FF8C80"
 # Words of an error.
-error-text = "palette.red-light"
+error-text = "#FF8C80"
 # Symbols, borders and bars of a warning.
-warning = "palette.yellow"
+warning = "#FFC472"
 # Words of a warning.
-warning-text = "palette.yellow-light"
+warning-text = "#FFC472"
 # Symbols, borders and bars of a success.
-success = "palette.green"
+success = "#50DCAD"
 # Words of a success.
-success-text = "palette.green-light"
+success-text = "#50DCAD"
 
-[safety]
+[extensions."org.spurwerk.spurwerk".data.tokens.safety]
 # The fill of the emergency-stop control.
 stop-fill = "palette.red-strong"
 # The label and symbol of the emergency-stop control.
 stop-on-fill = "palette.white"
 
-[canvas]
+[extensions."org.spurwerk.spurwerk".data.tokens.canvas]
 # The ground of the plan canvas and the control panel.
-background = "palette.grey-2"
+background = "#15212B"
 # The fine lines of the grid.
-grid-minor = "palette.grey-8"
+grid-minor = "#253541"
 # The coarse lines of the grid.
-grid-major = "palette.grey-10"
+grid-major = "#384955"
 # The first polarity of the electrical overlay, drawn solid.
 polarity-a = "palette.orange"
 # The second polarity of the electrical overlay, drawn dashed.
 polarity-b = "palette.turquoise"
 
-[control-panel]
+[extensions."org.spurwerk.spurwerk".data.tokens.control-panel]
 # Free track.
 track-free = "palette.grey-11"
 # A set route, solid for trains and dashed for shunting.
@@ -132,15 +137,15 @@ signal-proceed = "palette.green"
 # The lamp of a signal at caution.
 signal-caution = "palette.yellow"
 
-[scene]
+[extensions."org.spurwerk.spurwerk".data.tokens.scene]
 # The background of the 3D view.
-background = "canvas.background"
+background = "#15212B"
 # The ground plane of the 3D view.
 ground = "palette.grey-5"
 # The grid on the ground of the 3D view.
-grid = "canvas.grid-major"
+grid = "#384955"
 
-[component.button]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.button]
 # The fill of a button at rest.
 fill-rest = "surface.raised"
 # The fill of a button under the pointer.
@@ -168,7 +173,7 @@ destructive-label-rest = "status.error-text"
 # The outline of a button that destroys something.
 destructive-border-rest = "status.error"
 
-[component.menu]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.menu]
 # The ground of a menu and of the list of a drop-down.
 fill = "surface.raised"
 # The outline of a menu.
@@ -178,7 +183,7 @@ item-fill-hover = "surface.hover"
 # The shortcut beside a menu item.
 shortcut = "text.secondary"
 
-[component.field]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.field]
 # The inside of a field.
 fill-rest = "surface.sunken"
 # The outline of a field.
@@ -192,7 +197,7 @@ text = "text.primary"
 # The hint below a field.
 hint = "text.secondary"
 
-[component.check]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.check]
 # The outline of a check box.
 box-rest = "border.control"
 # The inside of a check box that is on.
@@ -200,7 +205,7 @@ fill-checked = "accent.fill"
 # The mark in a check box that is on.
 mark = "accent.on-fill"
 
-[component.toggle]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.toggle]
 # The inside of a toggle button that is on.
 fill-on = "accent.fill"
 # The label and icon of a toggle button that is on.
@@ -208,13 +213,13 @@ label-on = "accent.on-fill"
 # The outline of a toggle button that is on, and the bar at its lower edge.
 border-on = "accent.edge"
 
-[component.radio]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.radio]
 # The circle of an option.
 circle-rest = "border.control"
 # The dot in the circle of the selected option.
 dot = "accent.edge"
 
-[component.slider]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.slider]
 # The part of a slider that is not filled.
 track = "surface.sunken"
 # The filled part of a slider.
@@ -224,7 +229,7 @@ thumb = "text.primary"
 # The outline of a slider.
 border = "border.control"
 
-[component.throttle]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.throttle]
 # The part of a speed control above the speed.
 track-rest = "surface.sunken"
 # The part of a speed control up to the speed.
@@ -234,7 +239,7 @@ thumb-rest = "text.primary"
 # The speed of a locomotive in numbers.
 readout = "text.primary"
 
-[component.tab]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.tab]
 # The label of a tab that is not selected.
 label-rest = "text.secondary"
 # The label of the selected tab.
@@ -242,13 +247,13 @@ label-selected = "text.primary"
 # The bar between the selected tab and its panel.
 bar-selected = "selection.indicator"
 
-[component.dialog]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.dialog]
 # The ground of a dialog.
 fill = "surface.raised"
 # The outline of a dialog.
 border = "border.control"
 
-[component.panel]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.panel]
 # The ground of a docked panel.
 fill = "surface.panel"
 # The header of a docked panel, with its title and its menu.
@@ -256,7 +261,7 @@ header-fill = "surface.window"
 # The line between two docked panels.
 separator = "border.hairline"
 
-[component.table]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.table]
 # The row below the pointer.
 row-hover = "surface.hover"
 # A selected row.
@@ -268,13 +273,13 @@ indicator = "selection.indicator"
 # The titles of the columns.
 header = "text.secondary"
 
-[component.stop-band]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.stop-band]
 # The band that reports an emergency stop and how far it has come.
 fill = "surface.panel"
 # The texts in it.
 text = "text.primary"
 
-[component.track-power]
+[extensions."org.spurwerk.spurwerk".data.tokens.component.track-power]
 # The fill of the track-power control at rest.
 fill-rest = "surface.sunken"
 # The fill of the track-power control under the pointer.
@@ -289,3 +294,117 @@ label-rest = "text.primary"
 symbol-on = "text.primary"
 # The power symbol while track power is off, and the warning symbol.
 symbol-off = "status.warning"
+
+# Lengths are in device-independent pixels at a UI scale of 100 %.
+
+[extensions."org.spurwerk.spurwerk".data.tokens.space]
+# Between an icon and its label, and inside dense rows.
+1 = 4
+# Between related controls, and the padding inside controls.
+2 = 8
+# The padding of panels and popovers.
+3 = 12
+# Between groups in a panel or dialog.
+4 = 16
+# The padding of dialogs, and between sections.
+6 = 24
+# Between the major regions of a page.
+8 = 32
+
+[extensions."org.spurwerk.spurwerk".data.tokens.size]
+# The height of buttons, fields, drop-downs and list rows.
+control = 36
+# The height of rows in tables that are mostly read, and in the object list.
+row-dense = 36
+# Minimum target for regular precise input.
+target-min = 36
+# Targets with touch, mixed or unknown input.
+touch-target = 48
+# The smallest side of the emergency-stop and track-power controls.
+safety-min = 48
+# A cell of the control-panel grid at a zoom of 100 %.
+panel-cell = 32
+# The drawn size of a selection handle on a canvas.
+handle = 8
+# Icons in menus and dense rows, and inline marks.
+icon-small = 16
+# Icons in toolbars, buttons and tabs.
+icon = 20
+# Icons of the safety controls and of empty states.
+icon-large = 24
+
+[extensions."org.spurwerk.spurwerk".data.tokens.radius]
+# The corners of buttons, fields, drop-downs, check boxes, chips and tooltips.
+control = 2
+# The corners of panels, tables, canvases, menus, popovers and the selection.
+none = 0
+
+[extensions."org.spurwerk.spurwerk".data.tokens.stroke]
+# Separators between panels, rows and groups.
+hairline = 1
+# The outline of a control and of the primary button.
+control = 1
+# The focus ring, outside its inner line.
+focus = 2
+# The bar at the leading edge of a selected row.
+selection-indicator = 3
+# The borders of menus, popovers and tooltips under high contrast.
+contrast-border = 2
+# Outline width on the 24-unit icon grid.
+icon = 2
+
+[extensions."org.spurwerk.spurwerk".data.tokens.pattern]
+# Shunting routes on the control panel and polarity B on the plan canvas: dash, gap.
+dash = [9, 6]
+# The unknown state on the control panel, with round caps: dash, gap.
+dot = [1, 6]
+
+# Durations and delays are in milliseconds; a curve is given by its inner control points.
+
+[extensions."org.spurwerk.spurwerk".data.tokens.motion]
+# Everything without a motion of its own.
+instant = 0
+# Small feedback: a disclosure opening, a tooltip appearing.
+fast = 120
+# A panel or popover opening or closing, a message sliding in.
+normal = 200
+# A canvas view moving to a new position, such as "zoom to fit".
+slow = 300
+
+[extensions."org.spurwerk.spurwerk".data.tokens.easing]
+# Elements arriving: a fast start and a slow end.
+enter = [0, 0, 0.58, 1]
+# Elements leaving: a slow start and a fast end.
+exit = [0.42, 0, 1, 1]
+# Elements moving from one place to another.
+move = [0.42, 0, 0.58, 1]
+
+[extensions."org.spurwerk.spurwerk".data.tokens.delay]
+# Before a tooltip shows on hover.
+tooltip = 500
+# How long a toast stays where the platform reports no message duration.
+toast = 6000
+
+# Sizes and line heights are in device-independent pixels at a UI scale of 100 %.
+
+[extensions."org.spurwerk.spurwerk".data.tokens.type]
+# Supporting text, the status bar and hints.
+caption = { face = "sans", weight = 400, size = 12, line-height = 16 }
+# Column headers and small group labels.
+caption-strong = { face = "sans", weight = 600, size = 12, line-height = 16 }
+# Controls, lists, values and messages.
+body = { face = "sans", weight = 400, size = 14, line-height = 20 }
+# Group headings in panels, and emphasis.
+body-strong = { face = "sans", weight = 600, size = 14, line-height = 20 }
+# Section headings in dialogs and pages.
+subtitle = { face = "sans", weight = 600, size = 16, line-height = 24 }
+# Titles of windows, dialogs and pages.
+title = { face = "sans", weight = 600, size = 20, line-height = 28 }
+# Numbers beside `type.body` text.
+number = { face = "mono", weight = 400, size = 14, line-height = 20 }
+# Numbers beside `type.caption` text.
+number-caption = { face = "mono", weight = 400, size = 12, line-height = 16 }
+# Labels of the emergency-stop and track-power controls.
+safety = { face = "sans", weight = 600, size = 20, line-height = 28 }
+# The speed readout of a throttle.
+speed = { face = "mono", weight = 600, size = 32, line-height = 40 }

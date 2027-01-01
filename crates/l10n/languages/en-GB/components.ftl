@@ -15,3 +15,7 @@ platform-choose-file-description = Shows the dialogs of the operating system for
 platform-open = Opening files
 # Description of the component "Opening files".
 platform-open-description = Shows files in the program that the user has for them
+# Name of the component that reads the accessibility and appearance settings of the operating system: light or dark, high contrast, text size and motion.
+platform-look = Appearance settings of the system
+# Description of the component "Appearance settings of the system".
+platform-look-description = Reads light or dark, high contrast, text size and reduced motion from the operating system

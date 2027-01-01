@@ -1,7 +1,15 @@
-# The workbench
+# The workbench {#the-workbench}
 
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
+
+On Windows and Linux, Tab reaches the menu bar in one step in the tab order. F10 or the left Alt
+key also takes you there. If you open a menu with a click or tap, select a command before
+pressing Enter. Escape takes you back to the previous focus when you leave the menu.
+
+In standard drop-down lists, press Down on the last option to reach the first. Press Up on the
+first option to reach the last. To dismiss the list without choosing an option, press Escape or
+click and release outside it.
 
 ## Workspaces {#workspaces}
 
@@ -81,6 +89,7 @@ work. Keep the stop key of the command station within reach. What else it cannot
 ## Arrange the panels {#panels}
 
 Every panel has a header with its title and a button for its menu.
+If a workspace or panel tab shows a short title or just its icon, rest the pointer on it to read the full title.
 
 - **Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go.
 - **Move a panel with the keyboard:** open the menu of the panel and choose *Move to…*. Then choose
@@ -96,6 +105,8 @@ Spurwerk remembers the arrangement of each workspace.
 Choose *Float* in the menu of the panel, for example to show it on a second monitor. Close the
 window to bring the panel back into the main window. A floating window belongs to its workspace and
 is hidden while you work in another one.
+
+Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader.
 
 Screen readers cannot read a floating window yet. Keep panels in the main window if you use one.
 

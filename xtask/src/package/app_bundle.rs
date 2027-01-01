@@ -10,6 +10,7 @@ use crate::package::LICENCE;
 use crate::package::MINIMUM_MACOS;
 use crate::package::PackageError;
 use crate::package::Program;
+use crate::package::TABLER_LICENCE;
 use crate::package::notices;
 use crate::package::notices::Dependencies;
 use crate::package::read;
@@ -79,6 +80,7 @@ pub(super) fn files(
     for (source, name) in [
         (LICENCE, "LICENSE.md"),
         (FONT_LICENCE, "licences/noto-fonts.txt"),
+        (TABLER_LICENCE, "licences/tabler-icons.txt"),
     ] {
         files.push(resource(name, read(&repository.root().join(source))?));
     }

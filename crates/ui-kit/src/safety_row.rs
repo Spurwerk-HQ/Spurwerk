@@ -27,6 +27,30 @@ pub enum SafetyPlaces {
     Below,
 }
 
+/// Interior spacing of a safety control, independent of the distance between targets.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Insets {
+    pub(crate) padding: f32,
+    pub(crate) gap: f32,
+}
+
+impl Insets {
+    pub(crate) fn regular(kit: &Kit) -> Self {
+        Self {
+            padding: kit.length(LengthToken::Space3),
+            gap: kit.length(LengthToken::Space2),
+        }
+    }
+
+    pub(crate) fn compact(kit: &Kit) -> Self {
+        let inset = kit.length(LengthToken::Space1);
+        Self {
+            padding: inset,
+            gap: inset,
+        }
+    }
+}
+
 /// The distance between two safety controls beside each other.
 #[must_use]
 pub fn safety_gap(kit: &Kit) -> f32 {
@@ -96,3 +120,6 @@ pub(crate) fn occupied(ui: &Ui) -> Option<Rect> {
         .filter_map(|occupant| state::look_up(ui, occupant.id(ui)))
         .reduce(|one: Rect, other| one.union(other))
 }
+
+#[cfg(test)]
+mod tests;

@@ -4,21 +4,17 @@
 //! A message across the window that stays until the user answers it (design system 16 §6).
 
 use eframe::egui::AsIdSalt;
-use eframe::egui::Frame;
 use eframe::egui::IdSalt;
 use eframe::egui::Margin;
 use eframe::egui::Ui;
-use eframe::egui::accesskit::Live;
-use eframe::egui::accesskit::Role;
+use flieder_egui::Notice;
+use flieder_egui::NoticeStyle;
+use flieder_egui::Severity;
+use flieder_egui::inputs::Choice;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
-use crate::button::Button;
-use crate::container::Container;
-use crate::focus;
 use crate::kit::Kit;
-use crate::text;
 
 /// A notice that is no safety event.
 #[derive(Clone, Copy, Debug)]
@@ -60,48 +56,31 @@ impl<'a> NoticeBand<'a> {
     /// Adds the band to `ui` over its whole width and returns the action that the user chose.
     pub fn show(self, ui: &mut Ui, kit: &Kit) -> Option<usize> {
         let id = ui.make_persistent_id(self.key);
-        let band = Container {
-            id,
-            role: Role::Group,
-            name: self.label,
+        let style = NoticeStyle {
+            background: kit.colour(ColourToken::SurfacePanel),
+            foreground: kit.colour(ColourToken::TextPrimary),
+            padding: Margin::from(kit.length(LengthToken::Space2)),
+            radius: kit.radius(LengthToken::RadiusControl),
         };
-        let gap = kit.length(LengthToken::Space2);
-        let frame = Frame::NONE
-            .fill(kit.colour(ColourToken::SurfacePanel))
-            .stroke(kit.stroke(LengthToken::StrokeControl, ColourToken::BorderControl))
-            .inner_margin(Margin::from(gap));
-        frame
-            .show(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                ui.spacing_mut().item_spacing.y = gap;
-                band.show(ui, |ui| {
-                    let message = id.with("text");
-                    let style = (TextToken::Body, ColourToken::TextPrimary);
-                    text::paragraph(ui, kit, message, self.text, style);
-                    ui.accesskit_node_builder(message, |node| node.set_live(Live::Polite));
-                    let actions = ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = gap;
-                        let buttons = self.actions.iter().enumerate();
-                        let buttons = buttons.map(|(index, label)| Button::new(index, label));
-                        if self.focus == BandFocus::Taken
-                            && let Some(first) = buttons.clone().next()
-                        {
-                            focus::move_to(ui, first.id(ui));
-                        }
-                        let clicked: Vec<_> = buttons
-                            .map(|button| button.show(ui, kit).clicked())
-                            .collect();
-                        clicked.into_iter().position(|clicked| clicked)
-                    });
-                    actions.inner
-                })
-            })
-            .inner
+        let notice = Notice::new(self.text, Severity::Warning, style).with_id(id);
+        let notice = match self.focus {
+            BandFocus::Taken => notice.focus_first(),
+            BandFocus::Left => notice,
+        };
+        let answers: Vec<_> = self
+            .actions
+            .iter()
+            .enumerate()
+            .map(|(index, label)| Choice::new(index, label))
+            .collect();
+        notice.show_actions(ui, self.label, &answers)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use eframe::egui::accesskit::Live;
+    use eframe::egui::accesskit::Role;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;
 
@@ -121,7 +100,7 @@ mod tests {
             *chosen = band.show(ui, kit).or(*chosen);
         });
         harness.get_by_role_and_label(Role::Group, "Notice");
-        let text = harness.get_by_value("Read me");
+        let text = harness.get_by_role_and_label(Role::Status, "Read me");
         assert_eq!(text.accesskit_node().live(), Live::Polite);
         assert!(harness.get_by_label("Close").is_focused());
         harness.get_by_label("Never again").click();

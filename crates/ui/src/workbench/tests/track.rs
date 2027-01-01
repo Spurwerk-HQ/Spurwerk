@@ -49,6 +49,14 @@ impl Window {
     pub(super) fn open_tab(&mut self, panel: &'static str) {
         let title = self.text(panel);
         let tab = self.harness.get_by_role_and_label(Role::Tab, &title);
+        tab.scroll_to_me();
+        self.settle();
+        let tab = self.harness.get_by_role_and_label(Role::Tab, &title);
+        assert!(
+            self.harness.ctx.content_rect().contains_rect(tab.rect()),
+            "{title}: {:?}",
+            tab.rect()
+        );
         tab.click();
         self.settle();
     }
@@ -213,6 +221,32 @@ fn panels_say_what_no_command_station_offers() {
         let text = window.text(text);
         assert!(window.harness.query_by_value(&text).is_some());
     }
+}
+
+#[test]
+fn the_focused_address_stays_between_the_safety_controls_and_the_status_bar() {
+    let start = Start {
+        size: smallest(2.0),
+        ..Start::default()
+    };
+    let mut window = open_panel(&station(), "panel-accessories", start);
+    let address = window.text("accessory-address");
+    window
+        .harness
+        .get_by_role_and_label(Role::TextInput, &address)
+        .focus();
+    window.settle();
+    let field = window
+        .harness
+        .get_by_role_and_label(Role::TextInput, &address)
+        .rect();
+    let status = window.harness.get_by_role(Role::Status).rect();
+    let stop = window
+        .harness
+        .get_by_label(&window.text("emergency-stop"))
+        .rect();
+    assert!(field.top() >= stop.bottom(), "{field:?} {stop:?}");
+    assert!(field.bottom() <= status.top(), "{field:?} {status:?}");
 }
 
 #[test]

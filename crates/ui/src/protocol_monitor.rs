@@ -292,7 +292,7 @@ fn show_table(
     if is_entered {
         table = table.focused();
     }
-    table.show(ui, kit, rows, current)
+    table.show_single(ui, kit, rows, current, |key| rows.row_of(key))
 }
 
 /// The width of a column with short texts, in heights of a row; the messages take the rest.

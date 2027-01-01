@@ -1,9 +1,16 @@
-schema = 1
-id = "seed"
+schema = 2
+id = "Seed_1.2"
+name = "Seed"
+accent = "#008478"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+
+[extensions."org.spurwerk.spurwerk".data]
 version = "1.0.0"
-mode = "high-contrast"
 base = "dark"
-author = "Someone"
-licence = "MIT"
-[name]
-en-GB = "Seed"
+mode = "dark"
+
+[extensions."org.example.reader"]
+version = 3
+data = { columns = 2 }

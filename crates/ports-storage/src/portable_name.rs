@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Names of files that mean the same on every platform.
+//! Portable file and folder names for packs and archives.
 
-use crate::archive_rule::is_entry_name;
+/// The longest name of an entry in bytes.
+const MAX_ENTRY_NAME: usize = 255;
+
+/// Whether `name` is relative, stays in its archive and means the same on every platform.
+#[must_use]
+fn is_entry_name(name: &str) -> bool {
+    let is_forbidden = |letter: char| letter.is_control() || matches!(letter, '\\' | ':');
+    name.len() <= MAX_ENTRY_NAME
+        && !name.contains(is_forbidden)
+        && name.split('/').all(|part| !matches!(part, "" | "." | ".."))
+}
 
 /// Letters that Windows allows in no name, apart from those that no archive may have.
 const FORBIDDEN: [char; 6] = ['*', '?', '"', '<', '>', '|'];
@@ -75,12 +85,12 @@ mod tests {
         ] {
             assert!(!is_portable(name), "{name}");
         }
-        assert!(is_portable_path("night/theme.toml"));
+        assert!(is_portable_path("night/profile.theme.toml"));
         for path in [
-            "night/../theme.toml",
-            "/theme.toml",
+            "night/../profile.theme.toml",
+            "/profile.theme.toml",
             "night/",
-            "aux/theme.toml",
+            "aux/profile.theme.toml",
         ] {
             assert!(!is_portable_path(path), "{path}");
         }

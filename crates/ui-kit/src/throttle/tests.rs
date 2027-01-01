@@ -206,3 +206,24 @@ fn assistive_technology_reads_the_locomotive_with_its_speed_and_functions() {
         assert_eq!(node.accesskit_node().toggled(), Some(expected), "{name}");
     }
 }
+
+#[test]
+fn narrow_cards_stack_the_speed_and_stop_without_losing_touch_clearance() {
+    let harness = test_kit::harness_with(test_kit::touch_kit(), (), |ui, kit, ()| {
+        ui.set_width(96.0);
+        let throttle = Throttle::new("throttle", TEXTS, DRIVING, &[]);
+        let _ = throttle.show(ui, kit);
+    });
+    let speed = harness.get_by_role_and_label(Role::Slider, "Speed").rect();
+    let stop = harness.get_by_role_and_label(Role::Button, "Stop").rect();
+    assert!(
+        speed.width() >= 48.0 && stop.width() >= 48.0,
+        "{speed:?} {stop:?}"
+    );
+    let direction = harness
+        .get_by_role_and_label(Role::RadioGroup, "Direction")
+        .rect();
+    assert_eq!(stop.left(), speed.left(), "{speed:?} {stop:?}");
+    assert_eq!(direction.left(), speed.left(), "{speed:?} {direction:?}");
+    assert!(speed.bottom() + 12.0 <= stop.top(), "{speed:?} {stop:?}");
+}

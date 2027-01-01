@@ -1,6 +1,6 @@
 # Interaction patterns
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 The patterns that recur across components and workspaces: what the platform profile holds, what
 Escape and Enter do, how keyboard focus, selection, undo and confirmation work, how destructive
@@ -17,8 +17,8 @@ and parts 01 §8, 02 §7 and §8 and 03 §3 of the research.
 
 ## 2. The platform profile
 
-One profile per platform holds what differs (part 02 §8 item 1); `ui-kit` components read it, and
-view code never asks for the operating system:
+One profile per platform holds what differs (part 02 §8 item 1). `ui-kit` passes its values
+to Flieder UI. View code never asks for the operating system.
 
 | Entry | Windows | macOS | Linux |
 |---|---|---|---|
@@ -81,6 +81,24 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
 - Its mark differs from focus and from every layout state ([03](03-colour-and-themes.md) §5).
 - Selecting is not an action: it never changes the layout, the Project or the hardware
   ([01](01-principles.md) §6).
+
+### Personal profile modes
+
+On the General tab, place a labelled [drop-down list](11-components-input.md#5-drop-down-list)
+immediately after Theme when a personal profile is selected. Offer **Profile default**,
+**Dark**, **Light**, **High contrast dark** and **High contrast light**. Profile default uses
+the profile's own settings. The other four choices use its corresponding Flieder palette.
+Do not show this list for built-in themes.
+
+Hide the mode field for System and missing profiles. Remember the mode for the fixed
+selection across restarts. A different profile starts with Profile default. Reopening
+the same selection keeps its mode. A fixed mode stays in effect when system colours
+change.
+
+Tab reaches the mode field after its theme. The field exposes its name and current value,
+and the open list exposes each option and its selection. Space opens the list. Arrow keys
+move the focus, Enter applies the mode and Escape cancels. Return focus to the field
+after closing the list. Show contrast warnings for the selected mode.
 
 ## 6. Undo and confirmation
 
@@ -148,11 +166,11 @@ the rest of the app stays operable.
   band) has a fixed id in `ui-kit`. When egui's automatic id of a live node changes, for example
   because a panel appears above it, AccessKit's Windows adapter announces its old text again
   (O-37, [emilk/egui#8917](https://github.com/emilk/egui/issues/8917)).
-- A live node announces only a change of its text, so `ui-kit` announces a message that repeats
-  the one before it again, such as a second "Emergency stop released." (O-37).
+- A live node announces only a change of its text. Flieder UI must announce a repeated
+  message again, such as a second "Emergency stop released." (O-37).
 - A live node holds one text per frame, so of several messages set in the same frame only the last
-  reaches the screen reader. `ui-kit` queues them and sets them one after another, each in a frame
-  of its own (found in the camera-panel prototype, [15](15-control-panel-and-throttle.md) §7).
+  reaches the screen reader. `ui-kit` uses Flieder UI to present the messages one per frame
+  (found in the camera-panel prototype, [15](15-control-panel-and-throttle.md) §7).
 - An error says what happened and how to fix it, next to its cause ([07](07-writing-style.md)).
 - System notifications are opt-in and only for finished background work while the user is in
   another app; never for safety events (part 02 §8 item 18).

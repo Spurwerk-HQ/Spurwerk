@@ -3,6 +3,7 @@
 
 //! Why a theme is refused.
 
+use spwk_shared_kernel::api::LineStarts;
 use spwk_shared_kernel::api::MAX_TOML_DEPTH;
 use spwk_shared_kernel::api::TomlTooDeep;
 use spwk_shared_kernel::api::check_toml_depth;
@@ -13,7 +14,6 @@ use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_NAME_CHARS;
 use crate::limit::MAX_REFERENCE_DEPTH;
 use crate::limit::MAX_TEXT_CHARS;
-use crate::limit::MAX_TOKEN_FILES;
 use crate::limit::MAX_VALUES;
 
 /// Why a theme pack cannot be used.
@@ -29,9 +29,6 @@ pub enum ThemeError {
         /// What is wrong there.
         problem: ThemeProblem,
     },
-    /// The pack holds more token files than allowed.
-    #[error("the theme has more than {MAX_TOKEN_FILES} token files")]
-    TooManyFiles,
     /// Another theme has the same ID.
     #[error("another theme has the ID `{0}`")]
     Taken(String),
@@ -109,12 +106,11 @@ pub(crate) fn syntax(file: &str, text: &str, error: &toml::de::Error) -> ThemeEr
 
 /// The refusal of a pack for a problem at `offset`, in bytes, of a file.
 pub(crate) fn at(file: &str, text: &str, offset: usize, problem: ThemeProblem) -> ThemeError {
-    let before = text.bytes().take(offset);
-    let line = 1 + before.filter(|byte| *byte == b'\n').count();
-    at_line(file, line, problem)
+    at_line(file, LineStarts::of(text).line_at(offset), problem)
 }
 
-fn at_line(file: &str, line: usize, problem: ThemeProblem) -> ThemeError {
+/// The refusal of a pack for a problem in the line `line` of `file`.
+pub(crate) fn at_line(file: &str, line: usize, problem: ThemeProblem) -> ThemeError {
     ThemeError::At {
         file: quoted_name(file),
         line,

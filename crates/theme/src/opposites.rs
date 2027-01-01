@@ -9,16 +9,26 @@ use crate::token::ColourToken;
 use crate::token::ColourToken as C;
 
 /// The least distance in Oklab between two states of which one is safe and the other is not.
-const LEAST_BETWEEN_OPPOSITES: f64 = 0.2;
+const LEAST_BETWEEN_OPPOSITES: f64 = 0.18;
 
 /// The least distance in Oklab between two states that ask for different actions.
 const LEAST_BETWEEN_OTHERS: f64 = 0.1;
 
 /// Two states that are drawn on the same ground.
-struct Pair {
-    states: [ColourToken; 2],
+pub(crate) struct Pair {
+    pub(crate) states: [ColourToken; 2],
     ground: ColourToken,
-    least: f64,
+    /// The least distance in Oklab that they may have.
+    pub(crate) least: f64,
+}
+
+impl Pair {
+    /// The distance in Oklab that the two states have in `theme`.
+    #[cfg(test)]
+    pub(crate) fn distance_in(&self, theme: &Theme) -> f64 {
+        let [first, second] = self.states.map(|state| theme.colour(state));
+        first.distance_on(second, theme.colour(self.ground))
+    }
 }
 
 const fn opposites(first: C, second: C, ground: C) -> Pair {
@@ -37,7 +47,7 @@ const fn others(first: C, second: C, ground: C) -> Pair {
     }
 }
 
-const PAIRS: [Pair; 9] = [
+pub(crate) const PAIRS: [Pair; 9] = [
     opposites(
         C::ControlPanelOccupied,
         C::ControlPanelTrackFree,

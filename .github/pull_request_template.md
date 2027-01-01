@@ -43,6 +43,9 @@ If it applies:
 - [ ] A new or moved requirement ID is in the coverage table of `docs/plan/05-roadmap.md`.
 - [ ] A user-visible change has a fragment in `changelog.d/`.
 - [ ] A new or changed UI text is in `en-GB` with its translator comment and in `de-DE`.
+- [ ] For UI work I identified the Flieder UI API, the library tests and documentation, and the
+  reviewed release used here. If it is pending, I listed the gap and limited this change to
+  preparation. No local widget, variant or override bypasses Flieder UI.
 - [ ] A UI change follows the design system in `docs/design/` and passes the accessibility-tree
   tests.
 - [ ] Code from another project comes from a source in the register of cleared sources

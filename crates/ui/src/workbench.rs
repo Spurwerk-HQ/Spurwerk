@@ -17,7 +17,6 @@ use spwk_l10n::api::SOURCE_LANGUAGE;
 use spwk_l10n::api::Translator;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::InstalledTheme;
-use spwk_theme::api::Theme;
 use spwk_ui_kit::api::Dialog;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
@@ -39,6 +38,8 @@ use crate::file_request::FileRequest;
 use crate::floating_notice::NoticeState;
 use crate::help::Help;
 use crate::key_map::KeyMap;
+use crate::look::Look;
+use crate::look::TouchStart;
 use crate::menus::MenuReach;
 use crate::platform_menus::PlatformMenus;
 #[cfg(target_os = "linux")]
@@ -70,6 +71,7 @@ const SAVE_PAUSE: Duration = Duration::from_millis(500);
 pub(crate) struct Workbench {
     languages: Languages,
     themes: Vec<InstalledTheme>,
+    look: Look,
     workspaces: Vec<Workspace>,
     preferences: Preferences,
     store: Box<dyn PreferenceStore>,
@@ -110,9 +112,10 @@ impl Workbench {
         let (shown, others) = setup.workspaces;
         let workspaces: Vec<_> = [shown].into_iter().chain(others).collect();
         let (default, others) = setup.themes;
-        let theme = default.theme().clone();
-        let themes = [default].into_iter().chain(others).collect();
         let preferences = setup.preferences;
+        let look = Look::new(setup.looks);
+        let kit = look.kit(&default, &others, &preferences, platform);
+        let themes = [default].into_iter().chain(others).collect();
         let translator = preferences
             .language
             .as_deref()
@@ -125,14 +128,15 @@ impl Workbench {
         let key_map = KeyMap::new(platform, commands, preferences.shortcuts.clone());
         let docks = Docks::new(shown, preferences.arrangements.get(&shown));
         let screen = FullScreen::new(preferences.full_screen);
-        let mut workbench = Self {
+        Ok(Self {
             languages: setup.languages,
             themes,
             workspaces,
             preferences,
             store: setup.store,
             translator,
-            kit: Kit::new(theme, platform),
+            kit,
+            look,
             key_map,
             platform_menus: setup.menu_bar.map(PlatformMenus::new),
             shown,
@@ -155,15 +159,12 @@ impl Workbench {
             floating_notice: NoticeState::Closed,
             toast: None,
             changed_at: None,
-        };
-        if let Some(theme) = workbench.chosen_theme() {
-            workbench.kit = Kit::new(theme.clone(), platform);
-        }
-        Ok(workbench)
+        })
     }
 
     /// Gives `context` the look and the scale that the user chose.
     pub(crate) fn install(&mut self, context: &Context) {
+        self.look.wake(context);
         self.kit.install(context);
         context.add_plugin(self.safety.stop_keys());
         self.supervision
@@ -195,9 +196,15 @@ impl Workbench {
         self.notices.push(text.into_owned());
     }
 
-    /// The factor by which everything in the windows is larger than normal.
+    /// Leaves the text scale on text alone when X11 includes it in the display scale.
+    #[cfg(any(target_os = "linux", test))]
+    pub(crate) fn take_text_out_of_display(&mut self) {
+        self.look.take_text_out_of_display();
+    }
+
+    /// The scale relative to the display.
     pub(crate) fn zoom(&self) -> f32 {
-        self.preferences.scale.factor()
+        self.look.zoom(self.preferences.scale.factor())
     }
 
     /// Draws the window's content and follows what the user does with it.
@@ -205,7 +212,13 @@ impl Workbench {
     /// `monitors` lists the monitors of the desktop, as far as it tells them.
     pub(crate) fn show(&mut self, ui: &mut Ui, monitors: &dyn Fn() -> Vec<Monitor>) {
         self.quit.hear(ui, &self.safety);
+        let touch = TouchStart::in_viewport(ui);
+        let await_input = touch.is_some() || !self.docks.arrangement().floating.is_empty();
+        if !await_input && self.look.follow(ui, None) {
+            self.apply_theme(ui);
+        }
         self.update_title(ui);
+        let confined = panels::needs_tool_scroll(ui, &self.kit);
         let mut command = None;
         let is_modal = self.has_dialog() || self.docks.has_dialog();
         if self.platform_menus.is_some() {
@@ -221,7 +234,9 @@ impl Workbench {
                 let wanted = |keys| key_map.command(keys);
                 command = spwk_ui_kit::api::take_shortcut(ui, &self.kit, wanted);
             }
-            command = self.menu_bar(ui).or(command);
+            if !confined {
+                command = self.menu_bar(ui).or(command);
+            }
         }
         let safety = self.safety.follow(ui);
         self.quit.guard(ui, &mut self.project, &safety);
@@ -233,8 +248,12 @@ impl Workbench {
             self.preferences.floating_notice = FloatingNotice::Unwanted;
             self.note_change(ui);
         }
-        self.safety.show_status(ui, &self.kit, &self.translator);
-        let events = self.workspace_tabs(ui, monitors, &safety);
+        let events = if confined {
+            self.scrolled_tools(ui, monitors, &safety, &mut command)
+        } else {
+            self.safety.show_status(ui, &self.kit, &self.translator);
+            self.workspace_tabs(ui, monitors, &safety)
+        };
         if let Some(action) = action.or(events.safety) {
             self.act(action);
         }
@@ -268,6 +287,9 @@ impl Workbench {
             self.note_change(ui);
         }
         self.save_when_quiet(ui);
+        if await_input && self.look.follow(ui, touch.or(events.touch)) {
+            self.apply_theme(ui);
+        }
     }
 
     /// Gives the window the name of the Project, also for assistive technology.
@@ -299,10 +321,15 @@ impl Workbench {
         }
     }
 
-    fn chosen_theme(&self) -> Option<&Theme> {
-        let id = self.preferences.theme.as_deref()?;
-        let theme = self.themes.iter().find(|theme| theme.id() == id)?;
-        Some(theme.theme())
+    fn apply_theme(&mut self, context: &Context) {
+        if let [default, others @ ..] = self.themes.as_slice() {
+            self.kit = self
+                .look
+                .kit(default, others, &self.preferences, self.kit.platform());
+            self.kit.install(context);
+            context.set_zoom_factor(self.zoom());
+            context.request_repaint();
+        }
     }
 
     fn note_change(&mut self, context: &Context) {

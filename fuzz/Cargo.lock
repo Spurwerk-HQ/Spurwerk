@@ -77,6 +77,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "flieder-design"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6e44803d498b53ea1f6f036a270cd88f43b0dd0d1bf051df5422570f0a0a90a0"
+dependencies = [
+ "toml",
+]
+
+[[package]]
+name = "flieder-i18n"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "602573e559745368ab10173dce4fa76facd113055cf6a4e8b8bd135236970231"
+dependencies = [
+ "flieder-design",
+ "fluent-bundle",
+ "intl-memoizer",
+ "unic-langid",
+]
+
+[[package]]
 name = "fluent-bundle"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -469,12 +490,14 @@ dependencies = [
 name = "spwk-l10n"
 version = "0.0.0"
 dependencies = [
+ "flieder-i18n",
  "fluent-bundle",
  "serde",
  "spwk-ports-storage",
  "spwk-shared-kernel",
  "thiserror",
  "toml",
+ "unic-langid",
 ]
 
 [[package]]
@@ -534,6 +557,7 @@ dependencies = [
 name = "spwk-theme"
 version = "0.0.0"
 dependencies = [
+ "flieder-design",
  "serde",
  "spwk-ports-storage",
  "spwk-shared-kernel",

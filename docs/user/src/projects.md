@@ -1,4 +1,4 @@
-# Projects
+# Projects {#projects}
 
 A Project holds everything about one layout. It is one file with the ending `.spwk`, which you can
 copy, move and back up like any other file.

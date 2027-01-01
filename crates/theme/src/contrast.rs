@@ -190,14 +190,14 @@ const PAIRS: &[Pairs] = &[
     text(&[C::TableHeader], PANEL_OR_DIALOG),
     non_text(&[C::TableIndicator], PANEL),
     text(&[C::StopBandText], STOP_BAND),
-    non_text(&[C::StatusError], STOP_BAND),
-    non_text(&[C::StatusWarning], STOP_BAND),
-    non_text(&[C::StatusSuccess], STOP_BAND),
-    text(&[C::TrackPowerLabelRest], TRACK_POWER),
-    non_text(&[C::TrackPowerSymbolOn], TRACK_POWER),
     non_text(
-        &[C::TrackPowerSymbolOff],
-        &[C::TrackPowerFillRest, C::TrackPowerFillHover],
+        &[C::StatusError, C::StatusWarning, C::StatusSuccess],
+        STOP_BAND,
+    ),
+    text(&[C::TrackPowerLabelRest], TRACK_POWER),
+    non_text(
+        &[C::TrackPowerSymbolOn, C::TrackPowerSymbolOff],
+        TRACK_POWER,
     ),
     non_text(
         &[C::TrackPowerBorderRest],
@@ -205,8 +205,8 @@ const PAIRS: &[Pairs] = &[
     ),
 ];
 
-/// The colours of the emergency stop and its report, track power, errors, occupied track, short circuits and
-/// signals at stop, which a theme cannot make unreadable (design system 03 §7).
+/// The colours of the emergency stop and its report, track power, errors, occupied track, short
+/// circuits and signals at stop, which a theme cannot make unreadable (design system 03 §7).
 ///
 /// A colour comes after those that it is drawn on.
 pub(crate) const SAFETY_TOKENS: [ColourToken; 13] = [
@@ -235,12 +235,28 @@ pub(crate) const SAFETY_FILLS: [ColourToken; 4] = [
 
 /// Whether `colour` could stand for `token` in `theme`, by level AA.
 pub(crate) fn is_readable(theme: &Theme, token: ColourToken, colour: Colour) -> bool {
-    let mut pairs = PAIRS.iter().filter(|one| one.foreground.contains(&token));
-    pairs.all(|pairs| {
-        let minimum = pairs.kind.minimum(Level::Aa);
-        let mut grounds = pairs.backgrounds.iter().map(|ground| theme.colour(*ground));
-        grounds.all(|ground| colour.contrast_on(ground) >= minimum)
-    })
+    margin_at(Level::Aa, theme, token, colour) >= 1.0
+}
+
+/// The contrast that `colour` has at least where `theme` draws `token`, as a multiple of the
+/// smallest one allowed there.
+pub(crate) fn margin(theme: &Theme, token: ColourToken, colour: Colour) -> f64 {
+    margin_at(Level::of(theme.mode()), theme, token, colour)
+}
+
+fn margin_at(level: Level, theme: &Theme, token: ColourToken, colour: Colour) -> f64 {
+    let pairs = PAIRS.iter().filter(|one| one.foreground.contains(&token));
+    let margins = pairs.flat_map(|pairs| {
+        let minimum = pairs.kind.minimum(level);
+        let grounds = pairs.backgrounds.iter();
+        grounds.map(move |ground| {
+            let background = theme
+                .safety_surface(token)
+                .unwrap_or_else(|| theme.colour(*ground));
+            colour.contrast_on(background) / minimum
+        })
+    });
+    margins.fold(f64::INFINITY, f64::min)
 }
 
 /// Whether every safety colour of `theme` that is drawn on `token` could be read there if `token`
@@ -289,10 +305,10 @@ pub fn check_contrast(theme: &Theme) -> Vec<ContrastProblem> {
         let minimum = pairs.kind.minimum(Level::of(theme.mode()));
         for background in pairs.backgrounds {
             let ground = theme.colour(*background);
-            let ratios = pairs
-                .foreground
-                .iter()
-                .map(|token| theme.colour(*token).contrast_on(ground));
+            let ratios = pairs.foreground.iter().map(|token| {
+                let behind = theme.safety_surface(*token).unwrap_or(ground);
+                theme.colour(*token).contrast_on(behind)
+            });
             let ratio = ratios.fold(0.0, f64::max);
             if ratio < minimum {
                 problems.push(ContrastProblem {
