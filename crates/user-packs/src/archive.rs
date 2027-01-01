@@ -116,6 +116,7 @@ mod tests {
         endings: &[("toml", ByteLimit::new(100)), ("txt", ByteLimit::new(1000))],
         files: 3,
         size: ByteLimit::new(1500),
+        sums: &[],
     };
 
     /// An archive of files with their names and contents; a name ending with a slash is a folder.

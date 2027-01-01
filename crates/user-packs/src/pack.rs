@@ -25,17 +25,24 @@ pub struct PackShape {
     pub files: usize,
     /// The largest size of all files together.
     pub size: ByteLimit,
+    /// Groups of endings, each with the largest size of such files in all packs of a folder.
+    pub sums: &'static [(&'static [&'static str], ByteLimit)],
 }
 
 impl PackShape {
     /// The largest size of the file called `name`, or `None` if it does not belong to a pack.
     pub(crate) fn size_of(&self, name: &str) -> Option<ByteLimit> {
-        let ending = match name {
-            "LICENSE-MIT" | "LICENSE-APACHE" => "txt",
-            _ => Path::new(name).extension().and_then(OsStr::to_str)?,
-        };
+        let ending = ending(name)?;
         let known = self.endings.iter().find(|(known, _)| *known == ending);
         known.map(|(_, size)| *size)
+    }
+}
+
+/// The ending of the file called `name` without the dot.
+pub(crate) fn ending(name: &str) -> Option<&str> {
+    match name {
+        "LICENSE-MIT" | "LICENSE-APACHE" => Some("txt"),
+        _ => Path::new(name).extension().and_then(OsStr::to_str),
     }
 }
 

@@ -25,6 +25,7 @@ const THEME: PackShape = PackShape {
     ],
     files: 4,
     size: ByteLimit::new(ALL),
+    sums: &[],
 };
 const LANGUAGE: PackShape = PackShape {
     manifest: spwk_l10n::api::MANIFEST_NAME,
@@ -35,6 +36,7 @@ const LANGUAGE: PackShape = PackShape {
     ],
     files: 4,
     size: ByteLimit::new(ALL),
+    sums: &[],
 };
 
 /// The pack in `archive`, which has to keep to its `shape`.

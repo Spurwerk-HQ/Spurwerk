@@ -37,6 +37,11 @@ const NOTES: usize = 8;
 /// The largest font in a language pack.
 const FONT_SIZE: ByteLimit = ByteLimit::new(32 << 20);
 
+/// The most that is read of the texts of all language packs, and of all themes.
+const ALL_TEXTS: ByteLimit = ByteLimit::new(16 << 20);
+/// The most that is read of the fonts of all language packs.
+const ALL_FONTS: ByteLimit = ByteLimit::new(256 << 20);
+
 const LANGUAGE_FILE: ByteLimit = ByteLimit::new(spwk_l10n::api::MAX_FILE_BYTES as u64);
 
 pub(crate) const LANGUAGES: PackShape = PackShape {
@@ -51,6 +56,10 @@ pub(crate) const LANGUAGES: PackShape = PackShape {
     ],
     files: spwk_l10n::api::MAX_CATALOGUE_FILES + 1 + NOTES,
     size: ByteLimit::new(48 << 20),
+    sums: &[
+        (&["toml", "ftl", "txt", "md"], ALL_TEXTS),
+        (&["ttf", "otf"], ALL_FONTS),
+    ],
 };
 
 #[cfg(feature = "desktop")]
@@ -66,6 +75,7 @@ pub(crate) const THEMES: PackShape = PackShape {
     ],
     files: 1 + NOTES,
     size: ByteLimit::new(8 << 20),
+    sums: &[(&["toml", "txt", "md"], ALL_TEXTS)],
 };
 
 /// Why a pack of the user is not used.

@@ -36,6 +36,9 @@ pub enum PackProblem {
     /// The folder comes after the largest number of packs.
     #[error("there are more than {MAX_PACKS} packs")]
     TooManyPacks,
+    /// The packs before it leave too little of what may be read from all of them.
+    #[error("the packs hold too much together")]
+    TooMuchTogether,
     /// Neither the archive nor a single folder in it holds the manifest.
     #[error("the file {0} is missing")]
     NoManifest(&'static str),

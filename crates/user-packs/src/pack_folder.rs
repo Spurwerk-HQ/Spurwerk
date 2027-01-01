@@ -18,6 +18,7 @@ use crate::library;
 use crate::pack::PackContent;
 use crate::pack::PackFile;
 use crate::pack::PackShape;
+use crate::pack::ending;
 use crate::pack::is_file_name;
 
 /// The largest number of packs that are read from one folder.
@@ -40,9 +41,10 @@ pub fn read_packs(
     let mut names = entries(folder.as_path(), Kind::Folder)?;
     // The first pack too many stands for all that follow.
     names.truncate(MAX_PACKS + 1);
+    let mut allowance = Allowance::new(shape);
     let read = |(index, name): (usize, String)| {
         let read = if index < MAX_PACKS {
-            read_folder(files, &folder.join(&name), shape)
+            read_within(files, &folder.join(&name), shape, &mut allowance)
         } else {
             Err(PackProblem::TooManyPacks)
         };
@@ -62,6 +64,33 @@ pub fn read_folder(
     folder: &FileLocation,
     shape: &PackShape,
 ) -> Result<PackContent, PackProblem> {
+    read_within(files, folder, shape, &mut Allowance::new(shape))
+}
+
+/// What may still be read of each group of files that [`PackShape::sums`] limits.
+struct Allowance(Vec<(&'static [&'static str], u64)>);
+
+impl Allowance {
+    fn new(shape: &PackShape) -> Self {
+        let sums = shape.sums.iter();
+        Self(sums.map(|(endings, size)| (*endings, size.get())).collect())
+    }
+
+    /// What is left for the file called `name`, or `None` if no group holds it.
+    fn left_for(&mut self, name: &str) -> Option<&mut u64> {
+        let ending = ending(name)?;
+        let group = self.0.iter_mut().find(|(group, _)| group.contains(&ending));
+        group.map(|(_, left)| left)
+    }
+}
+
+/// Reads the pack in `folder` and takes the size of its files from `allowance`.
+fn read_within(
+    files: &dyn FileService,
+    folder: &FileLocation,
+    shape: &PackShape,
+    allowance: &mut Allowance,
+) -> Result<PackContent, PackProblem> {
     let names = entries(folder.as_path(), Kind::File)?.into_iter();
     let known = names.filter_map(|name| Some((shape.size_of(&name)?, name)));
     let known: Vec<_> = known.collect();
@@ -73,9 +102,19 @@ pub fn read_folder(
         if !is_file_name(&name) {
             return Err(PackProblem::ForbiddenName);
         }
-        let size = ByteLimit::new(size.get().min(left));
-        let content = files.read(&folder.join(&name), size)?;
-        left = left.saturating_sub(content.len() as u64);
+        let size = size.get().min(left);
+        let mut unlimited = u64::MAX;
+        let left_for_all = allowance.left_for(&name).unwrap_or(&mut unlimited);
+        let limit = ByteLimit::new(size.min(*left_for_all));
+        let content = match files.read(&folder.join(&name), limit) {
+            Err(FileError::TooLarge) if *left_for_all < size => {
+                return Err(PackProblem::TooMuchTogether);
+            }
+            read => read?,
+        };
+        let length = content.len() as u64;
+        left = left.saturating_sub(length);
+        *left_for_all = left_for_all.saturating_sub(length);
         Ok(PackFile { name, content })
     };
     let files: Result<_, PackProblem> = known.into_iter().map(read).collect();
@@ -126,6 +165,10 @@ mod tests {
         endings: &[("toml", ByteLimit::new(8)), ("ftl", ByteLimit::new(8))],
         files: 2,
         size: ByteLimit::new(12),
+        sums: &[
+            (&["toml"], ByteLimit::new(9)),
+            (&["ftl"], ByteLimit::new(20)),
+        ],
     };
 
     fn write(folder: &TestFolder, path: &str, content: &[u8]) {
@@ -146,6 +189,7 @@ mod tests {
             endings: &[("toml", ByteLimit::new(8)), ("txt", ByteLimit::new(8))],
             files: 3,
             size: ByteLimit::new(12),
+            sums: &[],
         };
         let folder = TestFolder::new();
         write(&folder, PROFILE, b"id");
@@ -217,6 +261,35 @@ mod tests {
             Some(PackProblem::File(FileError::TooLarge)),
             Some(PackProblem::ForbiddenName),
             None,
+        ];
+        assert_eq!(problems, expected);
+    }
+
+    /// A refused pack counts too, because its files were read.
+    #[test]
+    fn the_files_of_a_group_have_a_largest_size_in_all_packs() {
+        let folder = TestFolder::new();
+        write(&folder, "a/a.ftl", b"12345678");
+        write(&folder, "b/a.ftl", b"1234567");
+        write(&folder, "b/b.ftl", b"12345");
+        write(&folder, "c/a.ftl", b"1");
+        write(&folder, "d/a.toml", b"12345678");
+        write(&folder, "e/a.ftl", b"");
+        write(&folder, "e/a.toml", b"1");
+        write(&folder, "f/a.toml", b"1");
+        write(&folder, "g/a.ftl", b"123456789");
+        let problems = read(&folder).into_iter();
+        let problems: Vec<_> = problems
+            .map(|pack| pack.err().map(|error| error.problem))
+            .collect();
+        let expected = [
+            None,
+            None,
+            Some(PackProblem::TooMuchTogether),
+            None,
+            None,
+            Some(PackProblem::TooMuchTogether),
+            Some(PackProblem::TooMuchTogether),
         ];
         assert_eq!(problems, expected);
     }

@@ -1053,7 +1053,8 @@ languages/
   come from its own packs or its fallback languages, without `en-GB` itself, rounded down.
 - **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
   its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
-  terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
+  terminal name the pack, the file, the line and the reason. The limits: 256 packs, of which, in
+  the order of their names, at most 16 MiB of texts and 256 MiB of fonts are read, 64 Fluent files
   of 512 KiB each, 20,000 messages of 8 KiB each with the terms and the repeated ones, which are
   counted before the file is parsed, placeables and calls 16 levels deep, a formatted text of 64 KiB,
   and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
@@ -1160,7 +1161,8 @@ themes/
   R-UI-16). A translucent colour is measured as it looks on its surface.
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
-  refused with file, line and reason when it has an error, breaks a limit (256 themes, 512 KiB per
+  refused with file, line and reason when it has an error, breaks a limit (256 themes, of which at
+  most 16 MiB are read in the order of their names, 512 KiB per
   profile, 4,096 values, 8 references in a row, 8 base themes, 64 characters for an ID, a version
   and a name, 256 for the author and the licence) or shows a safety token on a surface where the
   value of no base theme can be read either; its author then has to set that token as well. The
