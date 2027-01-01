@@ -1306,7 +1306,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   interrupted save of the version file or empty folders of pre-releases counts as empty.
   `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
   bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
-  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  another, and the names of the language and the theme are single lines of at most 64 characters. The
+  place of a window has a corner within 100,000 points of the origin, a width and a height of 1 to
+  16,384 points and a scale of 0.25 to 16; a window with another place counts as a wrong value. A
   settings file that nests too deep counts as damaged: the program starts with its defaults and the
   next save keeps the old file beside the new one. A larger one stays as it is and is not read, and a
   save that would write a larger one fails and leaves the file as it is.
