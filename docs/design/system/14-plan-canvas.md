@@ -28,7 +28,10 @@ Drawn from back to front:
 3. room and benchwork outlines in `text.secondary`; a drawing object that stands for a table edge or
    for benchwork takes this colour unless it has one of its own, and keeps its place in item 5;
 4. the filled areas of drawing objects, layer by layer, in a tint: three tenths of their colour on
-   `canvas.background`, so that grid, track and words on them stay readable;
+   `canvas.background`, so that grid, track and words on them stay readable. An area is filled if its
+   edge has at most 5,000 points and does not cross itself so often that its triangles have more than
+   20,000, and the edges of all filled areas of a plan have at most 100,000 points together; further
+   areas show only their edge;
 5. track, layer by layer, and over it the lines and words of the drawing objects in the same order:
    a layer's colour is Project data (ADR-0010 rule 11); a new
    layer starts in `text.primary`, and a colour the user picks below 3:1 against

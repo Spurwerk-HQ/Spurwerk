@@ -30,6 +30,9 @@ const SEARCH_TOLERANCE: Length = Length::from_millimetres(1.0);
 /// The most points of curves that a search looks at; further ones count as straight.
 const MOST_SEARCHED: usize = 200_000;
 
+/// The most points of the edges of all filled areas of a plan; further areas are not filled.
+pub(crate) const MOST_AREA_POINTS: usize = 100_000;
+
 /// The seen drawing objects.
 #[derive(Debug, Default)]
 pub(crate) struct Annotations {
@@ -46,35 +49,34 @@ pub(crate) struct Annotation {
     pub(crate) looks: Vec<DrawnLook>,
     /// The areas within the lines of its filled figures with their colours.
     pub(crate) areas: Vec<(AreaMesh, Color32)>,
+    /// The points of the edges of its areas, or `None` if one found no room.
+    area_points: Option<usize>,
     pub(crate) bounds: Bounds,
     input: Input,
 }
 
 impl Annotations {
-    /// Those of `plan` whose layers are seen.
-    pub(crate) fn of(plan: &TrackPlan, look: &Look) -> Self {
+    /// Follows `plan`, of which it holds those whose layers are seen; areas are filled while the
+    /// points in `left` last. What did not change keeps its areas, unless the look is another one.
+    pub(crate) fn update(&mut self, plan: &TrackPlan, look: &Look, mut left: PointsLeft) {
         let layers = (0..).zip(plan.layers());
         let layers: BTreeMap<ObjectId, usize> =
             layers.map(|(rank, layer)| (layer.id, rank)).collect();
-        let mut annotations = Self::default();
+        let mut before = std::mem::take(&mut self.objects);
         let mut order = Vec::new();
         for object in plan.drawings() {
-            let Some((looks, input)) = look.of_drawing(object) else {
+            let same = before.remove(&object.id).filter(|same| {
+                let is_same = Arc::ptr_eq(&same.object, object);
+                is_same && same.area_points.is_some_and(|points| left.take(points))
+            });
+            let Some(annotation) = same.or_else(|| Annotation::of(object, look, &mut left)) else {
                 continue;
             };
-            let annotation = Annotation {
-                object: Arc::clone(object),
-                areas: areas(object, &looks),
-                looks,
-                bounds: object.shape.bounds(),
-                input,
-            };
             order.push((layers.get(&object.layer), object.id));
-            annotations.objects.insert(object.id, annotation);
+            self.objects.insert(object.id, annotation);
         }
         order.sort_unstable();
-        annotations.order = order.into_iter().map(|(_, id)| id).collect();
-        annotations
+        self.order = order.into_iter().map(|(_, id)| id).collect();
     }
 
     pub(crate) fn get(&self, id: ObjectId) -> Option<&Annotation> {
@@ -117,13 +119,41 @@ impl Annotations {
     }
 }
 
-fn areas(object: &DrawingObject, looks: &[DrawnLook]) -> Vec<(AreaMesh, Color32)> {
-    let figures = object.figures().zip(looks);
-    let areas = figures.filter_map(|(figure, look)| {
-        let edge = figure.shape.area_edge(AREA_TOLERANCE, usize::MAX);
-        Some((AreaMesh::within(&edge?), look.area?))
-    });
-    areas.collect()
+impl Annotation {
+    /// How `object` is drawn, unless its layer is hidden.
+    fn of(object: &Arc<DrawingObject>, look: &Look, left: &mut PointsLeft) -> Option<Self> {
+        let (looks, input) = look.of_drawing(object)?;
+        let mut areas = Vec::new();
+        let mut area_points = Some(0);
+        for (figure, look) in object.figures().zip(&looks) {
+            let Some(colour) = look.area.filter(|_| figure.shape.encloses_area()) else {
+                continue;
+            };
+            let edge = (!left.is_used_up())
+                .then(|| {
+                    figure
+                        .shape
+                        .area_edge(AREA_TOLERANCE, AreaMesh::MOST_CORNERS)
+                })
+                .flatten();
+            // An edge that is too long took as much work as the longest one.
+            let points = edge.as_ref().map_or(AreaMesh::MOST_CORNERS, Vec::len);
+            if !left.take(points) {
+                area_points = None;
+                break;
+            }
+            area_points = area_points.map(|sum| sum + points);
+            areas.extend(edge.map(|edge| (AreaMesh::within(&edge), colour)));
+        }
+        Some(Self {
+            object: Arc::clone(object),
+            looks,
+            areas,
+            area_points,
+            bounds: object.shape.bounds(),
+            input,
+        })
+    }
 }
 
 /// How far `point` is from what the user sees of `object`, in millimetres; the curves are searched
@@ -202,9 +232,12 @@ fn distance_from_frame(frame: &Frame, point: DVec2) -> f64 {
 #[cfg(test)]
 mod tests {
     use spwk_geometry::api::Pose;
+    use spwk_project::api::Project;
     use spwk_shared_kernel::api::Angle;
     use spwk_track::api::Group;
     use spwk_track::api::Label;
+    use spwk_ui_kit::api::Kit;
+    use spwk_ui_kit::api::Platform;
 
     use super::*;
 
@@ -222,6 +255,43 @@ mod tests {
         let mut left = PointsLeft::of(10);
         assert!(super::distance(&ellipse, corner, &mut left) < 1e-9);
         assert!(left.is_used_up());
+    }
+
+    /// A plan with squares one after the other, each filled or not.
+    fn squares(filled: &[bool]) -> TrackPlan {
+        let plan = TrackPlan::default();
+        let layer = plan.layers()[0].id;
+        let squares = (2..).zip(filled).map(|(id, is_filled)| {
+            let square = Frame::between(DVec2::ZERO, DVec2::ONE);
+            let id = ObjectId::new(id).unwrap();
+            let mut square = DrawingObject::new(id, layer, DrawingShape::Rectangle(square).into());
+            square.look.is_filled = *is_filled;
+            square
+        });
+        plan.with_drawings(squares.collect::<Vec<_>>()).unwrap()
+    }
+
+    #[test]
+    fn areas_are_filled_while_there_are_points_left() {
+        let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
+        let look = Look::of(&Project::default(), &kit);
+        let filled = |annotations: &Annotations| {
+            let objects = annotations.objects.values();
+            objects.map(|one| one.areas.len()).collect::<Vec<_>>()
+        };
+        let mut annotations = Annotations::default();
+        // The edge of a square has five points.
+        let plan = squares(&[true, false, true, true]);
+        annotations.update(&plan, &look, PointsLeft::of(10));
+        assert_eq!(filled(&annotations), [1, 0, 1, 0]);
+        let area = |annotations: &Annotations| {
+            let first = annotations.objects.values().next();
+            first.unwrap().areas.as_ptr()
+        };
+        let before = area(&annotations);
+        annotations.update(&plan, &look, PointsLeft::of(15));
+        assert_eq!(filled(&annotations), [1, 0, 1, 1]);
+        assert_eq!(area(&annotations), before);
     }
 
     #[test]

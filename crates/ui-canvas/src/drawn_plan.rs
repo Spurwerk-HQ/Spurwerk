@@ -23,6 +23,7 @@ use spwk_track::api::TrackPoint;
 
 use crate::annotations::Annotation;
 use crate::annotations::Annotations;
+use crate::annotations::MOST_AREA_POINTS;
 use crate::keyboard::Direction;
 use crate::look::DrawnPiece;
 use crate::look::Input;
@@ -136,7 +137,8 @@ impl DrawnPlan {
         for key in changed {
             self.draw(key);
         }
-        self.annotations = Annotations::of(track, &self.look);
+        let left = PointsLeft::of(MOST_AREA_POINTS);
+        self.annotations.update(track, &self.look, left);
         self.placeholders = Placeholders::of(track, &self.look);
         self.shown = Some(Arc::clone(project));
     }
