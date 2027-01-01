@@ -17,6 +17,8 @@ use spwk_geometry::api::Shape;
 use spwk_shared_kernel::api::Length;
 
 use crate::parts::Invalid;
+use crate::parts::list::List;
+use crate::parts::tagged::deserialize_tagged;
 use crate::parts::values::Millimetres;
 use crate::parts::values::Number;
 use crate::parts::values::Text;
@@ -30,9 +32,9 @@ pub(crate) type Point = [Millimetres; 2];
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct GeometryValue {
     /// The endpoints, which look away from the track.
-    endpoints: Vec<PoseValue>,
+    endpoints: List<PoseValue, { TrackGeometry::MOST_ENDPOINTS }>,
     /// The positions of the moving parts; track without any has one.
-    positions: Vec<PositionValue>,
+    positions: List<PositionValue, { TrackGeometry::MOST_POSITIONS }>,
 }
 
 /// A place and a direction.
@@ -54,11 +56,13 @@ struct PositionValue {
     /// The name of the position, which may be empty.
     name: Text,
     /// Each way as its curves in their order. The end of one lies at the start of the next.
-    ways: Vec<Vec<CurveValue>>,
+    ways: List<WayValue, { TrackGeometry::MOST_ROUTES }>,
 }
 
+type WayValue = List<CurveValue, { TrackGeometry::MOST_CURVES }>;
+
 /// A curve of the centre line.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 enum CurveValue {
@@ -77,6 +81,17 @@ enum CurveValue {
         /// The start, the two handles and the end in millimetres.
         points: [Point; 4],
     },
+}
+
+deserialize_tagged! {
+    CurveValue by kind {
+        start: PoseValue,
+        length: Millimetres,
+        curvature: [Number; 2],
+        points: [Point; 4],
+    }
+    Sweep { start, length, curvature }
+    Bezier { points }
 }
 
 impl From<Pose> for PoseValue {
@@ -167,18 +182,67 @@ impl TryFrom<GeometryValue> for TrackGeometry {
     type Error = Invalid;
 
     fn try_from(value: GeometryValue) -> Result<Self, Invalid> {
+        let ways = value.positions.iter().flat_map(|one| one.ways.iter());
+        if !Self::takes_ways(ways.map(List::len)) {
+            return Err(Invalid);
+        }
         let endpoints = value.endpoints.into_iter().map(Pose::from).collect();
         let positions = value
             .positions
             .into_iter()
-            .map(|position| Ok((position.name.0, ways(position.ways)?)))
+            .map(|position| Ok((position.name.0, curves(position.ways)?)))
             .collect::<Result<Vec<_>, Invalid>>()?;
         Self::new(endpoints, positions).or(Err(Invalid))
     }
 }
 
-fn ways(ways: Vec<Vec<CurveValue>>) -> Result<Vec<Vec<Curve>>, Invalid> {
+fn curves(ways: impl IntoIterator<Item = WayValue>) -> Result<Vec<Vec<Curve>>, Invalid> {
     ways.into_iter()
         .map(|way| way.into_iter().map(Curve::try_from).collect())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde::de::DeserializeOwned;
+
+    use super::*;
+    use crate::parts::articles::UseValue;
+    use crate::parts::measures::MeasureValue;
+    use crate::parts::measures::MeasuresValue;
+
+    fn error_of<T: DeserializeOwned>(json: &str) -> String {
+        let read = serde_json::from_str::<T>(json);
+        read.err().expect("the JSON is refused").to_string()
+    }
+
+    #[test]
+    fn an_unknown_member_is_refused_before_it_is_read() {
+        const JSON: &str = r#"{"spare":[0,0"#;
+        for error in [
+            error_of::<CurveValue>(JSON),
+            error_of::<MeasuresValue>(JSON),
+            error_of::<MeasureValue<Number>>(JSON),
+            error_of::<UseValue>(JSON),
+        ] {
+            assert!(error.contains("unknown field `spare`"), "{error}");
+        }
+    }
+
+    #[test]
+    fn the_lists_of_a_shape_end_at_their_limits() {
+        let end = r#"{"at":[0,0],"direction":0},"#;
+        let position = r#"{"name":"","ways":[]},"#;
+        let endpoints = end.repeat(TrackGeometry::MOST_ENDPOINTS + 1);
+        let positions = position.repeat(TrackGeometry::MOST_POSITIONS + 1);
+        let ways = "[],".repeat(TrackGeometry::MOST_ROUTES + 1);
+        for json in [
+            format!(r#"{{"endpoints":[{endpoints}"#),
+            format!(r#"{{"positions":[{positions}"#),
+            format!(r#"{{"positions":[{{"name":"","ways":[{ways}"#),
+        ] {
+            let error = error_of::<GeometryValue>(&json);
+            assert!(error.contains("more than 1000 entries"), "{error}");
+        }
+    }
 }

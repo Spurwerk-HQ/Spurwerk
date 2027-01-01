@@ -4,6 +4,7 @@
 //! The state of a track plan.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::EndpointIndex;
@@ -61,8 +62,9 @@ impl TrackPlan {
             connections: BTreeMap::new(),
             layers,
         };
+        let layers = plan.layer_ids();
         for piece in pieces {
-            if plan.layer(piece.layer).is_none() {
+            if !layers.contains(&piece.layer) {
                 return Err(Refusal::UnknownLayer);
             }
             if !piece.is_within_reach() {
@@ -110,6 +112,10 @@ impl TrackPlan {
     #[must_use]
     pub fn layer(&self, id: ObjectId) -> Option<&Layer> {
         self.layers.iter().find(|layer| layer.id == id)
+    }
+
+    fn layer_ids(&self) -> BTreeSet<ObjectId> {
+        self.layers.iter().map(|layer| layer.id).collect()
     }
 
     /// Every connection once.

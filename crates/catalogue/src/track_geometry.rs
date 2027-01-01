@@ -76,6 +76,9 @@ pub enum TrackGeometryError {
     /// An endpoint lies too far away, or a way is too long.
     #[error("an endpoint lies too far away, or a way is too long")]
     OutOfReach,
+    /// There are too many endpoints, positions, ways or curves.
+    #[error("there are too many endpoints, positions, ways or curves")]
+    TooManyParts,
 }
 
 /// The endpoints of a track article and the ways between them, in millimetres about its origin.
@@ -86,6 +89,22 @@ pub struct TrackGeometry {
 }
 
 impl TrackGeometry {
+    /// The most endpoints of a shape, more than those of a turntable with 360 places.
+    pub const MOST_ENDPOINTS: usize = 1_000;
+    /// The most positions of the moving parts.
+    pub const MOST_POSITIONS: usize = 1_000;
+    /// The most ways in all positions together.
+    pub const MOST_ROUTES: usize = 1_000;
+    /// The most curves of all ways together.
+    pub const MOST_CURVES: usize = 10_000;
+
+    /// Whether a shape can have ways of so many curves each, in all positions together.
+    pub fn takes_ways(curves: impl IntoIterator<Item = usize>) -> bool {
+        let count = |(ways, all), curves| (ways + 1, all + curves);
+        let (ways, all) = curves.into_iter().fold((0, 0), count);
+        ways <= Self::MOST_ROUTES && all <= Self::MOST_CURVES
+    }
+
     /// Builds a shape from its endpoints, which look away from the track, and from the curves of
     /// each way in each named position.
     ///
@@ -96,6 +115,14 @@ impl TrackGeometry {
         endpoints: Vec<Pose>,
         positions: impl IntoIterator<Item = (String, Vec<Vec<Curve>>)>,
     ) -> Result<Self, TrackGeometryError> {
+        let positions: Vec<_> = positions.into_iter().collect();
+        let ways = positions.iter().flat_map(|(_, ways)| ways);
+        if endpoints.len() > Self::MOST_ENDPOINTS
+            || positions.len() > Self::MOST_POSITIONS
+            || !Self::takes_ways(ways.map(Vec::len))
+        {
+            return Err(TrackGeometryError::TooManyParts);
+        }
         let positions = positions
             .into_iter()
             .map(|(name, ways)| {
@@ -281,6 +308,34 @@ mod tests {
         assert_eq!(gap, Err(TrackGeometryError::Gap));
         let empty = TrackGeometry::new(Vec::new(), Vec::new());
         assert_eq!(empty, Err(TrackGeometryError::NoRoute));
+    }
+
+    #[test]
+    fn a_shape_has_so_many_parts() {
+        type G = TrackGeometry;
+        let curve = straight(0.0, 1.0);
+        let build = |endpoints, positions, ways, curves| {
+            let end = Pose::new(DVec2::ZERO, Angle::ZERO);
+            let back_and_forth = [curve, curve.reversed()].into_iter().cycle();
+            let mut first = vec![vec![curve]; ways];
+            first[0] = back_and_forth.take(curves).collect();
+            let mut all = vec![first];
+            all.resize(positions, Vec::new());
+            let named = all.into_iter().map(|ways| (String::new(), ways));
+            G::new(vec![end; endpoints], named).err()
+        };
+        let most = [G::MOST_ENDPOINTS, G::MOST_POSITIONS, G::MOST_ROUTES];
+        let [ends, positions, ways] = most;
+        let curves = G::MOST_CURVES + 1 - ways;
+        assert_eq!(build(ends, positions, ways, curves), None);
+        for refused in [
+            build(ends + 1, 1, 1, 1),
+            build(0, positions + 1, 1, 1),
+            build(0, 1, ways + 1, 1),
+            build(0, 1, 2, G::MOST_CURVES),
+        ] {
+            assert_eq!(refused, Some(TrackGeometryError::TooManyParts));
+        }
     }
 
     #[test]

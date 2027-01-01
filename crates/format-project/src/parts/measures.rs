@@ -11,11 +11,12 @@ use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::Value;
 use spwk_geometry::api::Side;
 
+use crate::parts::tagged::deserialize_tagged;
 use crate::parts::values::Millimetres;
 use crate::parts::values::Number;
 use crate::parts::values::Text;
 /// The measures of an article by its kind. Lengths are in millimetres, angles in radians.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum MeasuresValue {
@@ -53,6 +54,21 @@ pub(crate) enum MeasuresValue {
     Other,
 }
 
+deserialize_tagged! {
+    MeasuresValue by kind {
+        length: MeasureValue<Millimetres>,
+        lead: MeasureValue<Millimetres>,
+        radius: MeasureValue<Millimetres>,
+        angle: MeasureValue<Number>,
+        side: SideValue,
+    }
+    Straight { length }
+    Curve { radius, angle }
+    Turnout { length, lead, radius, angle, side }
+    Flex { length }
+    Other {}
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase")]
@@ -64,14 +80,9 @@ pub(crate) enum SideValue {
 }
 
 /// A measure, or the statement that there is none.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(
-    tag = "state",
-    rename_all = "camelCase",
-    deny_unknown_fields,
-    bound(deserialize = "N: Deserialize<'de>")
-)]
+#[serde(tag = "state", rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) enum MeasureValue<N> {
     /// The measure is known.
     Known {
@@ -85,6 +96,16 @@ pub(crate) enum MeasureValue<N> {
     Unknown,
     /// The article cannot have it.
     Inapplicable,
+}
+
+deserialize_tagged! {
+    MeasureValue<N> by state {
+        value: N,
+        evidence: EvidenceValue,
+    }
+    Known { value; evidence }
+    Unknown {}
+    Inapplicable {}
 }
 
 /// What a measure rests on.
