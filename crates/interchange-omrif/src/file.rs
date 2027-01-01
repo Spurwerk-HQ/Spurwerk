@@ -4,7 +4,21 @@
 //! The parts of a file that Spurwerk uses, by their names in the schema.
 
 use serde::Deserialize;
+use serde::Deserializer;
 use serde::Serialize;
+use serde::de::Error;
+use spwk_ports_interchange::api::ImportedPiece;
+
+use crate::kept::kept;
+
+/// The most entries of each list of a layout.
+pub(crate) const MOST_ENTRIES: usize = 500_000;
+/// The most endpoints of a part.
+pub(crate) const MOST_ENDS: usize = ImportedPiece::MOST_ENDS;
+/// The most routes and the most switch points of a part.
+pub(crate) const MOST_ROUTES: usize = 360;
+/// The most curves of a route, and of the ways of a part in all its positions.
+pub(crate) const MOST_CURVES: usize = 10_000;
 
 /// A whole file.
 #[derive(Debug, Serialize, Deserialize)]
@@ -17,9 +31,13 @@ pub(crate) struct File {
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct Layout {
     pub(crate) attributes: LayoutAttributes,
+    #[serde(deserialize_with = "kept::<_, _, MOST_ENTRIES>")]
     pub(crate) connections: Vec<[u64; 2]>,
+    #[serde(deserialize_with = "kept::<_, _, MOST_ENTRIES>")]
     pub(crate) endpoints: Vec<Endpoint>,
+    #[serde(deserialize_with = "kept::<_, _, MOST_ENTRIES>")]
     pub(crate) parts: Vec<Part>,
+    #[serde(deserialize_with = "kept::<_, _, MOST_ENTRIES>")]
     pub(crate) sections: Vec<Section>,
 }
 
@@ -56,11 +74,22 @@ impl Units {
 }
 
 /// `x`, `y` and, where the height is known, `z`.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub(crate) enum Coordinates {
     Flat([f64; 2]),
     Raised([f64; 3]),
+}
+
+impl<'de> Deserialize<'de> for Coordinates {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let numbers: Vec<f64> = kept::<_, _, 3>(deserializer)?;
+        match *numbers {
+            [x, y] => Ok(Self::Flat([x, y])),
+            [x, y, z] => Ok(Self::Raised([x, y, z])),
+            _ => Err(D::Error::invalid_length(numbers.len(), &"two or three")),
+        }
+    }
 }
 
 impl Coordinates {
@@ -90,9 +119,15 @@ pub(crate) struct Endpoint {
 #[serde(rename_all = "kebab-case")]
 pub(crate) struct Part {
     pub(crate) attributes: PartAttributes,
+    #[serde(deserialize_with = "kept::<_, _, MOST_ENDS>")]
     pub(crate) endpoint_ids: Vec<u64>,
+    #[serde(deserialize_with = "kept::<_, _, MOST_ROUTES>")]
     pub(crate) routes: Vec<Route>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "kept::<_, _, MOST_ROUTES>",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub(crate) switchpoints: Vec<Switchpoint>,
     #[serde(skip_deserializing, skip_serializing_if = "Vec::is_empty")]
     pub(crate) crossingpoints: Vec<Crossingpoint>,
@@ -148,7 +183,12 @@ pub(crate) struct Route {
     pub(crate) length: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) section: Option<u64>,
-    #[serde(default, rename = "route", skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        rename = "route",
+        deserialize_with = "kept::<_, _, MOST_CURVES>",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub(crate) segments: Vec<Segment>,
 }
 
@@ -161,7 +201,7 @@ pub(crate) enum Travel {
 }
 
 /// A curve of a way, from its first point to its last.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub(crate) enum Segment {
     Line {
@@ -176,12 +216,10 @@ pub(crate) enum Segment {
         p1: Coordinates,
         p2: Coordinates,
         center: [f64; 2],
-        #[serde(default)]
         radius: f64,
         /// The direction in which the way leaves the first point.
         direction: f64,
         /// The turn, counter-clockwise when written. Files differ in its sign.
-        #[serde(default)]
         angle: f64,
     },
     Bezier {

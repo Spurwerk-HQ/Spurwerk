@@ -868,9 +868,14 @@ characters.
 | XTrackCAD layouts | 64 MiB also unpacked, 1,000 files in an archive, 500,000 objects, 1,000 layers, 2,000,000 curves named by the paths of all pieces, 1,000,000 figures and curves of its drawings | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
 | AnyRail plans | 32 MiB, 1,000,000 objects, 150 levels of objects in each other, 1,000 layers, 5,000,000 comparisons for the ways of all parts, 10,000 bends for which a simpler curve is looked for, 1,000,000 corners and figures that parts, lines and areas name, 1,000,000 figures and curves drawn for them, 32 MiB of names of products | 100 characters of the name of a scale, 1,000 lines, 1,000 steps, 360 ends, 10,000 curves named by its steps, points up to 10 km from the corner of the plan |
 | WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places | 200 ends |
-| OMRIF | 32 MiB, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of its ways in all positions, 64 positions from choices at several ends |
+| OMRIF | 32 MiB, 500,000 connections, endpoints, parts and sections each, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of a route and of its ways in all positions, 64 positions from choices at several ends, 20 shown characters of an unknown version |
 | Rocrail plans | 64 MiB, 1,000,000 elements, 64 levels of elements in each other, 20 told kinds of unknown elements | 10 characters of a reference to a character, 100 of the name of an unknown element |
 | CSV lists | 16 MiB, 200,000 records, 4,000,000 fields, 1,000 records that cannot be read | 200 fields, 64 KiB |
+
+The reader of OMRIF keeps of a list that is too long only as much as tells so, and it reads places and
+curves without a copy of what the file says, so a hostile file takes no more than a few times its size.
+The curves of a part that has too many count for the whole file too. JSON needs no limit of levels there:
+what the format does not know is passed without recursion, however deeply it nests.
 
 A gauge lies between 1 mm and 2 m (`is_gauge` of `catalogue`). An AnyRail part whose ways are still to be
 looked for once the comparisons are spent keeps its ends, and the preview tells it. The place on a line
