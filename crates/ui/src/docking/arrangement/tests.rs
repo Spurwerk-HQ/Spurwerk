@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::ops::Range;
+
 use proptest::prelude::*;
 
 use super::*;
@@ -158,6 +160,36 @@ fn wrong_shares_become_usual_ones() {
             panic!("two parts are a split");
         };
         assert!(split.parts().iter().all(|part| part.share > 0.0));
+    }
+}
+
+#[test]
+fn the_sizes_of_parts_are_finite_for_every_share() {
+    let shares = [f32::MAX, f32::MAX, f32::MAX, f32::MIN_POSITIVE, 1e38, 1.0];
+    let panels = [
+        Panel::TrackPlan,
+        Panel::Objects,
+        Panel::Inspector,
+        Panel::Parts,
+        Panel::Documents,
+        Panel::Decoders,
+    ];
+    let part = |share, area| Part { share, area };
+    let parts = |range: Range<usize>| {
+        let parts = shares[range.clone()].iter().zip(&panels[range]);
+        parts.map(|(share, panel)| part(*share, group(&[*panel], 0)))
+    };
+    let inner = Area::split(Direction::Row, parts(0..3).collect()).unwrap();
+    let nested = parts(3..6).chain([part(f32::MAX, inner)]).collect();
+    let Some(Area::Split(split)) = Area::split(Direction::Row, nested) else {
+        panic!("several parts are a split");
+    };
+    assert_eq!(split.parts().len(), 6);
+    let whole: f32 = split.parts().iter().map(|part| part.share).sum();
+    assert!(whole.is_finite());
+    for part in split.parts() {
+        let size = 1000.0 * part.share / whole;
+        assert!(size > 0.0 && size < 1000.0, "{part:?}");
     }
 }
 

@@ -136,10 +136,8 @@ impl DockView<'_> {
                 Direction::Row => SeparatorLine::Vertical,
                 Direction::Column => SeparatorLine::Horizontal,
             };
-            let [before, after] = gap.lengths;
-            let share = before / (before + after);
             let name = self.line_name(gap);
-            let separator = Separator::new((&gap.path, gap.index), &name, line, share);
+            let separator = Separator::new((&gap.path, gap.index), &name, line, gap.share());
             if let Some(distance) = separator.show(ui, self.kit, gap.rect) {
                 moved = Some((gap.clone(), distance));
             }
