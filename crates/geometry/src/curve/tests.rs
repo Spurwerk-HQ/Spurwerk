@@ -175,6 +175,42 @@ proptest! {
     }
 }
 
+/// How far the curve strays at most from its Béziers, looked at in many places.
+fn greatest_gap(curve: &Curve) -> f64 {
+    const PLACES: u32 = 400;
+    let beziers = curve.beziers(mm(TOLERANCE)).unwrap().into_iter();
+    let beziers: Vec<_> = beziers.map(|one| Curve::bezier(one).unwrap()).collect();
+    let gap = |place: u32| {
+        let share = f64::from(place) / f64::from(PLACES);
+        let point = curve.pose_at(curve.length() * share).position;
+        let gaps = beziers.iter().map(|bezier| bezier.nearest(point).distance);
+        gaps.map(Length::millimetres).fold(f64::INFINITY, f64::min)
+    };
+    (0..=PLACES).map(gap).fold(0.0, f64::max)
+}
+
+/// Where its bend changes sides, a Bézier strays most in the middle.
+#[test]
+fn beziers_follow_a_curve_that_bends_to_both_sides() {
+    for (length, from, to) in [
+        (
+            547.084_338_546_341_1,
+            -0.001_145_977_453_019_18,
+            0.004_774_855_453_574_345,
+        ),
+        (
+            80.576_994_211_436_95,
+            -0.009_368_122_108_756_538,
+            0.006_208_691_190_750_291,
+        ),
+    ] {
+        let [from, to] = [from, to].map(Curvature::per_millimetre);
+        let curve = Curve::clothoid(Pose::default(), mm(length), from, to).unwrap();
+        let gap = greatest_gap(&curve);
+        assert!(gap <= TOLERANCE, "{length}: {gap}");
+    }
+}
+
 fn distance_to_segment(point: DVec2, start: DVec2, end: DVec2) -> f64 {
     let way = end - start;
     let share = ((point - start).dot(way) / way.length_squared()).clamp(0.0, 1.0);
