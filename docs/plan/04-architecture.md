@@ -334,6 +334,9 @@ capabilities and protection against failure and data corruption: [08](08-extensi
   the centre line in plan, following every curve and turn of a helix. Where grade varies, use
   the local slope so a short steep stretch remains visible even between ends at the same height.
   With missing heights or zero horizontal distance, report the grade as unavailable.
+  Working out the heights between the set ones makes at most 1,000,000 links between joints, one for
+  each joint on a line and three at a turnout, and stops at a joint with more than 200 neighbours;
+  ends beyond that have no height.
 - `plan-check` compares the magnitude of the unrounded grade with each applicable maximum
   (R-CHK-1, R-CHK-1a). If no gauge limit applies, report that gap and still check the Project
   maximum. Keep the curve allowance of R-CHK-13 separate from the geometric grade.
