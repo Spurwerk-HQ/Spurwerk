@@ -21,6 +21,7 @@ mod exporters;
 mod file_chooser_thread;
 #[cfg(feature = "desktop")]
 mod file_jobs;
+#[cfg(feature = "desktop")]
 mod file_problem;
 #[cfg(feature = "desktop")]
 mod importers;
