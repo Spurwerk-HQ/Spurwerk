@@ -6,6 +6,7 @@
 use eframe::egui::Align;
 use eframe::egui::Align2;
 use eframe::egui::Area;
+use eframe::egui::AreaState;
 use eframe::egui::Id;
 use eframe::egui::Layout;
 use eframe::egui::Order;
@@ -76,7 +77,10 @@ pub fn show_safety_row<T>(
     };
     let width = ui.available_width();
     let (_, row) = ui.allocate_space(vec2(width, height + 2.0 * margin));
-    Area::new(Id::unique(("safety-row", ui.viewport_id())))
+    let id = Id::unique(("safety-row", ui.viewport_id()));
+    let size = |ui: &Ui| AreaState::load(ui.ctx(), id).and_then(|area| area.size);
+    let last_size = size(ui);
+    let shown = Area::new(id)
         .order(Order::TOP)
         .movable(false)
         .constrain(false)
@@ -89,8 +93,12 @@ pub fn show_safety_row<T>(
             let controls = ui.with_layout(layout, controls);
             occupy(ui, Occupant::Controls, controls.response.rect);
             controls.inner
-        })
-        .inner
+        });
+    if size(ui) != last_size {
+        // The area is aligned by the size that it had in the last frame.
+        ui.ctx().request_repaint();
+    }
+    shown.inner
 }
 
 /// What stands above every dialog of a window.

@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2027-01-01.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -57,7 +57,9 @@ At the largest text settings, if a full row or two full rows would hide a safety
 control, show translated short labels at the requested text size. Keep the complete
 names and state for assistive technology. Measure the longest state before layout so
 a change of state never moves a target. Wrap only at a deliberate break where the
-short labels still do not fit. Allow the height to grow with the text. The minimum
+short labels still do not fit. Allow the height to grow with the text. Where a label of a
+language pack is wider than the whole row, cut it with an ellipsis, because both controls
+always stay in the window; the accessible name keeps it whole. The minimum
 stop width is three times the 48 dip target floor, with room for its reserved symbol,
 label and padding. Keep the safety gap and the independent activation on press.
 Exercise both languages at 400 × 300 dip with 225 % and 300 % text (O-103).
@@ -77,7 +79,7 @@ Exercise both languages at 400 × 300 dip with 225 % and 300 % text (O-103).
 | Accessibility | Role `Button`; name "Emergency stop", then "Emergency stop active" while triggered; its shortcuts as the keyboard-shortcut property; action `Click` triggers it |
 | Announcements | Assertive on trigger: the title of the band, which names what triggered it; polite once every backend has confirmed it, "Confirmed: all locomotives stopped, track power off."; assertive for every backend that counts as lost (§6) |
 | Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |
-| Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead, and the language-pack check flags a label wider than the toolbar allows |
+| Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead up to the width of the row (§2), and the language-pack check flags a label wider than the toolbar allows |
 | Motion | None; the triggered state appears at once and never blinks |
 | egui | A Flieder UI variant that activates on press, composed in the top layer by `ui-kit`. Spurwerk routes input directly to the latch's own channel (ADR-0011 rule 6), never through the command queue. |
 | Tests | Accessibility-tree test; gallery entries for idle, hover, focused and triggered in every theme; smallest-window test; the fault-injection suite of ADR-0011 for the on-screen input |

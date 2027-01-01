@@ -3,6 +3,9 @@
 
 //! The control that shows and switches the track power (design system 16 §4).
 
+use std::sync::Arc;
+
+use eframe::egui::Galley;
 use eframe::egui::Id;
 use eframe::egui::Rect;
 use eframe::egui::Response;
@@ -114,15 +117,15 @@ impl<'a> TrackPowerControl<'a> {
         self
     }
 
-    /// The width of the control with its most compact labels.
+    /// The width of the control with its most compact labels, at most that of `ui`.
     #[must_use]
     pub fn least_width(ui: &Ui, kit: &Kit, label: impl Fn(PowerState) -> PowerLabel) -> f32 {
         let labels = PowerState::ALL.map(label);
-        compact_width(ui, kit, &labels)
+        compact_width(ui, kit, &labels).min(ui.available_width())
     }
 
-    /// Adds the control to `ui`, at most `max_width` wide where the compact labels fit into it; the
-    /// response tells when it was activated.
+    /// Adds the control to `ui`, at most `max_width` wide, with the longest labels that fit into it;
+    /// the response tells when it was activated.
     pub fn show(
         self,
         ui: &mut Ui,
@@ -132,19 +135,25 @@ impl<'a> TrackPowerControl<'a> {
     ) -> Response {
         let labels = PowerState::ALL.map(&label);
         let present = label(self.state);
+        let line = |text, room| text::line(ui, text, kit.font(TextToken::Safety), room);
         let (width, shown, insets) = if let Some(full) =
             fitting_width(ui, kit, &labels, max_width, |label| &label.full)
         {
-            (full, &present.full, Insets::regular(kit))
+            let shown = line(&present.full, f32::INFINITY);
+            (full, shown, Insets::regular(kit))
         } else if let Some(short) = fitting_width(ui, kit, &labels, max_width, |label| &label.short)
         {
-            (short, &present.short, Insets::regular(kit))
+            let shown = line(&present.short, f32::INFINITY);
+            (short, shown, Insets::regular(kit))
         } else {
-            (
-                compact_width(ui, kit, &labels),
-                &present.compact,
-                Insets::compact(kit),
-            )
+            let width = compact_width(ui, kit, &labels);
+            let room = if width > max_width {
+                max_width - beside_compact_label(kit, self.state)
+            } else {
+                f32::INFINITY
+            };
+            let shown = line(&present.compact, room);
+            (width.min(max_width), shown, Insets::compact(kit))
         };
 
         let height = kit.length(LengthToken::SizeSafetyMin);
@@ -170,7 +179,7 @@ impl<'a> TrackPowerControl<'a> {
         expose_state(ui, response.id.with("state"), response.rect, state, live);
     }
 
-    fn paint(&self, ui: &Ui, kit: &Kit, response: &Response, label: &str, insets: Insets) {
+    fn paint(&self, ui: &Ui, kit: &Kit, response: &Response, label: Arc<Galley>, insets: Insets) {
         let fill = if response.is_pointer_button_down_on() && response.contains_pointer() {
             ColourToken::TrackPowerFillPressed
         } else if response.hovered() {
@@ -200,10 +209,8 @@ impl<'a> TrackPowerControl<'a> {
         let half = kit.length(LengthToken::SizeIcon) / 2.0;
         paint_symbol(ui, kit, SafetySymbol::Power, inside, half, power);
         let step = 2.0 * half + insets.gap;
-        let font = kit.font(TextToken::Safety);
-        let line = text::line(ui, label, font, f32::INFINITY);
         let at_label = inside.with_min_x(inside.left() + step);
-        text::paint_line(ui, at_label, line, kit.colour(text));
+        text::paint_line(ui, at_label, label, kit.colour(text));
         if self.state.has_warning() {
             let at_end = inside.width() - half;
             paint_symbol(ui, kit, SafetySymbol::Warning, inside, at_end, warning);
@@ -251,22 +258,27 @@ fn fitting_width(
     (width <= limit).then_some(width)
 }
 
-/// The widest compact state, reserving room for a warning only where it is present.
-fn compact_width(ui: &Ui, kit: &Kit, labels: &[PowerLabel]) -> f32 {
+/// What a compact control takes beside its label, with room for a warning only where it is present.
+fn beside_compact_label(kit: &Kit, state: PowerState) -> f32 {
     let insets = Insets::compact(kit);
     let symbol = kit.length(LengthToken::SizeIcon) + insets.gap;
+    let symbols = if state.has_warning() {
+        2.0 * symbol
+    } else {
+        symbol
+    };
+    symbols + 2.0 * insets.padding
+}
+
+/// The width of the widest compact state.
+fn compact_width(ui: &Ui, kit: &Kit, labels: &[PowerLabel]) -> f32 {
     let font = kit.font(TextToken::Safety);
     let widths = PowerState::ALL
         .into_iter()
         .zip(labels)
         .map(|(state, label)| {
             let line = text::line(ui, &label.compact, font.clone(), f32::INFINITY);
-            let symbols = if state.has_warning() {
-                2.0 * symbol
-            } else {
-                symbol
-            };
-            line.size().x + symbols + 2.0 * insets.padding
+            line.size().x + beside_compact_label(kit, state)
         });
     widths.fold(kit.length(LengthToken::SizeTouchTarget), f32::max)
 }

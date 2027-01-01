@@ -55,6 +55,7 @@ pub struct EmergencyStopControl<'a> {
     shortcut: &'a str,
     short: Option<&'a str>,
     state: StopState,
+    most_width: f32,
 }
 
 impl<'a> EmergencyStopControl<'a> {
@@ -66,6 +67,7 @@ impl<'a> EmergencyStopControl<'a> {
             shortcut,
             short: None,
             state: StopState::Ready,
+            most_width: f32::INFINITY,
         }
     }
 
@@ -81,21 +83,26 @@ impl<'a> EmergencyStopControl<'a> {
         self
     }
 
-    /// Keeps the full label where it fits beside the smallest track-power control.
+    /// Keeps the full label where it fits beside the smallest track-power control, and the control
+    /// within `ui`, however long its label is.
     pub fn fit(self, ui: &Ui, kit: &Kit, power_width: f32) -> Self {
+        let fitting = Self {
+            most_width: ui.available_width(),
+            ..self
+        };
         let full = Self {
             short: None,
-            ..self
+            ..fitting
         };
         let reserved = if power_width > 0.0 {
             power_width + safety_gap(kit)
         } else {
             0.0
         };
-        if full.width(ui, kit) + reserved <= ui.available_width() {
+        if full.natural_width(ui, kit) + reserved <= ui.available_width() {
             full
         } else {
-            self
+            fitting
         }
     }
 
@@ -110,6 +117,11 @@ impl<'a> EmergencyStopControl<'a> {
     /// The width of the control, which is the same in both states.
     #[must_use]
     pub fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
+        self.natural_width(ui, kit).min(self.most_width)
+    }
+
+    /// The width that shows the label whole.
+    fn natural_width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let font = kit.font(TextToken::Safety);
         let width = |label| text::line(ui, label, font.clone(), f32::INFINITY).size().x;
         let (label, minimum) = match self.short {
@@ -176,8 +188,11 @@ impl<'a> EmergencyStopControl<'a> {
         let centre = inside.left_center() + vec2(kit.length(symbol) / 2.0, 0.0);
         SafetySymbol::Stop.paint(painter, kit, centre, symbol, content);
         let step = kit.length(symbol) + insets.gap;
-        let line = text::line(ui, label, kit.font(TextToken::Safety), f32::INFINITY);
-        text::paint_line(ui, inside.with_min_x(inside.left() + step), line, content);
+        let is_cut = self.natural_width(ui, kit) > self.most_width;
+        let place = inside.with_min_x(inside.left() + step);
+        let most_width = if is_cut { place.width() } else { f32::INFINITY };
+        let line = text::line(ui, label, kit.font(TextToken::Safety), most_width);
+        text::paint_line(ui, place, line, content);
         if response.has_focus() && focus::is_visible(ui) {
             focus::paint_ring(ui, kit, rect);
         }
