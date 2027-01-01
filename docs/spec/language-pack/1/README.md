@@ -1,6 +1,6 @@
 # Language packs
 
-> **Doc type:** Living spec — draft of version 1. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — draft of version 1. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -84,8 +84,9 @@ deep.
 For each message, Spurwerk looks into the user's pack, the bundled pack with the same tag, the
 fallback languages and `en-GB`, in this order. A pack with an error is refused as a whole. One with
 text that runs from right to left is accepted with a warning, because Spurwerk cannot show it in the
-right order yet. A message whose text shows nothing, is longer than 64 KiB or cannot be put together
-counts as missing.
+right order yet. A message takes at most 16 KiB together with everything it refers to, which counts at
+every reference. One that is larger or leads back to itself, whose text shows nothing or is longer than
+64 KiB, or that cannot be put together counts as missing.
 
 The check of a language lists the first 1,000 errors or the first 1,000 notes and says when there are
 more.

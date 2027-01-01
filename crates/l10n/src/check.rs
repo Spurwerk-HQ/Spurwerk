@@ -53,6 +53,14 @@ pub enum LanguageFinding {
         /// Where the message begins.
         place: MessagePlace,
     },
+    /// A message is too large together with everything it refers to, so that the program shows the
+    /// text of another language.
+    TooLarge {
+        /// The ID of the message.
+        message: String,
+        /// Where the message begins.
+        place: MessagePlace,
+    },
     /// The program has no message with this ID.
     Obsolete {
         /// The ID of the message.
@@ -100,6 +108,12 @@ pub fn check(
     let mut findings = BoundedList::new(MAX_PROBLEMS);
     let right_to_left = reading.right_to_left.clone();
     findings.extend(right_to_left.map(LanguageFinding::RightToLeft));
+    let too_large = reading.messages.iter();
+    let too_large = too_large.filter(|message| reading.is_overgrown(&message.id));
+    findings.extend(too_large.map(|message| LanguageFinding::TooLarge {
+        message: message.id.clone(),
+        place: message.place.clone(),
+    }));
     let mut obsolete = Vec::new();
     for message in &reading.messages {
         match english.get(message.id.as_str()) {
@@ -132,7 +146,7 @@ pub fn check(
         .chain(own)
         .collect();
     let is_missing =
-        |id: &str| !pack.has_text(id) && !others.iter().any(|language| language.has_text(id));
+        |id: &str| !pack.has_message(id) && !others.iter().any(|language| language.has_text(id));
     let missing = english.values().filter(|message| is_missing(&message.id));
     findings.extend(missing.map(|message| LanguageFinding::Missing {
         message: message.id.clone(),
@@ -246,6 +260,20 @@ mod tests {
     }
 
     #[test]
+    fn a_message_that_grows_too_large_is_told_once() {
+        let term = format!("-t = {}\n", "x".repeat(5000));
+        let text = format!("{term}\ndialog-close = {}\n", "{ -t }".repeat(4));
+        let expected = [LanguageFinding::TooLarge {
+            message: "dialog-close".to_owned(),
+            place: place(3),
+        }];
+        assert_eq!(checked("de-DE", &[], &text), expected);
+        let findings = checked("nl-NL", &["en-GB"], &text);
+        let tells = |one: &&LanguageFinding| matches!(one, LanguageFinding::TooLarge { message, .. } | LanguageFinding::Missing { message, .. } if message == "dialog-close");
+        assert_eq!(findings.iter().filter(tells).count(), 1);
+    }
+
+    #[test]
     fn right_to_left_text_is_told_with_its_line() {
         let text = "# \u{5d0}\ndialog-close = \u{5d0}\n";
         let expected = [LanguageFinding::RightToLeft(place(2))];
@@ -263,6 +291,7 @@ mod tests {
                 | LanguageFinding::RightToLeft(_)
                 | LanguageFinding::UnknownVariable { .. }
                 | LanguageFinding::MissingVariable { .. }
+                | LanguageFinding::TooLarge { .. }
                 | LanguageFinding::Obsolete { .. }
                 | LanguageFinding::Missing { .. }
                 | LanguageFinding::More => None,

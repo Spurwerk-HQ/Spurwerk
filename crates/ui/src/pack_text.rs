@@ -43,7 +43,8 @@ pub(crate) const fn weight(finding: &PackFinding) -> MessageId {
         | PackFinding::Language(
             LanguageFinding::RightToLeft(_)
             | LanguageFinding::UnknownVariable { .. }
-            | LanguageFinding::MissingVariable { .. },
+            | LanguageFinding::MissingVariable { .. }
+            | LanguageFinding::TooLarge { .. },
         ) => MessageId::new("pack-warning"),
         PackFinding::Theme(ThemeFinding::Renamed(_))
         | PackFinding::Language(
@@ -86,6 +87,7 @@ fn language_place(finding: &LanguageFinding) -> Option<(&str, usize)> {
         LanguageFinding::RightToLeft(place)
         | LanguageFinding::UnknownVariable { place, .. }
         | LanguageFinding::MissingVariable { place, .. }
+        | LanguageFinding::TooLarge { place, .. }
         | LanguageFinding::Obsolete { place, .. }
         | LanguageFinding::Missing { source: place, .. } => place,
     };
@@ -179,6 +181,10 @@ fn language_finding(finding: &LanguageFinding, translator: &Translator) -> Strin
         }
         LanguageFinding::MissingVariable { name, message, .. } => {
             about(MessageId::new("pack-missing-variable"), message, name)
+        }
+        LanguageFinding::TooLarge { message, .. } => {
+            let arguments = Arguments::new().text("message", message);
+            translator.text_with(MessageId::new("pack-too-large-message"), &arguments)
         }
         LanguageFinding::Obsolete { message, .. } => {
             about(MessageId::new("pack-obsolete-message"), message, "")

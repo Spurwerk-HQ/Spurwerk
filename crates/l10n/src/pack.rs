@@ -87,8 +87,12 @@ impl Pack {
 
     /// Whether the pack has a text for the message `id` that takes little work to format.
     pub(crate) fn has_text(&self, id: &str) -> bool {
-        let is_message = !id.starts_with('-') && self.catalogue.location(id).is_some();
-        is_message && !self.overgrown.contains(id)
+        self.has_message(id) && !self.overgrown.contains(id)
+    }
+
+    /// Whether the pack has the message `id`, whatever it takes to format it.
+    pub(crate) fn has_message(&self, id: &str) -> bool {
+        !id.starts_with('-') && self.catalogue.location(id).is_some()
     }
 
     /// What the pack says about itself.
@@ -196,6 +200,11 @@ impl Reading {
         let overgrown = expansion::overgrown(&patterns);
         reading.overgrown = overgrown.map(str::to_owned).collect();
         Ok(reading)
+    }
+
+    /// Whether the message `id` takes too much work to format.
+    pub(crate) fn is_overgrown(&self, id: &str) -> bool {
+        self.overgrown.contains(id)
     }
 
     /// The pack, or the first problem of it.
