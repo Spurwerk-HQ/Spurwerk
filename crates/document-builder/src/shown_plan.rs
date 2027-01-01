@@ -10,20 +10,22 @@ use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_geometry::api::Bounds;
 use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::ObjectId;
 use spwk_shared_kernel::api::Scale;
-use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
+use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
 use spwk_track::api::Note;
 use spwk_track::api::Piece;
 use spwk_track::api::StandIn;
 use spwk_track::api::TrackPlan;
 
-use crate::annotation_drawing::readable;
 use crate::plan_document::PlanNotes;
+use crate::sheet::EDGE;
+use crate::shown_drawing::ShownDrawing;
 
 /// The track and the drawing objects on the visible layers of a Project.
 #[derive(Clone, Debug)]
@@ -33,7 +35,9 @@ pub(crate) struct ShownPlan<'a> {
     /// The pieces whose article is missing.
     pub(crate) placeholders: Vec<Placeholder<'a>>,
     /// The drawing objects other than notes.
-    pub(crate) drawings: Vec<&'a DrawingObject>,
+    pub(crate) drawings: Vec<ShownDrawing<'a>>,
+    /// The joints between pieces on visible layers, with the direction of the track there.
+    pub(crate) joints: Vec<(Pose, Insulation)>,
     /// The notes in the order of their numbers.
     pub(crate) notes: Vec<ShownNote<'a>>,
     /// The visible layers that hold a piece or a drawing object, except a note.
@@ -49,8 +53,10 @@ pub(crate) struct ShownPlan<'a> {
 #[derive(Clone, Debug)]
 pub(crate) struct ShownPiece<'a> {
     pub(crate) piece: &'a Arc<Piece>,
-    /// The curves in its middle, at least one.
-    pub(crate) curves: Vec<Curve>,
+    /// The first of the curves in its middle, which its words stand beside.
+    pub(crate) main: Curve,
+    /// Those of the curves that the plan shows, each with its extent.
+    pub(crate) curves: Vec<(Curve, Bounds)>,
     bounds: Bounds,
 }
 
@@ -77,6 +83,7 @@ impl<'a> ShownPlan<'a> {
             pieces: Vec::new(),
             placeholders: Vec::new(),
             drawings: Vec::new(),
+            joints: Vec::new(),
             notes: Vec::new(),
             layers: BTreeMap::new(),
             sources: Vec::new(),
@@ -84,9 +91,10 @@ impl<'a> ShownPlan<'a> {
         };
         shown.add_track(project);
         shown.add_drawings(project.track(), notes);
+        shown.add_joints(project.track());
         let pieces = shown.pieces.iter().map(|shown| shown.bounds);
         let placeholders = shown.placeholders.iter().map(|shown| shown.bounds);
-        let drawings = shown.drawings.iter().map(|drawing| drawing.shape.bounds());
+        let drawings = shown.drawings.iter().map(|drawing| drawing.bounds);
         let notes = shown.notes.iter().map(|shown| Bounds::at(shown.note.at));
         let all = pieces.chain(placeholders).chain(drawings).chain(notes);
         shown.extent = all.reduce(Bounds::union)?;
@@ -100,11 +108,14 @@ impl<'a> ShownPlan<'a> {
             let Some(layer) = layers.get(&piece.layer) else {
                 continue;
             };
-            let curves = piece.curves();
-            let bounds = curves.iter().map(Curve::bounds).reduce(Bounds::union);
-            if let Some(bounds) = bounds {
+            let curves = piece.curves().into_iter();
+            let curves: Vec<_> = curves.map(|curve| (curve, curve.bounds())).collect();
+            let bounds = curves.iter().map(|(_, bounds)| *bounds);
+            let bounds = bounds.reduce(Bounds::union);
+            if let (Some((main, _)), Some(bounds)) = (curves.first(), bounds) {
                 self.pieces.push(ShownPiece {
                     piece,
+                    main: *main,
                     curves,
                     bounds,
                 });
@@ -145,7 +156,22 @@ impl<'a> ShownPlan<'a> {
                 }
             } else {
                 self.layers.insert(layer.id, layer);
-                self.drawings.push(drawing.as_ref());
+                self.drawings.extend(ShownDrawing::of(drawing));
+            }
+        }
+    }
+
+    fn add_joints(&mut self, plan: &TrackPlan) {
+        for connection in plan.connections() {
+            let [one, other] = connection.ends();
+            let is_drawn = [one, other].iter().all(|end| {
+                plan.piece(end.piece)
+                    .is_some_and(|piece| self.layers.contains_key(&piece.layer))
+            });
+            // A placeholder does not know where its ends are.
+            let pose = plan.endpoint(one).or_else(|| plan.endpoint(other));
+            if let Some(pose) = pose.filter(|_| is_drawn) {
+                self.joints.push((pose, connection.insulation()));
             }
         }
     }
@@ -154,25 +180,36 @@ impl<'a> ShownPlan<'a> {
     /// layout.
     pub(crate) fn bounds(&self, scale: Scale) -> Bounds {
         let drawings = self.drawings.iter();
-        let bounds = drawings.map(|drawing| readable(&drawing.shape, scale.ratio()).bounds());
+        let bounds = drawings.map(|drawing| drawing.bounds_at(scale));
         bounds.fold(self.extent, Bounds::union)
     }
 
     /// The part of the plan that reaches into `view`, with the numbers and marks of the whole.
     pub(crate) fn within(&self, view: Bounds, scale: Scale) -> Self {
+        // The edges of a bridge and the marks of joints reach beyond the middle of the track.
+        let around = view.grown(EDGE * scale.ratio());
         let pieces = self.pieces.iter().filter(|shown| shown.bounds.meets(view));
+        let pieces = pieces.map(|shown| {
+            let curves = shown.curves.iter();
+            let curves = curves.filter(|(_, bounds)| bounds.meets(around));
+            ShownPiece {
+                curves: curves.copied().collect(),
+                ..*shown
+            }
+        });
         let placeholders = self.placeholders.iter();
         let placeholders = placeholders.filter(|shown| shown.bounds.meets(view));
-        let drawings = self.drawings.iter().filter(|drawing| {
-            let shape = readable(&drawing.shape, scale.ratio());
-            shape.bounds().meets(view)
-        });
+        let drawings = self.drawings.iter();
+        let drawings = drawings.filter_map(|drawing| drawing.within(view, scale));
+        let joints = self.joints.iter();
+        let joints = joints.filter(|(pose, _)| around.contains(pose.position));
         let notes = self.notes.iter();
         let notes = notes.filter(|shown| view.contains(shown.note.at));
         Self {
-            pieces: pieces.cloned().collect(),
+            pieces: pieces.collect(),
             placeholders: placeholders.cloned().collect(),
-            drawings: drawings.copied().collect(),
+            drawings: drawings.collect(),
+            joints: joints.copied().collect(),
             notes: notes.copied().collect(),
             layers: self.layers.clone(),
             sources: self.sources.clone(),
@@ -188,7 +225,7 @@ impl<'a> ShownPlan<'a> {
         let mut notes = self.notes.iter();
         pieces.any(|shown| shown.bounds.meets(view))
             || placeholders.any(|shown| shown.bounds.meets(view))
-            || drawings.any(|drawing| readable(&drawing.shape, scale.ratio()).bounds().meets(view))
+            || drawings.any(|drawing| drawing.reaches_into(view, scale))
             || notes.any(|shown| view.contains(shown.note.at))
     }
 
@@ -199,7 +236,7 @@ impl<'a> ShownPlan<'a> {
 
     /// The words that stand on the plan, each text on one line.
     pub(crate) fn words(&self) -> Vec<String> {
-        let figures = self.drawings.iter().flat_map(|drawing| drawing.figures());
+        let figures = self.drawings.iter().flat_map(ShownDrawing::figures);
         let texts = figures.filter_map(|figure| {
             let DrawingShape::Text(label) = figure.shape else {
                 return None;

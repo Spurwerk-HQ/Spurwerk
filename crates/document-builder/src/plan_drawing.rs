@@ -23,7 +23,6 @@ use spwk_geometry::api::Shape as CurveShape;
 use spwk_project::api::Project;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::Cover;
-use spwk_track::api::DrawingObject;
 use spwk_track::api::Figure;
 use spwk_track::api::Insulation;
 use spwk_track::api::Piece;
@@ -32,6 +31,8 @@ use spwk_track::api::TrackBed;
 
 use crate::annotation_drawing::DrawingInks;
 use crate::plan_document::PlanOptions;
+use crate::room::NoRoom;
+use crate::room::Room;
 use crate::sheet::DIMENSION_ROW;
 use crate::sheet::EDGE;
 use crate::sheet::HEIGHT_COLUMN;
@@ -44,6 +45,7 @@ use crate::sheet::grid_step;
 use crate::sheet::line;
 use crate::sheet::on_paper;
 use crate::sheet::straight;
+use crate::shown_drawing::ShownDrawing;
 use crate::shown_plan::Placeholder;
 use crate::shown_plan::ShownNote;
 use crate::shown_plan::ShownPiece;
@@ -75,7 +77,8 @@ pub(crate) fn draw(
     shown: &ShownPlan<'_>,
     page: PageFormat,
     options: PlanOptions,
-) -> (Drawing, Sheet) {
+    room: &mut Room,
+) -> Result<(Drawing, Sheet), NoRoom> {
     let width = page.content_size().x;
     let bounds = shown.bounds(options.scale);
     let plan = bounds.size() / options.scale.ratio();
@@ -88,10 +91,10 @@ pub(crate) fn draw(
     let height = plan.y + 2.0 * EDGE + DIMENSION_ROW + SCALE_BAR_ROW;
     let mut drawing = Drawing::new(DVec2::new(width, height));
     let shapes = &mut drawing.shapes;
-    sheet.plan(project, shown, options, shapes);
+    sheet.plan(project, shown, options, (shapes, room))?;
     sheet.dimensions(shapes);
     sheet.scale_bar(grid_step(project, options.scale), DIMENSION_ROW, shapes);
-    (drawing, sheet)
+    Ok((drawing, sheet))
 }
 
 impl Sheet {
@@ -101,47 +104,52 @@ impl Sheet {
         project: &Project,
         shown: &ShownPlan<'_>,
         options: PlanOptions,
-        shapes: &mut Vec<Shape>,
-    ) {
+        (shapes, room): (&mut Vec<Shape>, &mut Room),
+    ) -> Result<(), NoRoom> {
         self.grid(grid_step(project, options.scale), shapes);
         let ink = |layer| {
             let layer = shown.layers.get(&layer);
             layer.map_or(Ink::Primary, |layer| options.style.colours.ink(layer))
         };
-        let inks = |drawing: &DrawingObject, figure: &Figure<'_>| DrawingInks {
+        let inks = |drawing: &ShownDrawing<'_>, figure: &Figure<'_>| DrawingInks {
             usual: if figure.purpose.is_benchwork() {
                 Ink::Secondary
             } else {
-                ink(drawing.layer)
+                ink(drawing.object.layer)
             },
             own: figure.look.colour.map(|own| options.style.colours.own(own)),
         };
         for drawing in &shown.drawings {
-            shapes.extend(drawing.figures().filter_map(|figure| {
+            for figure in drawing.figures() {
                 let DrawingInks { usual, own } = inks(drawing, &figure);
-                self.area(figure, own.unwrap_or(usual))
-            }));
+                let area = self.area(figure, own.unwrap_or(usual), *room)?;
+                room.draw(area, shapes)?;
+            }
         }
         for ShownPiece { piece, curves, .. } in &shown.pieces {
             let ink = ink(piece.layer);
-            let track = curves.iter();
-            shapes.extend(track.flat_map(|curve| self.track(curve, piece.bed, ink)));
+            for (curve, _) in curves {
+                room.draw(self.track(curve, piece.bed, ink), shapes)?;
+            }
         }
-        self.joints(project, shown, shapes);
-        for ShownPiece { piece, curves, .. } in &shown.pieces {
-            shapes.extend(self.label(project, shown, piece, curves));
+        self.joints(shown, shapes);
+        for shown_piece in &shown.pieces {
+            shapes.extend(self.label(project, shown, shown_piece));
         }
         for placeholder in &shown.placeholders {
             shapes.extend(self.placeholder(project, shown, placeholder));
         }
         for drawing in &shown.drawings {
-            let figures = drawing.figures();
-            shapes.extend(figures.flat_map(|figure| self.figure(figure, inks(drawing, &figure))));
+            for figure in drawing.figures() {
+                let drawn = self.figure(figure, inks(drawing, &figure), *room)?;
+                room.draw(drawn, shapes)?;
+            }
         }
         self.layer_tags(project, shown, shapes);
         for ShownNote { number, note, .. } in &shown.notes {
             shapes.extend(self.note(note, *number));
         }
+        Ok(())
     }
 
     /// Track along `curve`, dashed where it is hidden, between the edges of the bridge if it lies on
@@ -191,20 +199,11 @@ impl Sheet {
     }
 
     /// A mark at every joint of which both pieces are on visible layers.
-    fn joints(&self, project: &Project, shown: &ShownPlan<'_>, shapes: &mut Vec<Shape>) {
-        let plan = project.track();
-        for connection in plan.connections() {
-            let [one, other] = connection.ends();
-            let is_drawn = [one, other].iter().all(|end| {
-                plan.piece(end.piece)
-                    .is_some_and(|piece| shown.layers.contains_key(&piece.layer))
-            });
-            // A placeholder does not know where its ends are.
-            let pose = plan.endpoint(one).or_else(|| plan.endpoint(other));
-            if let Some(pose) = pose.filter(|pose| is_drawn && self.shows(pose.position)) {
+    fn joints(&self, shown: &ShownPlan<'_>, shapes: &mut Vec<Shape>) {
+        for (pose, insulation) in &shown.joints {
+            if self.shows(pose.position) {
                 let across = on_paper(pose.left());
-                let at = self.place(pose.position);
-                shapes.extend(joint(at, across, connection.insulation()));
+                shapes.extend(joint(self.place(pose.position), across, *insulation));
             }
         }
     }
@@ -214,12 +213,11 @@ impl Sheet {
         &self,
         project: &Project,
         shown: &ShownPlan<'_>,
-        piece: &Piece,
-        curves: &[Curve],
+        piece: &ShownPiece<'_>,
     ) -> Option<Shape> {
-        let curve = curves.first()?;
+        let curve = piece.main;
         let length = curve.length().millimetres();
-        let text = article_label(project, shown, piece)?;
+        let text = article_label(project, shown, piece.piece)?;
         if length / self.ratio < LEAST_LABELLED {
             return None;
         }

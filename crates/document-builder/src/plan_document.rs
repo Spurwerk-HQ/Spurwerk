@@ -29,6 +29,8 @@ use crate::plan_parts;
 use crate::plan_scale::Sheets;
 use crate::plan_scale::sheets;
 use crate::request::DocumentRequest;
+use crate::room::NoRoom;
+use crate::room::Room;
 use crate::shown_plan::ShownPlan;
 
 /// How a plan is drawn.
@@ -92,7 +94,7 @@ impl PlanColours {
 /// The visible track and drawing objects of `project` to scale, with their dimensions, a grid, a
 /// legend and the notes. A plan that is larger than its page is split into the parts that
 /// [`plan_scales`](crate::plan_scale::plan_scales) counts, after an overview of them. `None` if it
-/// takes more parts than that offers.
+/// takes more parts than that offers, or more lines than a document holds.
 #[must_use]
 pub fn track_plan(
     project: &Project,
@@ -104,10 +106,11 @@ pub fn track_plan(
         let empty = Block::Paragraph(MessageId::new("print-plan-empty").into());
         return Some(request.document(project, kind, None, vec![empty]));
     };
-    let mut blocks = match sheets(project, &shown, request.page, options)? {
+    let blocks = match sheets(project, &shown, request.page, options)? {
         Sheets::Parts(tiles) => plan_parts::blocks(project, &shown, request.page, options, &tiles),
         Sheets::One => whole(project, &shown, request.page, options),
     };
+    let mut blocks = blocks.ok()?;
     if !shown.notes.is_empty() {
         let texts = shown.notes.iter().map(|shown| note_text(shown.note));
         let mut content = vec![Block::List(List {
@@ -133,15 +136,16 @@ fn whole(
     shown: &ShownPlan<'_>,
     page: PageFormat,
     options: PlanOptions,
-) -> Vec<Block> {
-    let (drawing, _) = plan_drawing::draw(project, shown, page, options);
+) -> Result<Vec<Block>, NoRoom> {
+    let room = &mut Room::for_plan();
+    let (drawing, _) = plan_drawing::draw(project, shown, page, options, room)?;
     let figure = Figure {
         content: FigureContent::Drawing(drawing),
         caption: None,
         alternative: Alternative::Text(alternative(shown, options.scale)),
     };
     let legend = shown.legend(project, options);
-    vec![Block::Figure(figure), Block::Legend(legend)]
+    Ok(vec![Block::Figure(figure), Block::Legend(legend)])
 }
 
 /// What stands for the drawing, with the words that are written on it.

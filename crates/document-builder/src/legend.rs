@@ -19,7 +19,6 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_track::api::BedChange;
 use spwk_track::api::Cover;
-use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Insulation;
 use spwk_track::api::Layer;
@@ -38,6 +37,7 @@ use crate::plan_drawing::track_sample;
 use crate::plan_parts::alignment_cross;
 use crate::sheet::grid_step;
 use crate::sheet::straight;
+use crate::shown_drawing::ShownDrawing;
 use crate::shown_plan::ShownPlan;
 
 /// From the lower edge of a sample to the baseline of a letter in it, in millimetres.
@@ -101,7 +101,8 @@ impl ShownPlan<'_> {
             let placeholders = MessageId::new("print-legend-placeholder").into();
             entries.push(entry(crossed_square(middle).to_vec(), placeholders));
         }
-        let is_marker = |drawing: &&DrawingObject| matches!(drawing.shape, DrawingShape::Marker(_));
+        let is_marker =
+            |drawing: &ShownDrawing<'_>| matches!(drawing.object.shape, DrawingShape::Marker(_));
         if self.drawings.iter().any(is_marker) {
             let markers = MessageId::new("print-legend-marker").into();
             entries.push(entry(diamond(middle).to_vec(), markers));
