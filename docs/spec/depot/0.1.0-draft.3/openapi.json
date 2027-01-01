@@ -843,7 +843,7 @@
               },
               "Upload-Limit": {
                 "required": true,
-                "description": "Structured Field Dictionary (draft-16 §5.1): max-size 20971520 for photos or 52428800 for documents, max-append-size 1048576, max-age 86400",
+                "description": "Structured Field Dictionary (draft-16 §5.1) with max-size 20971520 for photos or 52428800 for documents, max-append-size 1048576 and max-age in whole seconds remaining at response generation, rounded down from the original 86400-second lifetime",
                 "schema": {
                   "type": "string",
                   "maxLength": 200
@@ -874,7 +874,7 @@
               },
               "Upload-Limit": {
                 "required": true,
-                "description": "As in the interim response",
+                "description": "Use the interim size limits. For an unfinished resource recompute max-age at response generation, including on replay. The upload deadline does not govern retention of the completed file.",
                 "schema": {
                   "type": "string",
                   "maxLength": 200
@@ -944,6 +944,7 @@
               },
               "Upload-Limit": {
                 "required": true,
+                "description": "Use the interim size limits and the whole seconds remaining at response generation for max-age. Round down and keep the original deadline.",
                 "schema": {
                   "type": "string",
                   "maxLength": 200

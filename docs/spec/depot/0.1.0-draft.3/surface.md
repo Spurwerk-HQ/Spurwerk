@@ -1,6 +1,6 @@
 # OpenAPI operations in draft.3
 
-> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -19,7 +19,10 @@ decoded comparison cannot distinguish repeated keys from their last value.
 
 Use the [previous operations](../0.1.0-draft.2/openapi.json) as the baseline.
 Apply only the changes for the new version, proof and credential requirements,
-nonce headers and error responses. Compare all 15 operations and 66 response
+nonce headers, error responses and the [remaining lifetime](README.md#inherited-rules)
+of uploads. Check that the limit descriptions for creation (104 and 201)
+and offset retrieval (204) name `max-age`. Compare the rest of each limit
+with the previous schema. Compare all 15 operations and 66 response
 entries, including defaults. Require non-empty descriptions where the wording
 changes. Check the other descriptions verbatim. Check all 385 references
 against embedded objects without opening files or resolving network addresses.
@@ -33,6 +36,12 @@ The test requires the exact spelling used by this draft. It does not
 implement general header matching or verify a signature.
 
 ## Regression checks
+
+Corrected 2027-01-01. The inherited operation comparison rejected the
+three revised limit descriptions. With those descriptions checked separately,
+all four tests passed on Windows. Nine separate changes to the three limits
+failed as expected. For each limit, replace the description with unrelated
+text, make the field optional and increase the maximum length in separate runs.
 
 On 23 December 2026 all 92 previous fixture tests still passed when
 `changes` accepted a missing cursor and returned a receipt instead of
@@ -181,6 +190,26 @@ fn the_only_origin_is_the_fixture_and_access_requires_both_schemes() {
     assert_eq!(api["jsonSchemaDialect"], DIALECT);
 }
 
+fn check_upload_limits(prior: &mut Value, observed: &mut Value) {
+    let statuses: &[&str] = match prior["operationId"].as_str() {
+        Some("uploadCreate") => &["104", "201"],
+        Some("uploadOffset") => &["204"],
+        _ => return,
+    };
+    for &status in statuses {
+        if status != "204" {
+            remove_prose(&mut prior["responses"][status]["headers"]["Upload-Limit"]);
+        }
+        let limit = &mut observed["responses"][status]["headers"]["Upload-Limit"];
+        assert!(
+            limit["description"]
+                .as_str()
+                .is_some_and(|s| s.contains("max-age"))
+        );
+        remove_prose(limit);
+    }
+}
+
 #[test]
 fn each_operation_retains_its_parameters_and_payloads() {
     let mut expected = previous();
@@ -197,6 +226,7 @@ fn each_operation_retains_its_parameters_and_payloads() {
             if operation.get("security").is_some() {
                 remove_prose(&mut observed["responses"]["400"]);
             }
+            check_upload_limits(operation, &mut observed);
             statuses += observed["responses"].as_object().expect("responses").len();
             assert_eq!(observed, *operation, "{verb} {path}");
             count += 1;

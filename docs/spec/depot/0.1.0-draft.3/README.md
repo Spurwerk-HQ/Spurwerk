@@ -51,6 +51,21 @@ field grants, client IDs, forms, polling, rotation and expiry. Enforce the
 [seconds spelling](../0.1.0-draft.2/authorisation.md#seconds-in-json-replies)
 on the original bytes. Use this directory's schemas, version, security
 requirements, errors and migration rules in place of their predecessors.
+
+Corrected 2027-01-01. In draft.3, the inherited `max-age=86400` is the
+initial upper bound for an unfinished upload. For each creation
+announcement (104), pending creation response (201) and offset reply
+(204), report the whole seconds left when generating the response.
+Round down as in the [joint examples](upload-progress.md#joint-comparison).
+A repeat request, query or append leaves the original deadline unchanged.
+The indicated deadline can move earlier by less than a second because
+this profile avoids promising availability beyond the fixed cutoff.
+At 24 hours return `expired` (410) to an authorised caller for the
+unfinished resource. HEAD carries no body. This limit never sets the
+lifetime of a stored file. Checked against
+[draft 16 §5.1.5](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-5.1.5)
+and [§5.3](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-5.3)
+on 1 January 2027.
 The old bearer examples and approval boundary do not apply.
 For multi-page reads, check [dispatch and durable progress](page-batch.md)
 before returning a continuation or a new watermark.

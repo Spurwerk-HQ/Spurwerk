@@ -1,6 +1,6 @@
 # Upload progress replies in draft.3
 
-> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — isolated synthetic checks for draft.3. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -387,6 +387,12 @@ Check the full row shape before selecting these 27 observations. The
 inherited model separately compares both clients with the entire trace,
 including six denials, the repeat query and expiry in each row.
 
+Check the authorised creation replay separately at creation, one
+nanosecond later, after an hour, one second before expiry, one
+nanosecond before expiry and at expiry. Zero whole seconds still
+identifies a pending resource. A lookup crossing the deadline must
+report expiry even if it started while the resource was available.
+
 ```powershell
 $positions = [Text.StringBuilder]::new()
 $rows = [regex]::Matches($uploadTrace, '(P[0-8]M[0-8]M[0-8])DDDDDDP[0-8]E')
@@ -398,4 +404,11 @@ foreach ($row in $rows) {
 }
 Assert-WireReport 'refusal::progress::authorised_prefixes' 'progress-v1 ' $positions.ToString()
 'Matched 27 upload positions and conflicts against Depot.'
+$expiryCase = 'replay::creation_lifetime_is_measured_after_lookup'
+$expiryArgs = @('-p', 'spwk-depot-media-study')
+$remaining = Get-DepotTrace $depot upload $expiryCase 'upload-lifetime-v1 ' $expiryArgs
+if (![string]::Equals($remaining, '86400,86399,82800,1,0,expired', [StringComparison]::Ordinal)) {
+    throw 'Unexpected remaining upload lifetime'
+}
+'Matched the six remaining upload lifetime observations against Depot.'
 ```

@@ -166,7 +166,8 @@ writer exits and the damaged fixture. Compare the inventory responses,
 [exchange examples and rejection controls](exchange-checks.md),
 [378 request decisions](request-checks.md#independent-request-comparison),
 [512 coordinate decisions](proof-shape.md#coordinate-comparison),
-[27 upload positions and conflicts](upload-progress.md#joint-comparison), [inventory challenges](inventory-controls.md),
+[27 upload positions and conflicts plus six lifetime observations](upload-progress.md#joint-comparison),
+[inventory challenges](inventory-controls.md),
 [decoded OAuth replies](reply-cases.md)
 and [service decisions](pairing-checks.md) separately. Require all
 [12,000 polling, 84 inactivity and 480 grant decisions](device-states.md) and
