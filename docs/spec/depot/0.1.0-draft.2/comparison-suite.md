@@ -1,25 +1,26 @@
 # Joint offline comparison for draft.2
 
-> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Run the 39 Depot cases, the decoded desktop and headless models and the
-[body checks](wire-check/README.md) together after changes to either side.
+Corrected 2027-01-01. Use the [draft.3 comparison](../0.1.0-draft.3/comparison-setup.md)
+after changes to either side. It selects shared functions from this document.
+The standalone draft.2 procedure for the 39 Depot cases, the decoded desktop
+and headless models and the [body checks](wire-check/README.md) is archived.
 This exercise covers synthetic decisions. It cannot certify two running
 products, a trust path or a [release pair](delivery-checks.md#publishing-evidence-for-a-tested-pair).
 
 ## Preparation
 
-Use the shared Rust 1.101.0 helpers for draft.3, a prepared Cargo cache and the local
-advisory database. Start a fresh PowerShell 7.7.1 process in the Spurwerk
-root. Set `$depot` to the absolute path of the separate Depot checkout and
-`$outputRoot` to a new absolute temporary directory outside both repositories.
-Use an isolated temporary parent for `TEMP` and `TMP`. No listener, registry,
-real records, credentials or hardware are needed.
+Use the [draft.3 setup](../0.1.0-draft.3/comparison-setup.md#inputs) with
+Rust 1.101.0. The draft.2 standalone procedure took `$depot` and `$outputRoot`.
+Draft.3 derives its output directory. Follow the [current run instructions](../0.1.0-draft.3/comparison-setup.md#run)
+for the reviewed commits. No listener, real records, credentials or hardware
+are needed.
 
 Review both local checkouts, including the Rust examples in Markdown, before
 running any command. The script compiles those examples as tests.
@@ -30,12 +31,11 @@ two reviewed commits. Use each repository root. If line endings differ,
 repeat in a fresh worktree instead of editing the original files. Keep
 the two repositories independent. No Cargo package reads the other checkout.
 
-Use the [preparation procedure](comparison-setup.md) to create the local
-comparison in a fresh temporary directory. Review the result before
-running it. The procedure checks the assembled bytes against the reviewed
-digest before creating the file. The six blocks below are the final part
-of that file. When the blocks or their order change, repeat the
-[preparation controls](comparison-setup.md#reviewing-changes).
+The [archived preparation](comparison-setup.md) used all six blocks in
+their original form. The current draft.3 procedure checks its own digest.
+Review the assembled bytes before running them. Repeat the
+[preparation controls](../0.1.0-draft.3/comparison-setup.md#review-changes) when
+selected blocks or their order change.
 
 ```powershell
 $ErrorActionPreference = 'Stop'

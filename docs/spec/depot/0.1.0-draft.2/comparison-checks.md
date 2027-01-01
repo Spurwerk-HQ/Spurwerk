@@ -1,15 +1,16 @@
 # Comparing Spurwerk and Depot decisions
 
-> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — isolated checks for draft.2. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Corrected 2026-12-23. For all 39 cases, including the [transport checks](transport-comparison.md),
-use the [joint offline comparison](comparison-suite.md).
-The sections below give the individual references and focused checks.
+Corrected 2027-01-01. Use the [draft.3 comparison](../0.1.0-draft.3/comparison-setup.md)
+for joint offline checks, including the [transport checks](transport-comparison.md).
+The focused draft.2 instructions below are historical. Obtain
+[separate approval](wire-check/README.md#reproduce) before any standalone run.
 
 Use PowerShell 7.7.1 with the [isolated package](authorisation-trial.md#reproduction) and a separate trusted
 Depot checkout containing the [replay and page tests](https://github.com/Spurwerk-HQ/Spurwerk-Depot/pull/1).
@@ -155,9 +156,10 @@ function Assert-DepotTraces([string]$Case, [string]$Client, [string]$Service, [s
 }
 ```
 
-The [joint preparation](comparison-setup.md) uses the complete helper block
-above. For a focused comparison, continue with the block below in the same
-session after setting the three paths.
+The [archived preparation](comparison-setup.md) used the original helper block.
+Use the [draft.3 preparation](../0.1.0-draft.3/comparison-setup.md) for the
+current comparison. The following focused draft.2 procedure requires
+separate approval.
 
 ```powershell
 $ErrorActionPreference = 'Stop'

@@ -1,6 +1,6 @@
 # Local selection and readback for draft.2
 
-> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — isolated checks for #124. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -57,10 +57,9 @@ models on Windows x86-64. The original model passed again.
 
 ## Reproduction
 
-Prepare the [save model](save-trial.md#reproduction). Save the block below
-as `tests/save/links.rs` and add `#[path = "save/links.rs"]` and
-`mod links;` on separate lines in `tests/save.rs`. Run the
-[joint comparison](comparison-setup.md) with the two reviewed checkouts.
+Corrected 2027-01-01. Use the [draft.3 comparison](../0.1.0-draft.3/comparison-setup.md)
+with both reviewed checkouts. It adds the block below to `tests/save/links.rs`
+in the temporary package and runs both traces automatically.
 
 On 23 December 2026 the Windows x86-64 trial detected ten altered models.
 Eight ignored one identity field each. One accepted either a matching

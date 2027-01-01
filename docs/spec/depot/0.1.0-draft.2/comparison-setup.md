@@ -1,14 +1,22 @@
 # Prepare the joint offline comparison
 
-> **Doc type:** Living reference — isolated checks for draft.2. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — archived procedure for draft.2. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
 SPDX-FileCopyrightText: The Spurwerk contributors
 -->
 
-Use this procedure for the [joint comparison](comparison-suite.md#preparation)
-of two reviewed revisions under R-COL-11 to R-COL-13. It collects the same
+Corrected 2027-01-01. For R-COL-11 to R-COL-13 use the
+[current draft.3 procedure](../0.1.0-draft.3/comparison-setup.md).
+The instructions below document the [archived draft.2 comparison](https://github.com/Spurwerk-HQ/Spurwerk/tree/37dbdffdb01ecac8deef3e352272e7022d5e363b54edf5c3b3cfb8ad1b02cec2/docs/spec/depot/0.1.0-draft.2).
+Only that revision was used to reproduce the historical digest here.
+The [shared helpers](comparison-suite.md#preparation) changed with Rust 1.101.0.
+Combining them with the old preparation block fails the digest check.
+Do not replace the historical digest or run draft.2 separately without
+[explicit approval](wire-check/README.md#reproduce).
+
+The archived procedure collects the same
 24 PowerShell blocks from eight documents for each reviewer. It writes one
 local file for inspection. Preparing the file runs no extracted commands.
 
