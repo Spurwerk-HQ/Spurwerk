@@ -21,11 +21,14 @@ use crate::area_mesh::AreaMesh;
 use crate::look::DrawnLook;
 use crate::look::Input;
 use crate::look::Look;
+use crate::points_left::PointsLeft;
 
 /// How far the edge of a filled area may leave the true one.
 const AREA_TOLERANCE: Length = Length::from_millimetres(0.2);
 /// How far a searched curve may leave the true one.
 const SEARCH_TOLERANCE: Length = Length::from_millimetres(1.0);
+/// The most points of curves that a search looks at; further ones count as straight.
+const MOST_SEARCHED: usize = 200_000;
 
 /// The seen drawing objects.
 #[derive(Debug, Default)]
@@ -105,7 +108,9 @@ impl Annotations {
             let place = annotation.bounds.grown(reach);
             place.contains(point)
         });
-        let distances = near.map(|(id, annotation)| (id, distance(&annotation.object, point)));
+        let mut left = PointsLeft::of(MOST_SEARCHED);
+        let distances =
+            near.map(|(id, annotation)| (id, distance(&annotation.object, point, &mut left)));
         distances
             .filter(|(_, distance)| *distance <= reach)
             .min_by(|(_, one), (_, other)| one.total_cmp(other))
@@ -115,27 +120,24 @@ impl Annotations {
 fn areas(object: &DrawingObject, looks: &[DrawnLook]) -> Vec<(AreaMesh, Color32)> {
     let figures = object.figures().zip(looks);
     let areas = figures.filter_map(|(figure, look)| {
-        let edge = figure.shape.area_edge(AREA_TOLERANCE);
+        let edge = figure.shape.area_edge(AREA_TOLERANCE, usize::MAX);
         Some((AreaMesh::within(&edge?), look.area?))
     });
     areas.collect()
 }
 
-/// How far `point` is from what the user sees of `object`, in millimetres.
-fn distance(object: &DrawingObject, point: DVec2) -> f64 {
-    let distances = object.figures().map(|figure| distance_of(figure, point));
+/// How far `point` is from what the user sees of `object`, in millimetres; the curves are searched
+/// as finely as `left` allows.
+fn distance(object: &DrawingObject, point: DVec2, left: &mut PointsLeft) -> f64 {
+    let distances = object
+        .figures()
+        .map(|figure| distance_of(figure, point, left));
     distances.fold(f64::INFINITY, f64::min)
 }
 
 /// How far `point` is from `figure`. An outline is empty inside, while a text fills its frame.
-fn distance_of(figure: Figure<'_>, point: DVec2) -> f64 {
+fn distance_of(figure: Figure<'_>, point: DVec2, left: &mut PointsLeft) -> f64 {
     let shape = figure.shape;
-    if figure.look.is_filled
-        && let Some(edge) = shape.area_edge(SEARCH_TOLERANCE)
-        && is_within(&edge, point)
-    {
-        return 0.0;
-    }
     match shape {
         DrawingShape::Text(label) => distance_from_frame(&label.frame(), point),
         DrawingShape::Note(note) => note.at.distance(point),
@@ -146,7 +148,12 @@ fn distance_of(figure: Figure<'_>, point: DVec2) -> f64 {
         | DrawingShape::Ellipse(_)
         | DrawingShape::Path(_)
         | DrawingShape::Group(_) => {
-            let lines = shape.lines(SEARCH_TOLERANCE);
+            let lines = left.take_lines(|most| shape.lines_within(SEARCH_TOLERANCE, most));
+            let lines = lines.unwrap_or_else(|| shape.rough_lines());
+            let is_filled = figure.look.is_filled && shape.encloses_area();
+            if is_filled && lines.first().is_some_and(|edge| is_within(edge, point)) {
+                return 0.0;
+            }
             let parts = lines.iter().flat_map(|line| line.windows(2));
             let distances = parts.filter_map(|part| match part {
                 [from, to] => Some(distance_from_line(*from, *to, point)),
@@ -200,6 +207,22 @@ mod tests {
     use spwk_track::api::Label;
 
     use super::*;
+
+    fn distance(object: &DrawingObject, point: DVec2) -> f64 {
+        super::distance(object, point, &mut PointsLeft::of(MOST_SEARCHED))
+    }
+
+    #[test]
+    fn a_search_without_points_left_takes_curves_as_straight() {
+        let [id, layer] = [1, 2].map(|id| ObjectId::new(id).unwrap());
+        let frame = Frame::between(DVec2::ZERO, DVec2::new(200.0, 100.0));
+        let ellipse = DrawingObject::new(id, layer, DrawingShape::Ellipse(frame).into());
+        let corner = DVec2::ZERO;
+        assert!(distance(&ellipse, corner) > 20.0);
+        let mut left = PointsLeft::of(10);
+        assert!(super::distance(&ellipse, corner, &mut left) < 1e-9);
+        assert!(left.is_used_up());
+    }
 
     #[test]
     fn an_outline_is_empty_inside_and_a_text_is_not() {

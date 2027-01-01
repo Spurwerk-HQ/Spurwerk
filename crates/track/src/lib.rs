@@ -20,6 +20,7 @@ mod connection;
 mod cutting;
 mod dimension;
 mod drawing;
+mod drawing_lines;
 mod drawing_look;
 mod drawing_object;
 mod drawing_path;

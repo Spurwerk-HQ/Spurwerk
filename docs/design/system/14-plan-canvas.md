@@ -1,6 +1,6 @@
 # Plan canvas and 3D view
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2027-01-01.
 
 How the plan canvas draws, navigates, selects, snaps and overlays, how its objects reach keyboard
 and screen-reader users, and how to edit grades in 3D. The control panel shares the navigation
@@ -44,7 +44,11 @@ Drawn from back to front:
    that joined track goes on without a seam. The track of a plan takes at most 2,000,000 points and
    sleepers, which is about 10 km of hidden track in H0; further track is drawn roughly, with whole
    lines of a few parts and without sleepers. The ways of placeholders have at most 20,000 dashes in a
-   view; further ones are solid;
+   view; further ones are solid. The lines, letters and symbols over the track take at most 250,000
+   points in a view; further ones are drawn roughly, with as many points again: straight, solid lines
+   from corner to corner, the frame of an ellipse or a text, and a filled square for a symbol. The
+   selection and what the user draws or measures (item 7) have the same room once more, so that they are
+   seen in any plan;
 6. the overlay of the active facet (§5);
 7. the selection, its handles and snap feedback (§4);
 8. the focus ring.

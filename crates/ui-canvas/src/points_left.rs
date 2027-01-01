@@ -3,16 +3,17 @@
 
 //! How finely the track of a plan can still be drawn.
 
+use glam::DVec2;
+
 /// The most points of lines and sleepers of the track of a plan, enough for about 10 km of hidden
 /// track in H0.
 const MOST_POINTS: usize = 2_000_000;
 
-/// How many points the pieces that are not drawn yet can have.
+/// How many points what is not drawn yet can have; at first those of the track of a plan.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PointsLeft(usize);
 
 impl PointsLeft {
-    #[cfg(test)]
     pub(crate) const fn of(points: usize) -> Self {
         Self(points)
     }
@@ -26,6 +27,23 @@ impl PointsLeft {
             None => 0,
         };
         left.is_some()
+    }
+
+    /// The lines that `lines` makes of at most as many points as it is told, if so many are left;
+    /// they are taken then.
+    pub(crate) fn take_lines(
+        &mut self,
+        lines: impl FnOnce(usize) -> Option<Vec<Vec<DVec2>>>,
+    ) -> Option<Vec<Vec<DVec2>>> {
+        let lines = lines(self.0);
+        let count = |lines: &Vec<Vec<DVec2>>| lines.iter().map(Vec::len).sum();
+        let count = lines.as_ref().map_or(usize::MAX, count);
+        self.take(count).then_some(lines)?
+    }
+
+    /// How many points are left.
+    pub(crate) const fn count(self) -> usize {
+        self.0
     }
 
     /// Whether nothing is left.

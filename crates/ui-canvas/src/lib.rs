@@ -4,6 +4,7 @@
 //! The 2D plan of the layout: retained drawing on the graphics device, level of detail, a spatial
 //! index, navigation and selection (04 §7.2, R-NF-1).
 
+mod annotation_lines;
 mod annotation_marks;
 mod annotations;
 pub mod api;
@@ -51,3 +52,4 @@ mod tile;
 mod tool;
 mod track_course;
 mod track_dashes;
+mod view_points;

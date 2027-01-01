@@ -117,7 +117,7 @@ impl Sheet {
         if !figure.look.is_filled {
             return None;
         }
-        let edge = figure.shape.area_edge(self.tolerance())?;
+        let edge = figure.shape.area_edge(self.tolerance(), usize::MAX)?;
         let edge = self.course(&edge)?;
         Some(Shape::Area(Area { edge, ink }))
     }
