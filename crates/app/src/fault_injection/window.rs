@@ -29,6 +29,8 @@ use spwk_ports_platform::api::Place;
 use spwk_ports_platform::api::PlatformLook;
 use spwk_runtime::api::Request;
 use spwk_runtime::api::Snapshot;
+use spwk_shared_kernel::api::Clock;
+use spwk_shared_kernel::api::Timestamp;
 use spwk_theme::api::InstalledTheme;
 use spwk_ui::api::Guide;
 use spwk_ui::api::GuideState;
@@ -265,10 +267,13 @@ impl Window {
         }
     }
 
-    /// Gives `answer` to the open question.
-    pub(super) fn answer(&mut self, answer: Answer) {
+    /// Gives `answer` to the open question and says when it reached the window.
+    pub(super) fn answer(&mut self, answer: Answer, clock: &impl Clock) -> Timestamp {
+        // Finding the button takes the test longer than the program takes to stop the layout.
         self.harness.get_by_label(answer.label()).click_accesskit();
+        let given_at = clock.now();
         self.harness.step();
+        given_at
     }
 
     /// Draws the next frame and says whether the window closes itself in it.

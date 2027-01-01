@@ -13,7 +13,6 @@ use spwk_emergency_stop::api::Watched;
 use spwk_hal::api::TrackPower;
 use spwk_runtime::api::ConnectionState;
 use spwk_runtime::api::LayoutPower;
-use spwk_shared_kernel::api::Clock as _;
 use spwk_shared_kernel::api::Timestamp;
 use spwk_testkit::api::QueueFlow;
 use spwk_ui::api::OperationDesk as _;
@@ -119,9 +118,8 @@ pub(in crate::fault_injection) fn quit<F: Peer>(
 
         let (expected, earliest) = match question {
             Question::Confirm { .. } => {
-                let answered_at = clock.now();
-                window.answer(Answer::Stop);
-                (StopCause::Input(StopInput::Quit), answered_at)
+                let given_at = window.answer(Answer::Stop, &clock);
+                (StopCause::Input(StopInput::Quit), given_at)
             }
             Question::Unanswered => {
                 let last = hang.passed_at().ok_or(Failure::NoFault)?;
@@ -183,7 +181,7 @@ pub(in crate::fault_injection) fn stay<F: Peer>(
             return Err(Failure::WrongQuestion);
         }
         if power == TrackPower::On {
-            window.answer(Answer::Stay);
+            window.answer(Answer::Stay, &clock);
         }
         thread::sleep(LONG_AFTERMATH);
         let is_untouched = |peer: &F| peer.track_power() == power && peer.stops().is_empty();
