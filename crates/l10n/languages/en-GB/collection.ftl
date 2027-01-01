@@ -220,3 +220,6 @@ unused-speeds = Speeds of vehicles
 unused-pictures = Pictures of vehicles
 # What the file says about vehicles beside all that, such as hours of operation.
 unused-vehicle-data = Other data of vehicles
+# The file holds more vehicles than the Collection takes at most; those behind them are left out. Their
+# number stands beside it. The preview of a layout uses the text too.
+unused-more-vehicles = Vehicles that no longer fit into the Collection

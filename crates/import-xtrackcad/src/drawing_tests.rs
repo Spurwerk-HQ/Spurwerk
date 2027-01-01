@@ -202,6 +202,19 @@ fn a_document_is_asked_for_by_its_name_alone() {
 }
 
 #[test]
+fn the_texts_of_a_layout_are_shown_as_they_are_written() {
+    let plain = read(DRAWINGS);
+    for text in ["wiring.pdf", "Loose text", "Quoted", "About the layout"] {
+        let (first, rest) = text.split_at(3);
+        for disguise in ['\u{202e}', '\u{1}'] {
+            let file = DRAWINGS.replace(text, &format!("{first}{disguise}{rest}"));
+            assert_ne!(file, DRAWINGS);
+            assert_eq!(read(&file), plain, "{text}");
+        }
+    }
+}
+
+#[test]
 fn drawings_lie_on_their_layers() {
     let layout = read(DRAWINGS);
     let names: Vec<_> = layout.layers.iter().map(|layer| &*layer.name).collect();

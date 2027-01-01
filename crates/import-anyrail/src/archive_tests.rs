@@ -96,6 +96,8 @@ fn an_unknown_class_is_named_unless_its_name_is_endless() {
     let longest = "C".repeat(64);
     assert_eq!(with_class(&longest), ImportError::OtherVersion(longest));
     assert_eq!(with_class(&"C".repeat(65)), ImportError::Damaged);
+    let shown = ImportError::OtherVersion("C\\u{202e}Part".to_owned());
+    assert_eq!(with_class("C\u{202e}Part"), shown);
 }
 
 #[test]

@@ -823,6 +823,7 @@ name = "spwk-ports-interchange"
 version = "0.0.0"
 dependencies = [
  "spwk-catalogue",
+ "spwk-collection",
  "spwk-document",
  "spwk-geometry",
  "spwk-ports-component",

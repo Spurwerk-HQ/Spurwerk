@@ -8,6 +8,7 @@ use spwk_rolling_stock::api::Dimensions;
 use spwk_rolling_stock::api::NewVehicle;
 use spwk_rolling_stock::api::VehicleData;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::plain_text;
 
 use super::record::Record;
 use crate::words::Words;
@@ -48,7 +49,7 @@ impl CarRecord {
         data.note = if words.is_at_text() {
             words.escaped_text()?
         } else {
-            record.text.join("\n")
+            plain_text(&record.text.join("\n")).into_owned()
         };
         let vehicle = ImportedVehicle {
             line: record.line,

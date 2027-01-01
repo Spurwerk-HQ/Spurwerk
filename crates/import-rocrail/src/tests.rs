@@ -163,6 +163,18 @@ fn a_file_has_a_limit_of_bytes() {
 }
 
 #[test]
+fn a_plan_has_a_limit_of_vehicles() {
+    let read = |count: usize| {
+        let read = read(&format!("<plan>{}</plan>", "<lc id=\"A\"/>".repeat(count)));
+        assert_eq!(problems(&read), []);
+        (read.vehicles.len(), read.unused)
+    };
+    assert_eq!(read(10_000), (10_000, BTreeMap::new()));
+    let more = BTreeMap::from([(UnusedPart::MoreVehicles, 2)]);
+    assert_eq!(read(10_002), (10_000, more));
+}
+
+#[test]
 fn an_ampersand_that_begins_no_reference_stays() {
     let file = "<plan><lclist><lc id=\"A\" desc=\"&&&&&#0000000228;&&uuml;&\"/></lclist></plan>\n";
     let read = read(file);
@@ -177,6 +189,14 @@ fn unknown_elements_are_told_once_and_not_without_end() {
     let dragon = VehicleProblemKind::UnknownKind("dragon".to_owned());
     let expected = [(Some(1), dragon), (None, VehicleProblemKind::NoVehicles)];
     assert_eq!(problems(&twice), expected);
+    let disguised = read("<plan><dra\u{202e}gon/></plan>");
+    let shown = VehicleProblemKind::UnknownKind("dra\\u{202e}gon".to_owned());
+    let expected = [(Some(1), shown), (None, VehicleProblemKind::NoVehicles)];
+    assert_eq!(problems(&disguised), expected);
+    for (length, told) in [(100, 2), (101, 1)] {
+        let long = format!("<plan><{}/></plan>", "x".repeat(length));
+        assert_eq!(problems(&read(&long)).len(), told, "{length}");
+    }
     let many: Vec<_> = (0..100).map(|number| format!("<x{number}/>")).collect();
     let many = format!("<plan>{}</plan>", many.concat());
     assert_eq!(problems(&read(&many)).len(), 21);

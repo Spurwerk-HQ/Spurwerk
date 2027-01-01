@@ -11,12 +11,14 @@ pub mod api;
 
 mod file;
 mod frame;
+mod kept;
 mod legs;
 mod omrif_exporter;
 mod omrif_importer;
 mod part_kind;
 mod position;
 mod read_layout;
+mod read_segment;
 mod section;
 mod way;
 mod write_layout;

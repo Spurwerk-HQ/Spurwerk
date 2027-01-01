@@ -7,6 +7,7 @@ use std::fmt::Debug;
 
 use spwk_catalogue::api::ImportedSet;
 use spwk_ports_component::api::ComponentDescriptor;
+use spwk_shared_kernel::api::plain_line;
 use spwk_shared_kernel::api::shortened;
 
 use crate::exporter::FileType;
@@ -58,7 +59,7 @@ impl SkippedEntry {
     #[must_use]
     pub fn new(name: &str, line: Option<usize>, reason: SkipReason) -> Self {
         Self {
-            name: shortened(name.trim(), LONGEST_NAME).to_owned(),
+            name: shortened(plain_line(name).trim(), LONGEST_NAME).to_owned(),
             line,
             reason,
         }
@@ -109,4 +110,17 @@ pub trait CatalogueImporter: Debug + Send {
     ///
     /// The error says why nothing of the file can be imported.
     fn read(&self, file: &[u8], name: &str) -> Result<ImportedArticles, ImportError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_name_of_an_entry_is_shown_as_it_is_written_up_to_a_limit() {
+        let told = |name: &str| SkippedEntry::new(name, None, SkipReason::Scale).name;
+        assert_eq!(told(" \u{202e}more\u{1}.xtp "), "more.xtp");
+        assert_eq!(told(&"n".repeat(200)), "n".repeat(200));
+        assert_eq!(told(&"n".repeat(201)), "n".repeat(200));
+    }
 }

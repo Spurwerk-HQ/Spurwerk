@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 
+use spwk_collection::api::Collection;
 use spwk_rolling_stock::api::NewVehicle;
 use spwk_shared_kernel::api::Length;
 
@@ -17,6 +18,11 @@ pub struct ImportedVehicles {
     pub problems: Vec<VehicleProblem>,
     /// How often the file has something that Spurwerk has no place for yet.
     pub unused: BTreeMap<UnusedPart, usize>,
+}
+
+impl ImportedVehicles {
+    /// The most vehicles that are read, as many as a Collection takes.
+    pub const MOST_VEHICLES: usize = Collection::MOST_VEHICLES;
 }
 
 /// A vehicle of a file.
@@ -93,4 +99,6 @@ pub enum UnusedPart {
     Pictures,
     /// Other data of vehicles, such as their owner, their weight and their maintenance.
     VehicleData,
+    /// Vehicles beyond [`ImportedVehicles::MOST_VEHICLES`].
+    MoreVehicles,
 }

@@ -14,6 +14,8 @@ mod piece_group;
 mod storable;
 
 #[cfg(test)]
+mod limit_tests;
+#[cfg(test)]
 mod storable_tests;
 #[cfg(test)]
 mod tests;

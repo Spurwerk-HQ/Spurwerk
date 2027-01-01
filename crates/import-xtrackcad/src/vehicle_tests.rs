@@ -3,6 +3,8 @@
 
 //! The vehicles of a layout.
 
+use std::collections::BTreeMap;
+
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutProblemKind;
@@ -65,6 +67,21 @@ fn a_vehicle_keeps_what_tells_it_from_others() {
 }
 
 #[test]
+fn the_texts_of_a_vehicle_are_shown_as_they_are_written() {
+    for (file, texts) in [
+        (VERSION_10, ["Maker", "Wagon", "Really a"]),
+        (VERSION_12, ["Maker", "Engine", "Runs"]),
+    ] {
+        for text in texts {
+            let (first, rest) = text.split_at(2);
+            let disguised = file.replace(text, &format!("{first}\u{202e}{rest}"));
+            assert_ne!(disguised, file);
+            assert_eq!(read(&disguised).vehicles, read(file).vehicles, "{text}");
+        }
+    }
+}
+
+#[test]
 fn a_vehicle_keeps_its_sizes() {
     let expected = [Some(6.45), Some(6.85), Some(0.75), Some(5.713)];
     assert_eq!(inches(vehicles(&read(VERSION_10))[0]), expected);
@@ -110,6 +127,19 @@ fn what_a_vehicle_cost_is_counted_as_left_out() {
     assert_eq!(layout.left_out[&LeftOut::VehicleValues], 1);
     let without = with_vehicle("Maker\tWagon", "2 1 5 1 0 0 3 6 0 0.000 0.000 0 0 0");
     assert_eq!(without.left_out.get(&LeftOut::VehicleValues), None);
+}
+
+#[test]
+fn a_layout_has_a_limit_of_vehicles() {
+    let car = "CAR 1 HO \"Maker\tWagon\" 2 1 5 1 0 0 3 6 0\n";
+    let read = |count: usize| {
+        let layout = read(&format!("VERSION 10\nSCALE HO\n{}END\n", car.repeat(count)));
+        assert_eq!(layout.problems, []);
+        (layout.vehicles.len(), layout.left_out)
+    };
+    assert_eq!(read(10_000), (10_000, BTreeMap::new()));
+    let more = BTreeMap::from([(LeftOut::MoreVehicles, 2)]);
+    assert_eq!(read(10_002), (10_000, more));
 }
 
 #[test]

@@ -74,6 +74,7 @@ pub(crate) const fn unused(part: UnusedPart) -> MessageId {
         UnusedPart::Speeds => MessageId::new("unused-speeds"),
         UnusedPart::Pictures => MessageId::new("unused-pictures"),
         UnusedPart::VehicleData => MessageId::new("unused-vehicle-data"),
+        UnusedPart::MoreVehicles => MessageId::new("unused-more-vehicles"),
         _ => MessageId::new("layout-other"),
     }
 }

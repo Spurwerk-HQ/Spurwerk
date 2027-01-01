@@ -21,6 +21,10 @@ const MOST_LINES: usize = 100;
 /// The most steps of the search from one end.
 const MOST_STEPS: usize = 1000;
 
+/// How many comparisons of two places the place on a line nearest to another counts for, with the
+/// piece of the line that may end there.
+const NEAREST: usize = 20;
+
 /// A piece of a line in one of its directions.
 struct Piece {
     number: usize,
@@ -52,7 +56,7 @@ pub(crate) fn ways(
     if lines.len() > MOST_LINES || ends.len() > MOST_LINES {
         return Ok(Vec::new());
     }
-    budget.spend(lines.len() * (2 * lines.len() + ends.len()))?;
+    budget.spend(NEAREST * lines.len() * (2 * lines.len() + ends.len()))?;
     let pieces = pieces(lines, ends, tolerance).into_iter().enumerate();
     let pieces = pieces
         .flat_map(|(number, curve)| [curve, curve.reversed()].map(|curve| Piece { number, curve }));
@@ -154,4 +158,25 @@ fn pieces(lines: &[Curve], ends: &[Pose], tolerance: Length) -> Vec<Curve> {
 fn is_on(one: Pose, other: Pose, tolerance: Length) -> bool {
     let kink = (one.direction - other.direction).normalised().abs();
     one.position.distance(other.position) <= tolerance.millimetres() && kink <= SMOOTH
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::DVec2;
+
+    use super::*;
+
+    #[test]
+    fn a_nearest_place_counts_as_much_as_it_costs() {
+        let line = Curve::between(DVec2::ZERO, DVec2::new(100.0, 0.0)).unwrap();
+        let ends = [line.start().reversed(), line.end()];
+        let found = |comparisons: usize| {
+            let mut budget = Budget::new(comparisons);
+            let ways = ways(&[line], &ends, Length::from_millimetres(0.1), &mut budget);
+            ways.map(|ways| ways.len())
+        };
+        // Both tips and both ends are looked for on the line, and the search takes 12 more.
+        assert_eq!(found(4 * 20 + 12), Ok(1));
+        assert_eq!(found(4 * 20 + 11), Err(Spent));
+    }
 }

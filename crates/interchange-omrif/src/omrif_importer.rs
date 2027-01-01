@@ -13,7 +13,7 @@ use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LayoutImporter;
 use spwk_ports_interchange::api::LayoutImporterDescriptor;
 use spwk_shared_kernel::api::MessageId;
-use spwk_shared_kernel::api::shortened;
+use spwk_shared_kernel::api::quoted;
 
 use crate::file::File;
 use crate::read_layout;
@@ -64,7 +64,7 @@ impl LayoutImporter for OmrifImporter {
         let file = file.strip_prefix(BYTE_ORDER_MARK).unwrap_or(file);
         let head: Head = serde_json::from_slice(file).map_err(|_error| ImportError::OtherKind)?;
         if let Some(version) = head.version.filter(|version| version != VERSION) {
-            let shown = shortened(&version, LONGEST_VERSION).to_owned();
+            let shown = quoted(&version, LONGEST_VERSION);
             return Err(ImportError::OtherVersion(shown));
         }
         let file: File = serde_json::from_slice(file).map_err(|_error| ImportError::Damaged)?;

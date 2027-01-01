@@ -13,6 +13,7 @@ use spwk_geometry::api::Side;
 use spwk_ports_interchange::api::ImportedPiece;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
+use spwk_shared_kernel::api::plain_line;
 
 use crate::easement::Easement;
 use crate::segment_kind::SegmentKind;
@@ -130,7 +131,7 @@ impl TrackBody {
     /// Adds a name and the numbers of the curves, with zeros between the ways; `None` if the piece
     /// has too many. The numbers end where something else begins.
     fn add_path(&mut self, words: &mut Words<'_>) -> Option<()> {
-        let name = words.quoted()?.into_owned();
+        let name = plain_line(&words.quoted()?).into_owned();
         let mut ways = Vec::new();
         let mut way = Vec::new();
         while let Some(number) = words.flags() {
