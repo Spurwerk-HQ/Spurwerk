@@ -63,12 +63,28 @@ pub(crate) fn build(
         spec.into_bytes(),
     ))?;
     let tree = Tree::new(folder.root().join(format!("spurwerk-{version}")))?;
-    for file in &installation.files {
-        tree.write(file)?;
-    }
+    write_files(&tree, &installation.files)?;
     tree.write(&linux::licence(repository)?)?;
     writeln!(out, "{}", folder.root().display()).map_err(PackageError::Output)?;
     Ok(Verdict::Passed)
+}
+
+/// The guide links to the installed `%license` files, which also ship without `%doc`.
+fn write_files(tree: &Tree, files: &[InstalledFile]) -> Result<(), PackageError> {
+    let links = [
+        ("OFL.txt", "noto-fonts.txt"),
+        ("tabler-icons.txt", "tabler-icons.txt"),
+    ]
+    .map(|(asset, licence)| (format!("{}/assets/{asset}", linux::GUIDE), licence));
+    for file in files {
+        if !links.iter().any(|(path, _)| *path == file.path) {
+            tree.write(file)?;
+        }
+    }
+    for (path, licence) in links {
+        tree.link(&path, &format!("../../../../licenses/spurwerk/{licence}"))?;
+    }
+    Ok(())
 }
 
 /// Fills in what `cargo metadata` and the check of the libraries know.

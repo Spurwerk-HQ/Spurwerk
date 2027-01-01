@@ -25,7 +25,7 @@ for personal themes.
 Tables report the current row position and total row count to assistive technology,
 including when you sort the rows.
 
-Flieder 0.11.1 distinguishes workspaces from local views. Hover over a shortened
+Flieder 0.11.3 distinguishes workspaces from local views. Hover over a shortened
 workspace or panel title to read it in full. Choose the control size
 in Settings. Automatic starts at Comfortable and uses Touch on confirmed touch
 devices. On mixed devices you can also choose Compact or Comfortable.

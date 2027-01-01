@@ -1690,11 +1690,11 @@ workspace with the features this table names and no others.
 | 3D assets | `gltf` | 1.4.1 | MIT OR Apache-2.0; no `unsafe` and no native code; without its default `import` feature, decided by @greluc on 2026-12-21, as it reads `file:` paths that an asset names; no release since 2024-05-10, with unreleased fixes on its main branch (read 2026-12-21) |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
-| Theme documents | `flieder-design` with `theme-file` | 0.11.1 | MIT OR Apache-2.0. Renderer-independent validation of [portable profiles](../adr/0074-portable-theme-profiles.md). |
-| Product catalogues | `flieder-i18n`, `unic-langid` | 0.11.1, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
+| Theme documents | `flieder-design` with `theme-file` | 0.11.3 | MIT OR Apache-2.0. Renderer-independent validation of [portable profiles](../adr/0074-portable-theme-profiles.md). |
+| Product catalogues | `flieder-i18n`, `unic-langid` | 0.11.3, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
 | TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `profile.theme.toml` |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
-| Shared UI and hosted tiles | `flieder-egui` with `icons` and `tiles` | 0.11.1 | [Verified sources](../design/shared-components.md#flieder-0111-source-review). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
+| Shared UI and hosted tiles | `flieder-egui` with `icons` and `tiles` | 0.11.3 | [Verified sources](../design/shared-components.md#flieder-0113-source-review). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but
@@ -1938,9 +1938,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   release workflow checks the permissions, opens the window under X11 and Wayland, reads it through
   the accessibility bus, opens the user guide in a browser on the host, saves a Project through the
   portal, updates and removes it. `cargo xtask package rpm`
-  collects the source of the RPM package and fills in its spec file; `rpmbuild` packs it, and on
-  Rocky Linux 10 the workflow compares its programs with those of the DEB package, opens the window
-  under X11 and Wayland, updates and removes it. `rpmlint` checks the binary and the source RPM; it
+  collects the source of the RPM package and fills in its spec file. The RPM guide links to the
+  Noto and Tabler texts under `/usr/share/licenses/spurwerk`. Both ship as `%license` files
+  even when the installer omits documentation. `rpmbuild` packs the files. On Rocky Linux 10
+  the workflow checks both installation modes and the guide links, compares the programs with
+  those of the DEB package, opens the window under X11 and Wayland, updates and removes the package.
+  `rpmlint` checks the binary and the source RPM. It
   fails on every message that `packaging/linux/rpmlint.toml` does not accept. All four
   Linux packages carry the AppStream file with the version and the date of the package (ADR-0065);
   `appstream-util` checks it in `%check` of the RPM package. The spec file follows Fedora's guidelines at commit `b23ee7d641` and EPEL's at `e7f0bf8af2`,
