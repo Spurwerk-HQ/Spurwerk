@@ -1,6 +1,6 @@
 # Synthetic JSON body checks for draft.2
 
-> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — isolated comparison for #124. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -469,9 +469,15 @@ crates.io. Checked the five compiled dependencies against their upstream
 source revisions, including the licence files and build paths. The locked
 offline dependency check passed with cargo-deny 0.22.3 and local advisories.
 
+On 1 January 2027 the [draft.3 trial](../../0.1.0-draft.3/state-checks.md)
+updated only serde_json from 1.0.157 to 1.0.158. The table shows the
+current dependencies. The [standard input example](../../0.1.0-draft.3/stdin-check.md)
+runs only inside the generated draft.3 workspace. This renewal excludes
+standalone draft.2 execution.
+
 | Compiled only for tests | Licence | Source review |
 |---|---|---|
-| [serde_core 1.0.230](https://github.com/serde-rs/serde/tree/0233d417233589e5429d6235cacdb93d738d543a/serde_core) and [serde_json 1.0.157](https://github.com/serde-rs/json/tree/fb0e0849a5f39efdf2847519d762fd130ec9f290) | MIT OR Apache-2.0 | Version detection and generated private Rust modules, internal ownership and UTF-8 invariants. Traverse one value using a visitor and require the decoder to finish. |
+| [serde_core 1.0.230](https://github.com/serde-rs/serde/tree/0233d417233589e5429d6235cacdb93d738d543a/serde_core) and [serde_json 1.0.158](https://github.com/serde-rs/json/tree/82d8261fa536e6a7866d4dd524dd1b92545f4495) | MIT OR Apache-2.0 | Version detection and generated private Rust modules, internal ownership and UTF-8 invariants. Traverse one value using a visitor and require the decoder to finish. |
 | [itoa 1.0.19](https://github.com/dtolnay/itoa/tree/9339ca99a43c550b5ee36e2afe524d1c90413461) and [memchr 2.8.4](https://github.com/BurntSushi/memchr/tree/9a179612d1a534ccd33546b9b21b44cc4ab3dfa6) | MIT available for each | Integer buffer writes, byte searches and SIMD intrinsics. |
 | [zmij 1.0.23](https://github.com/dtolnay/zmij/tree/7b7cc48b58028e8af7be87e94c0c1c8936f1a57c) | MIT | Floating-point formatting, unchecked table access and empty assembly barriers. See the [native-code register](../../../../plan/04-architecture.md#11-native-code-exception-register). |
 

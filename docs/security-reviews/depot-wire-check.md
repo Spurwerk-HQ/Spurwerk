@@ -1,6 +1,6 @@
 # Review of the Depot JSON body trials
 
-> **Doc type:** Living reference — draft.2 reviewed, draft.3 owner review pending. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — draft.2 reviewed, draft.3 owner review pending. Last reviewed: 2027-01-01.
 
 The [offline comparison](../spec/depot/0.1.0-draft.2/wire-check/README.md)
 covers the isolated `spwk-depot-wire-check` package 0.0.0 and synthetic
@@ -489,3 +489,39 @@ The current pairing, outstanding send and field grants remain separate.
 
 Owner review of this addition is pending. The separate fuzz and review
 requirements for external messages still apply.
+
+### Synthetic standard input
+
+On 1 January 2027 the owner approved the isolated [Cargo example](../spec/depot/0.1.0-draft.3/stdin-check.md)
+on Rust 1.101.0. Only its caller can ensure that the stream contains
+synthetic data and ends. A non-terminal handle does not establish
+provenance. No connection or production reader is included.
+
+Six Rust tests passed on Windows x86-64. The comparison also checked
+four successful example invocations and two refusals. A separate binary
+pipe check accepted exactly 1 MiB, rejected one extra byte and invalid
+UTF-8, and refused an extra argument. Each process returned the expected
+status and fixed line with an empty error stream.
+
+Independent source review found no blocker for the isolated Rust reader.
+It identified ambiguous PowerShell checks for repeated success lines
+and a success line on the error stream alone. The revised checks require
+one string and the expected exit status. Both negative controls failed as
+intended on PowerShell 7.7.1. Removing the invocation or lowering the test
+count stopped preparation before it wrote a script. Restoring the inputs
+reproduced the [pinned digest](../spec/depot/0.1.0-draft.3/comparison-setup.md).
+The independent follow-up reproduced both pins and found no remaining
+blocker for the isolated trial.
+
+### Owner checklist for standard input
+
+- Review the [example](../spec/depot/0.1.0-draft.3/stdin-check.rs) with the
+  [shared reader](../spec/depot/0.1.0-draft.2/wire-check/src/wire.rs).
+  Check the first excess byte, short reads, duplicate names, bounds,
+  trailing input and failure before EOF.
+- Confirm that fixed output carries no input data, failed writes cannot
+  succeed and a structure match grants no operation or schema approval.
+- Keep the trial on trusted finite synthetic streams. External messages,
+  real records, connections and publication require separate review.
+
+Owner review of standard input is pending.

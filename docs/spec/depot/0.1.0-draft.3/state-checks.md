@@ -1,6 +1,6 @@
 # Inventory state comparisons for draft.3
 
-> **Doc type:** Living spec — isolated checks for draft.3. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — isolated checks for draft.3. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -172,6 +172,14 @@ so both reads can run the exact value checks before updating a selection.
 Expose only the two trusted fixture definitions to this target. Keep the
 original tests and both retry comparisons.
 Use the [registered compiler and dependency scope](../../../plan/04-architecture.md#11-native-code-exception-register).
+On 1 January 2027 the owner renewed the isolated comparison and approved
+synthetic standard input. The [test package](../0.1.0-draft.2/wire-check/README.md)
+uses serde_json 1.0.158. Its build script still writes private Rust modules
+and selects a word size. For it, serde_core 1.0.230 and zmij 1.0.23 the
+stable index checksums, archive sources, licences and upstream manifests
+matched. The two compiler version probes and empty assembly barriers
+retain their limited scope. The draft.2 messages are unchanged.
+
 On 25 December 2026 all eleven locked versions matched the latest stable
 entries in the [sparse index](https://index.crates.io/config.json). Each archive
 matched both checksums and its extracted files matched the local Cargo sources.
@@ -255,6 +263,8 @@ function New-InventoryTrial {
         [IO.File]::WriteAllText($path, $current)
         if ([IO.File]::ReadAllText($path) -cne $current) { throw "Changed fixture $name" }
     }
+    $commands = New-Item -ItemType Directory -Path (Join-Path $wire 'examples')
+    Copy-Item -LiteralPath (Join-Path $contract 'stdin-check.rs') -Destination $commands.FullName
     $src = New-Item -ItemType Directory -Path (Join-Path $wire 'src')
     foreach ($module in 'checks','fixtures','flat','grammar','wire') {
         Copy-Item -LiteralPath (Join-Path $source "src/$module.rs") -Destination $src.FullName
@@ -373,7 +383,7 @@ a changed service result in separate runs. All 39 controls failed as expected.
 
 ## JSON envelope checks
 
-Use the [unchanged bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
+Use the [shared bounded reader](../0.1.0-draft.2/wire-check/src/wire.rs)
 and its grammar, limit and fixture tests. Require 68 library tests before
 comparing inventory decisions. These cover 14 envelope checks, eight
 [OAuth body checks](raw-replies.md), nine [inventory refusal checks](raw-inventory.md),

@@ -8,7 +8,7 @@ use std::fmt::{self, Formatter};
 
 use serde_core::de::{DeserializeSeed, Deserializer, Error, MapAccess, SeqAccess, Visitor};
 
-const BODY_LIMIT: usize = 1 << 20;
+pub(super) const BODY_LIMIT: usize = 1 << 20;
 const DEPTH_LIMIT: u8 = 16;
 // Widest draft.2 containers in exchange.json: view and tech.functions.
 const MEMBER_LIMIT: usize = 26;

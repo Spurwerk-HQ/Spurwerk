@@ -15,7 +15,7 @@ kind = "support"
 
 [dev-dependencies]
 serde_core = "=1.0.230"
-serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.158", features = ["float_roundtrip"] }
 
 [workspace]
 resolver = "3"

@@ -1,6 +1,6 @@
 # Spurwerk Depot inventory exchange 0.1.0-draft.3
 
-> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — offline pre-release draft. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -9,6 +9,7 @@ SPDX-FileCopyrightText: The Spurwerk contributors
 
 [OpenAPI](openapi.json) · [Device forms and replies](authorisation.json) ·
 [Decoded proof](proof.json) · [Inventory](exchange.json) · [Offline checks](checks.md) ·
+[Standard input](stdin-check.md) ·
 [Operation comparison](surface.md) · [Proof structure tests](proof-shape.md) · [Proof input tests](proof-input.md) ·
 [Receipt checks](raw-receipts.md) ·
 [Upload progress](upload-progress.md) · [Upload checks](raw-uploads.md) · [Shared fields](receipt-fields.md) · [Read checks](raw-reads.md) · [Write checks](raw-writes.md)

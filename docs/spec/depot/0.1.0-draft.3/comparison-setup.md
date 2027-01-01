@@ -1,6 +1,6 @@
 # Prepare the draft.3 comparison
 
-> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-25.
+> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -149,6 +149,7 @@ $sections = @(
     '$base = $contract'
     $checks[3]
     '}'
+    (Get-Sections $contract stdin-check 2)[1]
     $run[1]
     'if ($paired) {'
     $common[2]
@@ -167,7 +168,7 @@ $sections = @(
 )
 $bytes = [Text.Encoding]::UTF8.GetBytes(($sections -join [char]10) + [char]10)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
-$expected = 'D047AB91D8AE8ECD867147DE3C35B6FC90ADFB5932B924017E4938572887AF6F'
+$expected = '38950783B23093E23FB119743A172658C72F34DE01787C9D37898938087B3746'
 if ($hash -cne $expected) { throw "Unexpected comparison $hash" }
 $file = Join-Path $PSScriptRoot 'compare-draft3.ps1'
 $stream = [IO.File]::Open($file, 'CreateNew', 'Write')
@@ -198,7 +199,7 @@ messages. Only a joint run can provide evidence for a pair of revisions.
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $work 'compare-draft3.ps1'
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne
-    'D047AB91D8AE8ECD867147DE3C35B6FC90ADFB5932B924017E4938572887AF6F') { throw 'Comparison changed' }
+    '38950783B23093E23FB119743A172658C72F34DE01787C9D37898938087B3746') { throw 'Comparison changed' }
 & $file -depot $depot -spurwerkCommit $spurwerkCommit -depotCommit $depotCommit
 if ($LASTEXITCODE) { throw 'Comparison failed' }
 ```
@@ -226,5 +227,6 @@ project and verify that preparation stops. Each change must fail before creating
 executable comparison.
 Omit the contract call, each of the two inventory control blocks and the
 schema digest line separately. Swap the two standalone success messages.
+Remove the standard input call and change its expected count in separate trials.
 Restore the original text and reproduce the reviewed digest. Keep
 the expected hash in both blocks in step.

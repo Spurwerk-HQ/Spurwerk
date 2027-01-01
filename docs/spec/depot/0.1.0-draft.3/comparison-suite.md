@@ -1,6 +1,6 @@
 # Joint offline comparison for draft.3
 
-> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2026-12-24.
+> **Doc type:** Living spec — offline comparison for draft.3. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -93,6 +93,7 @@ The [earlier authorisation module](../0.1.0-draft.2/authorisation-trial.md#repro
 supplies decoded fields and six base tests. Use the [six inventory test targets](state-checks.md#inventory-comparisons)
 in a separate temporary workspace. Add the [draft.3 replies](reply-checks.md),
 [signing limit](signing-checks.md) and [fresh pairing cases](recovery-checks.md).
+Check the [standard input example](stdin-check.md) in all three modes.
 Separate the Depot and client target directories. The two checkouts
 exchange only checked synthetic observations.
 
@@ -101,6 +102,7 @@ $before = @(Get-PairEvidence)
 $null = New-Item -ItemType Directory -Path $outputRoot
 $inventoryTrial = New-InventoryWorkspace
 Test-LocalPackage $inventoryTrial wire '68,3,2,101,3,3,2,0'
+Test-StandardInput
 $base = $legacy
 $wire = Join-Path $legacy 'wire-check'
 if ($ContractOnly) { Test-Profile }
@@ -115,7 +117,8 @@ the checked journal can supply the [interruption trial](restart-checks.md).
 ## Standalone contract check
 
 Use [contract mode](comparison-setup.md#run) to check the contract without
-a Depot checkout. It runs the same 182 Rust fixture tests, then verifies
+a Depot checkout. It runs the same 182 Rust fixture tests, six standard input tests
+and six process checks, then verifies
 the pinned local OpenAPI schema before validation. Check the 15 operations,
 OAuth responses, inventory refusals, the four current examples and the
 [38 inherited examples](exchange-checks.md). Compare 378 request decisions
