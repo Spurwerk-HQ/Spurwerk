@@ -25,8 +25,8 @@ use crate::data_set;
 use crate::data_set::DataSet;
 use crate::data_set::DataSetError;
 use crate::data_set::OriginValue;
+use crate::store::DATA_SET_LIMIT;
 use crate::store::EXTENSION;
-use crate::store::LIMIT;
 
 /// Why a data set of our own data cannot be used.
 #[derive(Clone, Debug, PartialEq, thiserror::Error)]
@@ -153,7 +153,7 @@ pub fn read_published_folder(
 }
 
 fn read_file(files: &dyn FileService, file: &FileLocation) -> Result<PublishedSet, PublishedError> {
-    Ok(read_published(&files.read(file, LIMIT)?)?)
+    Ok(read_published(&files.read(file, DATA_SET_LIMIT)?)?)
 }
 
 #[cfg(test)]

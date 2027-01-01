@@ -3717,6 +3717,8 @@ name = "spwk-article-tool"
 version = "0.0.0"
 dependencies = [
  "spwk-catalogue",
+ "spwk-platform-native",
+ "spwk-ports-platform",
  "spwk-shared-kernel",
  "spwk-store-catalogue",
  "spwk-testkit",
