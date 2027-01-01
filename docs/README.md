@@ -20,6 +20,6 @@ is the project"). This file says what belongs where. A new directory or top-leve
 | [`user/`](user/README.md) | The user guide: mdBook source in English, its German PO file and the guide's theme (ADR-0019) |
 | [`site/`](site/README.md) | The website's own pages in English and German and the template of its specifications (ADR-0016 rule 4) |
 | [`runbook/`](runbook/README.md) | Operational procedures: the reference profile for performance measurements; from M0 also the release checklist, the security-review checklist and the opt-in hardware test procedure |
-| `security-reviews/` | One record per security review of a parser or network service: what was reviewed, the version, the checklist and the reviewers; from M0b (O-70) |
+| [`security-reviews/`](security-reviews/README.md) | One record per security review of a parser or network service: what was reviewed, the version, the checklist and the reviewers; from M0b (O-70) |
 
 Diagrams are Mermaid or plain-text trees, never binary files.
