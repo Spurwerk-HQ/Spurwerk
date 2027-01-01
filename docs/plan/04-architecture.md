@@ -738,7 +738,8 @@ connections of ADR-0058 rule 5.
   - A name that a file gives and the program shows in one line has a largest length and holds no
     control character, no break of a line and no mark that changes the direction of text
     (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
-    escapes and cuts it to a length that fits.
+    escapes and cuts it to a length that fits. What the program writes to the terminal goes there in
+    one line with the same escapes, whoever wrote the message or chose the name in it.
   - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
     such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
