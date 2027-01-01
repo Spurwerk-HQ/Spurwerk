@@ -853,7 +853,8 @@ leaves out what the file calls an article if that is longer, because the beginni
 name another article, and leaves out a drawing of which nothing can be seen. The preview tells each, so
 a layout that an importer accepts makes a Project that can be saved unless it is too large for its file.
 It makes no Project of a layout whose drawings have more than 1,000,000 figures and curves together
-(`MOST_DRAWN` of `ports-interchange`).
+(`MOST_DRAWN` of `ports-interchange`), or whose pieces without ways have more than 10,000,000 pairs of
+ends, which are compared to find the ways; 77 turntables with 360 ends each have as many.
 
 What an importer takes over or tells of a file is shown as it is written: names and texts lose their
 control characters and the marks that change the direction of the text around them (`plain_line` and

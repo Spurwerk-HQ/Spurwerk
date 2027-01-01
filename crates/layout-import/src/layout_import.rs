@@ -129,6 +129,9 @@ impl LayoutImport {
         if drawn.sum::<usize>() > ImportedLayout::MOST_DRAWN {
             return Err(LayoutImportError::TooManyObjects);
         }
+        if !derived_ways::are_few(layout.pieces.iter().map(|piece| &piece.shape)) {
+            return Err(LayoutImportError::TooManyObjects);
+        }
         let mut storable = Storable::default();
         let settings = settings(layout, &mut storable)?;
         let mut ids = Ids::default();
