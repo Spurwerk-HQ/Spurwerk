@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedVehicle;
 use spwk_ports_interchange::api::ImportedVehicles;
+use spwk_ports_interchange::api::UnusedPart;
 use spwk_ports_interchange::api::VehicleProblem;
 use spwk_ports_interchange::api::VehicleProblemKind;
 use spwk_rolling_stock::api::NewVehicle;
@@ -34,6 +35,7 @@ pub(crate) fn read(text: &str) -> Result<ImportedVehicles, ImportError> {
     let mut plan = Plan {
         measure: Measure::of(&root),
         read: ImportedVehicles::default(),
+        entries: 0,
         unknown: BTreeSet::new(),
     };
     for element in elements {
@@ -53,6 +55,8 @@ pub(crate) fn read(text: &str) -> Result<ImportedVehicles, ImportError> {
 struct Plan<'a> {
     measure: Measure,
     read: ImportedVehicles,
+    /// The vehicles of the plan that were looked at, also those that are left out.
+    entries: usize,
     unknown: BTreeSet<&'a str>,
 }
 
@@ -61,20 +65,28 @@ impl<'a> Plan<'a> {
         self.read.problems.push(VehicleProblem { line, kind });
     }
 
+    fn leave_out(&mut self, part: UnusedPart) {
+        *self.read.unused.entry(part).or_default() += 1;
+    }
+
     fn take(&mut self, element: &Element<'a>) {
         match PlanPart::of(element.name) {
             PlanPart::Vehicle => self.take_vehicle(element),
-            PlanPart::Unused(part) => *self.read.unused.entry(part).or_default() += 1,
+            PlanPart::Unused(part) => self.leave_out(part),
             PlanPart::Detail => {}
             PlanPart::Unknown => self.take_unknown(element),
         }
     }
 
     fn take_vehicle(&mut self, element: &Element<'a>) {
+        if self.entries == ImportedVehicles::MOST_VEHICLES {
+            return self.leave_out(UnusedPart::MoreVehicles);
+        }
+        self.entries += 1;
         let line = Some(element.line);
         let described = Description::read(element, self.measure);
         for part in described.unused {
-            *self.read.unused.entry(part).or_default() += 1;
+            self.leave_out(part);
         }
         let Ok(vehicle) = NewVehicle::new(described.data) else {
             self.tell(line, VehicleProblemKind::Unusable);

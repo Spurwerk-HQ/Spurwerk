@@ -12,6 +12,7 @@ use spwk_ports_interchange::api::ImportedLayer;
 use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::ImportedPiece;
 use spwk_ports_interchange::api::ImportedVehicle;
+use spwk_ports_interchange::api::ImportedVehicles;
 use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
@@ -199,6 +200,9 @@ impl Reader {
     }
 
     fn add_vehicle(&mut self, record: &Record<'_>) {
+        if self.vehicles.len() == ImportedVehicles::MOST_VEHICLES {
+            return self.leave_out(LeftOut::MoreVehicles);
+        }
         let Some(car) = CarRecord::read(record) else {
             return self.tell(record.line, LayoutProblemKind::Damaged);
         };

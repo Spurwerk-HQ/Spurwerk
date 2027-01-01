@@ -132,3 +132,4 @@ unused-decoder-values = Werte von Decodern
 unused-speeds = Geschwindigkeiten von Fahrzeugen
 unused-pictures = Bilder von Fahrzeugen
 unused-vehicle-data = Andere Daten von Fahrzeugen
+unused-more-vehicles = Fahrzeuge, die nicht mehr in den Bestand passen

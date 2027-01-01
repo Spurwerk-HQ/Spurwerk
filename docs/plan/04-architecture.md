@@ -887,7 +887,9 @@ The **prices of the user** are up to 200,000 with up to 16 MiB of brands and art
 whatever was read can be saved again.
 
 The **Collection** holds up to 10,000 vehicles. A reader stops at the first one beyond them
-(`bounded_list` of `format-container`), before it reads the rest of the list into memory.
+(`bounded_list` of `format-container`), before it reads the rest of the list into memory. The importers of
+Rocrail plans and XTrackCAD layouts take over as many (`MOST_VEHICLES` of `ports-interchange`) and tell how
+many more the file holds.
 
 **Images** that the user attaches, or that a Project from elsewhere holds, have up to 50 MiB and
 100,000,000 pixels; `attachment` refuses others without decoding them. `image-decoder` reads a PNG row
