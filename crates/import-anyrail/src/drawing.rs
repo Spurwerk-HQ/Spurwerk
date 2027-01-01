@@ -6,18 +6,21 @@
 use glam::DVec2;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
+use spwk_ports_interchange::api::ImportedLayout;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::drawn_size;
+use spwk_ports_interchange::api::united;
 use spwk_shared_kernel::api::Length;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingLook;
 use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
-use spwk_track::api::Group;
 use spwk_track::api::Label;
 use spwk_track::api::NewDrawing;
 use spwk_track::api::Purpose;
 
 use crate::budget::Budget;
+use crate::budget::Spent;
 use crate::geometry;
 use crate::outline;
 use crate::outline::Course;
@@ -51,6 +54,33 @@ enum FigureKind {
     Arc,
 }
 
+/// What the drawings of a plan may still take, since many lines and parts may name the same figure.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DrawingBudget {
+    /// The figures and corners that are read.
+    corners: Budget,
+    /// What is made of them, as [`drawn_size`] counts it.
+    drawn: Budget,
+}
+
+impl DrawingBudget {
+    /// The most figures and corners that are read, with the entries about the look of corners.
+    const MOST_CORNERS: usize = 1_000_000;
+
+    pub(crate) const fn new() -> Self {
+        Self {
+            corners: Budget::new(Self::MOST_CORNERS),
+            drawn: Budget::new(ImportedLayout::MOST_DRAWN),
+        }
+    }
+
+    /// Takes the corners of a figure or a line from what is left.
+    fn read(&mut self, figure: Node<'_>) -> Result<(), Spent> {
+        let corners = figure.count(Name::Points) + figure.count(Name::CornerStyles);
+        self.corners.spend(corners)
+    }
+}
+
 /// What a thing on a layer looks like.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Drawn {
@@ -65,15 +95,15 @@ pub(crate) fn has_figures(part: Node<'_>) -> bool {
     FIGURES.iter().any(|(name, _)| part.count(*name) > 0)
 }
 
-/// Draws a thing. What consists of several figures is one object. The figures of parts are left out
-/// once the budget of `corners` is spent.
-pub(crate) fn draw(thing: &DrawnThing<'_>, corners: &mut Budget) -> Drawn {
+/// Draws a thing. What consists of several figures is one object. Once the `budget` is spent,
+/// figures are left out.
+pub(crate) fn draw(thing: &DrawnThing<'_>, budget: &mut DrawingBudget) -> Drawn {
     let mut drawn = Drawn::default();
     for member in &thing.members {
         let class = member.class();
         if class == &part::PART {
-            drawn.add_part(*member, corners);
-        } else if drawn.add(class, *member).is_none() {
+            drawn.add_part(*member, budget);
+        } else if drawn.add(class, *member, budget).is_none() {
             drawn.is_damaged = true;
         }
     }
@@ -89,23 +119,18 @@ pub(crate) fn draw(thing: &DrawnThing<'_>, corners: &mut Budget) -> Drawn {
         }
         return drawn;
     }
-    let groups = drawn.drawings.chunks(Group::MOST_FIGURES).map(|figures| {
-        let group = Group {
-            figures: figures.to_vec(),
-            imported_as: thing.title.clone(),
-        };
-        NewDrawing {
-            purpose: thing.purpose,
-            ..DrawingShape::Group(group).into()
-        }
-    });
-    drawn.drawings = groups.collect();
+    drawn.drawings = united(drawn.drawings, thing.title.as_ref(), thing.purpose);
     drawn
 }
 
 impl Drawn {
     /// Adds the figures of a part, the lowest first.
-    fn add_part(&mut self, part: Node<'_>, corners: &mut Budget) {
+    fn add_part(&mut self, part: Node<'_>, budget: &mut DrawingBudget) {
+        let count = FIGURES.iter().map(|(name, _)| part.count(*name)).sum();
+        if budget.corners.spend(count).is_err() {
+            self.left_out.push(LeftOut::Drawings);
+            return;
+        }
         let figures = FIGURES.into_iter();
         let figures = figures.flat_map(|(name, kind)| {
             let figures = part.objects(name);
@@ -115,16 +140,20 @@ impl Drawn {
         let level = |figure: Node<'_>| figure.number(Name::Order).unwrap_or_default();
         figures.sort_by(|(one, _), (other, _)| level(*one).total_cmp(&level(*other)));
         for (figure, kind) in figures {
-            let own = figure.count(Name::Points) + figure.count(Name::CornerStyles);
-            if corners.spend(own + 1).is_err() {
+            if budget.read(figure).is_err() {
                 self.left_out.push(LeftOut::Drawings);
-            } else if self.add_figure(figure, kind).is_none() {
+            } else if self.add_figure(figure, kind, budget).is_none() {
                 self.is_damaged = true;
             }
         }
     }
 
-    fn add_figure(&mut self, figure: Node<'_>, kind: FigureKind) -> Option<()> {
+    fn add_figure(
+        &mut self,
+        figure: Node<'_>,
+        kind: FigureKind,
+        budget: &mut DrawingBudget,
+    ) -> Option<()> {
         let shape = match kind {
             FigureKind::Polygon => {
                 let corners = outline::corners(figure)?;
@@ -150,29 +179,47 @@ impl Drawn {
         } else {
             Paint::None
         };
-        self.paint(figure, &shape, Paint::of_line(figure), area);
+        self.paint(figure, &shape, [Paint::of_line(figure), area], budget);
         Some(())
     }
 
     /// Adds something that stands on a layer itself.
-    fn add(&mut self, class: &'static ClassLayout, node: Node<'_>) -> Option<()> {
+    fn add(
+        &mut self,
+        class: &'static ClassLayout,
+        node: Node<'_>,
+        budget: &mut DrawingBudget,
+    ) -> Option<()> {
         if class == &object::TEXT {
-            self.add_text(node)
+            self.add_text(node, budget)
         } else if class == &object::RULER {
             let end = |name| geometry::point(node.object(name)?);
-            self.drawings
-                .push(ruler([end(Name::Start)?, end(Name::End)?], node));
+            self.push(ruler([end(Name::Start)?, end(Name::End)?], node), budget);
             Some(())
         } else if class == &object::WORK_AREA {
             self.left_out.push(LeftOut::View);
             Some(())
         } else {
-            self.add_line(class, node)
+            self.add_line(class, node, budget)
+        }
+    }
+
+    /// Adds a drawing unless there is too much to draw.
+    fn push(&mut self, drawing: NewDrawing, budget: &mut DrawingBudget) {
+        if budget.drawn.spend(drawn_size(&drawing.shape)).is_ok() {
+            self.drawings.push(drawing);
+        } else {
+            self.left_out.push(LeftOut::Drawings);
         }
     }
 
     /// Adds a line or an area.
-    fn add_line(&mut self, class: &'static ClassLayout, node: Node<'_>) -> Option<()> {
+    fn add_line(
+        &mut self,
+        class: &'static ClassLayout,
+        node: Node<'_>,
+        budget: &mut DrawingBudget,
+    ) -> Option<()> {
         let is_area = [
             &drawing::SURFACE,
             &drawing::HEIGHT_CONTOUR,
@@ -187,6 +234,10 @@ impl Drawn {
         if node.object(Name::Picture).is_some() {
             self.left_out.push(LeftOut::Attachments);
         }
+        if budget.read(node).is_err() {
+            self.left_out.push(LeftOut::Drawings);
+            return Some(());
+        }
         let Some(shape) = outline::path(&outline::corners(node)?, course) else {
             self.left_out.push(LeftOut::Drawings);
             return Some(());
@@ -194,13 +245,11 @@ impl Drawn {
         let opacity = node.whole(Name::Alpha);
         let line = Paint::of_line(node);
         let first = self.drawings.len();
-        match course {
-            Course::Open => self.paint(node, &shape, line.with_opacity(opacity), Paint::None),
-            Course::Closed => {
-                let area = Paint::of_area(node).with_opacity(opacity);
-                self.paint(node, &shape, line, area);
-            }
-        }
+        let paints = match course {
+            Course::Open => [line.with_opacity(opacity), Paint::None],
+            Course::Closed => [line, Paint::of_area(node).with_opacity(opacity)],
+        };
+        self.paint(node, &shape, paints, budget);
         if class == &drawing::TABLETOP {
             for drawing in self.drawings.iter_mut().skip(first) {
                 drawing.purpose = Purpose::TableEdge;
@@ -209,8 +258,15 @@ impl Drawn {
         Some(())
     }
 
-    /// Adds a figure: its area and, in another colour, its outline.
-    fn paint(&mut self, figure: Node<'_>, shape: &DrawingShape, line: Paint, area: Paint) {
+    /// Adds a figure: its area and, in another colour, its outline, unless there is too much to
+    /// draw. The paints are those of the outline and of the area.
+    fn paint(
+        &mut self,
+        figure: Node<'_>,
+        shape: &DrawingShape,
+        [line, area]: [Paint; 2],
+        budget: &mut DrawingBudget,
+    ) {
         let is_seen_through = |paint| matches!(paint, Paint::Transparent(_));
         if [line, area].into_iter().any(is_seen_through) {
             self.left_out.push(LeftOut::Transparency);
@@ -220,6 +276,12 @@ impl Drawn {
         let is_one_colour = has_area && has_line && line.colour() == area.colour();
         if !has_line && !has_area {
             self.left_out.push(LeftOut::Drawings);
+        }
+        let has_own_line = has_line && !is_one_colour;
+        let drawings = usize::from(has_area) + usize::from(has_own_line);
+        if budget.drawn.spend(drawings * drawn_size(shape)).is_err() {
+            self.left_out.push(LeftOut::Drawings);
+            return;
         }
         let mut add = |look| {
             self.drawings.push(NewDrawing {
@@ -241,11 +303,12 @@ impl Drawn {
                 ..look
             });
         }
-        if has_line && !is_one_colour {
+        if has_own_line {
             add(pen::line(figure, line));
         }
     }
-    fn add_text(&mut self, node: Node<'_>) -> Option<()> {
+
+    fn add_text(&mut self, node: Node<'_>, budget: &mut DrawingBudget) -> Option<()> {
         let mut lines: Vec<_> = node.texts(Name::Texts).collect();
         if lines.is_empty() {
             lines.push(node.text(Name::Text));
@@ -268,13 +331,14 @@ impl Drawn {
             text: text.to_owned(),
         };
         self.left_out.push(LeftOut::TextLook);
-        self.drawings.push(NewDrawing {
+        let drawing = NewDrawing {
             look: DrawingLook {
                 colour: Paint::of_line(node).colour(),
                 ..DrawingLook::default()
             },
             ..DrawingShape::Text(label).into()
-        });
+        };
+        self.push(drawing, budget);
         Some(())
     }
 }

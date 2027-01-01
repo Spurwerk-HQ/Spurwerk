@@ -49,6 +49,9 @@ pub struct ImportedLayout {
 impl ImportedLayout {
     /// The most layers that an importer reads.
     pub const MOST_LAYERS: usize = 1_000;
+    /// The most figures and curves of all drawings together that an importer reads, as
+    /// [`drawn_size`](crate::api::drawn_size) counts them.
+    pub const MOST_DRAWN: usize = 1_000_000;
 }
 
 impl ImportedPiece {

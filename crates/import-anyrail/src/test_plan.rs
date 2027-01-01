@@ -198,10 +198,10 @@ pub(crate) fn colour(name: [Name; 4], [red, green, blue]: [i32; 3]) -> Vec<(Name
 }
 
 pub(crate) const LINE: [Name; 4] = [Name::LineColour, Name::Red, Name::Green, Name::Blue];
-const AREA: [Name; 4] = [Name::Fill, Name::FillRed, Name::FillGreen, Name::FillBlue];
+pub(crate) const AREA: [Name; 4] = [Name::Fill, Name::FillRed, Name::FillGreen, Name::FillBlue];
 
-/// A shed of a red area with a thin blue outline.
-pub(crate) fn shed() -> TestObject {
+/// The red area of a shed with its thin blue outline.
+pub(crate) fn shed_walls() -> TestObject {
     let mut fields = vec![
         (Name::Start, point(100.0, 20.0).into()),
         (Name::End, point(120.0, 30.0).into()),
@@ -212,11 +212,15 @@ pub(crate) fn shed() -> TestObject {
     ];
     fields.extend(colour(LINE, [0, 0, 200]));
     fields.extend(colour(AREA, [200, 0, 0]));
-    let walls = TestObject::new(&figure::RECTANGLE, fields);
+    TestObject::new(&figure::RECTANGLE, fields)
+}
+
+/// A shed of a red area with a thin blue outline.
+pub(crate) fn shed() -> TestObject {
     // The first versions of parts draw with lines alone.
     let ridge = straight([100.0, 25.0], [120.0, 25.0]);
     let fields = vec![
-        (Name::Rectangles, vec![walls].into()),
+        (Name::Rectangles, vec![shed_walls()].into()),
         (Name::DrawnStraights, vec![ridge].into()),
     ];
     part("B-7", fields)

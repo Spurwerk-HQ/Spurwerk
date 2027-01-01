@@ -108,6 +108,9 @@ pub(crate) fn path(corners: &[Corner], course: Course) -> Option<DrawingShape> {
         };
         curves.extend(Curve::between(leaves, reaches).ok());
         leaves = reaches;
+        if curves.len() > DrawingPath::MOST_CURVES {
+            return None;
+        }
     }
     if let (Corner::Round(corner), Some(start)) = (first, curves.first()) {
         curves.extend(around(leaves, corner, start.start().position));

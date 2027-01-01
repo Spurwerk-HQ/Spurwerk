@@ -28,6 +28,7 @@ use spwk_track::api::is_height;
 
 use crate::budget::Budget;
 use crate::drawing;
+use crate::drawing::DrawingBudget;
 use crate::geometry;
 use crate::geometry::End;
 use crate::label;
@@ -43,8 +44,6 @@ use crate::value::ObjectId;
 
 /// The largest gap in millimetres at a joint that is not told.
 const TOLD_GAP: f64 = 1.5;
-/// The most corners of all drawings of a plan, since many parts may name the same figure.
-const MOST_CORNERS: usize = 1_000_000;
 /// The most characters of the name of a scale.
 const LONGEST_SCALE: usize = 100;
 
@@ -70,7 +69,7 @@ pub(crate) fn layout(node: Node<'_>) -> Result<ImportedLayout, ImportError> {
         gauges: BTreeMap::new(),
         with_track: BTreeMap::new(),
         comparisons: Budget::new(PartTrack::MOST_COMPARISONS),
-        corners: Budget::new(MOST_CORNERS),
+        drawings: DrawingBudget::new(),
     };
     let mut things: Vec<_> = plan.things.iter().collect();
     things.sort_by(|one, other| one.order().total_cmp(&other.order()));
@@ -97,7 +96,7 @@ struct PlanLayout {
     /// Whether the parts beside joints have track.
     with_track: BTreeMap<ObjectId, bool>,
     comparisons: Budget,
-    corners: Budget,
+    drawings: DrawingBudget,
 }
 
 /// An end of an imported piece.
@@ -114,7 +113,7 @@ impl PlanLayout {
         match &thing.kind {
             ThingKind::Track(part) => self.add_piece(thing, *part),
             ThingKind::Drawing(drawn) => {
-                let drawn = drawing::draw(drawn, &mut self.corners);
+                let drawn = drawing::draw(drawn, &mut self.drawings);
                 let drawings = drawn.drawings.into_iter().map(|drawing| ImportedDrawing {
                     line: thing.number,
                     layer: thing.layer,
