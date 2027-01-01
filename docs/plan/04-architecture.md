@@ -732,7 +732,9 @@ connections of ADR-0058 rule 5.
   bound fails before anything is written (ADR-0005 rule 7).
   - A TOML file that the program reads (settings, files of the data root, manifests and token files
     of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
-    and the depth is measured before the file is parsed.
+    and the depth is measured before the file is parsed. From a mistake in the TOML to the end of its
+    line, or of the brackets around it, every dot and every bracket counts, because the parser goes on
+    there and builds more than TOML defines; a refusal then names the line of the mistake.
   - A name that a file gives and the program shows in one line has a largest length and holds no
     control character, no break of a line and no mark that changes the direction of text
     (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
