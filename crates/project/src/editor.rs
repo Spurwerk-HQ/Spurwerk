@@ -145,6 +145,9 @@ impl Editor {
         if settings.is_none() && track.is_empty() {
             return Ok(Outcome::default());
         }
+        if !track.is_within_reach() {
+            return Err(Refusal::OutOfRange.into());
+        }
         self.last_number += 1;
         let step = Step {
             number: self.last_number,

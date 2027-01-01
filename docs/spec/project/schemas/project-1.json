@@ -1,6 +1,13 @@
 {
   "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
   "$defs": {
+    "Millimetres": {
+      "description": "A coordinate or a length in millimetres, at most 10,000,000 from zero.",
+      "format": "double",
+      "maximum": 10000000.0,
+      "minimum": -10000000.0,
+      "type": "number"
+    },
     "Number": {
       "description": "A finite number; JSON has no others.",
       "format": "double",
@@ -20,18 +27,20 @@
     "gauge": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Number"
+          "$ref": "#/$defs/Millimetres"
         },
         {
           "type": "null"
         }
       ],
-      "description": "The gauge of new track in millimetres."
+      "description": "The gauge of new track in millimetres.",
+      "maximum": 2000.0,
+      "minimum": 1.0
     },
     "minimumRadius": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Number"
+          "$ref": "#/$defs/Millimetres"
         },
         {
           "type": "null"

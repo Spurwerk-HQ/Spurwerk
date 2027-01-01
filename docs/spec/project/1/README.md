@@ -1,6 +1,6 @@
 # The Project format
 
-> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — draft of container version 1. Last reviewed: 2027-01-01.
 
 <!--
 SPDX-License-Identifier: MIT OR Apache-2.0
@@ -107,6 +107,13 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | All parts, decompressed | 128 MiB |
 | A text | 10,000 characters |
 | The title of a Project | 200 characters |
+| A coordinate or a length in a part | 10,000,000 mm from zero |
+| The length of a curve, and of a way | above 0.0000001 mm and at most 10,000,000 mm |
+| A gauge | 1 mm to 2,000 mm |
+
+The limit of a coordinate holds for the numbers in the file: the points of a shape about its own origin,
+and `at` of the placement that lays it. A curve whose points lie within it but whose length does not is
+refused too.
 
 The title is one line without control characters, the separators U+2028 and U+2029 and the characters
 with the Unicode property `Bidi_Control`, which change the direction of the text around them. A part

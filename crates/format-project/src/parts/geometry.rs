@@ -14,13 +14,15 @@ use spwk_geometry::api::Curvature;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Shape;
+use spwk_shared_kernel::api::Length;
 
 use crate::parts::Invalid;
+use crate::parts::values::Millimetres;
 use crate::parts::values::Number;
 use crate::parts::values::Text;
 
 /// A point in millimetres, x to the right and y up.
-type Point = [Number; 2];
+pub(crate) type Point = [Millimetres; 2];
 
 /// The endpoints of track and the ways between them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -66,7 +68,7 @@ enum CurveValue {
         /// The start, looking along the curve.
         start: PoseValue,
         /// The length in millimetres.
-        length: Number,
+        length: Millimetres,
         /// The curvature at both ends in radians per millimetre, positive to the left.
         curvature: [Number; 2],
     },
@@ -92,12 +94,12 @@ impl From<PoseValue> for Pose {
     }
 }
 
-pub(crate) const fn point(vector: DVec2) -> [Number; 2] {
-    [Number(vector.x), Number(vector.y)]
+pub(crate) fn point(vector: DVec2) -> Point {
+    [vector.x, vector.y].map(|value| Length::from_millimetres(value).into())
 }
 
-pub(crate) const fn vector([x, y]: [Number; 2]) -> DVec2 {
-    DVec2::new(x.0, y.0)
+pub(crate) const fn vector([x, y]: Point) -> DVec2 {
+    DVec2::new(x.length().millimetres(), y.length().millimetres())
 }
 
 impl From<&Curve> for CurveValue {

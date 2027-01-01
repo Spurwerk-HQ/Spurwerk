@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-26.
+> accepted on 2026-12-20). Last reviewed: 2027-01-01.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -723,7 +723,9 @@ connections of ADR-0058 rule 5.
   migration with tests from every earlier version; a newer file than the app supports is opened
   read-only with a clear message, never silently downgraded.
 - **Limits:** archive size, entry count, compressed and decompressed size per part and in total,
-  Zstandard window size, JSON depth and string lengths are bounded for every untrusted input;
+  Zstandard window size, JSON depth and string lengths are bounded for every untrusted input, and so
+  are the coordinates and lengths of a model: 10 km from zero, one limit in `geometry` that every
+  reader and every edit of a Project keeps;
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).

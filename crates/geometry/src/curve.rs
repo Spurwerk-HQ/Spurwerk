@@ -16,6 +16,7 @@ use crate::error::GeometryError;
 use crate::parallel;
 use crate::placement::Placement;
 use crate::pose::Pose;
+use crate::reach::is_place;
 use crate::sweep::Sweep;
 
 /// The most straight pieces that stand for one curve.
@@ -243,7 +244,16 @@ impl Curve {
         })
     }
 
-    /// The curve where `placement` lays it.
+    /// Whether the points that make the curve lie within reach, also after it was placed.
+    #[must_use]
+    pub fn is_within_reach(&self) -> bool {
+        match &self.0 {
+            Kind::Sweep(sweep) => is_place(sweep.start().position),
+            Kind::Cubic(cubic) => cubic.points().into_iter().all(is_place),
+        }
+    }
+
+    /// The curve where `placement` lays it. It may lie beyond reach.
     #[must_use]
     pub fn placed(&self, placement: Placement) -> Self {
         Self(match &self.0 {

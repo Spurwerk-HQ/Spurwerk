@@ -5,10 +5,15 @@
 
 use serde::Deserialize;
 use serde::Serialize;
+#[cfg(test)]
+use spwk_catalogue::api::GREATEST_GAUGE;
+#[cfg(test)]
+use spwk_catalogue::api::LEAST_GAUGE;
 use spwk_project::api::ProjectSettings;
 use spwk_shared_kernel::api::Scale;
 
 use crate::parts::Invalid;
+use crate::parts::values::Millimetres;
 use crate::parts::values::Number;
 use crate::parts::values::Text;
 
@@ -24,10 +29,14 @@ pub(crate) struct ProjectPart {
     scale: Option<Number>,
     /// The gauge of new track in millimetres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    gauge: Option<Number>,
+    #[cfg_attr(test, schemars(extend(
+        "minimum" = LEAST_GAUGE.millimetres(),
+        "maximum" = GREATEST_GAUGE.millimetres()
+    )))]
+    gauge: Option<Millimetres>,
     /// The smallest radius allowed, in millimetres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    minimum_radius: Option<Number>,
+    minimum_radius: Option<Millimetres>,
 }
 
 impl From<&ProjectSettings> for ProjectPart {
@@ -35,8 +44,8 @@ impl From<&ProjectSettings> for ProjectPart {
         Self {
             title: settings.title().into(),
             scale: settings.scale().map(|scale| Number(scale.ratio())),
-            gauge: settings.gauge().map(Number::from),
-            minimum_radius: settings.minimum_radius().map(Number::from),
+            gauge: settings.gauge().map(Millimetres::from),
+            minimum_radius: settings.minimum_radius().map(Millimetres::from),
         }
     }
 }
@@ -49,9 +58,9 @@ impl TryFrom<ProjectPart> for ProjectSettings {
         Self::default()
             .with_scale(scale.transpose()?)
             .with_title(part.title.0)
-            .and_then(|settings| settings.with_gauge(part.gauge.map(Number::length)))
+            .and_then(|settings| settings.with_gauge(part.gauge.map(Millimetres::length)))
             .and_then(|settings| {
-                settings.with_minimum_radius(part.minimum_radius.map(Number::length))
+                settings.with_minimum_radius(part.minimum_radius.map(Millimetres::length))
             })
             .or(Err(Invalid))
     }

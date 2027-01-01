@@ -11,6 +11,7 @@ pub mod api;
 mod article;
 mod article_id;
 mod catalogue;
+mod gauge;
 mod measures;
 mod origin;
 mod sha1;

@@ -12,12 +12,17 @@ use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleNumber;
 use spwk_catalogue::api::Evidence;
 use spwk_catalogue::api::EvidenceStatus;
+#[cfg(test)]
+use spwk_catalogue::api::GREATEST_GAUGE;
+#[cfg(test)]
+use spwk_catalogue::api::LEAST_GAUGE;
 use spwk_catalogue::api::Measures;
 use spwk_catalogue::api::NumberStatus;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
+use spwk_catalogue::api::is_gauge;
 use spwk_geometry::api::Side;
 use spwk_project::api::ArticleReference;
 use spwk_project::api::ArticleUse;
@@ -25,6 +30,7 @@ use spwk_shared_kernel::api::Scale;
 
 use crate::parts::Invalid;
 use crate::parts::geometry::GeometryValue;
+use crate::parts::values::Millimetres;
 use crate::parts::values::Number;
 use crate::parts::values::Text;
 use crate::parts::values::Uuid;
@@ -68,7 +74,11 @@ struct ArticleValue {
     /// The number behind the colon of the scale, 87 for 1:87.
     scale: Number,
     /// The distance between the rails in millimetres.
-    gauge: Number,
+    #[cfg_attr(test, schemars(extend(
+        "minimum" = LEAST_GAUGE.millimetres(),
+        "maximum" = GREATEST_GAUGE.millimetres()
+    )))]
+    gauge: Millimetres,
     /// The maker's measures.
     measures: MeasuresValue,
     /// The shape that the plan shows.
@@ -147,32 +157,32 @@ enum MeasuresValue {
     /// A straight.
     Straight {
         /// The length along the centre line.
-        length: MeasureValue,
+        length: MeasureValue<Millimetres>,
     },
     /// A curve.
     Curve {
         /// The radius of the centre line.
-        radius: MeasureValue,
+        radius: MeasureValue<Millimetres>,
         /// The turn from end to end.
-        angle: MeasureValue,
+        angle: MeasureValue<Number>,
     },
     /// A turnout with a straight main track.
     Turnout {
         /// The length of the main track.
-        length: MeasureValue,
+        length: MeasureValue<Millimetres>,
         /// The way along the main track to the start of the curve.
-        lead: MeasureValue,
+        lead: MeasureValue<Millimetres>,
         /// The radius of the diverging track.
-        radius: MeasureValue,
+        radius: MeasureValue<Millimetres>,
         /// The turn of the diverging track.
-        angle: MeasureValue,
+        angle: MeasureValue<Number>,
         /// The side to which the track diverges.
         side: SideValue,
     },
     /// Track that is bent and cut on the layout.
     Flex {
         /// The length as sold.
-        length: MeasureValue,
+        length: MeasureValue<Millimetres>,
     },
     /// Any other track.
     Other,
@@ -191,12 +201,17 @@ enum SideValue {
 /// A measure, or the statement that there is none.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(tag = "state", rename_all = "camelCase", deny_unknown_fields)]
-enum MeasureValue {
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    deny_unknown_fields,
+    bound(deserialize = "N: Deserialize<'de>")
+)]
+enum MeasureValue<N> {
     /// The measure is known.
     Known {
         /// The measure.
-        value: Number,
+        value: N,
         /// What it rests on.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         evidence: Option<EvidenceValue>,
@@ -319,7 +334,9 @@ impl TryFrom<ArticleValue> for Article {
             },
             track: TrackArticle {
                 scale: Scale::new(value.scale.0).ok_or(Invalid)?,
-                gauge: value.gauge.length(),
+                gauge: Some(value.gauge.length())
+                    .filter(|gauge| is_gauge(*gauge))
+                    .ok_or(Invalid)?,
                 measures: value.measures.into(),
                 geometry: value.geometry.try_into()?,
             },
@@ -422,10 +439,10 @@ impl From<MeasuresValue> for Measures {
     fn from(value: MeasuresValue) -> Self {
         match value {
             MeasuresValue::Straight { length } => Self::Straight {
-                length: length.read(Number::length),
+                length: length.read(Millimetres::length),
             },
             MeasuresValue::Curve { radius, angle } => Self::Curve {
-                radius: radius.read(Number::length),
+                radius: radius.read(Millimetres::length),
                 angle: angle.read(Number::angle),
             },
             MeasuresValue::Turnout {
@@ -435,9 +452,9 @@ impl From<MeasuresValue> for Measures {
                 angle,
                 side,
             } => Self::Turnout {
-                length: length.read(Number::length),
-                lead: lead.read(Number::length),
-                radius: radius.read(Number::length),
+                length: length.read(Millimetres::length),
+                lead: lead.read(Millimetres::length),
+                radius: radius.read(Millimetres::length),
                 angle: angle.read(Number::angle),
                 side: match side {
                     SideValue::Left => Side::Left,
@@ -445,14 +462,14 @@ impl From<MeasuresValue> for Measures {
                 },
             },
             MeasuresValue::Flex { length } => Self::Flex {
-                length: length.read(Number::length),
+                length: length.read(Millimetres::length),
             },
             MeasuresValue::Other => Self::Other,
         }
     }
 }
 
-impl<T: Copy + Into<Number>> From<&Value<T>> for MeasureValue {
+impl<T: Copy + Into<N>, N> From<&Value<T>> for MeasureValue<N> {
     fn from(value: &Value<T>) -> Self {
         match value {
             Value::Known { value, evidence } => Self::Known {
@@ -465,8 +482,8 @@ impl<T: Copy + Into<Number>> From<&Value<T>> for MeasureValue {
     }
 }
 
-impl MeasureValue {
-    fn read<T>(self, unit: impl Fn(Number) -> T) -> Value<T> {
+impl<N> MeasureValue<N> {
+    fn read<T>(self, unit: impl Fn(N) -> T) -> Value<T> {
         match self {
             Self::Known { value, evidence } => Value::Known {
                 value: unit(value),

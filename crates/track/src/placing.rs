@@ -96,16 +96,17 @@ impl TrackPlan {
             if layer.is_locked {
                 return Err(Refusal::Locked);
             }
-            if !piece.placement.is_finite() {
+            let id = next.ok_or(Refusal::Full)?;
+            let piece = piece.with_id(id);
+            if !piece.is_within_reach() {
                 return Err(Refusal::OutOfRange);
             }
-            let id = next.ok_or(Refusal::Full)?;
             next = id.next();
             placed.insert(id);
             edit.push(Change::Piece {
                 id,
                 before: None,
-                after: Some(Arc::new(piece.with_id(id))),
+                after: Some(Arc::new(piece)),
             });
         }
         self.join_after(&mut edit, &placed, Partners::Any, tolerance);
