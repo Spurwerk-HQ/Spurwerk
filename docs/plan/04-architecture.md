@@ -852,11 +852,13 @@ importer of layouts `layout-import` cuts a longer name of a layer or a position 
 leaves out what the file calls an article if that is longer, because the beginning of a number would
 name another article, and leaves out a drawing of which nothing can be seen. The preview tells each, so
 a layout that an importer accepts makes a Project that can be saved unless it is too large for its file.
+It makes no Project of a layout whose drawings have more than 1,000,000 figures and curves together
+(`MOST_DRAWN` of `ports-interchange`).
 
 | Files | Of the whole file | Of one entry |
 |---|---|---|
 | XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |
-| XTrackCAD layouts | 64 MiB also unpacked, 1,000 files in an archive, 500,000 objects, 1,000 layers, 2,000,000 curves named by the paths of all pieces | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
+| XTrackCAD layouts | 64 MiB also unpacked, 1,000 files in an archive, 500,000 objects, 1,000 layers, 2,000,000 curves named by the paths of all pieces, 1,000,000 figures and curves of its drawings | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
 | AnyRail plans | 32 MiB, 1,000,000 objects, 150 levels of objects in each other, 1,000 layers, 5,000,000 comparisons for the ways of all parts, 1,000,000 corners and figures that parts, lines and areas name, 1,000,000 figures and curves drawn for them, 32 MiB of names of products | 100 characters of the name of a scale, 1,000 lines, 1,000 steps, 360 ends, 10,000 curves named by its steps, points up to 10 km from the corner of the plan |
 | WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places | 200 ends |
 | OMRIF | 32 MiB, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of its ways in all positions, 64 positions from choices at several ends |

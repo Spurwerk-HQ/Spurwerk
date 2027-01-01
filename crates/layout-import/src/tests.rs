@@ -29,6 +29,7 @@ use spwk_testkit::api::sample_track_articles;
 use spwk_track::api::Connection;
 use spwk_track::api::Cover;
 use spwk_track::api::DrawingLook;
+use spwk_track::api::DrawingPath;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::EndpointRef;
 use spwk_track::api::ImportedAs;
@@ -316,6 +317,30 @@ fn more_track_than_a_plan_holds_is_too_much() {
     layout.pieces = vec![long; TrackPlan::MOST_CURVES / TrackGeometry::MOST_CURVES];
     assert!(imported(&layout).is_ok());
     layout.pieces.push(layout.pieces[0].clone());
+    let refused = imported(&layout).unwrap_err();
+    assert_eq!(refused, LayoutImportError::TooManyObjects);
+}
+
+#[test]
+fn a_layout_has_a_limit_of_figures_and_curves_to_draw() {
+    let there = Curve::between(DVec2::ZERO, DVec2::X).unwrap();
+    let curves = [there, there.reversed()].into_iter().cycle();
+    let path = DrawingPath::new(curves.take(9_999).collect()).unwrap();
+    let drawn = ImportedDrawing {
+        line: 1,
+        layer: 0,
+        drawing: DrawingShape::Path(path).into(),
+    };
+    let mut layout = ImportedLayout {
+        drawings: vec![drawn; 100],
+        ..ImportedLayout::default()
+    };
+    assert_eq!(imported(&layout).map(|import| import.drawings()), Ok(100));
+    layout.drawings.push(ImportedDrawing {
+        line: 2,
+        layer: 0,
+        drawing: DrawingShape::Line([DVec2::ZERO, DVec2::X]).into(),
+    });
     let refused = imported(&layout).unwrap_err();
     assert_eq!(refused, LayoutImportError::TooManyObjects);
 }

@@ -22,6 +22,7 @@ use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
+use spwk_ports_interchange::api::drawn_size;
 use spwk_project::api::ArticleUse;
 use spwk_project::api::Project;
 use spwk_project::api::ProjectError;
@@ -65,7 +66,8 @@ pub enum Suggestions {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum LayoutImportError {
-    /// There are more objects than a Project can number, or more track than a plan holds.
+    /// There are more objects than a Project can number, more track than a plan holds, or more to
+    /// draw than [`ImportedLayout::MOST_DRAWN`].
     #[error("the layout has too many objects")]
     TooManyObjects,
     /// The layout contradicts itself.
@@ -122,6 +124,11 @@ impl LayoutImport {
         catalogue: &Catalogue,
         suggestions: Suggestions,
     ) -> Result<Self, LayoutImportError> {
+        let drawn = layout.drawings.iter();
+        let drawn = drawn.map(|drawn| drawn_size(&drawn.drawing.shape));
+        if drawn.sum::<usize>() > ImportedLayout::MOST_DRAWN {
+            return Err(LayoutImportError::TooManyObjects);
+        }
         let mut storable = Storable::default();
         let settings = settings(layout, &mut storable)?;
         let mut ids = Ids::default();

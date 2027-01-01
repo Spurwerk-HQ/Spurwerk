@@ -16,6 +16,7 @@ use spwk_ports_interchange::api::LayoutProblem;
 use spwk_ports_interchange::api::LayoutProblemKind;
 use spwk_ports_interchange::api::LeftOut;
 use spwk_ports_interchange::api::Places;
+use spwk_ports_interchange::api::drawn_size;
 use spwk_track::api::NewDrawing;
 
 use super::car::CarRecord;
@@ -56,6 +57,8 @@ struct Reader {
     problems: Vec<LayoutProblem>,
     left_out: BTreeMap<LeftOut, usize>,
     steps: usize,
+    /// What there is to draw, as [`drawn_size`] counts it.
+    drawn: usize,
 }
 
 /// A drawing, a text or a note.
@@ -134,8 +137,8 @@ impl Reader {
                 None => self.tell(record.line, LayoutProblemKind::Damaged),
             },
             keyword if track_object::KEYWORDS.contains(&keyword) => self.add_track(record)?,
-            keyword if drawing::KEYWORDS.contains(&keyword) => self.add_drawing(record),
-            "NOTE" => self.add_note(record),
+            keyword if drawing::KEYWORDS.contains(&keyword) => self.add_drawing(record)?,
+            "NOTE" => self.add_note(record)?,
             "CAR" => self.add_vehicle(record),
             "BLOCK" | "CONTROL" | "SENSOR" | "SIGNAL" | "SWITCHMOTOR" => {
                 self.leave_out(LeftOut::Controls);
@@ -164,9 +167,10 @@ impl Reader {
         Ok(())
     }
 
-    fn add_drawing(&mut self, record: &Record<'_>) {
+    fn add_drawing(&mut self, record: &Record<'_>) -> Result<(), ImportError> {
         let Some(read) = DrawingRecord::read(record) else {
-            return self.tell(record.line, LayoutProblemKind::Damaged);
+            self.tell(record.line, LayoutProblemKind::Damaged);
+            return Ok(());
         };
         if read.is_damaged {
             self.tell(record.line, LayoutProblemKind::Damaged);
@@ -175,20 +179,23 @@ impl Reader {
             self.leave_out(what);
         }
         for drawing in read.drawings {
-            self.draw(record.line, read.layer, drawing);
+            self.draw(record.line, read.layer, drawing)?;
         }
+        Ok(())
     }
 
-    fn add_note(&mut self, record: &Record<'_>) {
+    fn add_note(&mut self, record: &Record<'_>) -> Result<(), ImportError> {
         let Some(note) = NoteRecord::read(record) else {
-            return self.tell(record.line, LayoutProblemKind::Damaged);
+            self.tell(record.line, LayoutProblemKind::Damaged);
+            return Ok(());
         };
         if let Some(name) = note.document {
             self.tell(record.line, LayoutProblemKind::MissingDocument(name));
         }
         if let Some(shape) = note.shape {
-            self.draw(record.line, note.layer, shape.into());
+            self.draw(record.line, note.layer, shape.into())?;
         }
+        Ok(())
     }
 
     fn add_vehicle(&mut self, record: &Record<'_>) {
@@ -201,12 +208,17 @@ impl Reader {
         self.vehicles.push(car.vehicle);
     }
 
-    fn draw(&mut self, line: usize, layer: u32, drawing: NewDrawing) {
+    fn draw(&mut self, line: usize, layer: u32, drawing: NewDrawing) -> Result<(), ImportError> {
+        self.drawn += drawn_size(&drawing.shape);
+        if self.drawn > ImportedLayout::MOST_DRAWN {
+            return Err(ImportError::TooLarge);
+        }
         self.drawings.push(Drawn {
             line,
             layer,
             drawing,
         });
+        Ok(())
     }
 
     fn leave_out(&mut self, what: LeftOut) {
@@ -231,6 +243,7 @@ impl Reader {
             mut problems,
             left_out,
             steps: _,
+            drawn: _,
         } = self;
         let scale = scales::scale(&scale_name);
         let of_file = [
@@ -284,5 +297,30 @@ impl Reader {
             left_out,
             places: Places::Lines,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_drawings_of_a_file_have_a_limit_of_curves() {
+        let read = |left: usize| {
+            let text = "VERSION 12 5.3.0\nDRAW 1 0 0 0 0 0 0 0 0\n\tF3 0 0.0 3\n\
+                \t\t0 0\n\t\t1 0\n\t\t0 1\n\tL3 0 0.0 0 0 0 1 0 0\n\tEND$SEGS\n";
+            let mut records = Records::new(text);
+            let version = version(&records.next().unwrap()).unwrap();
+            records.set_version(version);
+            let mut reader = Reader {
+                drawn: ImportedLayout::MOST_DRAWN - left,
+                ..Reader::default()
+            };
+            let read = reader.add(&records.next().unwrap());
+            read.map(|()| reader.drawings.len())
+        };
+        // The triangle counts four and the line one.
+        assert_eq!(read(5), Ok(1));
+        assert_eq!(read(4), Err(ImportError::TooLarge));
     }
 }
