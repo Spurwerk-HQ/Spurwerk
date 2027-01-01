@@ -14,6 +14,7 @@ use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::LocateError;
 use spwk_shared_kernel::api::MessageId;
+use spwk_shared_kernel::api::escaped;
 use spwk_store_settings::api::SettingsProblem;
 
 use crate::command_line::UsageError;
@@ -70,10 +71,11 @@ pub(crate) enum StartError {
 
 impl Loggable for StartError {}
 
-/// Writes `text` to the standard error output.
+/// Writes `text` to the standard error output, in one line and with its hidden characters escaped,
+/// since a pack or the name of a folder can hold any character.
 pub(crate) fn tell(text: &str) {
     // There is no other place to report to when this output is closed.
-    let _written = writeln!(io::stderr(), "{text}");
+    let _written = writeln!(io::stderr(), "{}", escaped(text));
 }
 
 /// The sentence for the user.

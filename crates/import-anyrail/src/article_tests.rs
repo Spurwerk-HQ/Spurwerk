@@ -62,6 +62,13 @@ fn the_importer_keeps_the_rules_of_its_port() {
 }
 
 #[test]
+fn the_name_of_the_file_is_shown_as_it_is_written() {
+    let file = Edition::LAST.file(&station().object());
+    let read = AnyrailImporter.read(&file, "stat\u{202e}ion.any").unwrap();
+    assert_eq!(read.set.source().collection, FILE_NAME);
+}
+
+#[test]
 fn every_article_comes_once_with_its_measures() {
     let read = read(&station());
     let straight = article(&read, "S-23");

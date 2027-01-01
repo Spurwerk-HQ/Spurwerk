@@ -17,6 +17,7 @@ use std::process::Output;
 use spwk_data_root::api::DataRoot;
 use spwk_data_root::api::ProgramVersion;
 use spwk_ports_platform::api::FileLocation;
+use spwk_shared_kernel::api::is_plain_line;
 use spwk_testkit::api::DiskFileService;
 use spwk_testkit::api::TestFolder;
 
@@ -153,6 +154,42 @@ fn an_installation_in_use_remembers_the_folders_chosen_instead() {
     installation.run_with(folder.location("second").as_path());
     let list = fs::read_to_string(list.as_path()).unwrap();
     assert!(list.contains("second") && !list.contains("first"), "{list}");
+}
+
+/// A terminal obeys control characters and shows text in the direction that it asks for.
+#[test]
+fn the_terminal_gets_no_hidden_characters() {
+    let folder = TestFolder::new();
+    let installation = Installation::new(HEADLESS);
+    let root = folder.location("root");
+    let mut wrong_option = installation.command();
+    let output = wrong_option.arg("--a\u{1b}[2J\u{202e}").output().unwrap();
+    assert_plain_lines(&output);
+
+    assert!(installation.run_with(root.as_path()).status.success());
+    let own = root.join("pre-releases").join(env!("CARGO_PKG_VERSION"));
+    fs::create_dir_all(own.join("languages/a\u{202e}b").as_path()).unwrap();
+    let pack = own.join("languages/fr-FR");
+    fs::create_dir_all(pack.as_path()).unwrap();
+    let manifest = "tag = \"fr-FR\"\nnative-name = \"n\"\nenglish-name = \"e\"\n\
+                    version = \"1\"\nlicence = \"MIT\"\n[formats]\ndecimal-separator = \",\"\n\
+                    group-separator = \" \"\ndate = \"dd.MM.yyyy\"\n";
+    fs::write(pack.join("language.toml").as_path(), manifest).unwrap();
+    let message = "start-language-pack-refused = { \"\\u001b\" }[2J { $name }: { $cause }\n";
+    fs::write(pack.join("start.ftl").as_path(), message).unwrap();
+    let settings = own.join("settings/settings.toml");
+    fs::write(settings.as_path(), "schema = 1\nlanguage = \"fr-FR\"\n").unwrap();
+    let output = installation.run_with(root.as_path());
+    assert!(output.status.success(), "{}", error_text(&output));
+    assert_plain_lines(&output);
+    assert!(error_text(&output).contains("\\u{1b}[2J"));
+}
+
+fn assert_plain_lines(output: &Output) {
+    let text = error_text(output);
+    assert!(text.contains("[2J"), "{}", text.escape_debug());
+    let are_plain = text.lines().all(|line| is_plain_line(line, 1000));
+    assert!(are_plain, "{}", text.escape_debug());
 }
 
 #[test]

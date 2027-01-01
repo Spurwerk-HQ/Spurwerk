@@ -14,6 +14,7 @@ use spwk_shared_kernel::api::shortened;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::Purpose;
 
+use crate::budget::Spent;
 use crate::label;
 use crate::label::Titles;
 use crate::part;
@@ -83,11 +84,15 @@ pub(crate) struct Plan<'a> {
     seen: BTreeSet<ObjectId>,
     /// What stands on a layer, by the layers that were read.
     holders: BTreeSet<ObjectId>,
-    titles: Titles,
+    titles: Titles<'a>,
 }
 
 impl<'a> Plan<'a> {
-    /// Reads a plan, which has at most [`ImportedLayout::MOST_LAYERS`].
+    /// Reads a plan.
+    ///
+    /// # Errors
+    ///
+    /// The error says that it has more than [`ImportedLayout::MOST_LAYERS`] or too long titles.
     pub(crate) fn new(plan: Node<'a>) -> Result<Self, ImportError> {
         if plan.count(Name::Layers) > ImportedLayout::MOST_LAYERS {
             return Err(ImportError::TooLarge);
@@ -106,7 +111,7 @@ impl<'a> Plan<'a> {
             if let Some(elements) = elements
                 && made.holders.insert(elements.id)
             {
-                made.add_all(elements);
+                made.add_all(elements)?;
             }
         }
         if made.layers.is_empty() {
@@ -117,21 +122,22 @@ impl<'a> Plan<'a> {
                 is_module: false,
                 colour: None,
             });
-            made.add_all(plan);
+            made.add_all(plan)?;
         }
         Ok(made)
     }
 
     /// Adds everything that a layer, or a plan without layers, holds.
-    fn add_all(&mut self, holder: Node<'a>) {
+    fn add_all(&mut self, holder: Node<'a>) -> Result<(), ImportError> {
         for element in members(holder) {
             if self.seen.insert(element.id) {
-                self.add(element);
+                self.add(element).or(Err(ImportError::TooLarge))?;
             }
         }
+        Ok(())
     }
 
-    fn add(&mut self, element: Node<'a>) {
+    fn add(&mut self, element: Node<'a>) -> Result<(), Spent> {
         let mut drawn = DrawnThing {
             order: order(element),
             title: None,
@@ -147,7 +153,7 @@ impl<'a> Plan<'a> {
                     drawn.purpose = Purpose::Building;
                 }
                 if drawn.title.is_none() {
-                    drawn.title = self.titles.of_group(node);
+                    drawn.title = self.titles.of_group(node)?;
                 }
                 let held = members(node).chain(node.object(Name::Group));
                 let new = held.filter(|member| self.seen.insert(member.id));
@@ -162,7 +168,7 @@ impl<'a> Plan<'a> {
             }
         }
         if drawn.members.is_empty() {
-            return;
+            return Ok(());
         }
         drawn.members.sort_by(|one, other| {
             let order = order(*one).total_cmp(&order(*other));
@@ -172,6 +178,7 @@ impl<'a> Plan<'a> {
             drawn.title = label::of_part(*part);
         }
         self.push(ThingKind::Drawing(drawn));
+        Ok(())
     }
 
     fn push(&mut self, kind: ThingKind<'a>) {
@@ -237,5 +244,36 @@ mod tests {
         };
         assert_eq!(one.number, "B-1");
         assert!(Arc::ptr_eq(one, other));
+    }
+
+    #[test]
+    fn the_titles_of_a_plan_have_a_limit_of_bytes() {
+        const MEBIBYTE: usize = 1024 * 1024;
+        let layout = |products: usize| {
+            let mut objects = Objects::default();
+            let name = objects.add(&TEXT).unwrap();
+            let long = "x".repeat(MEBIBYTE - 1);
+            objects.set(name, Name::Text, Value::Text(long));
+            let names = objects.add(&TEXT).unwrap();
+            let name = Value::List(vec![Value::Nothing, Value::Object(name)]);
+            objects.set(names, Name::Texts, Value::List(vec![name]));
+            let products = (0..products).map(|_| {
+                let product = objects.add(&PRODUCT).unwrap();
+                let fields = [
+                    (Name::Article, Value::Text("B".to_owned())),
+                    (Name::Names, Value::Object(names)),
+                ];
+                for (name, value) in fields {
+                    objects.set(product, name, value);
+                }
+                Value::Object(product)
+            });
+            let products = products.collect();
+            let plan = objects.add(&PLAN).unwrap();
+            objects.set(plan, Name::Products, Value::List(products));
+            Plan::new(objects.node(plan).unwrap()).err()
+        };
+        assert_eq!(layout(32), None);
+        assert_eq!(layout(33), Some(ImportError::TooLarge));
     }
 }

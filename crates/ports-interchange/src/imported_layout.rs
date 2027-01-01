@@ -49,6 +49,9 @@ pub struct ImportedLayout {
 impl ImportedLayout {
     /// The most layers that an importer reads.
     pub const MOST_LAYERS: usize = 1_000;
+    /// The most figures and curves of all drawings together that an importer reads, as
+    /// [`drawn_size`](crate::api::drawn_size) counts them.
+    pub const MOST_DRAWN: usize = 1_000_000;
 }
 
 impl ImportedPiece {
@@ -220,6 +223,8 @@ pub enum LeftOut {
     Heights,
     /// Prices, condition and dates of vehicles.
     VehicleValues,
+    /// Vehicles beyond [`ImportedVehicles::MOST_VEHICLES`](crate::api::ImportedVehicles::MOST_VEHICLES).
+    MoreVehicles,
     /// Signals, sensors, blocks and other parts of the control.
     Controls,
     /// Drawings and texts of which nothing can be seen.

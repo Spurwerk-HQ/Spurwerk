@@ -26,8 +26,9 @@ use spwk_track::api::Support;
 use spwk_track::api::TrackBed;
 use spwk_track::api::is_height;
 
-use crate::budget::Budget;
+use crate::budget::TrackBudget;
 use crate::drawing;
+use crate::drawing::DrawingBudget;
 use crate::geometry;
 use crate::geometry::End;
 use crate::label;
@@ -43,10 +44,6 @@ use crate::value::ObjectId;
 
 /// The largest gap in millimetres at a joint that is not told.
 const TOLD_GAP: f64 = 1.5;
-/// The most corners of all drawings of a plan, since many parts may name the same figure.
-const MOST_CORNERS: usize = 1_000_000;
-/// The most characters of the name of a scale.
-const LONGEST_SCALE: usize = 100;
 
 /// The ends that a plan joins.
 pub(crate) fn joined_ends(plan: Node<'_>) -> BTreeSet<ObjectId> {
@@ -69,8 +66,8 @@ pub(crate) fn layout(node: Node<'_>) -> Result<ImportedLayout, ImportError> {
         scales: BTreeMap::new(),
         gauges: BTreeMap::new(),
         with_track: BTreeMap::new(),
-        comparisons: Budget::new(PartTrack::MOST_COMPARISONS),
-        corners: Budget::new(MOST_CORNERS),
+        track: TrackBudget::new(),
+        drawings: DrawingBudget::new(),
     };
     let mut things: Vec<_> = plan.things.iter().collect();
     things.sort_by(|one, other| one.order().total_cmp(&other.order()));
@@ -96,8 +93,8 @@ struct PlanLayout {
     gauges: BTreeMap<u64, usize>,
     /// Whether the parts beside joints have track.
     with_track: BTreeMap<ObjectId, bool>,
-    comparisons: Budget,
-    corners: Budget,
+    track: TrackBudget,
+    drawings: DrawingBudget,
 }
 
 /// An end of an imported piece.
@@ -114,7 +111,7 @@ impl PlanLayout {
         match &thing.kind {
             ThingKind::Track(part) => self.add_piece(thing, *part),
             ThingKind::Drawing(drawn) => {
-                let drawn = drawing::draw(drawn, &mut self.corners);
+                let drawn = drawing::draw(drawn, &mut self.drawings);
                 let drawings = drawn.drawings.into_iter().map(|drawing| ImportedDrawing {
                     line: thing.number,
                     layer: thing.layer,
@@ -133,13 +130,13 @@ impl PlanLayout {
 
     fn add_piece(&mut self, thing: &Thing<'_>, part: Node<'_>) {
         let line = thing.number;
-        let Some(track) = PartTrack::read(part, &self.joined, &mut self.comparisons) else {
+        let Some(track) = PartTrack::read(part, &self.joined, &mut self.track) else {
             self.tell(Some(line), LayoutProblemKind::Damaged);
             return;
         };
         let first = part::first_line(part);
         let scale = first.map_or("", |line| line.text(Name::Scale));
-        let scale = shortened(scale, LONGEST_SCALE);
+        let scale = shortened(scale, scale::LONGEST_NAME);
         if !scale.is_empty() {
             *self.scales.entry(label::clean(scale)).or_default() += 1;
         }

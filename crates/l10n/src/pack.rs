@@ -4,6 +4,7 @@
 //! Reading a language pack: its manifest and its message files.
 
 use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
@@ -22,6 +23,7 @@ use crate::error;
 use crate::error::LanguageError;
 use crate::error::LanguageProblem;
 use crate::error::MessagePlace;
+use crate::expansion;
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGES;
@@ -31,6 +33,7 @@ use crate::manifest::MANIFEST_NAME;
 use crate::manifest::Manifest;
 use crate::number_mark;
 use crate::outline;
+use crate::outline::Pattern;
 
 /// The texts of a language pack.
 #[derive(Clone, Copy, Debug)]
@@ -56,6 +59,8 @@ pub struct Pack {
     catalogue: Catalogue,
     /// The IDs of the messages, without the terms.
     ids: Vec<String>,
+    /// The IDs of the messages and terms that take too much work to format.
+    overgrown: HashSet<String>,
     has_right_to_left_text: bool,
 }
 
@@ -80,9 +85,10 @@ impl Pack {
         &self.ids
     }
 
-    /// Whether the pack has a text for the message `id`.
+    /// Whether the pack has a text for the message `id` that takes little work to format.
     pub(crate) fn has_text(&self, id: &str) -> bool {
-        !id.starts_with('-') && self.catalogue.location(id).is_some()
+        let is_message = !id.starts_with('-') && self.catalogue.location(id).is_some();
+        is_message && !self.overgrown.contains(id)
     }
 
     /// What the pack says about itself.
@@ -150,6 +156,8 @@ pub(crate) struct Reading {
     pub(crate) right_to_left: Option<MessagePlace>,
     /// The names of the messages and terms so far.
     names: BTreeSet<String>,
+    /// The IDs of the messages and terms that take too much work to format.
+    overgrown: HashSet<String>,
     /// How many messages and terms there were, repeated ones included.
     count: usize,
 }
@@ -178,11 +186,15 @@ impl Reading {
             messages: Vec::new(),
             right_to_left: None,
             names: BTreeSet::new(),
+            overgrown: HashSet::new(),
             count: 0,
         };
+        let mut patterns = Vec::new();
         for file in source.catalogue {
-            reading.add(file, inspection)?;
+            patterns.extend(reading.add(file, inspection)?);
         }
+        let overgrown = expansion::overgrown(&patterns);
+        reading.overgrown = overgrown.map(str::to_owned).collect();
         Ok(reading)
     }
 
@@ -206,48 +218,57 @@ impl Reading {
                 .into_iter()
                 .map(|message| message.id)
                 .collect(),
+            overgrown: self.overgrown,
             has_right_to_left_text,
         })
     }
 
-    /// Adds the messages of `file`, or refuses the pack for having too many.
-    fn add(
+    /// Adds the messages of `file` and returns what they consist of, or refuses the pack for having
+    /// too many.
+    fn add<'a>(
         &mut self,
-        file: &CatalogueFile<'_>,
+        file: &CatalogueFile<'a>,
         inspection: Inspection,
-    ) -> Result<(), LanguageError> {
+    ) -> Result<Vec<Pattern<'a>>, LanguageError> {
         if file.text.len() > MAX_FILE_BYTES {
             let problem = error::at(file, 0, LanguageProblem::FileTooLarge);
             self.problems.push(problem);
-            return Ok(());
+            return Ok(Vec::new());
         }
-        let entries = match outline::read(file.text) {
-            Ok(entries) => entries,
+        let patterns = match outline::read(file.text) {
+            Ok(patterns) => patterns,
             Err((offset, problem)) => {
                 self.problems.push(error::at(file, offset, problem));
-                return Ok(());
+                return Ok(Vec::new());
             }
         };
-        self.count += entries.len();
+        let names = patterns.iter().map(|pattern| pattern.name);
+        self.count += names.filter(|name| name.is_value()).count();
         if self.count > MAX_MESSAGES {
             return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
         }
         let lines = LineStarts::of(file.text);
-        for entry in entries {
+        // The value of a message comes before its attributes.
+        for entry in patterns.chunk_by(|_, next| !next.name.is_value()) {
+            let Some(value) = entry.first() else {
+                continue;
+            };
+            let id = value.name.entry;
             // The bundle keeps messages and terms under one name.
-            let name = entry.id.strip_prefix('-').unwrap_or(entry.id);
+            let name = id.strip_prefix('-').unwrap_or(id);
             if !self.names.insert(name.to_owned()) {
-                let problem = LanguageProblem::Duplicate(entry.id.to_owned());
-                let line = lines.line_at(entry.start);
+                let problem = LanguageProblem::Duplicate(id.to_owned());
+                let line = lines.line_at(value.start);
                 self.problems.push(error::at_line(file.name, line, problem));
-            } else if !entry.id.starts_with('-') {
+            } else if !id.starts_with('-') {
+                let variables = entry.iter().flat_map(|pattern| &pattern.variables);
                 self.messages.push(PlacedMessage {
-                    id: entry.id.to_owned(),
+                    id: id.to_owned(),
                     place: MessagePlace {
                         file: file.name.to_owned(),
-                        line: lines.line_at(entry.start),
+                        line: lines.line_at(value.start),
                     },
-                    variables: entry.variables.into_iter().map(str::to_owned).collect(),
+                    variables: variables.map(|name| (*name).to_owned()).collect(),
                 });
             }
         }
@@ -262,7 +283,7 @@ impl Reading {
         if self.right_to_left.is_none() {
             self.right_to_left = right_to_left(file);
         }
-        Ok(())
+        Ok(patterns)
     }
 }
 

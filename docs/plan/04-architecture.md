@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-31.
+> accepted on 2026-12-20). Last reviewed: 2027-01-01.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -771,11 +771,14 @@ connections of ADR-0058 rule 5.
   bound fails before anything is written (ADR-0005 rule 7).
   - A TOML file that the program reads (settings, files of the data root, manifests and token files
     of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
-    and the depth is measured before the file is parsed.
+    and the depth is measured before the file is parsed. From a mistake in the TOML to the end of its
+    line, or of the brackets around it, every dot and every bracket counts, because the parser goes on
+    there and builds more than TOML defines; a refusal then names the line of the mistake.
   - A name that a file gives and the program shows in one line has a largest length and holds no
     control character, no break of a line and no mark that changes the direction of text
     (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
-    escapes and cuts it to a length that fits.
+    escapes and cuts it to a length that fits. What the program writes to the terminal goes there in
+    one line with the same escapes, whoever wrote the message or chose the name in it.
   - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
     such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack and AnyRail plans (import),
@@ -867,26 +870,45 @@ importer of layouts `layout-import` cuts a longer name of a layer or a position 
 leaves out what the file calls an article if that is longer, because the beginning of a number would
 name another article, and leaves out a drawing of which nothing can be seen. The preview tells each, so
 a layout that an importer accepts makes a Project that can be saved unless it is too large for its file.
+It makes no Project of a layout whose drawings have more than 1,000,000 figures and curves together
+(`MOST_DRAWN` of `ports-interchange`), or whose pieces without ways have more than 10,000,000 pairs of
+ends, which are compared to find the ways; 77 turntables with 360 ends each have as many.
+
+What an importer takes over or tells of a file is shown as it is written: names and texts lose their
+control characters and the marks that change the direction of the text around them (`plain_line` and
+`plain_text` of `shared-kernel`). A version and a kind of entry that are not known are shown with an
+escape for each of these characters (`quoted`): up to 20 characters of an XTrackCAD or an OMRIF file, and
+up to 64 bytes of the name of a class of AnyRail. The name of an entry that is left out is told up to 200
+characters.
 
 | Files | Of the whole file | Of one entry |
 |---|---|---|
 | XTrackCAD parameter files | 4 MiB, 20,000 track entries | 5,000 lines, 360 ends, 10,000 curves named by its paths, numbers up to 1,000,000, an easement up to 100,000 inches from its beginning |
-| XTrackCAD layouts | 64 MiB also unpacked, 1,000 files in an archive, 500,000 objects, 1,000 layers, 2,000,000 curves named by the paths of all pieces | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
-| AnyRail plans | 32 MiB, 1,000,000 objects, 150 levels of objects in each other, 1,000 layers, 5,000,000 comparisons for the ways of all parts, 1,000,000 corners and figures of all parts | 1,000 lines, 1,000 steps, 360 ends, 10,000 curves named by its steps, points up to 10 km from the corner of the plan |
-| WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places | 200 ends |
-| OMRIF | 32 MiB, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of its ways in all positions, 64 positions from choices at several ends |
-| Rocrail plans | 64 MiB, 1,000,000 elements, 64 levels of elements in each other, 20 told kinds of unknown elements | 10 characters of a reference to a character, 100 of the name of an unknown element |
-| CSV lists | 16 MiB, 200,000 records, 1,000 records that cannot be read | 200 fields, 64 KiB |
+| XTrackCAD layouts | 64 MiB also unpacked, 1,000 files in an archive, 500,000 objects, 1,000 layers, 2,000,000 curves named by the paths of all pieces, 1,000,000 figures and curves of its drawings | 100,000 lines, and the ends, paths, numbers and easements of a parameter file |
+| AnyRail plans | 32 MiB, 1,000,000 objects, 150 levels of objects in each other, 1,000 layers, 5,000,000 comparisons for the ways of all parts, 10,000 bends for which a simpler curve is looked for, 1,000,000 corners and figures that parts, lines and areas name, 1,000,000 figures and curves drawn for them, 32 MiB of names of products | 100 characters of the name of a scale, 1,000 lines, 1,000 steps, 360 ends, 10,000 curves named by its steps, points up to 10 km from the corner of the plan |
+| WinTrack plans | 4 MiB, 25,503 objects, 99 layers, 1,000,000 points and bytes of text of the drawings in all their places, 16 characters of its version | 200 ends |
+| OMRIF | 32 MiB, 500,000 connections, endpoints, parts and sections each, 2,000,000 curves of the ways of all parts in all positions | 360 ends, 360 routes, 360 switch points, 10,000 curves of a route and of its ways in all positions, 64 positions from choices at several ends |
+| Rocrail plans | 64 MiB, 1,000,000 elements, 64 levels of elements in each other, 20 told kinds of unknown elements | 10 bytes of a reference to a character, 100 bytes of the name of an unknown element |
+| CSV lists | 16 MiB, 200,000 records, 4,000,000 fields, 1,000 records that cannot be read | 200 fields, 64 KiB |
+
+The reader of OMRIF keeps of a list that is too long only as much as tells so, and it reads places and
+curves without a copy of what the file says, so a hostile file takes no more than a few times its size.
+The curves of a part that has too many count for the whole file too. JSON needs no limit of levels there:
+what the format does not know is passed without recursion, however deeply it nests.
 
 A gauge lies between 1 mm and 2 m (`is_gauge` of `catalogue`). An AnyRail part whose ways are still to be
-looked for once the comparisons are spent keeps its ends, and the preview tells it.
+looked for once the comparisons are spent keeps its ends, and the preview tells it. The place on a line
+nearest to another counts as 20 comparisons, since it takes as long. Bends beyond their limit keep their
+shape as Béziers, even where a straight or an arc would do.
 
 The **prices of the user** are up to 200,000 with up to 16 MiB of brands and article numbers of up to
 200 characters each. Their JSON file may have up to 64 MiB, more than the largest list needs, so
 whatever was read can be saved again.
 
 The **Collection** holds up to 10,000 vehicles. A reader stops at the first one beyond them
-(`bounded_list` of `format-container`), before it reads the rest of the list into memory.
+(`bounded_list` of `format-container`), before it reads the rest of the list into memory. The importers of
+Rocrail plans and XTrackCAD layouts take over as many (`MOST_VEHICLES` of `ports-interchange`) and tell how
+many more the file holds.
 
 **Images** that the user attaches, or that a Project from elsewhere holds, have up to 50 MiB and
 100,000,000 pixels; `attachment` refuses others without decoding them. `image-decoder` reads a PNG row
@@ -1060,7 +1082,10 @@ languages/
   and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
   Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
-  whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
+  takes at most 16 KiB together with everything it refers to, which counts at every reference,
+  because `fluent-bundle` 0.16.0 does not limit references in the arguments of a call and the program
+  formats a text whenever it shows it. A message that is larger, leads back to itself, shows nothing,
+  has a text that is too long or cannot be formatted falls back like a missing one. A text
   shows nothing when it holds only blanks, control characters, characters with the Unicode property
   `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
 - **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is
@@ -1483,7 +1508,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   interrupted save of the version file or empty folders of pre-releases counts as empty.
   `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
   bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
-  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  another, and the names of the language and the theme are single lines of at most 64 characters. The
+  place of a window has a corner within 100,000 points of the origin, a width and a height of 1 to
+  16,384 points and a scale of 0.25 to 16; a window with another place counts as a wrong value. A
   settings file that nests too deep counts as damaged: the program starts with its defaults and the
   next save keeps the old file beside the new one. A larger one stays as it is and is not read, and a
   save that would write a larger one fails and leaves the file as it is.

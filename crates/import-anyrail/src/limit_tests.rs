@@ -3,6 +3,8 @@
 
 //! The limits of plans, each kept and passed by one.
 
+use std::iter;
+
 use spwk_ports_interchange::api::CatalogueImporter;
 use spwk_ports_interchange::api::ImportError;
 use spwk_ports_interchange::api::ImportedLayout;
@@ -18,20 +20,24 @@ use crate::api::AnyrailImporter;
 use crate::api::AnyrailLayoutImporter;
 use crate::schema::Name;
 use crate::schema::basics::ELEMENT;
+use crate::schema::drawing;
 use crate::schema::figure;
 use crate::schema::plan;
 use crate::schema::track;
 use crate::test_archive::Edition;
 use crate::test_archive::Put;
 use crate::test_archive::TestObject;
+use crate::test_plan::AREA;
 use crate::test_plan::LEFT;
 use crate::test_plan::LINE;
 use crate::test_plan::RIGHT;
 use crate::test_plan::TestPlan;
 use crate::test_plan::colour;
 use crate::test_plan::end;
+use crate::test_plan::free_line;
 use crate::test_plan::part;
 use crate::test_plan::point;
+use crate::test_plan::shed_walls;
 use crate::test_plan::straight;
 
 fn plan_of(parts: Vec<TestObject>, lines: Vec<TestObject>) -> TestPlan {
@@ -45,6 +51,17 @@ fn plan_of(parts: Vec<TestObject>, lines: Vec<TestObject>) -> TestPlan {
 fn read(parts: Vec<TestObject>, lines: Vec<TestObject>) -> ImportedLayout {
     let file = Edition::LAST.file(&plan_of(parts, lines).object());
     AnyrailLayoutImporter.read(&file).unwrap()
+}
+
+/// How many figures the groups of a layout have.
+fn figures_of(layout: &ImportedLayout) -> usize {
+    let figures = layout.drawings.iter().map(|one| {
+        let DrawingShape::Group(group) = &one.drawing.shape else {
+            panic!("{:?}", one.drawing.shape);
+        };
+        group.figures.len()
+    });
+    figures.sum()
 }
 
 /// A straight of 20 cm with an end on either side and these steps.
@@ -205,18 +222,64 @@ fn the_figures_of_a_plan_have_a_limit_of_corners() {
             |figures: usize| part("B-1", vec![(Name::Polygons, vec![&square; figures].into())]);
         let layout = read(vec![half(100_000), half(figures - 100_000)], Vec::new());
         let left_out = layout.left_out.get(&LeftOut::Drawings).copied();
-        let figures = layout.drawings.iter().map(|one| {
-            let DrawingShape::Group(group) = &one.drawing.shape else {
-                panic!("{:?}", one.drawing.shape);
-            };
-            group.figures.len()
-        });
-        (figures.sum::<usize>(), left_out)
+        (figures_of(&layout), left_out)
     };
     assert_eq!(drawings(200_000), (200_000, None));
-    assert_eq!(drawings(200_001), (200_000, Some(1)));
+    // The figures of a part count before their corners.
+    assert_eq!(drawings(200_001), (199_999, Some(2)));
 }
 
+/// An area with a line in another colour that runs through these corners.
+fn polygon(corners: Vec<&TestObject>) -> TestObject {
+    let mut fields = vec![
+        (Name::Points, corners.into()),
+        (Name::IsFilled, 1.into()),
+        (Name::LineWidth, 0.1.into()),
+    ];
+    fields.extend(colour(LINE, [0, 0, 200]));
+    fields.extend(colour(AREA, [200, 0, 0]));
+    TestObject::new(&figure::POLYGON, fields)
+}
+
+#[test]
+fn the_lines_of_a_plan_share_the_limit_of_corners() {
+    // All corners but the last lie at one place, so there is little to draw.
+    let [near, far] = [0.0, 10.0].map(|x| point(x, 0.0));
+    let corners = |count: usize| {
+        let corners = iter::repeat_n(&near, count - 1).chain([&far]);
+        corners.collect::<Vec<_>>()
+    };
+    let figures = vec![polygon(corners(9_999)); 99];
+    let drawings = |count: usize| {
+        let figures = part("B-1", vec![(Name::Polygons, figures.clone().into())]);
+        let line = free_line(&drawing::MULTI_LINE, &[]).with(Name::Points, corners(count));
+        let layout = read(vec![figures], vec![line]);
+        let left_out = layout.left_out.get(&LeftOut::Drawings).copied();
+        (layout.drawings.len(), left_out)
+    };
+    assert_eq!(drawings(10_000), (2, None));
+    assert_eq!(drawings(10_001), (1, Some(1)));
+}
+
+#[test]
+fn the_drawings_of_a_plan_have_a_limit_of_curves() {
+    let [near, far] = [0.0, 10.0].map(|x| point(x, 0.0));
+    // With its area and its outline it has 9,999 curves and counts 20,000.
+    let long = polygon([&near, &far].into_iter().cycle().take(10_000).collect());
+    // With its area and its outline it has 16 curves and counts 18.
+    let rounded = shed_walls().with(Name::CornerRadius, 1.0);
+    let drawings = |rounded_ones: usize| {
+        let fields = vec![
+            (Name::Polygons, vec![&long; 49].into()),
+            (Name::Rectangles, vec![&rounded; rounded_ones].into()),
+        ];
+        let layout = read(vec![part("B-1", fields)], Vec::new());
+        let left_out = layout.left_out.get(&LeftOut::Drawings).copied();
+        (figures_of(&layout), left_out)
+    };
+    assert_eq!(drawings(1_111), (2 * (49 + 1_111), None));
+    assert_eq!(drawings(1_112), (2 * (49 + 1_111), Some(1)));
+}
 #[test]
 fn a_plan_has_a_limit_of_layers() {
     let name = "x".repeat(10_002);

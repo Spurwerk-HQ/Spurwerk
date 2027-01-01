@@ -16,6 +16,7 @@ use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::articles;
+use crate::label;
 use crate::label::TOOL;
 use crate::layout_importer;
 use crate::layout_importer::MOST_BYTES;
@@ -48,7 +49,7 @@ impl CatalogueImporter for AnyrailImporter {
         let plan = archive.plan().ok_or(ImportError::Damaged)?;
         let source = ThirdPartySource {
             tool: TOOL.to_owned(),
-            collection: name.to_owned(),
+            collection: label::clean(name),
             licence: None,
             version: ContentHash::of(file).to_string(),
         };

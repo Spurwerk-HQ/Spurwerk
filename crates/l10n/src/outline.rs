@@ -9,6 +9,7 @@
 //! the rest of the file differently.
 
 use std::collections::BTreeSet;
+use std::ops::Range;
 
 use crate::error::LanguageProblem;
 use crate::limit::MAX_DEPTH;
@@ -16,6 +17,42 @@ use crate::limit::MAX_MESSAGE_BYTES;
 
 /// A problem and its place in the text, in bytes.
 type Found = (usize, LanguageProblem);
+
+/// What a reference in a message names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct Name<'a> {
+    /// The ID of a message or a term, a term with its `-`.
+    pub(crate) entry: &'a str,
+    /// The attribute, or `None` for the value.
+    attribute: Option<&'a str>,
+}
+
+impl<'a> Name<'a> {
+    const fn value(entry: &'a str) -> Self {
+        Self {
+            entry,
+            attribute: None,
+        }
+    }
+
+    pub(crate) const fn is_value(self) -> bool {
+        self.attribute.is_none()
+    }
+}
+
+/// The value of a message or a term, or one of its attributes.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Pattern<'a> {
+    pub(crate) name: Name<'a>,
+    /// Where it begins, in bytes.
+    pub(crate) start: usize,
+    /// The bytes it takes in the file, up to the next pattern.
+    pub(crate) length: usize,
+    /// What it refers to, once for every reference.
+    pub(crate) references: Vec<Name<'a>>,
+    /// The names of its variables, without the `$`.
+    pub(crate) variables: BTreeSet<&'a str>,
+}
 
 /// Something open around the current place.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,49 +65,31 @@ enum Level {
     Variants,
 }
 
-/// A message or a term of a file.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Entry<'a> {
-    /// The ID, that of a term with its `-`.
-    pub(crate) id: &'a str,
-    /// Where it begins, in bytes.
-    pub(crate) start: usize,
-    /// The names of its variables, without the `$`.
-    pub(crate) variables: BTreeSet<&'a str>,
-}
-
-/// Goes through a file and returns its messages and terms.
-pub(crate) fn read(text: &str) -> Result<Vec<Entry<'_>>, Found> {
+/// Goes through a file and returns the values and attributes of its messages and terms.
+pub(crate) fn read(text: &str) -> Result<Vec<Pattern<'_>>, Found> {
     let mut outline = Outline::default();
-    let mut entries: Vec<Entry<'_>> = Vec::new();
     let mut start = 0;
     for (line_start, line) in lines(text) {
-        if outline.levels.is_empty()
-            && let Some(id) = entry_id(line)
-        {
-            check_length(start, line_start)?;
-            entries.push(Entry {
-                id,
-                start: line_start,
-                variables: BTreeSet::new(),
-            });
-            start = line_start;
+        if outline.levels.is_empty() {
+            if let Some(id) = entry_id(line) {
+                check_length(start, line_start)?;
+                outline.begin(Name::value(id), line_start);
+                start = line_start;
+            } else if let Some(name) = outline.attribute(line) {
+                outline.begin(name, line_start);
+            }
+        }
+        if let Some(pattern) = outline.patterns.last_mut() {
+            pattern.length += line.len();
         }
         if outline.is_in_text() && line.starts_with('#') {
             continue;
         }
-        outline.follow(line).map_err(|(offset, problem)| {
-            let place = line_start + offset;
-            (place, problem)
-        })?;
-        let variables = std::mem::take(&mut outline.variables);
-        if let Some(entry) = entries.last_mut() {
-            entry.variables.extend(variables);
-        }
+        outline.follow(text, line_start..line_start + line.len())?;
     }
     check_length(start, text.len())?;
     if outline.levels.is_empty() {
-        Ok(entries)
+        Ok(outline.patterns)
     } else {
         Err((start, LanguageProblem::Unbalanced))
     }
@@ -89,10 +108,30 @@ fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
 fn entry_id(line: &str) -> Option<&str> {
     let (id, _) = line.split_once('=')?;
     let id = id.trim_end_matches(' ');
-    let name = id.strip_prefix('-').unwrap_or(id);
-    let is_name = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_';
-    let is_id = name.starts_with(|c: char| c.is_ascii_alphabetic()) && name.bytes().all(is_name);
-    is_id.then_some(id)
+    is_identifier(id.strip_prefix('-').unwrap_or(id)).then_some(id)
+}
+
+fn is_identifier(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_ascii_alphabetic()) && text.bytes().all(is_identifier_byte)
+}
+
+const fn is_identifier_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_'
+}
+
+/// What the expression at the start of `text` names: a message, a term or an attribute of one.
+///
+/// A function looks like a message here. The name of an argument is no reference.
+fn reference(text: &str) -> Option<Name<'_>> {
+    let is_in_name = |c: char| c == '.' || u8::try_from(c).is_ok_and(is_identifier_byte);
+    let end = text.find(|c| !is_in_name(c)).unwrap_or(text.len());
+    let (name, after) = text.split_at_checked(end)?;
+    let (entry, attribute) = name
+        .split_once('.')
+        .map_or((name, None), |(entry, attribute)| (entry, Some(attribute)));
+    let is_entry = is_identifier(entry.strip_prefix('-').unwrap_or(entry));
+    let is_argument = after.trim_start_matches([' ', '\r', '\n']).starts_with(':');
+    (is_entry && !is_argument).then_some(Name { entry, attribute })
 }
 
 /// The name of the variable whose `$` stands at `offset`.
@@ -136,12 +175,12 @@ fn skip_quoted(bytes: &mut impl Iterator<Item = (usize, u8)>) -> Result<(), Lang
     }
 }
 
-/// What is open at the current place, the innermost last.
+/// What the text holds up to the current place.
 #[derive(Default)]
 struct Outline<'a> {
+    patterns: Vec<Pattern<'a>>,
+    /// What is open, the innermost last.
     levels: Vec<Level>,
-    /// The names of the variables in the line that was followed last.
-    variables: Vec<&'a str>,
 }
 
 impl<'a> Outline<'a> {
@@ -149,8 +188,34 @@ impl<'a> Outline<'a> {
         matches!(self.levels.last(), None | Some(Level::Variants))
     }
 
-    fn follow(&mut self, line: &'a str) -> Result<(), Found> {
-        let mut bytes = line.bytes().enumerate().peekable();
+    fn begin(&mut self, name: Name<'a>, start: usize) {
+        self.patterns.push(Pattern {
+            name,
+            start,
+            length: 0,
+            references: Vec::new(),
+            variables: BTreeSet::new(),
+        });
+    }
+
+    /// The attribute of the current message or term that begins in `line`.
+    fn attribute(&self, line: &'a str) -> Option<Name<'a>> {
+        let (name, _) = line
+            .trim_start_matches(' ')
+            .strip_prefix('.')?
+            .split_once('=')?;
+        let name = name.trim_end_matches(' ');
+        let current = self.patterns.last().filter(|_| is_identifier(name))?;
+        Some(Name {
+            entry: current.name.entry,
+            attribute: Some(name),
+        })
+    }
+
+    /// Goes through the line of `text` at `place`.
+    fn follow(&mut self, text: &'a str, place: Range<usize>) -> Result<(), Found> {
+        let bytes = text.bytes().enumerate();
+        let mut bytes = bytes.take(place.end).skip(place.start).peekable();
         while let Some((offset, byte)) = bytes.next() {
             let unbalanced = Err((offset, LanguageProblem::Unbalanced));
             let level = self.levels.last().copied();
@@ -171,8 +236,19 @@ impl<'a> Outline<'a> {
                     self.levels.pop();
                     self.levels.push(Level::Variants);
                 }
-                (b'$', _) => self.variables.extend(variable(line, offset)),
                 (b')' | b'=' | b'#' | b'[' | b']' | b'*' | b'>', _) => return unbalanced,
+                (b'$' | b'-' | b'a'..=b'z' | b'A'..=b'Z', _) => {
+                    let name = text.get(offset..).and_then(reference);
+                    let variable = (byte == b'$').then(|| variable(text, offset)).flatten();
+                    if let Some(pattern) = self.patterns.last_mut() {
+                        pattern.references.extend(name);
+                        pattern.variables.extend(variable);
+                    }
+                    while bytes
+                        .next_if(|(_, byte)| is_identifier_byte(*byte) || *byte == b'.')
+                        .is_some()
+                    {}
+                }
                 _ => {}
             }
         }
@@ -198,23 +274,48 @@ mod tests {
                     several = { $count ->\n    [one] one \"{ $count }\"\n   *[other] \
                     { NUMBER($count, digits: 2) } { \"}\" }\n }\n  second line = { \"\\\"{\" }\n\
                     \n## Group\nlast =\n    text\n    .title = x\n";
-        let entries = read(text).unwrap();
-        let ids: Vec<_> = entries.iter().map(|entry| entry.id).collect();
-        assert_eq!(ids, ["-brand", "plain", "several", "last"]);
-        assert_eq!(
-            entries.first().map(|entry| entry.start),
-            Some("# A comment with { and \"\n".len())
-        );
+        let patterns = read(text).unwrap();
+        let names: Vec<_> = patterns.iter().map(|pattern| name(pattern.name)).collect();
+        assert_eq!(names, ["-brand", "plain", "several", "last", "last.title"]);
+        assert_eq!(patterns[0].start, "# A comment with { and \"\n".len());
+        let attributes = read("a =\n.b= x\n  .c  = y\n  d. = z\n").unwrap();
+        let names: Vec<_> = attributes
+            .iter()
+            .map(|pattern| name(pattern.name))
+            .collect();
+        assert_eq!(names, ["a", "a.b", "a.c"]);
+    }
+
+    fn name(name: Name<'_>) -> String {
+        let attribute = name.attribute.map(|attribute| format!(".{attribute}"));
+        format!("{}{}", name.entry, attribute.unwrap_or_default())
+    }
+
+    #[test]
+    fn finds_what_a_message_refers_to() {
+        for (text, expected) in [
+            ("a = b { c }", &["c"][..]),
+            (
+                "a = { c.d }{ -e }{ -f(g, h: -i.j, k\n : 1) }",
+                &["c.d", "-e", "-f", "g", "-i.j"],
+            ),
+            ("a = { $b }{ -1 }{ \"{ c }\" }{ N($b.c, 1.5) }", &["N"]),
+            ("a = { -b.c ->\n [d] e\n *[f] { g } h\n }", &["-b.c", "g"]),
+            ("a = {{ b }}\n .c = { d }", &["b"]),
+        ] {
+            let patterns = read(text).unwrap();
+            let references = patterns[0].references.iter().copied();
+            assert_eq!(references.map(name).collect::<Vec<_>>(), expected, "{text}");
+        }
     }
 
     #[test]
     fn finds_the_variables_of_each_message() {
         let text = "# $not\na = costs $5: { $price } { NUMBER($big_one, digits: 2) }\n\
                     b = { $x ->\n   *[other] { $in-side } { \"$quoted\" }\n }\nc = plain\n";
-        let entries = read(text).unwrap();
-        let variables: Vec<Vec<_>> = entries
-            .into_iter()
-            .map(|entry| entry.variables.into_iter().collect())
+        let patterns = read(text).unwrap().into_iter();
+        let variables: Vec<Vec<_>> = patterns
+            .map(|pattern| pattern.variables.into_iter().collect())
             .collect();
         let expected = [vec!["big_one", "price"], vec!["in-side", "x"], vec![]];
         assert_eq!(variables, expected);
@@ -232,8 +333,8 @@ mod tests {
             format!("a = {{ {}", "A({\nA({".repeat(5000)),
             format!("a = {select}"),
         ] {
-            let result = read(&text).map_err(|(_, problem)| problem);
-            assert_eq!(result, Err(LanguageProblem::TooDeep));
+            let problem = read(&text).unwrap_err().1;
+            assert_eq!(problem, LanguageProblem::TooDeep);
         }
     }
 

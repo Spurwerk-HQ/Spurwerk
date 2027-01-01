@@ -22,6 +22,8 @@ use crate::separator;
 
 const SIZE_LIMIT: u64 = 16 << 20;
 const MOST_RECORDS: usize = 200_000;
+/// The most fields of all records, which take far more memory than their separators in the file.
+const MOST_FIELDS: usize = 4_000_000;
 /// A file with more unreadable records is no list.
 const MOST_UNREADABLE: usize = 1000;
 
@@ -61,28 +63,42 @@ impl ListImporter for CsvImporter {
         let separator = separator
             .or(named.map(|(separator, _)| separator))
             .unwrap_or_else(|| separator::recognised(text));
-        let mut list = ImportedList {
-            separator,
-            records: Vec::new(),
-            unreadable: Vec::new(),
-        };
-        for record in Records::new(text, separator::sign(separator), first_line) {
-            match record {
-                Ok(record) => list.records.push(record),
-                Err(Unreadable(line)) => list.unreadable.push(line),
-            }
-            if list.records.len() > MOST_RECORDS {
-                return Err(ImportError::TooLarge);
-            }
-            if list.unreadable.len() > MOST_UNREADABLE {
-                return Err(ImportError::Damaged);
-            }
-        }
-        if list.records.is_empty() {
-            return Err(ImportError::OtherKind);
-        }
-        Ok(list)
+        list(text, separator, first_line, MOST_FIELDS)
     }
+}
+
+/// Reads the records of `text`, which begins on `first_line`, with `most_fields` at most.
+fn list(
+    text: &str,
+    separator: Separator,
+    first_line: usize,
+    most_fields: usize,
+) -> Result<ImportedList, ImportError> {
+    let mut list = ImportedList {
+        separator,
+        records: Vec::new(),
+        unreadable: Vec::new(),
+    };
+    let mut fields = 0;
+    for record in Records::new(text, separator::sign(separator), first_line) {
+        match record {
+            Ok(record) => {
+                fields += record.fields.len();
+                list.records.push(record);
+            }
+            Err(Unreadable(line)) => list.unreadable.push(line),
+        }
+        if list.records.len() > MOST_RECORDS || fields > most_fields {
+            return Err(ImportError::TooLarge);
+        }
+        if list.unreadable.len() > MOST_UNREADABLE {
+            return Err(ImportError::Damaged);
+        }
+    }
+    if list.records.is_empty() {
+        return Err(ImportError::OtherKind);
+    }
+    Ok(list)
 }
 
 #[cfg(test)]
@@ -133,5 +149,14 @@ mod tests {
         assert_eq!(broken(MOST_UNREADABLE + 1), Some(ImportError::Damaged));
         let longer = vec![b' '; usize::try_from(SIZE_LIMIT + 1).unwrap()];
         assert_eq!(read(&longer), Some(ImportError::TooLarge));
+    }
+
+    #[test]
+    fn a_list_has_a_limit_of_fields() {
+        // Records that hold nothing do not count.
+        let text = "a;;\n;;;\nb;;c\n";
+        let read = |fields: usize| list(text, Separator::Semicolon, 1, fields).map(drop);
+        assert_eq!(read(6), Ok(()));
+        assert_eq!(read(5), Err(ImportError::TooLarge));
     }
 }

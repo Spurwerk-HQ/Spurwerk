@@ -16,6 +16,7 @@ pub use crate::longest_text::is_storable_text;
 pub use crate::longest_text::shortened;
 pub use crate::message_id::MessageId;
 pub use crate::object_id::ObjectId;
+pub use crate::plain_line::escaped;
 pub use crate::plain_line::is_blank;
 pub use crate::plain_line::is_disguising;
 pub use crate::plain_line::is_plain_line;

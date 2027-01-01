@@ -3,13 +3,13 @@
 
 //! A drawing or a building of a layout file, which holds several lines, areas and texts.
 
+use std::mem;
 use std::sync::Arc;
 
 use spwk_geometry::api::Placement;
 use spwk_ports_interchange::api::LeftOut;
+use spwk_ports_interchange::api::united;
 use spwk_track::api::DrawingLook;
-use spwk_track::api::DrawingShape;
-use spwk_track::api::Group;
 use spwk_track::api::ImportedAs;
 use spwk_track::api::LineType;
 use spwk_track::api::NewDrawing;
@@ -163,17 +163,8 @@ impl DrawingRecord {
 
     /// Makes the drawings one object, or as few as can hold them.
     fn unite(&mut self, title: Option<&Arc<ImportedAs>>, purpose: Purpose) {
-        let groups = self.drawings.chunks(Group::MOST_FIGURES).map(|figures| {
-            let group = Group {
-                figures: figures.to_vec(),
-                imported_as: title.cloned(),
-            };
-            NewDrawing {
-                purpose,
-                ..DrawingShape::Group(group).into()
-            }
-        });
-        self.drawings = groups.collect();
+        let figures = mem::take(&mut self.drawings);
+        self.drawings = united(figures, title, purpose);
     }
     fn add(&mut self, segment: Segment) {
         self.drawings.extend(segment.drawing);

@@ -14,6 +14,7 @@ use spwk_shared_kernel::api::Angle;
 
 use crate::budget::Budget;
 use crate::budget::Spent;
+use crate::budget::TrackBudget;
 use crate::geometry;
 use crate::geometry::End;
 use crate::geometry::Line;
@@ -61,29 +62,32 @@ pub(crate) struct PartTrack {
 }
 
 impl PartTrack {
-    /// The most comparisons for the ways of all parts of a plan, since many parts may name the same
-    /// lines, ends and steps.
-    pub(crate) const MOST_COMPARISONS: usize = 5_000_000;
-
     /// Reads a part; `None` if a line or an end makes no sense. An end that only `joined` names is
-    /// an end as well. The `budget` counts the comparisons, and once it is spent no ways are looked
-    /// for.
+    /// an end as well. Once the comparisons of the `budget` are spent, no ways are looked for.
     pub(crate) fn read(
         part: Node<'_>,
         joined: &BTreeSet<ObjectId>,
-        budget: &mut Budget,
+        budget: &mut TrackBudget,
     ) -> Option<Self> {
+        let TrackBudget {
+            comparisons: budget,
+            conversions,
+        } = budget;
         if let Some(flex) = part.object(Name::Flex) {
-            return Self::flexible(flex);
+            return Self::flexible(flex, conversions);
+        }
+        let lines = LINES.iter().map(|name| part.count(*name));
+        if lines.sum::<usize>() > MOST {
+            return None;
         }
         let ends = ends(part, joined)?;
         let lines: Option<Vec<_>> = LINES
             .into_iter()
             .flat_map(|name| part.objects(name))
-            .map(Line::read)
+            .map(|line| Line::read(line, conversions))
             .collect();
         let lines = lines?;
-        if ends.is_empty() || ends.len() > ImportedPiece::MOST_ENDS || lines.len() > MOST {
+        if ends.is_empty() || ends.len() > ImportedPiece::MOST_ENDS {
             return None;
         }
         let steps = part.count(Name::Steps).min(MOST);
@@ -111,10 +115,10 @@ impl PartTrack {
         })
     }
 
-    fn flexible(flex: Node<'_>) -> Option<Self> {
+    fn flexible(flex: Node<'_>, conversions: &mut Budget) -> Option<Self> {
         let end = |name| End::read(flex.object(name)?);
         let ends = [end(Name::Start)?, end(Name::End)?];
-        let curve = geometry::flexible(flex, ends)?;
+        let curve = geometry::flexible(flex, ends, conversions)?;
         let way = Way {
             ends: [Some(0), Some(1)],
             curves: vec![curve],
@@ -127,13 +131,14 @@ impl PartTrack {
     }
 }
 
-/// The ends of a part, each once.
+/// The ends of a part, each once, up to the first that is too many.
 fn ends(part: Node<'_>, joined: &BTreeSet<ObjectId>) -> Option<Vec<End>> {
     let own = part.objects(Name::Ends).chain(part.objects(Name::FlexEnds));
     let others = part.objects(Name::OtherEnds);
     let others = others.filter(|end| joined.contains(&end.id));
     let mut seen = BTreeSet::new();
     let ends = own.chain(others).filter(|end| seen.insert(end.id));
+    let ends = ends.take(ImportedPiece::MOST_ENDS + 1);
     ends.map(End::read).collect()
 }
 
@@ -255,4 +260,37 @@ fn curves_along(route: Node<'_>, lines: &BTreeMap<ObjectId, &Line>) -> (Option<V
         });
     }
     (curves, is_gap)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::basics::POINT;
+    use crate::schema::part::PART;
+    use crate::value::Objects;
+    use crate::value::Value;
+
+    #[test]
+    fn the_lines_of_a_part_are_counted_before_they_are_read() {
+        let mut objects = Objects::default();
+        let points = [0.0, 1.0, 2.0, 3.0].map(|x| {
+            let point = objects.add(&POINT).unwrap();
+            objects.set(point, Name::X, Value::Number(x));
+            objects.set(point, Name::Y, Value::Number(0.0));
+            Value::Object(point)
+        });
+        let bend = objects.add(&track::BEND).unwrap();
+        objects.set(bend, Name::Points, Value::List(points.to_vec()));
+        let part = objects.add(&PART).unwrap();
+        objects.set(
+            part,
+            Name::Bends,
+            Value::List(vec![Value::Object(bend); MOST + 1]),
+        );
+
+        let mut budget = TrackBudget::new();
+        let part = objects.node(part).unwrap();
+        assert!(PartTrack::read(part, &BTreeSet::new(), &mut budget).is_none());
+        assert_eq!(budget, TrackBudget::new());
+    }
 }

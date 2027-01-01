@@ -9,6 +9,7 @@ mod check;
 mod convention;
 mod direction;
 mod error;
+mod expansion;
 mod languages;
 mod limit;
 mod manifest;

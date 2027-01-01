@@ -12,6 +12,7 @@ use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_geometry::api::Side;
 use spwk_ports_interchange::api::ImportedPiece;
+use spwk_ports_interchange::api::ImportedShape;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 
@@ -21,6 +22,20 @@ const STUB: f64 = 10.0;
 const SAME_DIRECTION: f64 = 1e-4;
 /// The handles of a Bézier that is nearly an arc reach over this share of the way.
 const HANDLE: f64 = 1.0 / 3.0;
+
+/// The most pairs of ends that are compared for all pieces of a layout.
+const MOST_PAIRS: usize = 10_000_000;
+
+/// Whether looking for the ways of pieces with these shapes takes no longer than it may.
+pub(crate) fn are_few<'a>(shapes: impl Iterator<Item = &'a ImportedShape>) -> bool {
+    let pairs = shapes.map(|shape| match shape {
+        ImportedShape::Ways(_) => 0,
+        ImportedShape::Ends(ends) | ImportedShape::SomeEnds { known: ends, .. } => {
+            ends.len().saturating_mul(ends.len())
+        }
+    });
+    pairs.fold(0, usize::saturating_add) <= MOST_PAIRS
+}
 
 /// The shape with the smoothest ways between `ends`, which look away from the piece; `None` if no
 /// way can join them or there are more than [`ImportedPiece::MOST_ENDS`].
@@ -171,6 +186,20 @@ mod tests {
         };
         assert!(geometry(&ends(360)).is_some());
         assert_eq!(geometry(&ends(361)), None);
+    }
+
+    #[test]
+    fn the_pieces_of_a_layout_have_a_limit_of_pairs_of_ends() {
+        let mut shapes = vec![ImportedShape::Ends(vec![Pose::default(); 100]); 1_000];
+        assert!(are_few(shapes.iter()));
+        let known = TrackGeometry::of_curve(Curve::between(DVec2::ZERO, DVec2::X).unwrap());
+        shapes.push(ImportedShape::Ways(known));
+        assert!(are_few(shapes.iter()));
+        shapes.push(ImportedShape::SomeEnds {
+            known: vec![Pose::default()],
+            missing: 1,
+        });
+        assert!(!are_few(shapes.iter()));
     }
 
     #[test]

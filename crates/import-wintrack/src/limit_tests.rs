@@ -11,6 +11,7 @@ use spwk_ports_interchange::api::LayoutImporter;
 
 use crate::api::WintrackImporter;
 use crate::test_plan::OWN;
+use crate::test_plan::STRAIGHT;
 use crate::test_plan::TestObject;
 use crate::test_plan::TestPlan;
 use crate::test_plan::object;
@@ -70,6 +71,27 @@ fn an_object_has_a_limit_of_ends() {
     };
     assert_eq!(read(200), Ok(1));
     assert_eq!(read(201), Err(ImportError::Damaged));
+}
+
+#[test]
+fn a_plan_has_a_limit_of_objects() {
+    let read = |objects: usize| {
+        let track = object(STRAIGHT, [0.0, 0.0, 0.0], &[0, 0]);
+        read(vec![track; objects], "").map(|layout| layout.pieces.len())
+    };
+    assert_eq!(read(25_503), Ok(25_503));
+    assert_eq!(read(25_504), Err(ImportError::Damaged));
+}
+
+#[test]
+fn a_plan_has_a_limit_of_layers() {
+    let read = |layer: u8| {
+        let mut track = object(STRAIGHT, [0.0, 0.0, 0.0], &[0, 0]);
+        track.layer = layer;
+        read(vec![track], "").map(|layout| layout.pieces.len())
+    };
+    assert_eq!(read(98), Ok(1));
+    assert_eq!(read(99), Err(ImportError::Damaged));
 }
 
 #[test]

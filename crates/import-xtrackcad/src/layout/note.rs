@@ -5,6 +5,7 @@
 
 use glam::DVec2;
 use spwk_shared_kernel::api::WebAddress;
+use spwk_shared_kernel::api::plain_text;
 use spwk_track::api::DrawingShape;
 use spwk_track::api::Note;
 
@@ -64,7 +65,7 @@ impl NoteRecord {
             let text = texts.escaped_text()?;
             Content::new(kind, text, &texts.escaped_text().unwrap_or_default())
         } else {
-            Content::unquoted(record.text.join("\n").trim())
+            Content::unquoted(plain_text(&record.text.join("\n")).trim())
         };
         let is_empty = content.text.is_empty() && content.link.is_none();
         let shape = DrawingShape::Note(Note {

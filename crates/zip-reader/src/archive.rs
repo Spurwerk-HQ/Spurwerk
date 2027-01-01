@@ -130,6 +130,43 @@ mod tests {
         }
     }
 
+    /// A last end that `zip` passes over would leave the directory of an earlier one unchecked.
+    #[test]
+    fn a_last_end_that_names_no_directory_is_refused() {
+        let archive = archive(&["a", "b", "c"], b"");
+        let start = u32::try_from(archive.len()).unwrap();
+        let mut header = b"PK\x01\x02".to_vec();
+        header.resize(46, 0);
+        let end = |disks: [u8; 4], files: [u8; 4], size: usize| {
+            let size = u32::try_from(size).unwrap().to_le_bytes();
+            [
+                &b"PK\x05\x06"[..],
+                &disks,
+                &files,
+                &size,
+                &start.to_le_bytes(),
+                &[0; 2],
+            ]
+            .concat()
+        };
+        for (directory, disks, files) in [
+            (&header[..], [1, 0, 0, 0], [1, 0, 1, 0]),
+            (&header, [0, 0, 1, 0], [1, 0, 1, 0]),
+            (&header, [0; 4], [0, 0, 1, 0]),
+            (&header, [0; 4], [2, 0, 2, 0]),
+            (&[], [0; 4], [1, 0, 1, 0]),
+            (&[0; 46], [0; 4], [1, 0, 1, 0]),
+        ] {
+            let archive = [&archive[..], directory, &end(disks, files, directory.len())].concat();
+            let opened = opened(&archive, 2);
+            let is_refused = matches!(opened, Err(ZipProblem::Damaged));
+            assert!(
+                is_refused,
+                "{disks:?} {files:?} {}: {opened:?}",
+                directory.len()
+            );
+        }
+    }
     #[test]
     fn two_files_with_one_name_are_refused() {
         let mut archive = archive(&["one", "two"], b"");

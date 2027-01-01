@@ -17,6 +17,7 @@ workspace = true
 
 [dependencies]
 spwk-catalogue.workspace = true
+spwk-collection.workspace = true
 spwk-document.workspace = true
 spwk-geometry.workspace = true
 spwk-ports-component.workspace = true

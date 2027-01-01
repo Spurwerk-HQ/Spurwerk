@@ -3,6 +3,8 @@
 
 //! The versions of the format.
 
+use spwk_shared_kernel::api::quoted;
+
 /// The version of a layout file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct FormatVersion(u32);
@@ -57,8 +59,8 @@ impl FormatVersion {
     }
 }
 
-/// As much of a word as a message shows of a file that may hold anything.
+/// What a message shows of a word of a file that may hold anything.
 pub(crate) fn shown(word: &str) -> String {
     const LONGEST: usize = 20;
-    word.chars().take(LONGEST).collect()
+    quoted(word, LONGEST)
 }

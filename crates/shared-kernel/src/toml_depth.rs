@@ -6,6 +6,10 @@
 //! Building, copying and dropping what a text holds takes a stack that grows with its depth, so every
 //! reader measures the depth first, without recursion. The parts of a dotted key count, because each
 //! of them is a table of its own.
+//!
+//! The parser goes on after a mistake and builds something from the rest of the text. What it takes
+//! for a key there does not follow from TOML, so from the mistake to the end of its line, or of the
+//! brackets around it, every dot and every bracket counts as one more level.
 
 /// How many tables and arrays may lie in one another in a TOML file that the program reads.
 ///
@@ -20,7 +24,8 @@ const WORD_ENDS: &[u8] = b".=,[]{} \t#\r\n";
 /// A TOML text whose tables and arrays lie deeper than [`MAX_TOML_DEPTH`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TomlTooDeep {
-    /// The line, counted from 1, that goes too deep.
+    /// The line, counted from 1, that goes too deep, or the one with the mistake after which the
+    /// depth is no longer certain.
     pub line: usize,
 }
 
@@ -37,22 +42,21 @@ fn check_depth(text: &[u8], limit: usize) -> Result<(), TomlTooDeep> {
     let mut rest = text.strip_prefix(BYTE_ORDER_MARK).unwrap_or(text);
     let mut nesting = Nesting::default();
     let mut line = 1;
-    loop {
-        let next = first_token(rest);
-        // The end of the text ends its last line.
-        let (token, length) = next.unwrap_or((Token::LineEnd, 0));
+    let mut mistake = None;
+    while let Some((token, length)) = first_token(rest) {
         nesting.pass(token);
+        mistake = nesting.mistake.map(|_| mistake.unwrap_or(line));
         if nesting.depth() > limit {
-            return Err(TomlTooDeep { line });
-        }
-        if next.is_none() {
-            return Ok(());
+            return Err(TomlTooDeep {
+                line: mistake.unwrap_or(line),
+            });
         }
         let (passed, after) = rest.split_at_checked(length).unwrap_or((rest, &[]));
         let breaks = passed.iter().copied().filter(|byte| *byte == b'\n');
         line += breaks.count();
         rest = after;
     }
+    Ok(())
 }
 
 /// What can lie around others.
@@ -62,7 +66,6 @@ enum Container {
     Table,
 }
 
-/// The parts of a text that decide about its depth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Token {
     Open(Container),
@@ -71,89 +74,204 @@ enum Token {
     Equals,
     Comma,
     LineEnd,
-    /// A word, a string, a comment or space.
-    Other,
+    Word,
+    String,
+    Space,
+    Comment,
 }
 
-/// What the scanner reads.
+/// What the scanner has just read.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Place {
-    Header,
+    /// Nothing of the next key or header.
     #[default]
-    Key,
+    Start,
+    /// The first bracket of a header.
+    Header,
+    /// A part of a key or of a header.
+    Name,
+    /// A dot after such a part.
+    NameDot,
+    /// The first of the two brackets that end the header of an array of tables.
+    HeaderEnd,
+    /// An equals sign, or nothing of the next element of an array.
     Value,
+    /// A part of a value without quotation marks.
+    Scalar,
+    /// Space after such a part; a date goes on behind it.
+    ScalarSpace,
+    /// A whole value or header.
+    End,
+}
+
+/// What is known after a mistake.
+#[derive(Clone, Copy, Debug)]
+struct Mistake {
+    /// At least the depth of everything since the mistake.
+    depth: usize,
+    /// Whether the parser may have read a header since then.
+    may_hide_header: bool,
 }
 
 /// Where the scanner is.
 #[derive(Debug, Default)]
 struct Nesting {
     place: Place,
+    /// The brackets around the current header, or 0 outside one.
+    header: usize,
     /// The depth of the table that the last header opened.
     section: usize,
     /// The depth of the innermost container.
     container: usize,
     /// The depth of what the current header or key names.
     value: usize,
-    /// The containers in brackets around the scanner, each with the depth of what is around it.
+    /// The containers in brackets around the scanner, each with the depth of what is around it. After
+    /// a mistake they hold at least those that the parser has open.
     open: Vec<(Container, usize)>,
+    mistake: Option<Mistake>,
 }
 
 impl Nesting {
     fn depth(&self) -> usize {
-        self.value.max(self.container)
+        let depth = self.value.max(self.container);
+        self.mistake.map_or(depth, |mistake| mistake.depth)
     }
 
     fn pass(&mut self, token: Token) {
-        match (token, self.place) {
-            (Token::Dot, Place::Header | Place::Key) => self.value += 1,
-            (Token::Equals, Place::Key) => self.place = Place::Value,
-            (Token::Open(container), Place::Key) if self.open.is_empty() => {
-                // A table in brackets cannot start a line, so the parser skips the bracket.
-                if container == Container::Array {
-                    self.place = Place::Header;
-                    self.value = 1;
-                }
+        if self.mistake.is_none() {
+            if let Some(place) = self.next_place(token) {
+                self.place = place;
+                return;
             }
-            (Token::Close(Container::Array), Place::Header) => self.end_header(),
-            (Token::Open(container), Place::Key | Place::Value) => {
-                self.open.push((container, self.container));
-                self.container = self.value + 1;
-                self.start_entry();
+            self.mistake = Some(Mistake {
+                depth: self.depth(),
+                may_hide_header: self.header > 0,
+            });
+        }
+        self.pass_after_mistake(token);
+    }
+
+    /// The place after `token`, or `None` where TOML does not allow it.
+    fn next_place(&mut self, token: Token) -> Option<Place> {
+        let is_in_header = self.header > 0;
+        let is_in_brackets = !self.open.is_empty();
+        Some(match (self.place, token) {
+            (Place::Start, Token::LineEnd | Token::Comment) if !is_in_header => Place::Start,
+            (Place::Start, Token::Open(Container::Array)) if !is_in_header && !is_in_brackets => {
+                self.header = 1;
+                self.value = 1;
+                Place::Header
             }
-            (Token::Close(container), _) => self.close(container),
-            (Token::Comma, Place::Key | Place::Value) => self.start_entry(),
-            (Token::LineEnd, place) if self.open.is_empty() => {
-                if place == Place::Header {
-                    self.end_header();
-                }
-                self.container = self.section;
-                self.start_entry();
+            (Place::Header, Token::Open(Container::Array)) => {
+                self.header = 2;
+                Place::Start
             }
-            _ => {}
+            (Place::Start | Place::Header, Token::Space) => Place::Start,
+            (Place::Start | Place::Header | Place::NameDot, Token::Word | Token::String)
+            | (Place::Name, Token::Space) => Place::Name,
+            (Place::Name, Token::Dot) => {
+                self.value += 1;
+                Place::NameDot
+            }
+            (Place::NameDot, Token::Space) => Place::NameDot,
+            (Place::Name, Token::Close(Container::Array)) if self.header == 2 => Place::HeaderEnd,
+            (Place::Name | Place::HeaderEnd, Token::Close(Container::Array)) if is_in_header => {
+                self.start_section(self.value)
+            }
+            (Place::Name, Token::Equals) if !is_in_header => Place::Value,
+            (Place::Value, Token::LineEnd | Token::Comment) if is_in_brackets => Place::Value,
+            (Place::Value, Token::Space) => Place::Value,
+            (Place::Value | Place::ScalarSpace, Token::Word)
+            | (Place::Scalar, Token::Word | Token::Dot) => Place::Scalar,
+            (Place::Value, Token::Open(container)) => self.open(container),
+            (Place::Start | Place::Value, Token::Close(container)) => self.close(container)?,
+            (Place::Scalar | Place::ScalarSpace, Token::Space) => Place::ScalarSpace,
+            (Place::Value, Token::String) | (Place::End, Token::Space) => Place::End,
+            (Place::Scalar | Place::ScalarSpace | Place::End, token) => self.end_value(token)?,
+            _ => return None,
+        })
+    }
+
+    /// The place after a `token` that can follow a value.
+    fn end_value(&mut self, token: Token) -> Option<Place> {
+        match token {
+            Token::LineEnd if self.open.is_empty() => {
+                self.start_section(self.section);
+                Some(Place::Start)
+            }
+            Token::LineEnd | Token::Comment => Some(Place::End),
+            Token::Comma if !self.open.is_empty() => Some(self.start_entry()),
+            Token::Close(container) => self.close(container),
+            Token::Open(_)
+            | Token::Dot
+            | Token::Equals
+            | Token::Comma
+            | Token::Word
+            | Token::String
+            | Token::Space => None,
         }
     }
 
-    fn end_header(&mut self) {
-        self.section = self.value;
-        self.container = self.value;
-        self.start_entry();
+    /// Goes to the end of a header whose table lies `depth` deep.
+    const fn start_section(&mut self, depth: usize) -> Place {
+        self.header = 0;
+        self.section = depth;
+        self.container = depth;
+        self.value = depth;
+        Place::End
+    }
+
+    fn open(&mut self, container: Container) -> Place {
+        self.open.push((container, self.container));
+        self.container = self.value + 1;
+        self.start_entry()
     }
 
     /// Goes to the next key of a table or the next element of an array.
-    fn start_entry(&mut self) {
+    fn start_entry(&mut self) -> Place {
         self.value = self.container;
-        self.place = match self.open.last() {
+        match self.open.last() {
             Some((Container::Array, _)) => Place::Value,
-            Some((Container::Table, _)) | None => Place::Key,
-        };
+            Some((Container::Table, _)) | None => Place::Start,
+        }
     }
 
-    /// Leaves the innermost container if the bracket fits; a wrong one makes the text invalid.
-    fn close(&mut self, container: Container) {
-        if let Some((_, around)) = self.open.pop_if(|(open, _)| *open == container) {
-            self.container = around;
-            self.value = around;
-            self.place = Place::Value;
+    /// Leaves the innermost container if the bracket fits.
+    fn close(&mut self, container: Container) -> Option<Place> {
+        let (_, around) = self.open.pop_if(|(open, _)| *open == container)?;
+        self.container = around;
+        self.value = around;
+        Some(Place::End)
+    }
+
+    /// Counts what may make the text deeper, until a line starts outside all brackets.
+    fn pass_after_mistake(&mut self, token: Token) {
+        let Some(mistake) = &mut self.mistake else {
+            return;
+        };
+        match token {
+            Token::Dot => mistake.depth += 1,
+            Token::Open(container) => {
+                mistake.depth += 1;
+                self.open.push((container, self.container));
+            }
+            Token::Close(container) => {
+                mistake.depth += 1;
+                self.open.pop_if(|(open, _)| *open == container);
+            }
+            Token::LineEnd if self.open.is_empty() => {
+                let hidden = mistake.may_hide_header.then_some(mistake.depth);
+                self.mistake = None;
+                self.start_section(self.section.max(hidden.unwrap_or(0)));
+                self.place = Place::Start;
+            }
+            Token::LineEnd => mistake.may_hide_header = true,
+            Token::Equals
+            | Token::Comma
+            | Token::Word
+            | Token::String
+            | Token::Space
+            | Token::Comment => {}
         }
     }
 }
@@ -170,10 +288,10 @@ fn first_token(text: &[u8]) -> Option<(Token, usize)> {
         b'=' => Token::Equals,
         b',' => Token::Comma,
         b'\r' | b'\n' => Token::LineEnd,
-        b' ' | b'\t' => Token::Other,
-        b'#' => return Some((Token::Other, length_before(text, b"\r\n"))),
-        b'"' | b'\'' => return Some((Token::Other, string_length(text, *first))),
-        _ => return Some((Token::Other, length_before(text, WORD_ENDS))),
+        b' ' | b'\t' => Token::Space,
+        b'#' => return Some((Token::Comment, length_before(text, b"\r\n"))),
+        b'"' | b'\'' => return Some((Token::String, string_length(text, *first))),
+        _ => return Some((Token::Word, length_before(text, WORD_ENDS))),
     };
     Some((token, 1))
 }
@@ -207,90 +325,4 @@ fn string_length(text: &[u8], quote: u8) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    use proptest::prelude::*;
-    use toml::de::DeTable;
-    use toml::de::DeValue;
-
-    use super::*;
-
-    /// The depth that the scanner finds.
-    fn depth(text: &str) -> usize {
-        let fits = |limit: &usize| check_depth(text.as_bytes(), *limit).is_ok();
-        (0..=text.len()).find(fits).unwrap()
-    }
-
-    /// How many tables and arrays lie in one another in `value`, with itself.
-    fn depth_of(value: &DeValue<'_>) -> usize {
-        match value {
-            DeValue::Table(table) => depth_in(table) + 1,
-            DeValue::Array(array) => {
-                let deepest = array.iter().map(|one| depth_of(one.get_ref())).max();
-                deepest.unwrap_or(0) + 1
-            }
-            DeValue::String(_)
-            | DeValue::Integer(_)
-            | DeValue::Float(_)
-            | DeValue::Boolean(_)
-            | DeValue::Datetime(_) => 0,
-        }
-    }
-
-    fn depth_in(table: &DeTable<'_>) -> usize {
-        let deepest = table.values().map(|one| depth_of(one.get_ref())).max();
-        deepest.unwrap_or(0)
-    }
-
-    #[test]
-    fn counts_every_way_to_nest() {
-        for (text, expected) in [
-            ("", 0),
-            ("a = 1\nb = 1.5", 0),
-            ("a.b.c = 1.5", 2),
-            ("\"a.b\".'c.d' = 1", 1),
-            ("[a . b]\nc.d = 1", 3),
-            ("[a.b]\n[c]\nd = 1", 2),
-            ("[[a.b]]", 2),
-            ("a = [[], [[1.0]]]", 3),
-            ("a = { b.c = { d = 1 } }\ne = 1", 3),
-            ("a = { b.c = 1, d.e.f = 1 }", 3),
-            ("a = [ { b = 1 }, # ]]] {{{\n { c = [ ] } ]", 3),
-            ("a = '[[['\nb = \"[[[\\\"[[[\"", 0),
-            ("a = '''\n[[['''''\nb = \"\"\"[\\\"\"\"[\"\"\"\"\"", 0),
-            ("\u{feff}\"a.b\" = 1", 0),
-            ("a = [1]\r\nb = [1]", 1),
-        ] {
-            assert_eq!(depth(text), expected, "{text}");
-        }
-    }
-
-    #[test]
-    fn names_the_line_that_goes_too_deep() {
-        let deepest = "[".repeat(MAX_TOML_DEPTH);
-        let text = |brackets: &str| format!("a = '''\n\n'''\nb = {brackets}");
-        assert_eq!(check_toml_depth(text(&deepest).as_bytes()), Ok(()));
-        let deeper = text(&format!("{deepest}["));
-        let too_deep = TomlTooDeep { line: 4 };
-        assert_eq!(check_toml_depth(deeper.as_bytes()), Err(too_deep));
-    }
-
-    proptest! {
-        /// What the parser builds lies at most twice as deep as the scanner says, because a header
-        /// may name an array and its last table at once. The parser also builds something from a text
-        /// that it then refuses; there, one header and one missing bracket can escape the scanner.
-        #[test]
-        fn never_overlooks_what_the_parser_builds(
-            parts in prop::collection::vec(prop::sample::select(vec![
-                "a", "b", ".", " = ", "[", "]", "[[", "]]", "{", "}", ", ", "\n", "\"", "'", "\"\"\"",
-                "'''", "\\", "#", "1", " = 1\n", ".b = {", "a = [", "\n[a.b]\n", "\n[[a.b]]\n",
-            ]), 0..24),
-        ) {
-            let text = parts.concat();
-            let (table, errors) = DeTable::parse_recoverable(&text);
-            let names = text.lines().map(|line| line.matches('.').count() + 1).max();
-            let header = if errors.is_empty() { 0 } else { names.unwrap_or(0) + 1 };
-            let expected = 2 * (depth(&text) + header);
-            prop_assert!(depth_in(table.get_ref()) <= expected, "{}", text);
-        }
-    }
-}
+mod tests;

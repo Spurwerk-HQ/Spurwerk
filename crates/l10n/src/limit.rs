@@ -15,6 +15,10 @@ pub(crate) const MAX_MESSAGES: usize = flieder_i18n::sources::ENTRIES;
 /// The largest number of bytes that a message takes in its file.
 pub(crate) const MAX_MESSAGE_BYTES: usize = flieder_i18n::sources::ENTRY_BYTES;
 
+/// The largest number of bytes that a message takes together with everything it refers to, which
+/// counts at every reference.
+pub(crate) const MAX_EXPANDED_BYTES: usize = 16 * 1024;
+
 /// How deep placeables and calls may lie in each other.
 pub(crate) const MAX_DEPTH: usize = flieder_i18n::sources::DEPTH;
 
