@@ -27,10 +27,14 @@ use spwk_theme::api::TokenFile;
 
 use crate::start_error::StartError;
 
+/// The largest number of bytes in all language packs, and in all themes, of the user.
+const MAX_PACKS_BYTES: ByteLimit = ByteLimit::new(16 * 1024 * 1024);
+
 const LANGUAGES: PackShape = PackShape {
     endings: &["toml", "ftl"],
     files: spwk_l10n::api::MAX_CATALOGUE_FILES + 1,
     file_size: ByteLimit::new(spwk_l10n::api::MAX_FILE_BYTES as u64),
+    total_size: MAX_PACKS_BYTES,
 };
 
 #[cfg(feature = "desktop")]
@@ -38,6 +42,7 @@ const THEMES: PackShape = PackShape {
     endings: &["toml"],
     files: spwk_theme::api::MAX_TOKEN_FILES + 1,
     file_size: ByteLimit::new(spwk_theme::api::MAX_FILE_BYTES as u64),
+    total_size: MAX_PACKS_BYTES,
 };
 
 /// Why a pack of the user is not used.

@@ -159,6 +159,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+    use crate::expansion;
+    use crate::limit::MAX_EXPANDED_BYTES;
+    use crate::outline;
 
     /// The names of the variables of each message, by message ID.
     fn variables(source: &PackSource<'static>) -> BTreeMap<&'static str, BTreeSet<&'static str>> {
@@ -190,6 +193,19 @@ mod tests {
             .map(|pack| pack.manifest().tag.as_str())
             .collect();
         assert_eq!(tags, ["en-GB", "de-DE"]);
+    }
+
+    #[test]
+    fn no_message_comes_near_the_largest_size() {
+        for source in SOURCES {
+            let files = source.catalogue.iter();
+            let patterns: Vec<_> = files
+                .flat_map(|file| outline::read(file.text).unwrap())
+                .collect();
+            let sizes = expansion::sizes(&patterns).into_iter();
+            let largest = sizes.map(Option::unwrap).max().unwrap();
+            assert!(largest <= MAX_EXPANDED_BYTES / 8, "{largest}");
+        }
     }
 
     #[test]

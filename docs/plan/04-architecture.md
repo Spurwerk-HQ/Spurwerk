@@ -756,11 +756,14 @@ connections of ADR-0058 rule 5.
   bound fails before anything is written (ADR-0005 rule 7).
   - A TOML file that the program reads (settings, files of the data root, manifests and token files
     of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
-    and the depth is measured before the file is parsed.
+    and the depth is measured before the file is parsed. From a mistake in the TOML to the end of its
+    line, or of the brackets around it, every dot and every bracket counts, because the parser goes on
+    there and builds more than TOML defines; a refusal then names the line of the mistake.
   - A name that a file gives and the program shows in one line has a largest length and holds no
     control character, no break of a line and no mark that changes the direction of text
     (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
-    escapes and cuts it to a length that fits.
+    escapes and cuts it to a length that fits. What the program writes to the terminal goes there in
+    one line with the same escapes, whoever wrote the message or chose the name in it.
   - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
     such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack and AnyRail plans (import),
@@ -1057,13 +1060,17 @@ languages/
   come from its own packs or its fallback languages, without `en-GB` itself, rounded down.
 - **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
   its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
-  terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
+  terminal name the pack, the file, the line and the reason. The limits: 256 packs, of which at most
+  16 MiB are read in the order of their names, 64 Fluent files
   of 512 KiB each, 20,000 messages of 8 KiB each with the terms and the repeated ones, which are
   counted before the file is parsed, placeables and calls 16 levels deep, a formatted text of 64 KiB,
   and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
   Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
-  whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
+  takes at most 16 KiB together with everything it refers to, which counts at every reference,
+  because `fluent-bundle` 0.16.0 does not limit references in the arguments of a call and the program
+  formats a text whenever it shows it. A message that is larger, leads back to itself, shows nothing,
+  has a text that is too long or cannot be formatted falls back like a missing one. A text
   shows nothing when it holds only blanks, control characters, characters with the Unicode property
   `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
 - **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is
@@ -1126,7 +1133,8 @@ themes/
   R-UI-16). A translucent colour is measured as it looks on its surface.
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
-  refused with file, line and reason when it has an error, breaks a limit (256 themes, 16 token
+  refused with file, line and reason when it has an error, breaks a limit (256 themes, of which at most
+  16 MiB are read in the order of their names, 16 token
   files of 256 KiB, the depth of §6, 4,096 values, 8 references in a row, 8 base themes, 64
   characters for an ID, a version and a name, 256 for the author and the licence) or shows a safety
   token on a surface where the value of no base theme can be read either; its author then has to
@@ -1401,7 +1409,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   interrupted save of the version file or empty folders of pre-releases counts as empty.
   `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
   bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
-  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  another, and the names of the language and the theme are single lines of at most 64 characters. The
+  place of a window has a corner within 100,000 points of the origin, a width and a height of 1 to
+  16,384 points and a scale of 0.25 to 16; a window with another place counts as a wrong value. A
   settings file that nests too deep counts as damaged: the program starts with its defaults and the
   next save keeps the old file beside the new one. A larger one stays as it is and is not read, and a
   save that would write a larger one fails and leaves the file as it is.
@@ -1589,7 +1599,7 @@ workspace with the features this table names and no others.
 | Docking | `egui_tiles` | 0.19.0 | Without default features; chosen in the docking spike (ADR-0033, O-16); MIT OR Apache-2.0; its version follows egui (0.19.0 requires `egui` ^0.38.0) |
 | Windows known folders and opening files | `windows` | 0.62.2 | Only on Windows, in `platform-native`, with the features `Storage`, `Storage_Streams` and `System`: `Launcher` opens the user guide (ADR-0063) and the links of notes (R-TRK-12) in the browser, and `UserDataPaths` names the known folder for local application data without `unsafe` of ours, which `SHGetKnownFolderPath` through `windows-sys` would need (`unsafe_code` is forbidden, §12). Already in the tree through `wgpu`, so it adds no crate. Read on 2026-12-23: MIT OR Apache-2.0, `rust-version` 1.82, no `build.rs`; `UserDataPaths` exists since Windows 10 build 16299 and returns the paths a desktop app would use ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.storage.userdatapaths)); covered by the system-bindings row of §11 |
 | Dialogs for files on Windows and macOS | `rfd` | 0.18.0 | Only on Windows and macOS, without default features, in `platform-native`; chosen by @greluc on 2026-12-25. Read on 2026-12-25: MIT, `rust-version` 1.92, no compiled native code; its `build.rs` only links AppKit. On Windows the blocking call runs on the dialog thread of `app` (§5.4), because the asynchronous one starts a thread of its own; on macOS that thread waits while the sheet runs on the main thread, which `rfd` supports once a window runs, although it recommends to start from the main thread; not yet seen on a Mac (O-74). New in the tree is `objc2-uniform-type-identifiers` 0.3.2. Not used on Linux, where it loads `libdbus` or starts `zenity`; covered by the system-bindings row of §11 |
-| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.2, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
+| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.3, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
 | Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
 | Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
