@@ -4,6 +4,7 @@
 //! The state of a track plan.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_catalogue::api::EndpointIndex;
@@ -61,11 +62,12 @@ impl TrackPlan {
             connections: BTreeMap::new(),
             layers,
         };
+        let layers = plan.layer_ids();
         for piece in pieces {
-            if plan.layer(piece.layer).is_none() {
+            if !layers.contains(&piece.layer) {
                 return Err(Refusal::UnknownLayer);
             }
-            if !piece.placement.is_finite() {
+            if !piece.is_within_reach() {
                 return Err(Refusal::OutOfRange);
             }
             plan.pieces.insert(piece.id, Arc::new(piece));
@@ -110,6 +112,10 @@ impl TrackPlan {
     #[must_use]
     pub fn layer(&self, id: ObjectId) -> Option<&Layer> {
         self.layers.iter().find(|layer| layer.id == id)
+    }
+
+    fn layer_ids(&self) -> BTreeSet<ObjectId> {
+        self.layers.iter().map(|layer| layer.id).collect()
     }
 
     /// Every connection once.
@@ -236,6 +242,11 @@ impl TrackPlan {
 
 #[cfg(test)]
 mod tests {
+    use glam::DVec2;
+    use spwk_geometry::api::FARTHEST;
+    use spwk_geometry::api::Placement;
+    use spwk_shared_kernel::api::Angle;
+
     use super::*;
     use crate::test_track::id;
     use crate::test_track::line_of;
@@ -251,5 +262,22 @@ mod tests {
         let joined = [Connection::new(end, end)];
         let read = TrackPlan::from_parts(plan.layers().to_vec(), pieces, joined);
         assert_eq!(read, Err(Refusal::UnknownEndpoint));
+    }
+
+    #[test]
+    fn nothing_beyond_reach_belongs_to_a_plan() {
+        let plan = line_of(1);
+        let far = FARTHEST.millimetres();
+        let placed_at = |x: f64| {
+            let pieces = plan.pieces().map(|piece| Piece {
+                placement: Placement::new(DVec2::new(0.0, x), Angle::ZERO),
+                ..Piece::clone(piece)
+            });
+            TrackPlan::from_parts(plan.layers().to_vec(), pieces, [])
+        };
+        assert!(placed_at(far).is_ok());
+        for x in [far + 1.0, 1e300, f64::NAN] {
+            assert_eq!(placed_at(x), Err(Refusal::OutOfRange), "{x}");
+        }
     }
 }

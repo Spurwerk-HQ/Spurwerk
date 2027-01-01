@@ -43,7 +43,7 @@ pub(crate) fn restore(window: &Window, place: &WindowPlace, zoom: f32) {
     if let Some([x, y]) = place.visible_corner(&monitors) {
         window.set_outer_position(PhysicalPosition::new(x, y));
     }
-    let [width, height] = place.fitting_size(&monitors, place.scale);
+    let [width, height] = place.fitting_size(&monitors, zoom);
     #[expect(
         clippy::let_underscore_must_use,
         reason = "the size at once, on platforms that send no event for it"

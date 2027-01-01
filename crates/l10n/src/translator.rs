@@ -84,6 +84,9 @@ fn format<'a>(
     id: MessageId,
     arguments: Option<&Arguments<'_>>,
 ) -> Option<Cow<'a, str>> {
+    if !pack.has_text(id.as_str()) {
+        return None;
+    }
     let conventions = &pack.manifest().formats;
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
     let text = pack
@@ -214,7 +217,12 @@ mod tests {
     /// A pack cannot take away the text of a control.
     #[test]
     fn a_message_without_a_usable_text_falls_back() {
-        let grown = format!("-t = {}\na = {}\n", "x".repeat(4096), "{ -t }".repeat(50));
+        let term = format!("-t = {}\n", "x".repeat(4096));
+        let grown = format!("{term}a = {}\n", "{ -t }".repeat(4));
+        let in_call = format!(
+            "{term}-s = x\na = {{ -s({}) }}\n",
+            vec!["-t"; 2000].join(",")
+        );
         for text in [
             "a = { \"  \" }\n",
             "a = { missing }\n",
@@ -224,11 +232,29 @@ mod tests {
             "a = \u{200b}\u{2060}\n",
             "a = \u{2800}\n",
             "a = { \"\\u3164\" }\n",
+            "a = { b }\nb = { a }\n",
             grown.as_str(),
+            in_call.as_str(),
         ] {
             let packs = [pack("en-GB", &[], "a = Stop\n"), pack("fr-FR", &[], text)];
             let french = Translator::new(&Languages::new(packs), "fr-FR").unwrap();
-            assert_eq!(french.text(MessageId::new("a")), "Stop", "{text}");
+            assert_eq!(french.text(MessageId::new("a")), "Stop", "{text:.40}");
         }
+    }
+
+    #[test]
+    fn a_text_that_grows_with_its_variables_falls_back() {
+        let repeated = format!("a = {}\n", "{ $name }".repeat(50));
+        let languages = Languages::new([
+            pack("en-GB", &[], "a = Stop\n"),
+            pack("fr-FR", &[], &repeated),
+        ]);
+        let french = Translator::new(&languages, "fr-FR").unwrap();
+        let text = |length| {
+            let name = "x".repeat(length);
+            french.text_with(MessageId::new("a"), &Arguments::new().text("name", &name))
+        };
+        assert_eq!(text(10).len(), 500);
+        assert_eq!(text(flieder_i18n::sources::TEXT_BYTES / 50 + 1), "Stop");
     }
 }

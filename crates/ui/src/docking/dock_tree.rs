@@ -53,6 +53,15 @@ pub(crate) struct Gap {
     pub(crate) lengths: [f32; 2],
 }
 
+impl Gap {
+    /// The size of the part before the gap, from 0 to 1 of both parts; half where both have none.
+    pub(crate) fn share(&self) -> f32 {
+        let [before, after] = self.lengths;
+        let whole = before + after;
+        if whole > 0.0 { before / whole } else { 0.5 }
+    }
+}
+
 impl DockTree {
     /// The tiles for `area` with an ID that is unique in the program.
     pub(crate) fn new(id: Id, area: &Area) -> Self {
@@ -284,6 +293,20 @@ mod tests {
             ],
         );
         assert_eq!(read(&tiles, root), Some(expected));
+    }
+
+    #[test]
+    fn a_gap_between_parts_without_a_length_lies_in_the_middle() {
+        for (lengths, share) in [([30.0, 10.0], 0.75), ([0.0, 10.0], 0.0), ([0.0, 0.0], 0.5)] {
+            let gap = Gap {
+                path: Vec::new(),
+                index: 0,
+                direction: Direction::Row,
+                rect: Rect::ZERO,
+                lengths,
+            };
+            assert_eq!(gap.share(), share, "{lengths:?}");
+        }
     }
 
     #[test]

@@ -3,6 +3,7 @@
 
 //! Reading a language pack: its manifest and its message files.
 
+use std::collections::HashSet;
 use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
@@ -17,6 +18,7 @@ use crate::direction;
 use crate::error;
 use crate::error::LanguageError;
 use crate::error::LanguageProblem;
+use crate::expansion;
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGES;
@@ -49,6 +51,8 @@ pub struct Pack {
     catalogue: Catalogue,
     /// The IDs of the messages, without the terms.
     ids: Vec<String>,
+    /// The IDs of the messages and terms that take too much work to format.
+    overgrown: HashSet<String>,
     has_right_to_left_text: bool,
 }
 
@@ -66,25 +70,31 @@ impl Pack {
         let mut ids = Vec::new();
         let mut has_right_to_left_text = direction::has_right_to_left(&manifest.native_name);
         let mut count = 0;
+        let mut patterns = Vec::new();
         for file in source.catalogue {
             if file.text.len() > MAX_FILE_BYTES {
                 return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
             }
-            let entries = outline::read(file.text)
+            let found = outline::read(file.text)
                 .map_err(|(offset, problem)| error::at(file, offset, problem))?;
-            count += entries.len();
+            let names = found.iter().map(|pattern| pattern.name);
+            let entries = names.filter(|name| name.is_value()).map(|name| name.entry);
+            count += entries.clone().count();
             if count > MAX_MESSAGES {
                 return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
             }
+            let messages = entries.filter(|id| !id.starts_with('-'));
+            ids.extend(messages.map(str::to_owned));
+            patterns.extend(found);
             let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
             has_right_to_left_text |= lines.any(direction::has_right_to_left);
-            let messages = entries.into_iter().filter(|id| !id.starts_with('-'));
-            ids.extend(messages.map(str::to_owned));
         }
+        let overgrown = expansion::overgrown(&patterns);
         Ok(Self {
             catalogue: catalogue(source, &manifest.tag)?,
             manifest,
             ids,
+            overgrown: overgrown.map(str::to_owned).collect(),
             has_right_to_left_text,
         })
     }
@@ -100,9 +110,10 @@ impl Pack {
         &self.ids
     }
 
-    /// Whether the pack has a text for the message `id`.
+    /// Whether the pack has a text for the message `id` that takes little work to format.
     pub(crate) fn has_text(&self, id: &str) -> bool {
-        !id.starts_with('-') && self.catalogue.location(id).is_some()
+        let is_message = !id.starts_with('-') && self.catalogue.location(id).is_some();
+        is_message && !self.overgrown.contains(id)
     }
 
     /// What the pack says about itself.

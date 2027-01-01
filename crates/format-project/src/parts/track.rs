@@ -25,6 +25,7 @@ use spwk_track::api::TrackPlan;
 
 use crate::parts::Invalid;
 use crate::parts::geometry::GeometryValue;
+use crate::parts::geometry::Point;
 use crate::parts::geometry::point;
 use crate::parts::geometry::vector;
 use crate::parts::values::Id;
@@ -92,7 +93,7 @@ struct PieceValue {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PlacementValue {
     /// Where the origin of the shape goes, in millimetres.
-    at: [Number; 2],
+    at: Point,
     /// The turn in radians against the clock.
     rotation: Number,
     /// Whether the shape is mirrored.

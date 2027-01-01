@@ -15,10 +15,14 @@ use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
 use spwk_catalogue::api::TrackArticle;
 use spwk_catalogue::api::Value;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::FARTHEST;
 use spwk_geometry::api::Placement;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::Length;
 use spwk_shared_kernel::api::Scale;
+use spwk_track::api::Piece;
+use spwk_track::api::TrackPlan;
 
 use super::*;
 use crate::edit_summary::EditKind;
@@ -134,12 +138,12 @@ fn third_party_data_is_only_referred_to_and_resolved_in_its_version() {
     let uses: Vec<_> = project.used_articles().cloned().collect();
     assert!(matches!(&uses[..], [ArticleUse::Referenced(_)]));
 
-    let bare = spwk_track::api::Piece {
+    let bare = Piece {
         geometry: None,
-        ..spwk_track::api::Piece::clone(project.track().pieces().next().unwrap())
+        ..Piece::clone(project.track().pieces().next().unwrap())
     };
     let layers = project.track().layers().to_vec();
-    let track = spwk_track::api::TrackPlan::from_parts(layers, [bare], []).unwrap();
+    let track = TrackPlan::from_parts(layers, [bare], []).unwrap();
     let read = Project::from_parts(ProjectSettings::default(), uses, track).unwrap();
     let mut catalogue = Catalogue::default();
     catalogue.insert(spwk_catalogue::api::Article::clone(&article(third_party(
@@ -227,4 +231,40 @@ fn a_locked_piece_is_not_removed() {
     editor.execute(lock).unwrap();
     let refused = editor.execute(Command::Remove(pieces));
     assert_eq!(refused, Err(CommandError::Track(Refusal::Locked)));
+}
+
+/// What a file can hold: parts that a plan takes again.
+fn can_be_read_again(project: &Project) -> bool {
+    let track = project.track();
+    let pieces = track.pieces().map(|piece| Piece::clone(piece));
+    let layers = track.layers().to_vec();
+    TrackPlan::from_parts(layers, pieces, track.connections()).as_ref() == Ok(track)
+}
+
+#[test]
+fn nothing_leaves_the_reach_of_a_plan() {
+    let far = FARTHEST.millimetres();
+    let curve = |from, to| Curve::between(DVec2::new(from, 0.0), DVec2::new(to, 0.0)).unwrap();
+    let free = |curve| Command::PlaceFree {
+        curves: vec![curve],
+        layer: ObjectId::FIRST,
+    };
+    let mut editor = Editor::unsaved(Project::default());
+    editor.execute(place(far - 200.0)).unwrap();
+    editor.execute(free(curve(far - 100.0, far))).unwrap();
+    let before = editor.project().clone();
+    let ids: BTreeSet<_> = before.track().pieces().map(|piece| piece.id).collect();
+    let out = |pieces| Command::Move {
+        pieces,
+        movement: Placement::new(DVec2::new(far, 0.0), Angle::ZERO),
+    };
+    let moved = Placement::new(DVec2::X, Angle::ZERO);
+    let beyond = curve(far - 100.0, far).placed(moved);
+    for command in [place(far + 1.0), free(beyond), out(ids)] {
+        let name = format!("{command:?}");
+        let refusal = editor.execute(command);
+        assert_eq!(refusal, Err(Refusal::OutOfRange.into()), "{name}");
+        assert_eq!(*editor.project(), before, "{name}");
+    }
+    assert!(can_be_read_again(editor.project()));
 }

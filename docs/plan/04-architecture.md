@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2026-12-31.
+> accepted on 2026-12-20). Last reviewed: 2027-01-01.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -802,17 +802,23 @@ connections of ADR-0058 rule 5.
   migration with tests from every earlier version; a newer file than the app supports is opened
   read-only with a clear message, never silently downgraded.
 - **Limits:** archive size, entry count, compressed and decompressed size per part and in total,
-  Zstandard window size, JSON depth and string lengths are bounded for every untrusted input;
+  Zstandard window size, JSON depth and string lengths are bounded for every untrusted input, and so
+  are the coordinates and lengths of a model: 10 km from zero, one limit in `geometry` that every
+  reader and every edit of a Project keeps. A list with a limit is counted while it is read, and an
+  unknown member is refused before its value is read, so that memory grows with what a file may hold;
   decompression runs as a stream that stops at the bound; Catalogue imports have their own limits
   (R-SEC-2). A writer never writes a file its own reader would refuse: a save that would exceed a
   bound fails before anything is written (ADR-0005 rule 7).
   - A TOML file that the program reads (settings, files of the data root, manifests and token files
     of packs) holds at most 64 tables and arrays in one another. The parts of a dotted key count,
-    and the depth is measured before the file is parsed.
+    and the depth is measured before the file is parsed. From a mistake in the TOML to the end of its
+    line, or of the brackets around it, every dot and every bracket counts, because the parser goes on
+    there and builds more than TOML defines; a refusal then names the line of the mistake.
   - A name that a file gives and the program shows in one line has a largest length and holds no
     control character, no break of a line and no mark that changes the direction of text
     (`Bidi_Control` in Unicode). A message that quotes a text of a file writes such characters as
-    escapes and cuts it to a length that fits.
+    escapes and cuts it to a length that fits. What the program writes to the terminal goes there in
+    one line with the same escapes, whoever wrote the message or chose the name in it.
   - An ID or a tag that names a folder works as a file name on every platform; Windows keeps names
     such as `con` for devices.
 - **Interchange:** XTrackCAD parameter files and layouts (import), WinTrack plans (import),
@@ -1039,13 +1045,17 @@ languages/
   come from its own packs or its fallback languages, without `en-GB` itself, rounded down.
 - **Refusal:** the program reads the user's packs at its start. A pack whose folder is not named by
   its tag, that has an error or that breaks a limit is left out as a whole; a notice and the
-  terminal name the pack, the file, the line and the reason. The limits: 256 packs, 64 Fluent files
+  terminal name the pack, the file, the line and the reason. The limits: 256 packs, of which at most
+  16 MiB are read in the order of their names, 64 Fluent files
   of 512 KiB each, 20,000 messages of 8 KiB each with the terms and the repeated ones, which are
   counted before the file is parsed, placeables and calls 16 levels deep, a formatted text of 64 KiB,
   and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
   Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
-  whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
+  takes at most 16 KiB together with everything it refers to, which counts at every reference,
+  because `fluent-bundle` 0.16.0 does not limit references in the arguments of a call and the program
+  formats a text whenever it shows it. A message that is larger, leads back to itself, shows nothing,
+  has a text that is too long or cannot be formatted falls back like a missing one. A text
   shows nothing when it holds only blanks, control characters, characters with the Unicode property
   `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
 - **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is
@@ -1134,12 +1144,13 @@ themes/
   R-UI-16). A translucent colour is measured as it looks on its surface.
 - **User themes:** the program reads the folders in `themes/` of the data root at its start, each
   named by the ID of its theme. A theme without a base inherits from the default theme. A theme is
-  refused with file, line and reason when it has an error, breaks a limit (256 themes, 512 KiB per
-  profile, 4,096 values, 8 references in a row, 8 base themes, 64 characters for an ID, a version
-  and a name, 256 for the author and the licence) or shows a safety token on a surface where the
-  value of no base theme can be read either; its author then has to set that token as well. The
-  settings show the values that a base theme gives for safety alongside all other contrast warnings
-  for the selected mode. A failing ratio that rounds to the threshold is labelled as just below it.
+  refused with file, line and reason when it has an error, breaks a limit (256 themes, of which at
+  most 16 MiB are read in the order of their names, 512 KiB per profile, the depth of §6, 4,096
+  values, 8 references in a row, 8 base themes, 64 characters for an ID, a version and a name, 256
+  for the author and the licence) or shows a safety token on a surface where the value of no base
+  theme can be read either; its author then has to set that token as well. The settings show the
+  values that a base theme gives for safety alongside all other contrast warnings for the selected
+  mode. A failing ratio that rounds to the threshold is labelled as just below it.
 - **Tools:** template export, gallery, theme check with file and line, reload, theme editor
   (R-UI-17, R-UI-18).
 - **Outside the theme:** prints and exported images use a print style; colours the user assigns in
@@ -1443,7 +1454,9 @@ Everything the app writes for a user lives under one **data root** (R-NF-14, ADR
   interrupted save of the version file or empty folders of pre-releases counts as empty.
   `settings/settings.toml` and `overrides.toml` hold at most 1 MiB, `data-root.toml` at most 4,096
   bytes, each with the depth of §6. In the settings, splits of panels lie at most 16 levels in one
-  another, and the names of the language and the theme are single lines of at most 64 characters. A
+  another, and the names of the language and the theme are single lines of at most 64 characters. The
+  place of a window has a corner within 100,000 points of the origin, a width and a height of 1 to
+  16,384 points and a scale of 0.25 to 16; a window with another place counts as a wrong value. A
   settings file that nests too deep counts as damaged: the program starts with its defaults and the
   next save keeps the old file beside the new one. A larger one stays as it is and is not read, and a
   save that would write a larger one fails and leaves the file as it is.
@@ -1621,6 +1634,12 @@ The shared signature in zvariant uses a pointer into immutable static or
 reference-counted storage. No new build scripts, native sources, destinations
 or runtime threads. Other locked packages and features stay unchanged.
 
+Updated 2027-01-01. zbus and zbus_macros move to [5.19.3](https://crates.io/crates/zbus/5.19.3),
+which fixes a deadlock of services on the bus
+([RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752.html)). Compared the
+published sources of both versions: the licence is still MIT, and there are no new dependencies,
+build scripts, native sources, `unsafe` code or destinations.
+
 Latest versions on crates.io on 2026-12-07 (pre-releases excluded where a stable line exists).
 ADR-0001, accepted on 2026-12-20, chooses Rust, `eframe`/`egui` on `wgpu` and `lyon`, and
 ADR-0033 `egui_tiles`; every other row is chosen by an accepted ADR that names it or when it is
@@ -1644,8 +1663,8 @@ workspace with the features this table names and no others.
 | Priority of the stop threads | `thread-priority` | 3.1.1 | Only with a window, in `app`, for the latch and the lanes; the choice that ADR-0011 rule 3 leaves to the milestone that builds the path. It sets `THREAD_PRIORITY_HIGHEST` on Windows, without privileges. On Linux `app` asks for one niceness after another, from -20 up to -1, and keeps the first that the kernel grants: with a raised `RLIMIT_NICE` the lowest that the limit permits, with `CAP_SYS_NICE` -20. Most systems permit no negative niceness, so there the threads keep the normal priority; the program asks for no privilege, and the fault-injection suite also runs that way (§12). On macOS it asks for the highest priority of the policy the thread has; the call succeeds, but the priority that then takes effect has not been measured on a native Mac yet (O-74). A refusal goes into the log as a warning and changes nothing else. A higher priority only shortens the wait for a processor: it replaces neither the separate path nor the 50 ms measurement on the reference hardware (O-52). Read at source on 2026-12-25: MIT, `rust-version` 1.85, no `build.rs`, no threads or connections of its own; `unsafe` only around the calls of the platform, covered by the system-bindings row of §11; every crate it depends on was in the tree already. @greluc verified the licence, the registry checksum and the platform code and kept the crate on 2026-12-25 |
 | Clock that counts sleep | `rustix` | 1.1.7 | Only with a window and only on Linux and macOS, in `app`, without default features, with `std` and `time`; chosen by @greluc on 2026-12-25. `clock_gettime` reads `CLOCK_BOOTTIME` on Linux and `CLOCK_MONOTONIC` on macOS, both of which go on while the computer sleeps, so the watchdogs of §5.4 see the whole gap; the standard library offers neither. Windows needs nothing, because its `Instant` counts sleep. Read at source on 2026-12-25: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT, `rust-version` 1.65, no compiled C, a `build.rs` that only asks the compiler what it supports, no threads or connections of its own; already in the tree through the windowing crates, covered by the system-bindings row of §11 |
 | Dialogs for files on Windows and macOS | `rfd` | 0.18.0 | Only on Windows and macOS, without default features, in `platform-native`; chosen by @greluc on 2026-12-25. Read on 2026-12-25: MIT, `rust-version` 1.92, no compiled native code; its `build.rs` only links AppKit. On Windows the blocking call runs on the dialog thread of `app` (§5.4), because the asynchronous one starts a thread of its own; on macOS that thread waits while the sheet runs on the main thread, which `rfd` supports once a window runs, although it recommends to start from the main thread; not yet seen on a Mac (O-74). New in the tree is `objc2-uniform-type-identifiers` 0.3.2. Not used on Linux, where it loads `libdbus` or starts `zenity`; covered by the system-bindings row of §11 |
-| Appearance settings on Linux | `zbus` | 5.19.2 | In `platform-native` on Linux only, use `async-io` and `blocking-api` without default features for the XDG settings portal on the session bus (§7.8, O-83). This reuses the AccessKit dependency. MIT, Rust 1.87, no C. Checked on 2026-12-29. |
-| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.2, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
+| Appearance settings on Linux | `zbus` | 5.19.3 | In `platform-native` on Linux only, use `async-io` and `blocking-api` without default features for the XDG settings portal on the session bus (§7.8, O-83). This reuses the AccessKit dependency. MIT, Rust 1.87, no C. Checked on 2026-12-29. |
+| Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.3, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
 | Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
 | Table and list | Flieder UI collections in `ui-kit` (§7.8), with existing editing and accessibility controls until the full contract passes | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |

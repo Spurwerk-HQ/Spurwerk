@@ -4,6 +4,7 @@
 //! Whole Project files.
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use spwk_ports_storage::api::Access;
 use spwk_ports_storage::api::MAX_ARCHIVE_BYTES;
@@ -300,10 +301,10 @@ fn assemble(
     );
     let has_articles = articles.is_some();
     let mut articles = articles.unwrap_or_default();
+    let listed: BTreeSet<_> = articles.iter().map(ArticleUse::id).collect();
     let plan = part(contents, newer, &mut reports, TRACK, |json| {
         let plan = parts::read_track(json, &articles)?;
-        let is_listed = |id| articles.iter().any(|article| article.id() == id);
-        if has_articles && !parts::articles_of(&plan).all(is_listed) {
+        if has_articles && !parts::articles_of(&plan).all(|id| listed.contains(&id)) {
             return Err(Invalid);
         }
         Ok(plan)

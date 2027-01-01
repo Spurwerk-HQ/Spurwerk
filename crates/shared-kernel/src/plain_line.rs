@@ -17,23 +17,30 @@ pub fn is_blank(text: &str) -> bool {
     text.chars().all(is_invisible)
 }
 
-/// `text` for a message: cut to `longest` characters and with an escape for every character that
-/// [`is_plain_line`] refuses.
+/// `text` for a message: cut to `longest` characters and [`escaped`].
 #[must_use]
 pub fn quoted(text: &str, longest: usize) -> String {
-    let mut quoted = String::new();
-    let mut letters = text.chars();
-    for letter in letters.by_ref().take(longest) {
+    let cut = text.char_indices().nth(longest).map(|(place, _)| place);
+    let Some((start, _)) = cut.and_then(|place| text.split_at_checked(place)) else {
+        return escaped(text);
+    };
+    let mut quoted = escaped(start);
+    quoted.push('…');
+    quoted
+}
+
+/// `text` in one line, with an escape for every character that [`is_plain_line`] refuses.
+#[must_use]
+pub fn escaped(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for letter in text.chars() {
         if is_disguising(letter) {
-            quoted.extend(letter.escape_unicode());
+            escaped.extend(letter.escape_unicode());
         } else {
-            quoted.push(letter);
+            escaped.push(letter);
         }
     }
-    if letters.next().is_some() {
-        quoted.push('…');
-    }
-    quoted
+    escaped
 }
 
 /// Whether `letter` changes how the text around it is shown instead of being shown itself.
@@ -121,5 +128,7 @@ mod tests {
         assert_eq!(quoted("Größe", 5), "Größe");
         assert_eq!(quoted("Größen", 5), "Größe…");
         assert_eq!(quoted("a\n\u{202e}b", 5), "a\\u{a}\\u{202e}b");
+        assert_eq!(quoted("a\nb", 2), "a\\u{a}…");
+        assert_eq!(escaped("Größe\u{1b}"), "Größe\\u{1b}");
     }
 }

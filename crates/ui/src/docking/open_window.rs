@@ -70,7 +70,7 @@ impl OpenWindow {
         let scale = context.pixels_per_point();
         Self {
             position: corner.map(|corner| corner / scale),
-            size: Vec2::from(place.fitting_size(monitors, place.scale)),
+            size: Vec2::from(place.fitting_size(monitors, context.zoom_factor())),
             corner,
             watch: PlaceWatch::new(context.input(|input| input.time)),
             screen: FullScreen::new(window.full_screen),

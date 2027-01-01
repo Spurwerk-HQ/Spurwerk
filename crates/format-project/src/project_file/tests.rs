@@ -5,7 +5,10 @@ use proptest::prelude::*;
 use spwk_testkit::api::check_storage;
 
 use super::*;
+use crate::limits::ALL_PARTS;
 use crate::sample;
+
+mod limits;
 
 const VERSION: &str = "0.1.0";
 
@@ -199,7 +202,7 @@ fn a_file_of_another_pre_release_is_refused() {
 
 #[test]
 fn contents_beyond_the_limits_are_refused_before_they_are_unpacked() {
-    let half = vec![b' '; limits::ALL_PARTS / 2];
+    let half = vec![b' '; ALL_PARTS / 2];
     let frame = frame::compress(&half).unwrap();
     let file = changed(|entries| {
         for (_, content) in entries.iter_mut().skip(1) {

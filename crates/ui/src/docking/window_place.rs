@@ -11,6 +11,9 @@ const TITLE_HEIGHT: f32 = 24.0;
 /// How much of that strip has to be on a monitor, in points.
 const VISIBLE_WIDTH: f32 = 96.0;
 const VISIBLE_HEIGHT: f32 = 12.0;
+/// The least part of a monitor's scale that a window on it can have, because Wayland reports the
+/// scale of a monitor rounded up to a whole number.
+const LEAST_SCALE: f32 = 0.5;
 
 impl WindowPlace {
     /// The outer corner at the top left, in pixels of the desktop.
@@ -43,9 +46,10 @@ impl WindowPlace {
         is_reached.then_some(across)
     }
 
-    /// The size in points of `scale` pixels, no larger than the monitor that holds most of the
-    /// window.
-    pub(crate) fn fitting_size(&self, monitors: &[Monitor], scale: f32) -> [f32; 2] {
+    /// The size in points, no larger than the monitor that holds most of the window.
+    ///
+    /// `zoom` is the size of everything in the window, 1 for the normal size.
+    pub(crate) fn fitting_size(&self, monitors: &[Monitor], zoom: f32) -> [f32; 2] {
         let reached = monitors.iter();
         let reached = reached.filter_map(|one| Some((self.reach(one)?, one)));
         let most = reached.max_by(|(one, _), (other, _)| one.total_cmp(other));
@@ -53,6 +57,7 @@ impl WindowPlace {
             return self.size;
         };
         let [width, height] = self.size;
+        let scale = self.scale.max(monitor.scale * zoom * LEAST_SCALE);
         let [widest, highest] = monitor.size.map(|length| length / scale);
         [width.min(widest), height.min(highest)]
     }
@@ -122,7 +127,21 @@ mod tests {
         let mut place = at(-1900.0, 100.0, 1.0);
         place.size = [2500.0, 900.0];
         assert_eq!(place.fitting_size(&[MAIN, LEFT], 1.0), [1920.0, 900.0]);
-        assert_eq!(place.fitting_size(&[MAIN], 2.0), [1920.0, 900.0]);
+        assert_eq!(place.fitting_size(&[MAIN], 2.0), [2500.0, 900.0]);
         assert_eq!(place.fitting_size(&[], 1.0), place.size);
+    }
+
+    #[test]
+    fn the_scale_of_the_monitor_limits_a_window_with_another_scale() {
+        let mut place = at(0.0, 0.0, 0.25);
+        place.size = [16_000.0, 16_000.0];
+        for (scale, zoom, size) in [
+            (1.0, 1.0, [7680.0, 4320.0]),
+            (2.0, 1.0, [3840.0, 2160.0]),
+            (2.0, 2.0, [1920.0, 1080.0]),
+        ] {
+            let monitor = Monitor { scale, ..MAIN };
+            assert_eq!(place.fitting_size(&[monitor], zoom), size, "{scale} {zoom}");
+        }
     }
 }

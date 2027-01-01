@@ -15,3 +15,7 @@ pub use crate::intersection::Crossing;
 pub use crate::intersection::crossings;
 pub use crate::placement::Placement;
 pub use crate::pose::Pose;
+pub use crate::reach::FARTHEST;
+pub use crate::reach::is_distance;
+pub use crate::reach::is_place;
+pub use crate::reach::is_size;

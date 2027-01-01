@@ -3,6 +3,8 @@
 
 //! The arrangements of the panels and the places of the windows in the file.
 
+use std::ops::RangeInclusive;
+
 use toml::Table;
 use toml::Value;
 
@@ -20,6 +22,12 @@ const POSITION: &str = "position";
 const SIZE: &str = "size";
 const SCALE: &str = "scale";
 
+/// The corner of a window from the origin of the desktop, in points.
+const POSITIONS: RangeInclusive<f32> = -100_000.0..=100_000.0;
+/// The width and the height of a window in points.
+const SIZES: RangeInclusive<f32> = 1.0..=16_384.0;
+/// The pixels of a point.
+const SCALES: RangeInclusive<f32> = 0.25..=16.0;
 /// How deep splits may lie in one another.
 const DEPTH_LIMIT: usize = 16;
 
@@ -207,13 +215,13 @@ impl StoredPlace {
     /// The place in `value`, or `None` when any part of it cannot be used.
     pub(crate) fn read(value: &Value) -> Option<Self> {
         let position = match value.get(POSITION) {
-            Some(position) => Some(pair(position, number)?),
+            Some(position) => Some(pair(position, |value| within(value, &POSITIONS))?),
             None => None,
         };
         Some(Self {
             position,
-            size: pair(value.get(SIZE)?, positive)?,
-            scale: positive(value.get(SCALE)?)?,
+            size: pair(value.get(SIZE)?, |value| within(value, &SIZES))?,
+            scale: within(value.get(SCALE)?, &SCALES)?,
         })
     }
 
@@ -249,6 +257,10 @@ fn number(value: &Value) -> Option<f32> {
     )]
     let number = number as f32;
     number.is_finite().then_some(number)
+}
+
+fn within(value: &Value, range: &RangeInclusive<f32>) -> Option<f32> {
+    number(value).filter(|number| range.contains(number))
 }
 
 pub(crate) fn positive(value: &Value) -> Option<f32> {
@@ -351,6 +363,35 @@ mod tests {
             "size = [640, 480]\nscale = 1\nposition = [inf, 0]",
         ] {
             assert_eq!(StoredPlace::read(&value(text)), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_place_has_a_range() {
+        let read = |[width, scale, x]: [f32; 3]| {
+            let place = StoredPlace {
+                position: Some([x, 0.0]),
+                size: [width, 480.0],
+                scale,
+            };
+            StoredPlace::read(&Value::Table(place.write())) == Some(place)
+        };
+        for within in [
+            [1.0, 0.25, -100_000.0],
+            [16_384.0, 16.0, 100_000.0],
+            [640.0, 1.5, 0.0],
+        ] {
+            assert!(read(within), "{within:?}");
+        }
+        for beyond in [
+            [0.9, 1.0, 0.0],
+            [16_385.0, 1.0, 0.0],
+            [640.0, 1e-30, 0.0],
+            [640.0, 17.0, 0.0],
+            [640.0, 1.0, 1e30],
+            [640.0, 1.0, -100_001.0],
+        ] {
+            assert!(!read(beyond), "{beyond:?}");
         }
     }
 }
