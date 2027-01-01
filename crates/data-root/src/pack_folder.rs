@@ -28,6 +28,8 @@ pub struct PackShape {
     pub files: usize,
     /// The largest number of bytes in one of them.
     pub file_size: ByteLimit,
+    /// The largest number of bytes that are read from all packs in the folder together.
+    pub total_size: ByteLimit,
 }
 
 /// The text files of a pack.
@@ -69,6 +71,9 @@ pub enum PackFolderProblem {
     /// A file holds something else than text in UTF-8.
     #[error("one of its files is no text in UTF-8")]
     NoText(#[source] Utf8Error),
+    /// The files of the packs before it leave too little of what may be read.
+    #[error("the packs hold too much together")]
+    TooLarge,
     /// The folder comes after the largest number of packs.
     #[error("there are more than {MAX_PACKS} packs")]
     TooManyPacks,
@@ -99,9 +104,10 @@ pub fn read_packs(
     let mut names = names.map_err(|error| DataRootError::new(folder, error))?;
     // The first pack too many stands for all that follow.
     names.truncate(MAX_PACKS + 1);
+    let mut left = shape.total_size.get();
     let read = |(index, name): (usize, String)| {
         let read = if index < MAX_PACKS {
-            read_pack(files, &folder.join(&name), shape)
+            read_pack(files, &folder.join(&name), shape, &mut left)
         } else {
             Err(PackFolderProblem::TooManyPacks)
         };
@@ -113,10 +119,12 @@ pub fn read_packs(
     Ok(names.into_iter().enumerate().map(read).collect())
 }
 
+/// Reads the files of a pack and takes their bytes from those that are `left`.
 fn read_pack(
     files: &dyn FileService,
     folder: &FileLocation,
     shape: &PackShape,
+    left: &mut u64,
 ) -> Result<Vec<PackFile>, PackFolderProblem> {
     let mut names = entries(folder.as_path(), Kind::File)?;
     names.retain(|name| {
@@ -127,7 +135,13 @@ fn read_pack(
         return Err(PackFolderProblem::TooManyFiles);
     }
     let read = |name: String| {
-        let content = files.read(&folder.join(&name), shape.file_size)?;
+        let is_last = *left < shape.file_size.get();
+        let limit = ByteLimit::new(shape.file_size.get().min(*left));
+        let content = match files.read(&folder.join(&name), limit) {
+            Err(FileError::TooLarge) if is_last => return Err(PackFolderProblem::TooLarge),
+            read => read?,
+        };
+        *left = left.saturating_sub(content.len() as u64);
         let text = String::from_utf8(content)
             .map_err(|error| PackFolderProblem::NoText(error.utf8_error()))?;
         Ok(PackFile { name, text })
@@ -175,6 +189,7 @@ mod tests {
         endings: &["toml", "ftl"],
         files: 2,
         file_size: ByteLimit::new(8),
+        total_size: ByteLimit::new(20),
     };
 
     fn write(folder: &TestFolder, path: &str, content: &[u8]) {
@@ -233,6 +248,36 @@ mod tests {
             Some(PackFolderProblem::TooManyFiles),
             Some(PackFolderProblem::NoText(no_text)),
             None,
+        ];
+        assert_eq!(problems, expected);
+    }
+
+    /// A refused pack counts too, because its files were read.
+    #[test]
+    fn all_packs_together_have_a_largest_size() {
+        let folder = TestFolder::new();
+        write(&folder, "a/a.ftl", b"12345678");
+        write(&folder, "b/a.ftl", b"12345678");
+        write(&folder, "b/b.ftl", b"12345");
+        write(&folder, "c/a.ftl", b"12345");
+        write(&folder, "d/a.ftl", b"1234");
+        write(&folder, "e/a.ftl", b"");
+        write(&folder, "f/a.ftl", b"1");
+        let problems = read(&folder).into_iter();
+        let problems: Vec<_> = problems.map(Result::err).collect();
+        let too_large = |name: &str| {
+            Some(PackFolderError {
+                name: name.to_owned(),
+                problem: PackFolderProblem::TooLarge,
+            })
+        };
+        let expected = [
+            None,
+            too_large("b"),
+            too_large("c"),
+            None,
+            None,
+            too_large("f"),
         ];
         assert_eq!(problems, expected);
     }
