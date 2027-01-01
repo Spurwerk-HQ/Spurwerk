@@ -18,8 +18,9 @@ const DEEPEST: u32 = 12;
 const MARGIN: f64 = 0.8;
 /// Where the fit is compared with the parallel, as shares of the part.
 ///
-/// A Bézier strays furthest from an arc at 0.21 and 0.79.
-const PROBES: [f64; 6] = [0.1, 0.21, 0.35, 0.65, 0.79, 0.9];
+/// A Bézier strays furthest from an arc at 0.21 and 0.79, and near the middle from a curve that bends
+/// to both sides.
+const PROBES: [f64; 7] = [0.1, 0.21, 0.35, 0.5, 0.65, 0.79, 0.9];
 
 /// Béziers that follow `curve` at `distance` to its left and stay within `tolerance`, both in
 /// millimetres.

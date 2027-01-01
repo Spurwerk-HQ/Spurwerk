@@ -116,11 +116,13 @@ mod tests {
         }
     }
 
-    /// The W3C checker of the CI fails on `light-dark()` whose colours are custom properties.
     #[test]
-    fn the_shared_styles_name_no_colours_by_light_dark() {
+    fn publication_tables_use_the_shared_paper_token() {
         let tokens = include_str!("../../../docs/user/assets/flieder-tokens.css");
         let flieder = include_str!("../../../docs/user/assets/flieder.css");
+        assert!(tokens.contains("--flieder-document-paper:"));
+        assert!(flieder.contains("var(--flieder-document-paper)"));
+        assert!(flieder.contains("var(--flieder-document-stripe)"));
         assert!(!tokens.contains("light-dark("));
         assert!(!flieder.contains("light-dark("));
     }

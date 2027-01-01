@@ -14,7 +14,7 @@ When greluc stands alone, leave at least one em clear on every side. Keep the sp
 lower case and product artwork. Use Flieder for the design system and Flieder UI for its
 libraries. Use `#3C1F66` for brand fields. Use the
 [mode-specific action colours](03-colour-and-themes.md#5-the-accent) from ADR-0082.
-The [handbook](https://github.com/greluc/flieder/blob/v0.11.1/brand/handbook.md) and
+The [handbook](https://github.com/greluc/flieder/blob/v0.11.3/brand/handbook.md) and
 [ADR-0072](../../adr/0072-flieder-brand-and-media.md) govern each medium. Logo swatches
 below belong to the approved files and stay independent of the interface tokens.
 
