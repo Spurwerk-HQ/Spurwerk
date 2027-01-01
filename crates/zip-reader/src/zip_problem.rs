@@ -22,8 +22,8 @@ pub enum ZipProblem {
     /// The archive holds more files than allowed.
     #[error("the archive holds too many files")]
     TooManyFiles,
-    /// A file in the archive is larger than allowed.
-    #[error("a file in the archive is too large")]
+    /// A file in the archive or its directory is larger than allowed.
+    #[error("a file in the archive or its directory is too large")]
     TooLarge,
 }
 
