@@ -4,6 +4,7 @@
 //! The layers of the plan and the values of the active one (R-TRK-10, design system 14 §2).
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use eframe::egui::ScrollArea;
@@ -219,14 +220,13 @@ const fn takes_track(layer: &Layer) -> bool {
 }
 
 fn objects_of_layers(track: &TrackPlan) -> Vec<usize> {
-    let mut counts = vec![0; track.layers().len()];
-    let place = |id| track.layers().iter().position(|layer| layer.id == id);
+    let mut counts = HashMap::new();
     for object in track.objects() {
-        if let Some(count) = place(object.layer()).and_then(|place| counts.get_mut(place)) {
-            *count += 1;
-        }
+        *counts.entry(object.layer()).or_default() += 1;
     }
-    counts
+    let layers = track.layers().iter();
+    let counts = layers.map(|layer| counts.get(&layer.id).copied().unwrap_or_default());
+    counts.collect()
 }
 
 /// Whether the layer at `place` is empty and not the last one.

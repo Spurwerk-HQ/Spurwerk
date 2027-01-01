@@ -15,6 +15,7 @@ use spwk_catalogue::api::TrackGeometry;
 use spwk_format_article::api::Degrees;
 use spwk_format_article::api::GeometryValue;
 use spwk_format_article::api::Invalid;
+use spwk_format_article::api::List;
 use spwk_format_article::api::Point;
 use spwk_format_article::api::Text;
 use spwk_format_article::api::Uuid;
@@ -48,7 +49,7 @@ use crate::parts::imported::ImportedValue;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct TrackPart {
     /// The layers, the lowest first; there is at least one.
-    layers: Vec<LayerValue>,
+    layers: List<LayerValue, { TrackPlan::MOST_LAYERS }>,
     /// The track pieces.
     pieces: Vec<PieceValue>,
     /// The pairs of joined endpoints. No endpoint is in two of them.

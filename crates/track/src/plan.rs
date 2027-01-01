@@ -73,6 +73,9 @@ impl TrackPlan {
         if layers.is_empty() {
             return Err(Refusal::UnknownLayer);
         }
+        if layers.len() > Self::MOST_LAYERS {
+            return Err(Refusal::Full);
+        }
         let mut plan = Self {
             pieces: BTreeMap::new(),
             drawings: BTreeMap::new(),
@@ -196,7 +199,13 @@ impl TrackPlan {
         self.layers.iter().find(|layer| layer.id == id)
     }
 
-    /// The IDs of all layers, for finding those of many objects.
+    /// Every layer by its ID, for finding those of many objects.
+    #[must_use]
+    pub fn layers_by_id(&self) -> BTreeMap<ObjectId, &Layer> {
+        let layers = self.layers.iter();
+        layers.map(|layer| (layer.id, layer)).collect()
+    }
+
     fn layer_ids(&self) -> BTreeSet<ObjectId> {
         self.layers.iter().map(|layer| layer.id).collect()
     }

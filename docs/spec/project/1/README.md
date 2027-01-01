@@ -183,6 +183,7 @@ A reader refuses a file beyond these limits, and a writer must not write one:
 | The curves of all ways of a shape together | 10,000 |
 | The curves of the shapes of all pieces together | 500,000 |
 | The parts of all drawing objects together | 500,000 |
+| Layers | 1,000 |
 | The title of a file | 200 characters |
 | A text | 10,000 characters |
 | The title of a Project | 200 characters |

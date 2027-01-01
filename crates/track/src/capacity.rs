@@ -3,13 +3,10 @@
 
 //! How much a plan holds.
 
-use std::sync::Arc;
-
 use crate::drawing_object::DrawingObject;
 use crate::drawing_object::DrawingShape;
 use crate::edit::Change;
 use crate::edit::Edit;
-use crate::piece::Piece;
 use crate::plan::TrackPlan;
 
 impl TrackPlan {
@@ -20,25 +17,33 @@ impl TrackPlan {
     /// curves.
     pub const MOST_DRAWN_PARTS: usize = 500_000;
 
+    /// The most layers.
+    pub const MOST_LAYERS: usize = 1_000;
+
     /// Whether the plan is within its limits after `edit`, or holds no more of anything than before
     /// it.
     #[must_use]
     pub fn has_room_for(&self, edit: &Edit) -> bool {
         let mut curves = Growth::default();
         let mut parts = Growth::default();
+        let mut layers = Growth::default();
         for change in edit.changes() {
             match change {
                 Change::Piece { before, after, .. } => {
-                    curves.add(before.as_ref(), after.as_ref(), Piece::curve_count);
+                    curves.add(before.as_ref(), after.as_ref(), |piece| piece.curve_count());
                 }
                 Change::Drawing { before, after, .. } => {
-                    parts.add(before.as_ref(), after.as_ref(), DrawingObject::part_count);
+                    parts.add(before.as_ref(), after.as_ref(), |one| one.part_count());
                 }
-                Change::Joined(_) | Change::Parted(_) | Change::Layer { .. } => {}
+                Change::Layer { before, after, .. } => {
+                    layers.add(before.as_ref(), after.as_ref(), |_| 1);
+                }
+                Change::Joined(_) | Change::Parted(_) => {}
             }
         }
         curves.fits(|| self.curve_count(), Self::MOST_CURVES)
             && parts.fits(|| self.drawn_part_count(), Self::MOST_DRAWN_PARTS)
+            && layers.fits(|| self.layers().len(), Self::MOST_LAYERS)
     }
 
     pub(crate) fn curve_count(&self) -> usize {
@@ -58,14 +63,9 @@ struct Growth {
 }
 
 impl Growth {
-    fn add<T>(
-        &mut self,
-        before: Option<&Arc<T>>,
-        after: Option<&Arc<T>>,
-        count: impl Fn(&T) -> usize,
-    ) {
-        self.gone += before.map_or(0, |object| count(object));
-        self.come += after.map_or(0, |object| count(object));
+    fn add<T>(&mut self, before: Option<&T>, after: Option<&T>, count: impl Fn(&T) -> usize) {
+        self.gone += before.map_or(0, &count);
+        self.come += after.map_or(0, &count);
     }
 
     /// Whether at most `most` are there after it, or no more than `held` before.
@@ -94,12 +94,16 @@ impl DrawingObject {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use glam::DVec2;
     use spwk_catalogue::api::TrackGeometry;
     use spwk_geometry::api::Curve;
 
     use super::*;
     use crate::drawing_path::DrawingPath;
+    use crate::layer::Layer;
+    use crate::piece::Piece;
     use crate::refusal::Refusal;
     use crate::test_track::id;
     use crate::test_track::line_of;
@@ -149,6 +153,19 @@ mod tests {
         assert!(full.has_room_for(&edit([same])));
         let gone = change(most, Some(one), None);
         assert!(full.has_room_for(&edit([gone, more])));
+    }
+
+    #[test]
+    fn a_plan_has_room_for_so_many_layers() {
+        let layer = |number: usize| Layer::new(id(number as u64), String::new());
+        let holding = |count| TrackPlan::from_parts((1..=count).map(layer).collect(), [], []);
+        let most = TrackPlan::MOST_LAYERS;
+        assert_eq!(holding(most + 1).err(), Some(Refusal::Full));
+        let full = holding(most).unwrap();
+        assert!(!full.has_room_for(&full.put_layer(layer(most + 1))));
+        let renamed = Layer::new(id(1), "Yard".to_owned());
+        assert!(full.has_room_for(&full.put_layer(renamed)));
+        assert!(full.has_room_for(&full.remove_layer(id(1)).unwrap()));
     }
 
     #[test]

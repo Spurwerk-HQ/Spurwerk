@@ -95,8 +95,9 @@ impl<'a> ShownPlan<'a> {
 
     fn add_track(&mut self, project: &'a Project) {
         let plan = project.track();
+        let layers = visible_layers(plan);
         for piece in plan.pieces() {
-            let Some(layer) = visible(plan, piece.layer) else {
+            let Some(layer) = layers.get(&piece.layer) else {
                 continue;
             };
             let curves = piece.curves();
@@ -129,8 +130,9 @@ impl<'a> ShownPlan<'a> {
     }
 
     fn add_drawings(&mut self, plan: &'a TrackPlan, notes: PlanNotes) {
+        let layers = visible_layers(plan);
         for drawing in plan.drawings() {
-            let Some(layer) = visible(plan, drawing.layer) else {
+            let Some(layer) = layers.get(&drawing.layer) else {
                 continue;
             };
             if let DrawingShape::Note(note) = &drawing.shape {
@@ -246,8 +248,10 @@ fn letters(mut place: usize) -> String {
     letters.into_iter().rev().collect()
 }
 
-fn visible(plan: &TrackPlan, layer: ObjectId) -> Option<&Layer> {
-    plan.layer(layer).filter(|layer| layer.is_visible)
+fn visible_layers(plan: &TrackPlan) -> BTreeMap<ObjectId, &Layer> {
+    let mut layers = plan.layers_by_id();
+    layers.retain(|_, layer| layer.is_visible);
+    layers
 }
 
 #[cfg(test)]
