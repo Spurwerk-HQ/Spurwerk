@@ -15,6 +15,10 @@ pub(crate) const MAX_MESSAGES: usize = 20_000;
 /// The largest number of bytes that a message takes in its file.
 pub(crate) const MAX_MESSAGE_BYTES: usize = 8 * 1024;
 
+/// The largest number of bytes that a message takes together with everything it refers to, which
+/// counts at every reference.
+pub(crate) const MAX_EXPANDED_BYTES: usize = 16 * 1024;
+
 /// The largest number of bytes in the text that comes out of a message.
 pub(crate) const MAX_TEXT_BYTES: usize = 64 * 1024;
 

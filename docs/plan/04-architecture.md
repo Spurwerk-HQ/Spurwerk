@@ -971,7 +971,10 @@ languages/
   and a manifest of 512 KiB whose tables and arrays lie at most 64 deep (§6).
   Because `fluent-syntax` 0.12.0 has no limit for nesting and panics at an escape
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
-  whose text shows nothing, is too long or cannot be formatted falls back like a missing one. A text
+  takes at most 16 KiB together with everything it refers to, which counts at every reference,
+  because `fluent-bundle` 0.16.0 does not limit references in the arguments of a call and the program
+  formats a text whenever it shows it. A message that is larger, leads back to itself, shows nothing,
+  has a text that is too long or cannot be formatted falls back like a missing one. A text
   shows nothing when it holds only blanks, control characters, characters with the Unicode property
   `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
 - **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is

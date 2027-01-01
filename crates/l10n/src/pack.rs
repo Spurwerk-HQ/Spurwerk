@@ -3,6 +3,7 @@
 
 //! Reading a language pack: its manifest and its message files.
 
+use std::collections::HashSet;
 use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
@@ -14,6 +15,7 @@ use crate::direction;
 use crate::error;
 use crate::error::LanguageError;
 use crate::error::LanguageProblem;
+use crate::expansion;
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGES;
@@ -46,6 +48,8 @@ pub struct Pack {
     bundle: FluentBundle<FluentResource>,
     /// The IDs of the messages, without the terms.
     ids: Vec<String>,
+    /// The IDs of the messages and terms that take too much work to format.
+    overgrown: HashSet<String>,
     has_right_to_left_text: bool,
 }
 
@@ -76,25 +80,34 @@ impl Pack {
             manifest,
             bundle,
             ids: Vec::new(),
+            overgrown: HashSet::new(),
         };
         let mut count = 0;
+        let mut patterns = Vec::new();
         for file in source.catalogue {
             if file.text.len() > MAX_FILE_BYTES {
                 return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
             }
-            let entries = outline::read(file.text)
+            let found = outline::read(file.text)
                 .map_err(|(offset, problem)| error::at(file, offset, problem))?;
-            count += entries.len();
+            let names = found.iter().map(|pattern| pattern.name);
+            let entries = names.filter(|name| name.is_value()).map(|name| name.entry);
+            count += entries.clone().count();
             if count > MAX_MESSAGES {
                 return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
             }
-            pack.add(file, &entries)?;
+            let messages = entries.filter(|id| !id.starts_with('-'));
+            pack.ids.extend(messages.map(str::to_owned));
+            pack.add(file)?;
+            patterns.extend(found);
         }
+        let overgrown = expansion::overgrown(&patterns);
+        pack.overgrown = overgrown.map(str::to_owned).collect();
         Ok(pack)
     }
 
-    /// Adds the messages of `file`, whose messages and terms have the IDs `entries`.
-    fn add(&mut self, file: &CatalogueFile<'_>, entries: &[&str]) -> Result<(), LanguageError> {
+    /// Adds the messages of `file`.
+    fn add(&mut self, file: &CatalogueFile<'_>) -> Result<(), LanguageError> {
         let resource = FluentResource::try_new(file.text.to_owned()).map_err(|(_, errors)| {
             let first = errors.first();
             let offset = first.map_or(0, |error| error.pos.start);
@@ -107,8 +120,6 @@ impl Pack {
         })?;
         let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
         self.has_right_to_left_text |= lines.any(direction::has_right_to_left);
-        let messages = entries.iter().filter(|id| !id.starts_with('-'));
-        self.ids.extend(messages.map(|id| (*id).to_owned()));
         Ok(())
     }
 
@@ -123,10 +134,10 @@ impl Pack {
         &self.ids
     }
 
-    /// Whether the pack has a text for the message `id`.
+    /// Whether the pack has a text for the message `id` that takes little work to format.
     pub(crate) fn has_text(&self, id: &str) -> bool {
         let message = self.bundle.get_message(id);
-        message.is_some_and(|message| message.value().is_some())
+        message.is_some_and(|message| message.value().is_some()) && !self.overgrown.contains(id)
     }
 
     /// What the pack says about itself.
