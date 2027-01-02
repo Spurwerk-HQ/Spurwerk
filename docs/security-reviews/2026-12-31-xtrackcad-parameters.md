@@ -1,6 +1,6 @@
 # Security review: xtrackcad-parameters
 
-> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-01.
+> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-02.
 
 The checklist is [`../runbook/security-review.md`](../runbook/security-review.md).
 
@@ -46,7 +46,7 @@ Paths are relative to `crates/` unless they begin with `docs/`, `fuzz/` or `.git
 |---|---|---|
 | A target feeds raw bytes into the outermost entry point and runs on the pull request | yes | `fuzz/fuzz_targets/xtrackcad.rs`; `fuzz/Cargo.toml`, `.github/workflows/fuzz.yml` |
 | The corpus holds a valid sample of each kind and every input that once failed | no | `fuzz/corpus/xtrackcad/every-line.xtp` and `every-object.xtp` hold every kind. The inputs behind findings 1 and 2 are unit tests in `limit_tests.rs`, not corpus files |
-| It ran for an hour on the reviewed commit | open | The run takes place in the CI and is entered here with its link |
+| It ran for an hour on the reviewed commit | yes | On `b36cfb0bfb9074da62bb9afa86f46ebcd787ab8cd5a8bef8445830e20704ed14`, which holds the fixes, on 2027-01-02 without a stop: [run](https://github.com/Spurwerk-HQ/Spurwerk/actions/runs/53253482432) |
 
 ### Paths and files
 
