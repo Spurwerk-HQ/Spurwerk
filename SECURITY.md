@@ -1,7 +1,7 @@
 # Security policy
 
-Spurwerk is in its planning phase: there is no code and no release yet, so no version receives
-security fixes. This policy applies to the plan now and to the code once it exists.
+Spurwerk is in early development: there is no release yet, so no version receives security fixes.
+This policy applies to the plan and to the code on the main branch.
 
 ## Reporting a vulnerability
 
@@ -32,6 +32,17 @@ next pre-release. Each release lists its fixes in the `Security` section of the 
 Every new parser and network service is reviewed for security in the milestone that builds
 it, and the review is recorded in `docs/security-reviews/`. A vulnerability found in a review
 is handled like a report: it stays a private security advisory until it is fixed.
+
+## Release key
+
+The files of a release are signed with the key in [`release-keys/`](release-keys/README.md). The
+SHA-256 fingerprint of the file `cosign.pub` is:
+
+```text
+bd0b90c2af3d50267304ac994b13a6b00287e3cccb2f62c493ddf322df161a37
+```
+
+Do not trust a file whose signature does not match this key, and report it as above.
 
 ## Scope
 

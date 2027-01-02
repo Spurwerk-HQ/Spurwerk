@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+schema = 1
+id = "dark"
+version = "1.0.0"
+mode = "dark"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[name]
+en-GB = "Dark"
+de-DE = "Dunkel"

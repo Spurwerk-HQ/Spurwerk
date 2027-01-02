@@ -1,6 +1,6 @@
 # Components: input
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-20.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
 
 Fields, choices and sliders, each in the table of [08](08-component-format.md) §1, with the
 standard tests of [10](10-components-actions.md). Sources: R-UI-8, the
@@ -33,7 +33,7 @@ All input components share these rules:
 | Platform profile | Text editing keys come from the platform through egui |
 | Text | Label and hint from Fluent; user text as typed |
 | Motion | None |
-| egui | A styled egui text edit |
+| egui | egui's text edit without its frame, in a field of our own in `ui-kit` that draws the label, the states and the error; the error symbol is drawn by `ui-kit` until the icon set of [09](09-iconography.md) is bundled |
 | Tests | Standard, plus input through an input method in the M0 spike |
 | Sources | Part 01 §7; part 03 §3.4 |
 
@@ -63,7 +63,7 @@ All input components share these rules:
 | Field | Content |
 |---|---|
 | Purpose | An option that is on or off and takes effect when its form is saved or at once in settings. Not for an immediate action (toggle button) |
-| Anatomy | Box, check mark, label |
+| Anatomy | Box, check mark, label, hint below |
 | Variants | Two states; mixed for a parent of several boxes |
 | Sizes | Box `size.icon-small` inside a target of `size.target-min`; the label is part of the target |
 | States | Unchecked, checked (`accent.fill` with the `check` symbol in `accent.on-fill`), mixed (a bar), hover, focused, disabled |
@@ -75,7 +75,7 @@ All input components share these rules:
 | Platform profile | None |
 | Text | The label states the option positively ("Show grid", not "Hide grid") |
 | Motion | None |
-| egui | A styled egui check box |
+| egui | A widget of our own in `ui-kit`: the outline stays when the box is on, so that the state does not rest on the fill alone |
 | Tests | Standard |
 | Sources | Part 02 §7 |
 
@@ -115,9 +115,9 @@ All input components share these rules:
 | Accessibility | Role `ComboBox` with expanded state; the list `ListBox`, named by the field's label, with `ListBoxOption`s; the focused option is selected, which is the current choice when the list opens |
 | Announcements | None |
 | Platform profile | None |
-| Text | Options from Fluent or from data |
+| Text | Options from Fluent or from data. The list of languages gives each language its name in itself and its completeness in percent, "Deutsch (Deutschland), 100 %" (R-L10N-6) |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | A styled egui combo box. egui 0.38.0 leaves the list unnamed, makes its options toggle buttons and sets no expanded state ([emilk/egui#9339](https://github.com/emilk/egui/issues/9339)), so `ui-kit` sets the list's name, the options' role and selected state and the field's expanded state. egui opens the list on Space or Enter but not on Alt+Down, leaves the focus on the field until Down enters the list at its first option, drops the focus when Escape closes the list, and closes the list on a choice only by pointer; `ui-kit` also opens it on Alt+Down, focuses the current choice in the frame after the list opens, closes it when Enter chooses, and returns the focus to the field. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, `ui-kit` gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. The expanded state reaches Orca only once a release maps it, but with the focus on the current choice Orca 48.1 announces the opened list as "Article List with 3 items, 24611 left" in GNOME on Wayland and on Xorg, reads only each option's name while the selected state follows the focus, and reads "Article combo box" with the choice when the list closes (O-37) |
+| egui | A widget of our own in `ui-kit`, on egui's popup layer, which shares its list with the menus; the check mark and the arrow are drawn by `ui-kit` until the icon set of [09](09-iconography.md) is bundled. Tab closes the list and leaves the focus on the field. egui 0.38.0's combo box leaves the list unnamed, makes its options toggle buttons and sets no expanded state ([emilk/egui#9339](https://github.com/emilk/egui/issues/9339)), so `ui-kit` sets the list's name, the options' role and selected state and the field's expanded state. egui opens the list on Space or Enter but not on Alt+Down, leaves the focus on the field until Down enters the list at its first option, drops the focus when Escape closes the list, and closes the list on a choice only by pointer; `ui-kit` also opens it on Alt+Down, focuses the current choice in the frame after the list opens, closes it when Enter chooses, and returns the focus to the field. On Linux, accesskit_unix 0.24.2 passes the field's value and expanded state to no AT-SPI interface ([AccessKit/accesskit#824](https://github.com/AccessKit/accesskit/issues/824)). So while the list is closed, `ui-kit` gives the field one selected `MenuListOption` child holding the choice, under an id of its own for each choice: Orca 48.1 then reads "Article combo box 24611 left" and speaks a new choice, because AccessKit reports the replaced child as a selection change. The child exists on Linux only and goes once an AccessKit release passes the value. The expanded state reaches Orca only once a release maps it, but with the focus on the current choice Orca 48.1 announces the opened list as "Article List with 3 items, 24611 left" in GNOME on Wayland and on Xorg, reads only each option's name while the selected state follows the focus, and reads "Article combo box" with the choice when the list closes (O-37) |
 | Tests | Standard, plus a tree test that on Linux the closed field has exactly one selected child with the current choice, and none while the list is open; and a keyboard test that Space, Enter and Alt+Down open the list with the focus and the selected state on the current choice, that the selected state follows the focus, and that Enter and Escape close the list with the focus on the field, Escape without changing the choice |
 | Sources | Part 02 §7; the [select-only combo box](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) of the WAI-ARIA Authoring Practices (page of 2025-08-12, read 2026-12-20): the highlighted option carries the selected state, and Escape keeps the value |
 
@@ -162,3 +162,24 @@ All input components share these rules:
 | egui | A widget of our own in `ui-kit` |
 | Tests | Standard |
 | Sources | Part 03 §3.3 |
+
+## 8. Shortcut field
+
+| Field | Content |
+|---|---|
+| Purpose | Shows the shortcut of a command and records a new one ([13](13-patterns.md) §4) |
+| Anatomy | Label with the command's name, box with the keys, error message |
+| Variants | None |
+| Sizes | As the text field |
+| States | As the text field; recording, in which the box asks for the new keys; without a shortcut the box is empty |
+| Component tokens | The `component.field.*` tokens |
+| Keyboard | Enter or Space starts recording; the next keys become the shortcut; while recording, Escape keeps the old one, Tab leaves the field, and Delete or Backspace removes the shortcut, which they also do outside recording |
+| Pointer and touch | A click starts recording |
+| Accessibility | Role `Button`; name from the label; the keys, or the request for new ones, as its value; an error as its description, with the invalid state |
+| Announcements | An error is announced politely when it appears |
+| Platform profile | The notation of shortcuts ([13](13-patterns.md) §2) |
+| Text | An error says why the keys cannot be taken and names the command that has them |
+| Motion | None |
+| egui | A widget of our own in `ui-kit` |
+| Tests | Standard, plus the refusal of the emergency-stop keys |
+| Sources | R-UI-3; [16](16-safety-controls.md) §5 |

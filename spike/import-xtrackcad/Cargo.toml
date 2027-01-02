@@ -1,8 +1,10 @@
+[workspace]
+
 [package]
 name = "spwk-spike-import-xtrackcad"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.100.1"
+rust-version = "1.101"
 license = "GPL-3.0-or-later"
 publish = false
 description = "Spike for R-IO-1, R-IO-2 and R-IO-17: XTrackCAD layouts (.xtc, .xtce) and parameter files (.xtp) read into a plan and Catalogue entries in Spurwerk's terms, as the starting point of import-xtrackcad."

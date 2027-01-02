@@ -1,0 +1,9 @@
+schema = 1
+id = "seed"
+version = "1.0.0"
+mode = "high-contrast"
+base = "dark"
+author = "Someone"
+licence = "MIT"
+[name]
+en-GB = "Seed"

@@ -1,0 +1,19 @@
+[package]
+name = "spwk-ports-storage"
+description = "The port through which the program stores what belongs in one file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 1
+kind = "port"
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Commands that a plan does not take.
+
+use spwk_geometry::api::GeometryError;
+
+/// Why a command changes nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum Refusal {
+    /// The plan has no such piece.
+    #[error("the plan has no such piece")]
+    UnknownPiece,
+    /// The plan has no such layer.
+    #[error("the plan has no such layer")]
+    UnknownLayer,
+    /// The piece has no such endpoint.
+    #[error("the piece has no such endpoint")]
+    UnknownEndpoint,
+    /// The article of the piece is missing, so its shape is not known.
+    #[error("the shape of the piece is not known")]
+    UnknownShape,
+    /// The piece or its layer is locked.
+    #[error("the piece or its layer is locked")]
+    Locked,
+    /// The endpoint is connected already.
+    #[error("the endpoint is connected already")]
+    Connected,
+    /// The endpoints do not meet within the tolerance.
+    #[error("the endpoints do not meet")]
+    Apart,
+    /// Only free and flex track can be cut or joined.
+    #[error("an article cannot be cut or joined")]
+    FixedShape,
+    /// The layer still holds pieces, or it is the last one.
+    #[error("the layer is in use")]
+    LayerInUse,
+    /// The value is infinite, undefined or out of range.
+    #[error("the value is out of range")]
+    OutOfRange,
+    /// The plan has given out every ID.
+    #[error("the plan is full")]
+    Full,
+    /// The curve cannot be made.
+    #[error(transparent)]
+    Curve(#[from] GeometryError),
+}

@@ -1,0 +1,7 @@
+---
+dialog-close = { "  " }
+a =
+    several
+    lines
+---
+b = { missing }

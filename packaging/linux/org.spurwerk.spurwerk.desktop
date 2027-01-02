@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Spurwerk
+GenericName=Model Railway Software
+GenericName[de]=Modellbahn-Software
+Comment=Plan, simulate, build and operate a model railway
+Comment[de]=Eine Modellbahn planen, simulieren, bauen und betreiben
+Exec=spurwerk
+Icon=org.spurwerk.spurwerk
+Terminal=false
+Categories=Graphics;Engineering;
+Keywords=model railway;model railroad;track plan;layout;
+Keywords[de]=Modellbahn;Modelleisenbahn;Gleisplan;Anlage;
+StartupWMClass=org.spurwerk.spurwerk

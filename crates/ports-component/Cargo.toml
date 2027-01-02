@@ -1,0 +1,19 @@
+[package]
+name = "spwk-ports-component"
+description = "What every component behind an extension point declares about itself."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 1
+kind = "port"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-shared-kernel.workspace = true

@@ -1,0 +1,10 @@
+<h1>Signaturschlüssel</h1>
+<p>Neben jeder Datei einer Veröffentlichung liegt ihre Signatur. Sie heißt wie die Datei mit der Endung
+<code>.sigstore.json</code>. Dieser öffentliche Schlüssel gehört dazu:</p>
+<pre>@KEY@</pre>
+<p>Prüfe eine Datei mit <a href="https://github.com/sigstore/cosign">Cosign</a>. Speichere den Schlüssel
+als <code>cosign.pub</code> und setze den Namen deiner Datei für <code>DATEI</code> ein:</p>
+<pre>cosign verify-blob --key cosign.pub --bundle DATEI.sigstore.json DATEI</pre>
+<p>Vergleiche den Schlüssel mit dem im
+<a href="https://github.com/Spurwerk-HQ/Spurwerk/tree/main/release-keys">Repository</a>. Wenn sie sich
+unterscheiden, traue der Datei nicht.</p>

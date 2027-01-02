@@ -1,0 +1,12 @@
+tag = "de-AT"
+native-name = "Deutsch"
+english-name = "German"
+fallback = ["de-DE"]
+version = "1.0.0"
+licence = "MIT"
+[formats]
+decimal-separator = ","
+group-separator = " "
+date = "dd.MM.yyyy"
+---
+a = b

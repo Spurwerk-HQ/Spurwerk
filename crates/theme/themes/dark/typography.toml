@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# Sizes and line heights are in device-independent pixels at a UI scale of 100 %.
+
+[type]
+# Supporting text, the status bar and hints.
+caption = { face = "sans", weight = 400, size = 12, line-height = 16 }
+# Column headers and small group labels.
+caption-strong = { face = "sans", weight = 600, size = 12, line-height = 16 }
+# Controls, lists, values and messages.
+body = { face = "sans", weight = 400, size = 14, line-height = 20 }
+# Group headings in panels, and emphasis.
+body-strong = { face = "sans", weight = 600, size = 14, line-height = 20 }
+# Section headings in dialogs and pages.
+subtitle = { face = "sans", weight = 600, size = 16, line-height = 24 }
+# Titles of windows, dialogs and pages.
+title = { face = "sans", weight = 600, size = 20, line-height = 28 }
+# Numbers beside `type.body` text.
+number = { face = "mono", weight = 400, size = 14, line-height = 20 }
+# Numbers beside `type.caption` text.
+number-caption = { face = "mono", weight = 400, size = 12, line-height = 16 }
+# Labels of the emergency-stop and track-power controls.
+safety = { face = "sans", weight = 600, size = 20, line-height = 28 }
+# The speed readout of a throttle.
+speed = { face = "mono", weight = 600, size = 32, line-height = 40 }

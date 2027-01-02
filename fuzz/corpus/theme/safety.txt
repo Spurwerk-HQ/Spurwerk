@@ -1,0 +1,8 @@
+---
+---
+[component.track-power]
+fill-rest = "#101010"
+label-rest = "#111111"
+symbol-on = "status.success"
+---
+---

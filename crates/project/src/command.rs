@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What can be done to a Project.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use spwk_catalogue::api::Article;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Placement;
+use spwk_shared_kernel::api::ObjectId;
+use spwk_track::api::EndpointRef;
+use spwk_track::api::Layer;
+use spwk_track::api::NewPiece;
+use spwk_track::api::Refusal;
+
+use crate::settings::ProjectSettings;
+
+/// One edit of a Project, which is undone as one.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum Command {
+    /// Changes the settings of the Project.
+    ChangeSettings(ProjectSettings),
+    /// Places a piece of an article.
+    PlaceArticle {
+        /// The article.
+        article: Arc<Article>,
+        /// Where it goes.
+        placement: Placement,
+        /// The layer it goes on.
+        layer: ObjectId,
+    },
+    /// Places track of no article, one piece per curve.
+    PlaceFree {
+        /// The curves.
+        curves: Vec<Curve>,
+        /// The layer they go on.
+        layer: ObjectId,
+    },
+    /// Places many pieces at once, as an import does.
+    PlaceMany {
+        /// The articles that the pieces use.
+        articles: Vec<Arc<Article>>,
+        /// The pieces.
+        pieces: Vec<NewPiece>,
+    },
+    /// Takes pieces away.
+    Remove(BTreeSet<ObjectId>),
+    /// Moves, turns or mirrors pieces together.
+    Move {
+        /// The pieces.
+        pieces: BTreeSet<ObjectId>,
+        /// The movement of the plan that they follow.
+        movement: Placement,
+    },
+    /// Joins two endpoints that meet.
+    Connect(EndpointRef, EndpointRef),
+    /// Parts the two endpoints that are joined here.
+    Disconnect(EndpointRef),
+    /// Closes the gap between two endpoints with free track.
+    Bridge(EndpointRef, EndpointRef),
+    /// Cuts a piece at the place nearest to a point in millimetres.
+    Split {
+        /// The piece.
+        piece: ObjectId,
+        /// The point.
+        point: (f64, f64),
+    },
+    /// Makes one piece of the two that are joined here.
+    Merge(EndpointRef),
+    /// Locks pieces or releases them.
+    SetLocked {
+        /// The pieces.
+        pieces: BTreeSet<ObjectId>,
+        /// Whether they are locked afterwards.
+        is_locked: bool,
+    },
+    /// Moves pieces to another layer.
+    MoveToLayer {
+        /// The pieces.
+        pieces: BTreeSet<ObjectId>,
+        /// The layer.
+        layer: ObjectId,
+    },
+    /// Adds a layer with this name.
+    AddLayer(String),
+    /// Changes a layer.
+    ChangeLayer(Layer),
+    /// Takes an empty layer away.
+    RemoveLayer(ObjectId),
+}
+
+/// Why a command changes nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum CommandError {
+    /// The track plan refuses it.
+    #[error(transparent)]
+    Track(#[from] Refusal),
+}

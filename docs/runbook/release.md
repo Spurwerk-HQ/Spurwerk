@@ -1,6 +1,6 @@
 # Release checklist
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 How a pre-release and a release are made and checked (O-70, R-SEC-6, R-SEC-12). A pre-release
 closes every accepted milestone; release 1.0 closes M9 ([05](../plan/05-roadmap.md) §2, M9).
@@ -38,7 +38,7 @@ exist yet is written down as "not yet built" with its milestone, never ticked.
 | ☐ | The version stands in the workspace manifest and `Cargo.lock` | `cargo run --locked --package spwk-app --bin spurwerk-headless` prints it | M0b |
 | ☐ | The fragments are folded into `CHANGELOG.md` with `cargo xtask changelog <version>`; the link references follow O-70 | `changelog.d/` holds only its README; every link of the new section opens | M0b |
 | ☐ | Benchmarks of every performance target built so far run on the reference hardware in the [reference profile](reference-profile.md), three runs each | Every run meets its target, and no median is more than 10 % worse than the last recorded result, unless @greluc accepts it with the result | M0b |
-| ☐ | The emergency-stop suite runs on the reference hardware | Every scenario stays within 50 ms (R-SAFE-11, O-45); the result is recorded | M0c |
+| ☐ | The emergency-stop suite runs on the reference hardware | Every scenario stays within 50 ms (R-SAFE-11, O-45); the result is recorded | M4 |
 | ☐ | Every new parser and network service has its [security review](security-review.md) | A record in `docs/security-reviews/` names it; no vulnerability is open | M0b |
 | ☐ | The minimum versions are re-checked at the vendors (O-40) | The dates in 03 §4.17 are of this release; a version without security updates is raised | M0b |
 | ☐ | The user guide covers the new workflows in English and German | The guide's checks pass and no German entry is missing or fuzzy | M1a |
@@ -51,9 +51,12 @@ exist yet is written down as "not yet built" with its milestone, never ticked.
 | ☐ | The release workflow builds and packages every target | Every job is green, and its first step accepted the tag as `v<version>` | M0b |
 | ☐ | The second build on another hosted image gives the same bytes (O-51) | The comparison job reports no difference; a mismatch stops the release | M0b |
 | ☐ | Every package passes install, update, uninstall and leftover checks (ADR-0015) | The job of each platform, architecture and format is green | M0b |
-| ☐ | @greluc approves the run of the `release` environment after the points above | The signing job ran once, for this tag | M0b |
+| ☐ | @greluc approves the run of the `release` environment after the points above, for the signing and the scan at once | The signing job ran once, for this tag | M0b |
 
 ### After signing, before publishing
+
+The workflow leaves a draft of the release with every file and the notes. @greluc publishes it after
+these points.
 
 | | Step | How its result is checked | From |
 |---|---|---|---|
@@ -70,7 +73,7 @@ exist yet is written down as "not yet built" with its milestone, never ticked.
 | | Step | How its result is checked | From |
 |---|---|---|---|
 | ☐ | One package per platform is downloaded from the release page and started | The window opens and shows the released version | M0b |
-| ☐ | The specifications, schemas and the user guide stand under their versioned paths (ADR-0016) | Each address of `https://spurwerk.org/` in the release notes opens | M0b |
+| ☐ | The specifications, schemas and the user guide stand under their versioned paths (ADR-0016) | The workflow `Website` is green, the addresses of `https://spurwerk.org/` in the release notes open, and the checks of the [website](website.md) pass | M0b |
 | ☐ | A new pull request restores `[Unreleased]` in `CHANGELOG.md` | Its link compares the new tag with `HEAD` | M0b |
 
 A pre-release is published as a GitHub pre-release, a product of its own with its own data folder

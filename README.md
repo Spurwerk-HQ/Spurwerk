@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-> Planning phase: there is no code and no release yet. Short form: SPWK.
+> Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's
 whole life in one tool:
@@ -37,8 +37,8 @@ off by default. The local Collection works independently of Depot. See the
 
 **Platforms (planned):** the desktop application runs natively on Windows and Linux (x86-64 and
 arm64) and on macOS on Apple Silicon, installed or, on Windows and Linux, as a portable version;
-on Windows as an MSI or a ZIP, on macOS as a DMG, on Linux as a Flatpak, an AppImage, a DEB
-package or an RPM package. The minimum versions are Windows 11 24H2, macOS 26,
+on Windows as an MSI or a ZIP, on macOS as a ZIP with the app, on Linux as a Flatpak, an
+AppImage, a DEB package or an RPM package. The minimum versions are Windows 11 24H2, macOS 26,
 Debian 13, Ubuntu 26.04, Red Hat Enterprise Linux 10 and Rocky Linux 10.
 It keeps everything it stores in one folder, so updates take over all settings and data, and
 uninstalling can leave nothing behind. Undo and redo, a configurable autosave and backups of all
@@ -49,7 +49,8 @@ Podman.
 
 ## Status
 
-The project is being planned. Start with [`docs/README.md`](docs/README.md):
+The plan is written and its first milestone, M0, is being built. `cargo run --locked` starts what
+exists so far. Start with [`docs/README.md`](docs/README.md):
 
 - [`docs/plan/00-initial-plan.de.md`](docs/plan/00-initial-plan.de.md) — the initial plan (German)
 - [`docs/plan/01-review.md`](docs/plan/01-review.md) — its review
@@ -67,7 +68,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [Contributor License Agreement](CL
 ## Licence
 
 Licensed under the [GNU General Public License, version 3 or any later version](LICENSE.md)
-(`GPL-3.0-or-later`, ADR-0004). The project's own Catalogue data, published as the open article
-database, will be licensed under the Open Database License (ODbL, ADR-0028 rule 7). Track
-libraries, decoder definitions and other data of third-party tools are not part of this repository
-and keep their own licences.
+(`GPL-3.0-or-later`, ADR-0004), except where a part states another licence. The project's
+own Catalogue data, published as the open article database, will be licensed under the Open Database
+License (ODbL, ADR-0028 rule 7). Track libraries, decoder definitions and other data of third-party
+tools are not part of this repository and keep their own licences.

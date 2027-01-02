@@ -1,0 +1,24 @@
+schema = 1
+language = "de-AT"
+theme = "high-contrast-dark"
+scale = 125
+floating-notice = true
+xwayland = false
+window = { position = [-8.5, 0], size = [1280, 800.5], scale = 1.25 }
+full-screen = { index = 1, size = [2560, 1440], refresh-rate = 59.94 }
+of-a-later-version = 2026-12-26T12:00:00Z
+
+[shortcuts]
+settings = "Primary+K"
+quit = ""
+
+[arrangements.plan.main]
+row = [
+  { share = 1, panels = ["properties", "layers"], active = "layers" },
+  { share = 2.5, column = [{ share = 1, panels = ["canvas"] }, { share = 1, panels = [] }] },
+]
+
+[[arrangements.plan.floating]]
+panels = ["messages"]
+size = [640, 480]
+scale = 1

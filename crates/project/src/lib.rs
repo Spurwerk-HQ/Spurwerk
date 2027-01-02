@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! One layout with everything planned for it, and the history of its edits (04 §4.5).
+
+pub mod api;
+
+mod article_use;
+mod command;
+mod edit_summary;
+mod editor;
+mod project;
+mod settings;

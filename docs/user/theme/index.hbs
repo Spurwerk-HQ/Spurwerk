@@ -1,0 +1,52 @@
+{{!-- SPDX-License-Identifier: GPL-3.0-or-later --}}
+{{!-- SPDX-FileCopyrightText: The Spurwerk contributors --}}
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{chapter_title}} – {{#if (eq language "de")}}Spurwerk-Handbuch{{else}}Spurwerk user guide{{/if}}</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/guide.css">
+<script src="../assets/guide.js" defer></script>
+<script src="searchindex.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#guide-content">{{#if (eq language "de")}}Zum Inhalt springen{{else}}Skip to the content{{/if}}</a>
+<header class="bar">
+<a class="guide-title" href="index.html">{{#if (eq language "de")}}Spurwerk-Handbuch{{else}}Spurwerk user guide{{/if}}</a>
+<button type="button" id="guide-contents-toggle" aria-expanded="true" aria-controls="guide-contents" hidden>{{#if (eq language "de")}}Kapitel{{else}}Chapters{{/if}}</button>
+<form id="guide-search" role="search" hidden>
+<label for="guide-search-text">{{#if (eq language "de")}}Suchen{{else}}Search{{/if}}</label>
+<input type="search" id="guide-search-text" autocomplete="off">
+</form>
+{{#if (eq language "de")}}
+<a id="guide-other-language" class="other-language" href="../en-GB/index.html" lang="en-GB" hreflang="en-GB">English</a>
+{{else}}
+<a id="guide-other-language" class="other-language" href="../de/index.html" lang="de" hreflang="de">Deutsch</a>
+{{/if}}
+</header>
+<div class="page">
+<nav id="guide-contents" aria-label="{{#if (eq language "de")}}Kapitel{{else}}Chapters{{/if}}">
+{{#toc}}{{/toc}}
+</nav>
+<main id="guide-content" tabindex="-1">
+<section id="guide-search-results" aria-labelledby="guide-search-heading" hidden>
+<h2 id="guide-search-heading">{{#if (eq language "de")}}Suchergebnisse{{else}}Search results{{/if}}</h2>
+<p id="guide-search-none" hidden>{{#if (eq language "de")}}Kein Abschnitt enthält alle diese Wörter.{{else}}No section contains all of these words.{{/if}}</p>
+<ul id="guide-search-list"></ul>
+</section>
+<p id="guide-search-status" class="for-screen-readers" role="status"{{#if (eq language "de")}} data-count="Gefundene Abschnitte:"{{else}} data-count="Sections found:"{{/if}}></p>
+<article id="guide-chapter">
+{{{content}}}
+</article>
+<nav class="neighbours" aria-label="{{#if (eq language "de")}}Vorheriges und nächstes Kapitel{{else}}Previous and next chapter{{/if}}">
+{{#if previous}}<a rel="prev" href="{{previous.link}}">{{#if (eq ../language "de")}}Zurück: {{else}}Previous: {{/if}}{{previous.title}}</a>{{/if}}
+{{#if next}}<a rel="next" href="{{next.link}}">{{#if (eq ../language "de")}}Weiter: {{else}}Next: {{/if}}{{next.title}}</a>{{/if}}
+</nav>
+<footer class="version">{{#if (eq language "de")}}Dieses Handbuch gehört zu {{book_title}}.{{else}}This guide is for {{book_title}}.{{/if}}</footer>
+</main>
+</div>
+</body>
+</html>

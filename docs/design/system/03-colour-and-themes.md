@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-10.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -137,11 +137,31 @@ The accent is the deep violet `#3C1F66` in every theme (decided by @greluc on 20
   lighter red with a dark label looks pale. The control's size, place, symbol and shortcut are in
   [16](16-safety-controls.md).
 - **Track power** is shown by symbol and label, never by red or green alone (synthesis §2.3): off
-  uses the warning symbol and `status.warning`, on a neutral symbol.
+  uses the warning symbol and `status.warning`, on a neutral symbol. The control has tokens of its
+  own, `component.track-power.*` ([16](16-safety-controls.md) §4), so that it stays legible when a
+  theme hides the text or the surfaces they refer to.
 - **Short circuit** uses `status.error` and `control-panel.short-circuit` with its symbol, and is
   announced at once ([16](16-safety-controls.md) §8).
 - These are safety tokens under R-UI-16 and ADR-0010 rule 7: a user theme cannot push them below
   their minimum.
+- **Opposite states look different.** The distance of their colours in Oklab, measured as they show on
+  `canvas.background` or, for a status, on `surface.panel`, has a minimum in every theme. It is a
+  measure for the colours alone; pattern, width, shape and symbol still tell the states apart
+  (R-UI-5). Oklab runs from 0 for the same colour to 1 from black to white.
+
+| Pair | Least distance | Dark | Light | Dimmed | HC dark | HC light |
+|---|---|---|---|---|---|---|
+| `control-panel.occupied` and `control-panel.track-free` | 0.2 | 0.46 | 0.65 | 0.34 | 0.29 | 0.48 |
+| `control-panel.signal-stop` and `control-panel.signal-proceed` | 0.2 | 0.30 | 0.27 | 0.26 | 0.33 | 0.25 |
+| `status.error` and `status.success` | 0.2 | 0.30 | 0.27 | 0.26 | 0.33 | 0.25 |
+| `status.error-text` and `status.success-text` | 0.2 | 0.23 | 0.25 | 0.22 | 0.28 | 0.23 |
+| `control-panel.unknown` and `control-panel.track-free` | 0.1 | 0.25 | 0.13 | 0.21 | 0.23 | 0.10 |
+| `control-panel.short-circuit` and `control-panel.track-free` | 0.1 | 0.21 | 0.22 | 0.19 | 0.18 | 0.17 |
+| `control-panel.signal-stop` and `control-panel.signal-caution` | 0.1 | 0.20 | 0.15 | 0.17 | 0.25 | 0.13 |
+| `control-panel.signal-caution` and `control-panel.signal-proceed` | 0.1 | 0.18 | 0.17 | 0.16 | 0.17 | 0.12 |
+| `status.warning` and `status.success` | 0.1 | 0.18 | 0.17 | 0.16 | 0.17 | 0.12 |
+
+Measured on 2026-12-26 with the values of §10 and rounded down to two decimals.
 
 ## 8. Control-panel states
 
@@ -236,7 +256,10 @@ the 3D view carries no information of its own ([14](14-plan-canvas.md) §7).
 
 Every declared pair of version 1 ([02](02-design-tokens.md) §4), measured on 2026-12-09 with the
 relative luminance and contrast ratio of WCAG 2.2 and rounded down to one decimal. Every pair
-meets its minimum.
+meets its minimum. Added 2026-12-23: `border.control`, `selection.indicator` and `status.error` on
+`surface.raised`, which menus and dialogs use. Added 2026-12-26: the pairs of the track-power control. Its
+yellow symbol has no minimum on the fill that shows only while the control is pressed, because the
+value of Light, 2.8, is below 3.
 
 | Foreground | Background | Minimum | Dark | Light | Dimmed | HC dark | HC light |
 |---|---|---|---|---|---|---|---|
@@ -267,15 +290,18 @@ meets its minimum.
 | `status.success-text` | `surface.panel` | 4.5 (HC 7) | 9.4 | 6.0 | 7.6 | 12.7 | 8.0 |
 | `safety.stop-on-fill` | `safety.stop-fill` | 4.5 (HC 7) | 5.0 | 5.0 | 5.0 | 7.8 | 7.3 |
 | `border.control` | `surface.panel` | 3 | 3.8 | 3.7 | 3.2 | 21.0 | 21.0 |
+| `border.control` | `surface.raised` | 3 | 3.4 | 4.0 | 3.0 | 21.0 | 21.0 |
 | `border.control` | `surface.sunken` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
 | `accent.edge` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 13.2 |
 | `accent.edge` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 13.2 |
 | `selection.indicator` | `surface.panel` | 3 | 3.8 | 12.4 | 3.6 | 21.0 | 21.0 |
+| `selection.indicator` | `surface.raised` | 3 | 3.4 | 13.2 | 3.4 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `surface.panel` | 3 | 16.5 | 12.4 | 11.5 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `surface.raised` | 3 | 14.6 | 13.2 | 10.8 | 21.0 | 21.0 |
 | `focus.ring` or `focus.inner` | `accent.fill` | 3 | 13.2 | 13.2 | 8.2 | 13.2 | 13.2 |
 | `focus.ring` or `focus.inner` | `selection.fill` | 3 | 13.2 | 10.2 | 8.2 | 13.2 | 13.2 |
 | `status.error` | `surface.panel` | 3 | 4.2 | 5.0 | 3.8 | 7.5 | 7.7 |
+| `status.error` | `surface.raised` | 3 | 3.7 | 5.3 | 3.6 | 7.5 | 7.7 |
 | `status.warning` | `surface.panel` | 3 | 7.0 | 3.4 | 5.9 | 14.5 | 8.4 |
 | `status.success` | `surface.panel` | 3 | 5.1 | 4.2 | 4.4 | 12.7 | 8.0 |
 | `safety.stop-fill` | `surface.panel` | 3 | 3.2 | 4.7 | 3.6 | 7.8 | 7.3 |
@@ -293,6 +319,14 @@ meets its minimum.
 | `control-panel.signal-stop` | `canvas.background` | 3 | 4.6 | 5.1 | 3.9 | 7.5 | 7.7 |
 | `control-panel.signal-proceed` | `canvas.background` | 3 | 5.7 | 4.3 | 4.5 | 12.7 | 8.0 |
 | `control-panel.signal-caution` | `canvas.background` | 3 | 7.8 | 3.4 | 6.0 | 14.5 | 8.4 |
+| `component.track-power.label-rest` and `component.track-power.symbol-on` | `component.track-power.fill-rest` | 4.5 (HC 7) | 15.3 | 17.0 | 10.3 | 21.0 | 21.0 |
+| `component.track-power.label-rest` and `component.track-power.symbol-on` | `component.track-power.fill-hover` | 4.5 (HC 7) | 10.7 | 14.9 | 8.6 | 18.4 | 17.6 |
+| `component.track-power.label-rest` and `component.track-power.symbol-on` | `component.track-power.fill-pressed` | 4.5 (HC 7) | 9.3 | 13.5 | 8.0 | 16.4 | 15.3 |
+| `component.track-power.symbol-off` | `component.track-power.fill-rest` | 3 | 7.9 | 3.6 | 6.2 | 14.5 | 8.4 |
+| `component.track-power.symbol-off` | `component.track-power.fill-hover` | 3 | 5.5 | 3.1 | 5.2 | 12.7 | 7.1 |
+| `component.track-power.symbol-off` | `component.track-power.fill-pressed` | none | 4.8 | 2.8 | 4.8 | 11.4 | 6.1 |
+| `component.track-power.border-rest` | `component.track-power.fill-rest` | 3 | 4.3 | 4.0 | 3.4 | 21.0 | 21.0 |
+| `component.track-power.border-rest` | `surface.panel` | 3 | 3.8 | 3.7 | 3.2 | 21.0 | 21.0 |
 | `control-panel.route` | `control-panel.track-free` | none | 2.4 | 2.2 | 2.3 | 2.6 | 3.2 |
 | `control-panel.occupied` | `control-panel.route` | none | 2.0 | 2.9 | 1.5 | 1.0 | 1.0 |
 | `canvas.polarity-a` | `canvas.polarity-b` | none | 1.0 | 1.0 | 1.0 | 1.3 | 1.0 |

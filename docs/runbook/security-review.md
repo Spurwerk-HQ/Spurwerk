@@ -72,7 +72,7 @@ finding, or "does not apply" with the reason.
 - A refused input leaves nothing changed: no half-written file, no open connection, no changed
   Project. *Check: a test compares the state before and after.*
 - No input ends in a panic, and a failure of the part never delays or blocks the emergency stop.
-  *Check: the fault-injection suite passes with the part under load (from M0c).*
+  *Check: the fault-injection suite passes with the part under load (once the stop path exists).*
 
 ### Network services and connections
 
