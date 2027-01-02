@@ -1857,6 +1857,9 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   programs in the Rocky Linux 10 container pinned by digest, and gitleaks, actionlint and zizmor in
   fixed versions with checked checksums. gitleaks searches the history of the commit under test,
   because the branch `spike/sha256-ci-tools` holds a throwaway key as its positive control (O-63).
+  The five runners restore the built dependencies with `Swatinem/rust-cache`, pinned by full commit
+  SHA (O-12). Only a run on `main` saves them, so no pull request changes what another one restores,
+  and release builds never use them.
 - `cargo xtask changelog <version>` folds the fragments into `CHANGELOG.md` at a release
   ([`changelog.d/README.md`](../../changelog.d/README.md)).
 - **Workspace lints** (checked against Rust 1.100.1 and Clippy 0.1.100 on 2026-12-09, and against

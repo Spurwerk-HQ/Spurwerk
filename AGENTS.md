@@ -231,8 +231,8 @@ already bind:
   artefacts with an SBOM per package and GitHub artifact attestations (R-SEC-6, ADR-0035), the
   pinned packaging tools of ADR-0035 and the RPM checks of ADR-0037, and veraPDF's container
   image, pinned by digest, for the PDF conformance check only (ADR-0034), and `cargo-llvm-cov`, run by
-  hand for the coverage of a crate; no `cargo-vet`, no
-  vendoring, no operating-system code signing (O-11).
+  hand for the coverage of a crate, and `Swatinem/rust-cache`, saved only on `main` and never used
+  for a release; no `cargo-vet`, no vendoring, no operating-system code signing (O-11).
 - No automatic download of code, no auto-update, no telemetry. Extensions install only on the
   user's action, from a file the user chose or an index the user added (O-30).
 

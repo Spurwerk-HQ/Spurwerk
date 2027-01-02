@@ -37,7 +37,8 @@ Check the tree and plan to distinguish tools in use from candidates.
 ## Development environments and CI
 
 The owner approved these practices on 17 December 2026, the day on which the linked upstream
-guidance was checked, and the SHA setting and coverage on 2 January 2027. Apply build checks when the workspace and CI are introduced.
+guidance was checked, and the SHA setting, coverage and the build cache on 2 January 2027. Apply
+build checks when the workspace and CI are introduced.
 
 - **Rust and Cargo.** When the pinned compiler is newer than the declared
   [minimum Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html),
@@ -54,7 +55,7 @@ guidance was checked, and the SHA setting and coverage on 2 January 2027. Apply 
   unreviewed PR code, scripts or artefacts in a privileged context, including
   [pull_request_target and workflow_run](https://docs.github.com/en/actions/reference/security/secure-use).
   The repository's settings refuse an Action without a full commit SHA, also one that another
-  Action calls.
+  Action calls. A build cache is saved only by a run on `main` and never reaches a release build.
 - **Coverage.** `cargo llvm-cov -p <crate>` shows which lines of a crate of layers 0 to 2 its
   own tests do not reach, as the [security review](runbook/security-review.md) asks for parsers. It is run by hand
   (`cargo install --locked cargo-llvm-cov` and `rustup component add llvm-tools`). There is no
