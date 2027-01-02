@@ -95,7 +95,7 @@ pub(super) struct Ways {
     pub(super) confirmed: Arc<ConfirmedStop>,
     /// When the command station last answered.
     pub(super) heard_at: Arc<TimeSlot>,
-    /// The couriers.
+    /// The couriers and the thread of the command station.
     pub(super) threads: Vec<Thread>,
     /// How many couriers are on their way. It lives as long as this connection.
     pub(super) under_way: Arc<AtomicUsize>,

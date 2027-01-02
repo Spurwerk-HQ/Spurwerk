@@ -6,6 +6,9 @@
 //! As in a real backend, the alarms have a thread of their own, which also notices when the
 //! command station falls silent. So a sink that does not return holds up neither the alarms nor
 //! the priority lane.
+//!
+//! The command station itself has a thread too. It is a device of its own, so what arrives there
+//! does not wait for a processor of a busy computer. No code of the program runs on that thread.
 
 use std::sync::Arc;
 use std::sync::Weak;
@@ -19,6 +22,7 @@ use spwk_hal::api::EventSink;
 use spwk_hal::api::Message;
 use spwk_hal::api::MessageSink;
 use spwk_hal::api::Sinks;
+use thread_priority::ThreadPriority;
 
 use crate::fake_backend::fake_station::FakeStation;
 use crate::fake_backend::fake_station::WeakStation;
@@ -28,8 +32,8 @@ use crate::fake_backend::post::Post;
 /// How often the command station is asked for a sign of life.
 const POLL: Duration = Duration::from_millis(5);
 
-/// Starts both couriers of `station`. They end with it, or with the connection that keeps
-/// `under_way`, in which they count what they are delivering.
+/// Starts the thread of `station` and both its couriers. They end with it, or with the connection
+/// that keeps `under_way`, in which the couriers count what they are delivering.
 pub(super) fn start(
     station: &FakeStation,
     under_way: &Arc<AtomicUsize>,
@@ -44,16 +48,16 @@ pub(super) fn start(
         station: station.downgrade(),
         under_way: Arc::downgrade(under_way),
     };
-    let news = round.clone();
-    let couriers = [
+    let (news, intake) = (round.clone(), round.clone());
+    let threads = [
         thread::spawn(move || round.carry_alarms(alarms.as_ref())),
         thread::spawn(move || news.carry_news(events.as_ref(), messages.as_ref())),
+        thread::spawn(move || intake.take_in()),
     ];
-    let threads = couriers.iter().map(|courier| courier.thread().clone());
-    threads.collect()
+    threads.iter().map(|one| one.thread().clone()).collect()
 }
 
-/// What a courier serves, without keeping it alive.
+/// What a thread serves, without keeping it alive.
 #[derive(Clone, Debug)]
 struct Round {
     station: WeakStation,
@@ -63,6 +67,16 @@ struct Round {
 impl Round {
     fn connection(&self) -> Option<(FakeStation, Arc<AtomicUsize>)> {
         Some((self.station.upgrade()?, self.under_way.upgrade()?))
+    }
+
+    /// Takes in what the priority lane writes, ahead of other work where the platform allows it.
+    fn take_in(&self) {
+        let _is_raised = thread_priority::set_current_thread_priority(ThreadPriority::Max).is_ok();
+        while let Some((station, under_way)) = self.connection() {
+            drop(station.lock());
+            drop((station, under_way));
+            thread::park_timeout(POLL);
+        }
     }
 
     fn carry_alarms(&self, sink: &dyn AlarmSink) {

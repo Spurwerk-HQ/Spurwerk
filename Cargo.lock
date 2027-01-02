@@ -3824,6 +3824,7 @@ dependencies = [
  "spwk-ports-storage",
  "spwk-shared-kernel",
  "thiserror 2.0.21",
+ "thread-priority",
 ]
 
 [[package]]

@@ -23,3 +23,4 @@ spwk-ports-platform.workspace = true
 spwk-ports-storage.workspace = true
 spwk-shared-kernel.workspace = true
 thiserror.workspace = true
+thread-priority.workspace = true
