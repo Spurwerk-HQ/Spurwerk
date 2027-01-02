@@ -94,10 +94,12 @@ fn format<'a>(
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
     let mut errors = Vec::new();
     let text = bundle.format_pattern(pattern, arguments.as_ref(), &mut errors);
-    if !errors.is_empty() || is_blank(&text) || text.len() > MAX_TEXT_BYTES {
+    if !errors.is_empty() || text.len() > MAX_TEXT_BYTES {
         return None;
     }
-    Some(number_mark::resolve(text, conventions))
+    // A text can be blank only without its marks.
+    let text = number_mark::resolve(text, conventions);
+    (!is_blank(&text)).then_some(text)
 }
 
 #[cfg(test)]
@@ -232,6 +234,7 @@ mod tests {
             "a = { a }\n",
             "a = \u{200b}\u{2060}\n",
             "a = \u{2800}\n",
+            "a = \u{e000}{ \"  \" }\n",
             "a = { \"\\u3164\" }\n",
             "a = { b }\nb = { a }\n",
             grown.as_str(),
