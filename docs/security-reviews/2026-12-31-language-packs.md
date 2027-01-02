@@ -1,6 +1,6 @@
 # Security review: language packs
 
-> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-02.
+> **Doc type:** Historical record — closed. Last reviewed: 2027-01-02.
 
 The checklist is [`../runbook/security-review.md`](../runbook/security-review.md).
 
@@ -23,7 +23,7 @@ The checklist is [`../runbook/security-review.md`](../runbook/security-review.md
 ## Reviewers
 
 - Claude Opus 5.6 (agent session without the context of the code)
-- @greluc: open
+- @greluc: closed on 2027-01-02
 
 ## Checklist
 
@@ -114,4 +114,5 @@ The checklist is [`../runbook/security-review.md`](../runbook/security-review.md
 
 ## Result
 
-open: @greluc closes the review
+passed after fixes in `fbd23c4e`, `f4cc512f`, `d8125498`, `90284af6` and `89db967a`. @greluc closed
+the review on 2027-01-02.
