@@ -1,6 +1,6 @@
 # Security review: xtrackcad-layouts
 
-> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-01.
+> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-02.
 
 The checklist is [`../runbook/security-review.md`](../runbook/security-review.md).
 
@@ -47,7 +47,7 @@ Paths are relative to `crates/` unless they begin with `docs/`, `fuzz/` or `.git
 |---|---|---|
 | A target feeds raw bytes into the outermost entry point and runs on the pull request | yes | `fuzz/fuzz_targets/xtrackcad_layout.rs` with `check_layout_importer` in `fuzz/src/lib.rs`, which also makes the Project and saves it; `fuzz/Cargo.toml`, `.github/workflows/fuzz.yml` |
 | The corpus holds a valid sample of each kind and every input that once failed | no | `fuzz/corpus/xtrackcad-layout/` holds six versions, an archive, drawings and a far line. The inputs behind findings 1, 3 and 5 are unit tests, not corpus files |
-| It ran for an hour on the reviewed commit | open | The run takes place in the CI and is entered here with its link |
+| It ran for an hour on the reviewed commit | yes | On `b36cfb0bfb9074da62bb9afa86f46ebcd787ab8cd5a8bef8445830e20704ed14`, which holds the fixes, on 2027-01-02 without a stop: [run](https://github.com/Spurwerk-HQ/Spurwerk/actions/runs/53253482432) |
 
 ### Paths and files
 
@@ -109,6 +109,8 @@ Paths are relative to `crates/` unless they begin with `docs/`, `fuzz/` or `.git
 11. The drawings of a layout had no limit. Fixed in `9c306eed` for every importer.
 12. The end of an archive could name another directory than the one that was checked. Fixed in
     `c8008c17`.
+13. A piece that reached further than a plan refused the whole layout. Fixed in `5b13ced6`:
+    it is left out and told.
 
 ## Not covered
 

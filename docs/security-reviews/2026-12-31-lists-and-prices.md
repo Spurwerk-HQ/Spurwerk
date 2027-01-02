@@ -1,6 +1,6 @@
 # Security review: lists and prices
 
-> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-01.
+> **Doc type:** Historical record — agent part done, review open. Last reviewed: 2027-01-02.
 
 The checklist is [`../runbook/security-review.md`](../runbook/security-review.md).
 
@@ -40,7 +40,7 @@ The checklist is [`../runbook/security-review.md`](../runbook/security-review.md
 |---|---|---|
 | A target feeds raw bytes into the outermost entry point | yes | `fuzz/fuzz_targets/csv.rs` with every separator, both imports and both decimal signs, and `prices.rs`; listed in `fuzz/Cargo.toml` |
 | The corpus holds a sample of each kind and every input that once failed | no | `fuzz/corpus/csv` holds a list of parts and one of prices, both in UTF-8 with semicolons; there is none with tabs, a quoted line break, UTF-16 or Windows-1252. `fuzz/corpus/prices` holds a valid file |
-| The target ran for an hour on the reviewed commit | open | The run takes place in the CI and is entered here with its link |
+| The target ran for an hour on the reviewed commit | yes | On `b36cfb0bfb9074da62bb9afa86f46ebcd787ab8cd5a8bef8445830e20704ed14`, which holds the fixes, on 2027-01-02 without a stop: [run](https://github.com/Spurwerk-HQ/Spurwerk/actions/runs/53253482432) |
 
 ### Paths and files
 
