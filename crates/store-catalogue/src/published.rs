@@ -58,10 +58,11 @@ pub fn read_published(json: &[u8]) -> Result<PublishedSet, DataSetError> {
     let sources = set.sources.into_iter();
     let sources = sources.map(|source| DataSource::try_from(source).map(Arc::new));
     let sources = sources.collect::<Result<Vec<_>, _>>();
-    let sources = sources.map_err(|Invalid| {
+    let mut sources = sources.map_err(|Invalid| {
         let message = "the address of a source is none of the web";
         DataSetError::Schema(message.to_owned())
     })?;
+    sort_by_key(&mut sources);
     let mut systems = Vec::with_capacity(set.track_systems.len());
     for value in set.track_systems {
         let label = value.label().to_owned();
@@ -102,15 +103,23 @@ pub fn write_published(set: &PublishedSet) -> serde_json::Result<Vec<u8>> {
     };
     let articles = set.articles().map(AsRef::as_ref);
     let mut value = DataSet::new(set.id().into(), origin, articles);
-    let mut sources: Vec<_> = set.sources().iter().map(AsRef::as_ref).collect();
-    sources.sort_by_key(|source| source.key.as_str());
-    value.sources = sources.into_iter().map(SourceValue::from).collect();
+    let mut sources = set.sources().to_vec();
+    sort_by_key(&mut sources);
+    value.sources = sources
+        .iter()
+        .map(|one| SourceValue::from(one.as_ref()))
+        .collect();
     let mut systems: Vec<_> = set.systems().map(AsRef::as_ref).collect();
     systems.sort_by_key(|system| (system.brand.as_str(), system.name("en"), system.id));
     value.track_systems = systems.into_iter().map(TrackSystemValue::from).collect();
     let mut json = serde_json::to_vec_pretty(&value)?;
     json.push(b'\n');
     Ok(json)
+}
+
+/// Puts the sources in the order in which a data set lists them.
+fn sort_by_key(sources: &mut [Arc<DataSource>]) {
+    sources.sort_by(|one, other| one.key.cmp(&other.key));
 }
 
 /// Whether `json` is `set` in the form that [`write_published`] gives it.
@@ -164,6 +173,7 @@ mod tests {
     use spwk_testkit::api::sample_published_parts;
 
     use super::*;
+    use crate::round_trip::survives_writing;
 
     fn sample() -> PublishedSet {
         PublishedSet::new(sample_published_parts()).unwrap()
@@ -179,6 +189,17 @@ mod tests {
         let set = read_published(json.as_bytes()).unwrap();
         assert_eq!(set, sample());
         assert_eq!(write_published(&set).unwrap(), json.as_bytes());
+    }
+
+    #[test]
+    fn a_data_set_is_the_same_in_whatever_order_it_lists_its_sources() {
+        let mut value: serde_json::Value = serde_json::from_str(&written()).unwrap();
+        let sources = value["sources"].as_array_mut().unwrap();
+        assert!(sources.len() > 1);
+        sources.reverse();
+        let json = serde_json::to_vec(&value).unwrap();
+        assert_eq!(read_published(&json), Ok(sample()));
+        assert!(survives_writing(&json));
     }
 
     #[test]

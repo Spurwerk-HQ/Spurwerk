@@ -1,0 +1,63 @@
+{
+  "layout": {
+    "attributes": {
+      "length": 100,
+      "units": "cm",
+      "width": 50
+    },
+    "connections": [],
+    "endpoints": [
+      {
+        "coord": [
+          -900000,
+          0
+        ],
+        "direction": 90,
+        "id": 0
+      },
+      {
+        "coord": [
+          900000,
+          0
+        ],
+        "direction": 270,
+        "id": 1
+      },
+      {
+        "coord": [
+          -900000,
+          1
+        ],
+        "direction": 90,
+        "id": 2
+      },
+      {
+        "coord": [
+          20,
+          1
+        ],
+        "direction": 270,
+        "id": 3
+      }
+    ],
+    "parts": [
+      {
+        "attributes": {
+          "bridge": false,
+          "hidden": false,
+          "id": 1,
+          "type": "unknown"
+        },
+        "drawing": null,
+        "endpoint-ids": [
+          0,
+          1,
+          2
+        ],
+        "routes": []
+      }
+    ],
+    "sections": []
+  },
+  "version": "1.0"
+}
