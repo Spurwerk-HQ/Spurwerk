@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use eframe::egui::Event;
+use eframe::egui::Key;
+use eframe::egui::Modifiers;
+use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
 use egui_kittest::Harness;
 use egui_kittest::Node;
@@ -128,6 +132,8 @@ fn tells_roles_names_states_and_shortcuts() {
 fn f10_leads_to_the_titles_and_back() {
     let mut harness = bar();
     press(&mut harness, Key::Tab);
+    assert_focused(&harness, "File");
+    press(&mut harness, Key::Tab);
     assert_focused(&harness, "Below");
     press(&mut harness, Key::F10);
     assert_focused(&harness, "File");
@@ -160,6 +166,8 @@ fn arrows_move_through_a_menu_and_into_the_next() {
 fn escape_closes_one_level() {
     let mut harness = bar();
     press(&mut harness, Key::Tab);
+    assert_focused(&harness, "File");
+    press(&mut harness, Key::Tab);
     press(&mut harness, Key::F10);
     press(&mut harness, Key::Enter);
     assert_focused(&harness, "New");
@@ -174,6 +182,8 @@ fn escape_closes_one_level() {
 #[test]
 fn enter_chooses_and_the_focus_returns() {
     let mut harness = bar();
+    press(&mut harness, Key::Tab);
+    assert_focused(&harness, "File");
     press(&mut harness, Key::Tab);
     press(&mut harness, Key::F10);
     press(&mut harness, Key::ArrowDown);
@@ -192,6 +202,32 @@ fn an_unavailable_item_does_nothing() {
     press(&mut harness, Key::Enter);
     assert_eq!(harness.state().as_slice(), []);
     assert!(is_open(&harness, "File"));
+}
+
+fn file_menu_opened_by_pointer() -> Harness<'static, Chosen> {
+    let mut harness = bar();
+    title(&harness, "File").click();
+    harness.run();
+    assert!(is_open(&harness, "File"));
+    assert_focused(&harness, "File");
+    harness
+}
+
+#[test]
+fn enter_on_the_title_runs_no_command() {
+    let mut harness = file_menu_opened_by_pointer();
+    press(&mut harness, Key::Enter);
+    assert_eq!(harness.state().as_slice(), []);
+}
+
+#[test]
+fn the_first_arrow_selects_a_command_after_pointer_opening() {
+    let mut harness = file_menu_opened_by_pointer();
+    press(&mut harness, Key::ArrowDown);
+    assert_focused(&harness, "New");
+    press(&mut harness, Key::Enter);
+    assert_eq!(harness.state().as_slice(), [NEW]);
+    assert!(!is_open(&harness, "File"));
 }
 
 #[test]

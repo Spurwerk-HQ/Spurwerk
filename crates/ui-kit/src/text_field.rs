@@ -3,26 +3,15 @@
 
 //! The text field of one line (design system 11 §1).
 
-use eframe::egui::Align2;
 use eframe::egui::AsIdSalt;
-use eframe::egui::EventFilter;
-use eframe::egui::Frame;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
 use eframe::egui::Key;
-use eframe::egui::Margin;
-use eframe::egui::Response;
-use eframe::egui::Stroke;
-use eframe::egui::TextBuffer;
-use eframe::egui::TextEdit;
 use eframe::egui::Ui;
-use eframe::egui::vec2;
-use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
+
+use flieder_egui::inputs::Edit;
 
 use crate::field;
-use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
 use crate::state;
@@ -83,12 +72,28 @@ impl<'a> TextField<'a> {
         self
     }
 
+    /// Whether the user presses Enter in the field, which [`show`](Self::show) adds to `ui` next.
+    #[must_use]
+    pub fn is_entered(&self, ui: &Ui) -> bool {
+        let id = ui.make_persistent_id(self.key);
+        ui.memory(|memory| memory.has_focus(id)) && keys::is_pressed(ui, Key::Enter)
+    }
+
     /// Adds the field to `ui` over its whole width.
     ///
     /// Returns the new value once the user commits a change, with Enter or by leaving the field.
     /// Escape goes back to `value`.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: &str) -> Option<String> {
         let id = ui.make_persistent_id(self.key);
+        if self.access == FieldAccess::ReadOnly {
+            let mut field = Edit::new(id, self.label).error(self.error);
+            if let Some(hint) = self.hint {
+                field = field.hint(hint);
+            }
+            let response = field.read_only(ui, value);
+            crate::focus::reveal_input(ui, &response);
+            return None;
+        }
         ui.vertical(|ui| {
             let label_id = field::label(ui, kit, id, self.label);
 
@@ -104,12 +109,6 @@ impl<'a> TextField<'a> {
     }
 
     fn edit(&self, ui: &mut Ui, kit: &Kit, id: Id, value: &str) -> Option<String> {
-        if self.access == FieldAccess::ReadOnly {
-            let mut shown = value;
-            self.line(ui, kit, id, &mut shown);
-            return None;
-        }
-
         let draft: Option<Draft> = state::take(ui, id);
         let mut typed = match draft {
             Some(_) if ui.memory(|memory| memory.has_focus(id)) && keys::take_cancel(ui, kit) => {
@@ -118,7 +117,7 @@ impl<'a> TextField<'a> {
             Some(Draft(typed)) => typed,
             None => value.to_owned(),
         };
-        let response = self.line(ui, kit, id, &mut typed);
+        let response = crate::text_line::show(ui, kit, id, &mut typed, self.error);
         if typed == value {
             return None;
         }
@@ -129,54 +128,6 @@ impl<'a> TextField<'a> {
         } else {
             Some(typed)
         }
-    }
-
-    /// Draws the line that holds the text.
-    fn line(&self, ui: &mut Ui, kit: &Kit, id: Id, buffer: &mut dyn TextBuffer) -> Response {
-        let hovered = ui.read_response(id).is_some_and(|last| last.hovered());
-        let border = match self.access {
-            FieldAccess::ReadOnly => Stroke {
-                color: kit.colour(ColourToken::FieldFillRest),
-                ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
-            },
-            FieldAccess::Editable => {
-                let border = field::border(ui, self.error, hovered);
-                kit.stroke(LengthToken::StrokeControl, border)
-            }
-        };
-        let content = if ui.is_enabled() {
-            ColourToken::FieldText
-        } else {
-            ColourToken::TextDisabled
-        };
-        let padding = kit.length(LengthToken::Space2) - border.width;
-        let frame = Frame::NONE
-            .fill(kit.colour(ColourToken::FieldFillRest))
-            .stroke(border)
-            .corner_radius(kit.radius(LengthToken::RadiusControl))
-            .inner_margin(Margin::from(vec2(padding, 0.0)));
-        let response = TextEdit::singleline(buffer)
-            .id(id)
-            .font(kit.font(TextToken::Body))
-            .text_color(kit.colour(content))
-            .frame(frame)
-            .min_size(vec2(0.0, kit.length(LengthToken::SizeControl)))
-            .desired_width(f32::INFINITY)
-            .align(Align2::LEFT_CENTER)
-            .event_filter(EventFilter {
-                tab: false,
-                horizontal_arrows: true,
-                vertical_arrows: true,
-                escape: true,
-            })
-            .return_key(None)
-            .show(ui)
-            .response
-            .response;
-        if response.has_focus() {
-            focus::paint_ring(ui, kit, response.rect);
-        }
-        response
     }
 }
 

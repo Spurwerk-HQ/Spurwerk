@@ -91,10 +91,11 @@ pub(crate) fn build(repository: &Repository, out: &mut impl Write) -> Result<Ver
             ("MDBOOK_BOOK__TITLE", PRODUCT),
         ];
         run_book(repository, &source, &built, &variables)?;
-        take_over(&built, &target.join(language))?;
+        take_over(&built, &target.join(language), language)?;
     }
     let (texts, binaries) = read_guide(&target)?;
     problems.extend(page::problems(&texts, &binaries));
+    problems.extend(page::translation_problems(&texts));
 
     for problem in &problems {
         writeln!(out, "{problem}")?;
@@ -200,12 +201,24 @@ pub(crate) fn run_book(
     }
 }
 
-/// Writes the style sheets, the script and the typefaces of the pages.
+/// Writes the shared web styles, scripts, typefaces and their licences.
 pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(), GuideError> {
-    for file in ["guide.css", "guide.js"] {
-        let source = repository.root().join(SOURCE_FOLDER).join("assets");
+    let source = repository.root().join(SOURCE_FOLDER).join(ASSET_FOLDER);
+    for file in [
+        "flieder-tokens.css",
+        "flieder.css",
+        "flieder-LICENCE.txt",
+        "guide.css",
+        "guide.js",
+        "flieder-input.js",
+        "appearance.js",
+    ] {
         copy(&source.join(file), &folder.join(file))?;
     }
+    let licence = repository.root().join("crates/theme/fonts/OFL.txt");
+    copy(&licence, &folder.join("OFL.txt"))?;
+    let icons = repository.root().join(crate::package::TABLER_LICENCE);
+    copy(&icons, &folder.join("tabler-icons.txt"))?;
     let theme = spwk_theme::api::default_theme()?;
     let style = style::style_sheet(theme.theme());
     write(&folder.join(TOKENS), style.as_bytes())?;
@@ -216,14 +229,17 @@ pub(crate) fn write_assets(repository: &Repository, folder: &Path) -> Result<(),
 }
 
 /// Copies the pages and the search index; the rest is of mdBook's own theme.
-fn take_over(built: &Path, target: &Path) -> Result<(), GuideError> {
+fn take_over(built: &Path, target: &Path, language: &str) -> Result<(), GuideError> {
     for path in folder::entries(built)? {
         let name = path.file_name().unwrap_or_default();
         let is_page = path
             .extension()
             .is_some_and(|extension| extension == "html");
-        if name == SEARCH_INDEX || is_page && name != FRAME_PAGE {
+        if name == SEARCH_INDEX {
             copy(&path, &target.join(name))?;
+        } else if is_page && name != FRAME_PAGE {
+            let html = page::guide_page(&read(&path)?, language, &name.to_string_lossy());
+            write(&target.join(name), html.as_bytes())?;
         }
     }
     Ok(())

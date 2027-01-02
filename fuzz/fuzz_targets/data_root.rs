@@ -21,6 +21,7 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_platform::api::Place;
 use spwk_ports_platform::api::WriteContent;
 use spwk_testkit::api::DiskFileService;
 use spwk_testkit::api::TestFolder;
@@ -64,6 +65,10 @@ impl FileService for SameContent<'_> {
 
     fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
         one == other
+    }
+
+    fn find(&self, _place: &FileLocation) -> Result<Place, FileError> {
+        Ok(Place::File)
     }
 }
 

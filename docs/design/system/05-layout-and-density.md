@@ -1,13 +1,13 @@
 # Layout and density
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-31.
 
 Base unit, spacing, sizes, shape, lines and the rules for small windows. Sources: the
 [synthesis](../research/05-synthesis.md) §2.6 and §2.7.
 
 ## 1. Base unit and spacing
 
-Every position and size is a multiple of the base unit of 4 dip, except stroke widths.
+Use a 4 dip grid for layout. Strokes, corner radii and compact gaps have their own sizes.
 
 | Token | dip | Used for |
 |---|---|---|
@@ -20,14 +20,55 @@ Every position and size is a multiple of the base unit of 4 dip, except stroke w
 
 ## 2. Density and targets
 
-Compact by default, as a desktop workbench needs (decided by @greluc on 2026-12-09).
+Under ADR-0082, resolve the input capability before laying out a view. A mouse event
+alone cannot establish precise-only input. A narrow window changes the layout, never
+the minimum target. Grow controls for scaled text and preserve safety clearance.
+
+| Effective size | Actions, toggles and search | Toolbar, segments and rows | Label | Gap between independent targets |
+|---|---|---|---|---|
+| Comfortable, desktop default | 36 | 32 visible in a 36 target | 14 | 8 |
+| Compact, explicit desktop choice | 32 | 28 | 13 | 6 |
+| Touch, confirmed | 48 | 48 | 16 | 12 |
+
+All sizes are in dip. Only context menu entries use a 4 dip gap at every
+density. Keep the row target heights above ([ADR-0079](../../adr/0079-flieder-context-menu.md)).
+
+In a connected group draw each shared edge once and round only the outer
+corners. Keep the full target, separate focus indication and keyboard access for each
+member. Test seams and focus rings at 100 %, 150 % and 200 % in all four palettes.
+
+### Choosing the control size
+
+Settings offers a labelled group with Automatic, Compact, Comfortable and Touch.
+Show the effective size next to Automatic. Keep the saved choice selected when a
+device change overrides it and explain when large targets apply. The Tab key enters
+the group once. Arrow keys move focus. Enter selects the focused option. Each option has its
+own accessible name, selected state and focus indication. Wrap the group inside the scrolling
+settings page without clipping a label or moving the safety controls.
+
+Apply the choice immediately in each application window. Automatic uses Comfortable
+without confirmed touch, including incomplete reports. Compact is opt-in. A saved
+Touch preference takes effect when touch is available. Touch alone forces Touch.
+With both touch and a precise device, use Touch automatically and honour explicit
+desktop sizes. Keep the saved choice through all transitions.
+
+Finish hit testing at the displayed positions. A first touch requests a fresh report
+and counts as touch in all windows from the next draw. Combine it with a confirmed
+precise device as mixed input. Keep the observation until the platform confirms
+touch and then its removal. Process reports in order even between frames.
+Keep the user's zoom, text size and theme.
+
+A new installation uses Automatic. When upgrading from schema 1, keep a valid
+control size if one is already saved. Otherwise use Automatic.
+
+The table gives the regular values before input adjustment.
 
 | Token | dip | Used for |
 |---|---|---|
-| `size.control` | 28 | Height of buttons, fields, drop-downs and list rows at a UI scale of 100 % |
-| `size.row-dense` | 24 | Rows of read-mostly tables and the object list |
-| `size.target-min` | 24 | The smallest pointer target anywhere (WCAG 2.2 SC 2.5.8) |
-| `size.touch-target` | 40 | Targets of the control panel and the throttles when used by touch |
+| `size.control` | 36 | Height of buttons, fields, drop-downs and list rows at a UI scale of 100 % |
+| `size.row-dense` | 36 | Rows of read-mostly tables and the object list |
+| `size.target-min` | 36 | Regular pointer target |
+| `size.touch-target` | 48 | Every target at Touch density |
 | `size.safety-min` | 48 | The smallest side of the emergency-stop and track-power controls |
 | `size.panel-cell` | 32 | A cell of the control-panel grid at a zoom of 100 % ([15](15-control-panel-and-throttle.md) §2) |
 | `size.handle` | 8 | The drawn size of a selection handle on a canvas; it is hit within `size.target-min` |
@@ -35,7 +76,7 @@ Compact by default, as a desktop workbench needs (decided by @greluc on 2026-12-
 - A control's height is its text's line height plus padding ([04](04-typography.md) §6); the
   values above are what that gives at 100 %.
 - WCAG 2.2 accepts a smaller target when enough space surrounds it; the design system uses no
-  target smaller than 24 dip, so the exception is never needed.
+  ordinary control smaller than 28 dip, so the exception is never needed.
 - The emergency stop and track power stand apart from the edges of the window and from other
   controls by at least `space.4`; [16](16-safety-controls.md) §2 places them.
 - Icon sizes and the icon stroke are in [09](09-iconography.md) §2.
@@ -56,7 +97,7 @@ Round shapes only where the shape carries meaning: radio buttons, signal lamps a
 | `stroke.hairline` | 1 | Separators between panels, rows and groups (`border.hairline`) |
 | `stroke.control` | 1 | Outline of a control (`border.control`) and of the primary button (`accent.edge`) |
 | `stroke.focus` | 2 | The focus ring (`focus.ring`), with a 1 dip inner line (`focus.inner`) between it and the element |
-| `stroke.selection-indicator` | 3 | The bar at the leading edge of a selected row (`selection.indicator`) |
+| `stroke.selection-indicator` | 3 | The tab marker. Table rows use `SELECTION_WIDTH` (4) and `SELECTION_GAP` (1) from Flieder. |
 | `stroke.contrast-border` | 2 | Borders of transient surfaces in the high-contrast and System contrast themes |
 
 | Token | Dash and gap (dip) | Used for |
@@ -108,3 +149,5 @@ default theme. A value outside them falls back as [02](02-design-tokens.md) §6 
 | The lines they are drawn with: `stroke.hairline`, `stroke.control`, `stroke.focus`, `stroke.selection-indicator`, `stroke.icon` | 1 | 2 |
 | Every other length and text style | 0; a font size at least 12 dip | 2 |
 | `radius.control`, `radius.none`, which take up no room | none | none |
+
+`stroke.hover` is 0 in Dark, so its limits are multiples of `stroke.contrast-border`.

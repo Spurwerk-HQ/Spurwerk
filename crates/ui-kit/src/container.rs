@@ -29,16 +29,20 @@ impl Container<'_> {
         ui.scope_builder(place, |ui| {
             let inner = content(ui);
             let rect = ui.min_rect();
-            ui.accesskit_node_builder(ui.unique_id(), |node| {
-                node.set_bounds(Rect {
-                    x0: rect.min.x.into(),
-                    y0: rect.min.y.into(),
-                    x1: rect.max.x.into(),
-                    y1: rect.max.y.into(),
-                });
-            });
+            describe_bounds(ui, ui.unique_id(), rect);
             inner
         })
         .inner
     }
+}
+
+fn describe_bounds(ui: &Ui, id: Id, rect: eframe::egui::Rect) {
+    ui.accesskit_node_builder(id, |node| {
+        node.set_bounds(Rect {
+            x0: rect.min.x.into(),
+            y0: rect.min.y.into(),
+            x1: rect.max.x.into(),
+            y1: rect.max.y.into(),
+        });
+    });
 }

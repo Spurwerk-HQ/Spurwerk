@@ -6,8 +6,8 @@
 
 use crate::colour::Colour;
 use crate::contrast;
+use crate::contrast::SAFETY_FILLS;
 use crate::contrast::SAFETY_TOKENS;
-use crate::contrast::TRACK_POWER_FILLS;
 use crate::error::ThemeError;
 use crate::opposites;
 use crate::opposites::COUNTERPARTS;
@@ -46,14 +46,17 @@ struct Fallback<'a> {
     settings: &'a mut TokenSettings,
     theme: Theme,
     /// The nearest first.
-    bases: &'a [Theme],
+    bases: &'a [&'a Theme],
+    /// A further ink for words of an error.
+    error_ink: Option<Colour>,
     replaced: Vec<GuardedToken>,
 }
 
 /// Gives every guarded token of `settings` whose value does not fit the one of the first theme of
 /// `bases` where it does, and returns the resulting theme with the tokens replaced.
 ///
-/// `bases` starts at the nearest and ends at the default theme.
+/// `bases` starts at the nearest and ends at the default theme. Where none of them has a legible
+/// colour for the words of an error, they get `error_ink`.
 ///
 /// # Errors
 ///
@@ -62,19 +65,21 @@ struct Fallback<'a> {
 pub(crate) fn guard(
     settings: &mut TokenSettings,
     theme: Theme,
-    bases: &[Theme],
+    bases: &[&Theme],
+    error_ink: Option<Colour>,
 ) -> Result<(Theme, Vec<GuardedToken>), ThemeError> {
     let mut fallback = Fallback {
         settings,
         theme,
         bases,
+        error_ink,
         replaced: Vec::new(),
     };
     fallback.replace_sizes()?;
     for token in SAFETY_TOKENS.into_iter().chain(COUNTERPARTS) {
         fallback.replace_colour(token, fits)?;
     }
-    for fill in TRACK_POWER_FILLS {
+    for fill in SAFETY_FILLS {
         fallback.replace_colour(fill, contrast::is_readable_ground)?;
     }
     // A surface that refers to a safety colour changes with it.
@@ -112,7 +117,11 @@ impl Fallback<'_> {
         if fits(&self.theme, token, self.theme.colour(token)) {
             return Ok(());
         }
-        let mut colours = self.bases.iter().map(|base| base.colour(token));
+        let error_ink = self
+            .error_ink
+            .filter(|_ink| token == ColourToken::StatusErrorText);
+        let bases = self.bases.iter().map(|base| base.colour(token));
+        let mut colours = bases.chain(error_ink);
         if let Some(colour) = colours.find(|colour| fits(&self.theme, token, *colour)) {
             self.settings.colours.replace(token, colour);
             self.note(GuardedToken::Colour(token))?;
@@ -145,6 +154,7 @@ impl Fallback<'_> {
         Ok(())
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::GuardedToken;
@@ -158,7 +168,11 @@ mod tests {
     use crate::token::TextToken;
 
     fn themes(tokens: &str) -> (Vec<InstalledTheme>, Vec<RefusedTheme>) {
-        install(&default_theme().unwrap(), vec![pack("own", "dark", tokens)])
+        install(
+            &default_theme().unwrap(),
+            &[],
+            vec![pack("own", "dark", tokens)],
+        )
     }
 
     fn theme(tokens: &str) -> InstalledTheme {
@@ -285,18 +299,33 @@ mod tests {
     }
 
     #[test]
-    fn track_power_stays_legible() {
+    fn track_power_and_the_report_of_a_stop_stay_legible() {
         let dark = default_theme().unwrap();
         let hidden = "[text]\nprimary = \"#1E1E1E\"\n[status]\nwarning = \"#D6A11F\"\n[surface]\n\
                       sunken = \"#1E1E1E\"\nhover = \"#1E1E1E\"\npressed = \"#1E1E1E\"\n";
         let theme = theme(hidden);
-        for token in [C::TrackPowerLabelRest, C::TrackPowerSymbolOn] {
+        let replaced = [
+            C::StopBandText,
+            C::TrackPowerLabelRest,
+            C::TrackPowerSymbolOn,
+        ];
+        for token in replaced {
             assert_eq!(theme.theme().colour(token), dark.theme().colour(token));
         }
-        let expected = [C::TrackPowerLabelRest, C::TrackPowerSymbolOn].map(GuardedToken::Colour);
-        assert_eq!(theme.replaced(), expected);
+        assert_eq!(theme.replaced(), replaced.map(GuardedToken::Colour));
         let fill = theme.theme().colour(C::TrackPowerFillRest);
         assert_eq!(fill, theme.theme().colour(C::SurfaceSunken));
+    }
+
+    #[test]
+    fn the_report_of_a_stop_gets_the_fill_of_a_base_theme_when_nothing_can_be_read_on_its_own() {
+        let dark = default_theme().unwrap();
+        for fill in ["#E8E9EB", "#00000080"] {
+            let theme = theme(&format!("[component.stop-band]\nfill = \"{fill}\"\n"));
+            for token in [C::StopBandFill, C::StopBandText, C::StatusError] {
+                assert_eq!(theme.theme().colour(token), dark.theme().colour(token));
+            }
+        }
     }
 
     #[test]

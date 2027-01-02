@@ -109,6 +109,21 @@ panel-throttles = Throttles
 # What belongs in the panel "Throttles". Shown in the panel while it is empty.
 panel-throttles-description = Trains are driven here
 
+# Title of the panel in which turnouts and other accessories are switched by their address.
+panel-accessories = Accessories
+# What belongs in the panel "Accessories". Shown in the panel while it is empty.
+panel-accessories-description = Turnouts and other accessories are switched here by their address
+
+# Title of the panel with everything that the detectors of the track report.
+panel-feedback = Feedback
+# What belongs in the panel "Feedback". Shown in the panel while it is empty.
+panel-feedback-description = Lists what the detectors on the track report
+
+# Title of the panel with the messages between the program and the command stations.
+panel-monitor = Protocol monitor
+# What belongs in the panel "Protocol monitor". Shown in the panel while it is empty.
+panel-monitor-description = Shows what Spurwerk sends to the command stations and what they answer
+
 # Title of the panel with the parts that the layout needs.
 panel-parts = Parts
 # What belongs in the panel "Parts". Shown in the panel while it is empty.

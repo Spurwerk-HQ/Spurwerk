@@ -5,22 +5,12 @@
 
 use std::borrow::Cow;
 
-use eframe::egui::Color32;
 use eframe::egui::Context;
-use eframe::egui::HighlightState;
 use eframe::egui::Id;
 use eframe::egui::Pos2;
-use eframe::egui::ScrollArea;
+use eframe::egui::Rect;
 use eframe::egui::Stroke;
-use eframe::egui::Style;
 use eframe::egui::Ui;
-use eframe::egui::Visuals;
-use eframe::egui::WidgetText;
-use egui_tiles::Behavior;
-use egui_tiles::SimplificationOptions;
-use egui_tiles::Tabs;
-use egui_tiles::TileId;
-use egui_tiles::Tiles;
 use egui_tiles::UiResponse;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Translator;
@@ -34,9 +24,10 @@ use spwk_ui_kit::api::PanelGroup;
 use spwk_ui_kit::api::PanelInput;
 use spwk_ui_kit::api::PanelState;
 use spwk_ui_kit::api::PanelTab;
-use spwk_ui_kit::api::Paragraph;
 use spwk_ui_kit::api::Separator;
 use spwk_ui_kit::api::SeparatorLine;
+use spwk_ui_kit::api::tiles;
+use spwk_ui_kit::api::tiles::PanelLayout;
 
 use crate::docking::area::Area;
 use crate::docking::area::Direction;
@@ -47,6 +38,9 @@ use crate::docking::full_screen::ScreenState;
 use crate::docking::panel::Panel;
 use crate::docking::panel_menu;
 use crate::docking::panel_menu::PanelCommand;
+
+/// Fills a panel with what it holds.
+pub(crate) type PanelContent<'a> = dyn FnMut(&mut Ui, Panel) + 'a;
 
 /// The panels of a window.
 #[derive(Clone, Copy)]
@@ -77,11 +71,12 @@ pub(crate) struct DockInput {
 }
 
 /// Draws the groups in the tiles and gathers what the user does with them.
-struct Panes<'a> {
+struct Panes<'a, 'c> {
     view: DockView<'a>,
+    clip: Rect,
+    content: &'a mut PanelContent<'c>,
     /// The ID that a drag of each panel has in egui.
     drag_ids: Vec<(Panel, Id)>,
-    is_pointer_outside: bool,
     selected: Option<Panel>,
     entered: Option<Panel>,
     command: Option<(Panel, PanelCommand)>,
@@ -89,7 +84,7 @@ struct Panes<'a> {
 
 impl DockView<'_> {
     /// Fills the space of `ui` with the panels.
-    pub(crate) fn show(self, ui: &mut Ui) -> DockInput {
+    pub(crate) fn show(self, ui: &mut Ui, content: &mut PanelContent<'_>) -> DockInput {
         let mut tree = DockTree::new(self.id, self.area);
         let dragged = tree.dragged(ui);
         let outside = pointer_outside(ui);
@@ -99,15 +94,38 @@ impl DockView<'_> {
         let shown = self.area.panels().into_iter();
         let mut panes = Panes {
             view: self,
+            clip: ui.clip_rect(),
+            content,
             drag_ids: shown
                 .filter_map(|panel| Some((panel, tree.drag_id(panel)?)))
                 .collect(),
-            is_pointer_outside: outside.is_some(),
             selected: None,
             entered: None,
             command: None,
         };
-        tree.show(ui, &mut panes);
+        let layout = PanelLayout {
+            minimum: MIN_PANEL_LENGTH.get(),
+            gap: self.kit.length(LengthToken::StrokeHairline),
+            preview: if outside.is_some() {
+                Stroke::NONE
+            } else {
+                Stroke {
+                    width: self.kit.length(LengthToken::StrokeSelectionIndicator),
+                    color: self.kit.colour(ColourToken::SelectionIndicator),
+                }
+            },
+        };
+        {
+            let mut adapter = tiles::hosted(
+                layout,
+                |pane: &Panel| self.translator.text(pane.title()).into_owned().into(),
+                |ui, _id, pane| panes.pane_ui(ui, *pane),
+            );
+            let name = self.translator.text(MessageId::new("panel-titles"));
+            spwk_ui_kit::api::dock_area(ui, self.id.with("panels"), &name, |ui| {
+                tree.show(ui, &mut adapter);
+            });
+        }
 
         // The tiles put a panel that was released outside back at the nearest place inside.
         let arranged = tree.area().filter(|_| dropped.is_none());
@@ -156,7 +174,13 @@ impl DockView<'_> {
     }
 
     /// Fills `ui` with the header of `group` and its active panel.
-    fn show_group(&self, ui: &mut Ui, group: &Group, active: Panel) -> PanelInput {
+    fn show_group(
+        &self,
+        ui: &mut Ui,
+        group: &Group,
+        active: Panel,
+        content: &mut PanelContent<'_>,
+    ) -> PanelInput {
         let translator = self.translator;
         let titles: Vec<Cow<'_, str>> = group
             .panels()
@@ -177,12 +201,7 @@ impl DockView<'_> {
             PanelState::Other
         };
         let group = PanelGroup::new(&label, &tabs, group.active_index(), &menu).state(state);
-        group.show(ui, self.kit, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
-                let text = translator.text(active.description());
-                Paragraph::new("empty", &text).show(ui, self.kit);
-            });
-        })
+        group.show(ui, self.kit, |ui| content(ui, active))
     }
 }
 
@@ -192,13 +211,13 @@ fn pointer_outside(context: &Context) -> Option<Pos2> {
     (!context.content_rect().contains(position)).then_some(position)
 }
 
-impl Behavior<Panel> for Panes<'_> {
-    fn pane_ui(&mut self, ui: &mut Ui, _tile_id: TileId, pane: &mut Panel) -> UiResponse {
-        let active = *pane;
+impl Panes<'_, '_> {
+    fn pane_ui(&mut self, ui: &mut Ui, active: Panel) -> UiResponse {
+        ui.set_clip_rect(ui.clip_rect().intersect(self.clip));
         let Some(group) = self.view.area.group_of(active) else {
             return UiResponse::None;
         };
-        let input = self.view.show_group(ui, group, active);
+        let input = self.view.show_group(ui, group, active, self.content);
         let panel_at = |index: usize| group.panels().get(index).copied();
         if input.entered {
             self.entered = Some(active);
@@ -219,63 +238,5 @@ impl Behavior<Panel> for Panes<'_> {
             self.command = Some((active, command));
         }
         UiResponse::None
-    }
-
-    fn tab_title_for_pane(&mut self, pane: &Panel) -> WidgetText {
-        self.view.translator.text(pane.title()).into_owned().into()
-    }
-
-    fn simplification_options(&self) -> SimplificationOptions {
-        SimplificationOptions {
-            all_panes_must_have_tabs: true,
-            ..SimplificationOptions::default()
-        }
-    }
-
-    fn is_tab_bar_visible(&self, _tile_id: TileId, _tabs: &Tabs) -> bool {
-        false
-    }
-
-    fn tab_bar_height(&self, _style: &Style) -> f32 {
-        0.0
-    }
-
-    fn cycle_tabs_with_keyboard(&self) -> bool {
-        false
-    }
-
-    fn is_container_resizable(&self, _tiles: &Tiles<Panel>, _tile_id: TileId) -> bool {
-        false
-    }
-
-    fn resize_stroke(&self, _ui: &Ui, _line: Id, _state: HighlightState) -> Stroke {
-        Stroke::NONE
-    }
-
-    fn gap_width(&self, _style: &Style) -> f32 {
-        self.view.kit.length(LengthToken::StrokeHairline)
-    }
-
-    fn min_size(&self) -> f32 {
-        MIN_PANEL_LENGTH.get()
-    }
-
-    fn drag_preview_stroke(&self, _visuals: &Visuals) -> Stroke {
-        if self.is_pointer_outside {
-            return Stroke::NONE;
-        }
-        let kit = self.view.kit;
-        Stroke {
-            width: kit.length(LengthToken::StrokeSelectionIndicator),
-            color: kit.colour(ColourToken::SelectionIndicator),
-        }
-    }
-
-    fn drag_preview_color(&self, _visuals: &Visuals) -> Color32 {
-        Color32::TRANSPARENT
-    }
-
-    fn dragged_overlay_color(&self, _visuals: &Visuals) -> Color32 {
-        Color32::TRANSPARENT
     }
 }

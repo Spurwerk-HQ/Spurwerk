@@ -1,6 +1,6 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 How the control panel draws and operates the layout, how a throttle drives one locomotive or
 train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
@@ -106,7 +106,7 @@ has a shape, which a theme cannot change:
 | Platform profile | None |
 | Text | Element names come from the Project; kinds, states and aspects from Fluent messages |
 | Motion | None; a turnout changes leg at once when its feedback arrives |
-| egui | A canvas widget of our own in `ui-kit` with an AccessKit subtree |
+| egui | A Flieder UI canvas with an AccessKit subtree. Spurwerk supplies layout objects, labels and states. |
 | Tests | Accessibility-tree test over a synthetic panel with every element and state; gallery entry per element and state in every theme; keyboard navigation test |
 | Sources | R-CTL-1, R-CTL-5 to R-CTL-8, R-CTL-22, R-UI-6, R-UI-25; part 04 §4 and §6; part 03 §3.4 |
 
@@ -115,22 +115,37 @@ has a shape, which a theme cannot change:
 | Field | Content |
 |---|---|
 | Purpose | Driving one locomotive, consist or train by hand (R-CTL-2, R-AUT-2). Not the emergency stop |
-| Anatomy | Header (name, address, control mode, backend label), speed control, speed readout, direction buttons, stop button, function grid, and the train-camera section when the vehicle, or one in its train, has a train camera |
+| Anatomy | Header (name, address, control mode, backend label), a notice while the locomotive does not drive, speed control, speed readout, choice of the direction, stop button, function grid, the train-camera section when the vehicle, or one in its train, has a train camera, and "Let go" at the foot |
 | Variants | Speed control as a vertical slider (default) or a rotary knob, picked in the settings; both have one value and the same keys |
+| Narrow panels | Use Flieder’s responsive toolbar. Measure the slider including its outline and reserve space for the translated Stop button. If both cannot fit with their gap, place the readout, Stop and direction below the slider. Keep the same focus order and control sizes. |
 | Sizes | Speed readout `type.speed`; function buttons `size.control` with a pointer, `size.touch-target` with touch; the slider's thumb and the knob at least `size.touch-target` |
 | States | Manual: operable. Automatic: read-only, labelled "Driven by automation" (R-AUT-3). No vehicle: empty state with "Choose a locomotive". Lost connection: read-only with the error symbol and text |
-| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions and direction use the toggle button ([10](10-components-actions.md) §2) |
-| Keyboard | Up and Down one speed step; Page Up and Page Down a tenth of the range; Home sets the speed to 0 with the locomotive's momentum; End is not bound, so that full speed is never one key away. Left and Right pick reverse and forward. Space stops this locomotive at once. The digit keys of the main row switch F0 to F9 by physical key, so the keyboard layout does not matter; a momentary function acts while its key is held. Tab order: speed, direction, stop, functions |
+| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions use the toggle button ([10](10-components-actions.md) §2), the direction the radio group ([11](11-components-input.md) §4) |
+| Keyboard | Up and Down one speed step; Page Up and Page Down a tenth of the range; Home sets the speed to 0 with the locomotive's momentum; End is not bound, so that full speed is never one key away. Left and Right pick reverse and forward. Space stops this locomotive at once. The digit keys of the main row switch F0 to F9 by physical key, so the keyboard layout does not matter; a momentary function acts while its key is held. The keys work wherever in the throttle the focus is; only on a function button and on "Let go" Space activates that button. Tab order: speed, direction, stop, functions, "Let go" |
 | Pointer and touch | Drag the thumb or the knob; a click on the slider's track moves one tenth towards it, never jumps. The mouse wheel changes speed only while the throttle has focus and the pointer is over the speed control; elsewhere it scrolls. Functions toggle on release; momentary functions act while pressed |
 | Accessibility | The throttle is a `Group` named after its vehicle. Speed: role `Slider` in both forms, value text "62 km/h, step 56 of 126", actions `Increment`, `Decrement`, `SetValue`. Direction: a `RadioGroup` of two `RadioButton`s. Stop: `Button`. Functions: `Button`s with the toggled state, named by the decoder definition ("F0 Light") |
 | Announcements | Polite: direction change, stop, a function switched by key. Assertive: the throttle loses control (automation took over, connection lost) |
 | Platform profile | None |
 | Text | The readout shows km/h when the vehicle has a speed profile, otherwise per cent, and the speed step beside it in `type.number-caption`; function names come from the decoder definition or the user |
 | Motion | None; the value follows the input at once. Momentum is the locomotive's (R-CTL-23), not an animation |
-| egui | Widgets of our own in `ui-kit` for both speed forms; styled egui buttons for the rest |
+| egui | Flieder UI controls for both speed forms and Flieder UI buttons for the other actions |
 | Tests | Accessibility-tree test of both forms and of the open train-camera section; key-map test; gallery entries for every state; smallest-window test at 320 dip with the section open |
 | Sources | R-CTL-2, R-CTL-20, R-CTL-23, R-AUT-2, R-AUT-3, R-UI-6; part 03 §3.1; part 04 §2.5 and §6 item 8 |
 
+- **Throttles in the panel:** above them stand a field for the DCC address of a locomotive and the
+  button "Drive", which adds its throttle; Enter in the field does the same, leaving the field does
+  not. The throttles stand beside and below each other, each ten control heights wide and never
+  wider than the panel. A throttle without a vehicle of the Collection is named after its address.
+- **Wanted and reported:** the thumb shows the speed that was asked for; the readout and the value
+  text show the speed that the command station reported.
+- **Notice:** the most important reason why the locomotive does not drive, in this order: connection
+  lost (error, read at once), emergency stop not released, state not reported yet, track power off.
+  The warnings are not read by themselves, because the control that causes them is; they are the
+  description of the group. While the state is not known only "Stop" and "Let go" work.
+- **"Let go"** ends driving the locomotive and works only at a standstill, so that no train drives
+  unwatched; a hint below the button says so.
+- **Mouse wheel:** a line of the wheel is one speed step while the pointer is over the speed control
+  and the focus is in the throttle; otherwise the panel scrolls.
 - **Direction while moving:** a direction input at a speed above 0 brakes the locomotive with its
   momentum to 0, sets the new direction and leaves the speed control at 0; starting again is a new
   input (decided by @greluc on 2026-12-09).
@@ -163,7 +178,7 @@ has a shape, which a theme cannot change:
 | Platform profile | "Full screen" on a chosen monitor as the window of [12](12-components-containers.md) §1 designs it (R-UI-30, ADR-0040) |
 | Text | Recording: "Recording 0:12", and while there is no picture "Recording 0:16, 0:04 without picture". A snapshot: "Snapshot 3 of Station east saved." The end of a recording at a limit: "Recording of Station east ended after 60 minutes." or "Recording of Station east ended: less than 2 GiB free." The notice about people: "Camera pictures can show people. Snapshots and recordings stay on this computer." |
 | Motion | None; a stalled picture is dimmed at once, not faded |
-| egui | A widget of our own in `ui-kit` for the picture, painted from the decoder's frames as a texture; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1, so docking is the accessible way (O-92, ADR-0049) |
+| egui | A Flieder UI image widget with a texture supplied by Spurwerk from the decoder's frames; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1, so docking is the accessible way (O-92, ADR-0049) |
 | Tests | Accessibility-tree test of every state and of "All cameras"; announcement test with several changes in one frame; gallery entries for every state; smallest-window test at 320 dip |
 | Sources | R-HW-26 to R-HW-28, R-SAFE-12, R-UI-2, R-UI-5, R-UI-30; ADR-0044, ADR-0047, ADR-0048 |
 
@@ -183,3 +198,86 @@ has a shape, which a theme cannot change:
   recording's length are settings of their own, not of each camera.
 - **"Add to Collection" and "Attach to Project"** are offered with the message of a saved
   snapshot and open the ordinary import of a photo or an attachment with that file.
+
+## 8. Accessory control
+
+| Field | Content |
+|---|---|
+| Purpose | Switches one accessory with two positions by its DCC address and shows how it is set (R-HW-4). For testing and for layouts without a control panel; the control panel (§4) switches the Turnouts of a layout |
+| Anatomy | A framed card: name, state line, the buttons "Straight" and "Diverging", below them "Remove" |
+| Variants | None |
+| Narrow panels | Put each position in a separate Flieder toolbar group. When the measured labels and gap do not fit, move the second button below the first. Keep both targets at full size. |
+| Sizes | Ten control heights wide and never wider than the panel, as a throttle in the panel (§6); buttons `size.control` |
+| States | Reported: the position in words. Not reported: question mark and "Position unknown". Told and not reported yet: the busy symbol and both positions, "Reported: straight, told: diverging". Connection lost or emergency stop not released: the position buttons are disabled, "Remove" is not |
+| Component tokens | None of its own: `border.hairline` for the frame, `text.primary`, `text.secondary` for the symbol |
+| Keyboard | Tab order: "Straight", "Diverging", "Remove"; the keys of a button ([10](10-components-actions.md) §1) |
+| Pointer and touch | As buttons |
+| Accessibility | A `Group` named after the accessory with three `Button`s; the state line is a text of its own |
+| Announcements | The state line is polite while the focus is on a position button, so that changes made elsewhere on a large layout stay silent. Connection lost is an error above the controls, read at once |
+| Platform profile | None |
+| Text | "Accessory 5". "Reported:" stands before every reported position, so that it is never taken for the position that was commanded |
+| Motion | None |
+| egui | Buttons and texts of `ui-kit` in the card that the throttle uses too |
+| Tests | Keyboard test, announcement test, a test that a blocked accessory can only be removed, smallest-window test |
+| Sources | R-HW-4, R-UI-5; [03](03-colour-and-themes.md), "Unknown is not occupied" |
+
+- **Two plain buttons, not a choice of one:** a position can be sent again, for a turnout drive that
+  stuck, and a selected position would look like a reported one.
+- **Field above the controls** as for the throttles in the panel (§6), with the button "Add".
+- **Notice above the controls**, the most important one only: connection lost, emergency stop not
+  released, track power off.
+
+## 9. Feedback list
+
+| Field | Content |
+|---|---|
+| Purpose | Shows every feedback input of a command station and every locomotive that RailCom detects, with its state (R-HW-14) |
+| Anatomy | Search field with the number of rows shown; table with the columns "Source" and "State" |
+| Variants | None |
+| Sizes | Fills its panel; the table scrolls by itself, so its header and the search field stay in view |
+| States | Input: "Occupied", "Free", "Unknown". Locomotive: "At input 1.3" or "Detected". No row matches the filter; no command station that reports feedback |
+| Component tokens | Those of the table ([12](12-components-containers.md) §5) and the search field ([11](11-components-input.md) §7) |
+| Keyboard | Those of the table and the search field |
+| Pointer and touch | Those of the table; a click on a title sorts by it, a second one reverses the order |
+| Accessibility | A table whose rows are named by both columns, "Input 1.3, Occupied" |
+| Announcements | None for changes: on a layout in operation they never stop. The row with the focus is read with its state when the focus reaches it |
+| Platform profile | None |
+| Text | An input is named "Input 1.3", the module before the dot and its input after it. States are words, never a colour alone (R-UI-5) |
+| Motion | None; a changed state shows at once |
+| egui | `Table` and `SearchField` of `ui-kit`; only the visible rows are laid out |
+| Tests | Tests of live changes, filter and order on the accessibility tree; smallest-window test |
+| Sources | R-HW-4, R-HW-14, R-UI-5; [03](03-colour-and-themes.md), "Unknown is not occupied" |
+
+- **Order:** by source, locomotives stand first and inputs follow by module and input. By state,
+  detected locomotives come first, then occupied, free and unknown inputs.
+- **Filter:** every word of the filter has to stand in the source or the state.
+- **Unknown** is every input that the command station has not reported since the connection was
+  made; a lost connection makes all of them unknown again.
+
+## 10. Protocol monitor
+
+| Field | Content |
+|---|---|
+| Purpose | Shows what is sent and received on the connections, and saves it on request (R-HW-20) |
+| Anatomy | Toggle button "Record", buttons "Save…" and "Clear"; search field with the number of rows shown; table with the columns "Time (s)", "Direction" and "Message"; below it the chosen row in full |
+| Variants | With more than one connection, the table also has the column "Connection" |
+| Sizes | Fills its panel. "Time (s)", "Direction" and "Connection" have the width of their texts, "Message" takes the rest; the chosen row in full takes four rows, two fifths of the table's place at most, and scrolls. A panel too low for the table scrolls as a whole |
+| States | Recording and still without messages; recording off; no row matches the filter; no command station. "Save…" and "Clear" are disabled while nothing is recorded |
+| Component tokens | Those of the table ([12](12-components-containers.md) §5), the search field ([11](11-components-input.md) §7) and the buttons ([10](10-components-actions.md)) |
+| Keyboard | Those of the table, the search field and the buttons |
+| Pointer and touch | Those of the table; a click on a row shows it in full |
+| Accessibility | A table whose rows are named by their columns, "12.398, Received, Track power is on"; an empty cell is left out of the name |
+| Announcements | None for new messages: they never stop |
+| Platform profile | None |
+| Text | Direction is a word, "Sent" or "Received", never a colour or an arrow alone (R-UI-5). A gap names the number of missing messages |
+| Motion | None |
+| egui | `Table`, `SearchField`, `ToggleButton` and `Dialog` of `ui-kit`; only the visible rows are laid out |
+| Tests | Tests of messages, gaps, filter, recording and saving on the accessibility tree; smallest-window test; reference image |
+| Sources | R-HW-20, R-UI-5; [04](../../plan/04-architecture.md) §5.4 |
+
+- **Order:** the newest message stands at the top. The current row keeps its message while new ones
+  arrive, so the view does not move under the user.
+- **Recording** runs only while the panel is in view and "Record" is on. The panel keeps the last 5,000
+  rows.
+- **Saving** writes every recorded row, also those that the filter hides. A dialog first says what the
+  file will hold, then the user chooses the file ([13](13-patterns.md) §13).

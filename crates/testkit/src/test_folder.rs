@@ -15,6 +15,7 @@ use spwk_ports_platform::api::ByteLimit;
 use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FileService;
+use spwk_ports_platform::api::Place;
 use spwk_ports_platform::api::WriteContent;
 
 static NEXT_FOLDER: AtomicU32 = AtomicU32::new(0);
@@ -96,6 +97,19 @@ impl FileService for DiskFileService {
 
     fn is_same_file(&self, one: &FileLocation, other: &FileLocation) -> bool {
         one == other && one.as_path().is_file()
+    }
+
+    fn find(&self, place: &FileLocation) -> Result<Place, FileError> {
+        let path = place.as_path();
+        if path.is_dir() {
+            Ok(Place::Folder)
+        } else if path.is_file() {
+            Ok(Place::File)
+        } else if path.parent().is_some_and(Path::is_dir) {
+            Ok(Place::Free)
+        } else {
+            Err(FileError::NotFound)
+        }
     }
 }
 

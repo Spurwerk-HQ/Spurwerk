@@ -1,0 +1,20 @@
+[package]
+name = "spwk-hal"
+description = "The hardware ports: commands, events and capabilities of a command station."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 1
+kind = "port"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-shared-kernel.workspace = true
+thiserror.workspace = true

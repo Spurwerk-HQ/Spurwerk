@@ -3,6 +3,7 @@
 
 //! The pages that belong to the site itself, in English and German.
 
+use crate::guide::page;
 use crate::release_version::ReleaseVersion;
 use crate::repository::Repository;
 use crate::repository::RepositoryError;
@@ -76,7 +77,7 @@ pub(super) fn files(
         } else {
             read("releases")?.replace("@GUIDES@", &guides(releases, language))
         };
-        let frame = read("frame")?;
+        let frame = page::with_appearance(&read("frame")?, language.source);
         for page in PAGES {
             let content = read(page)?
                 .replace("@RELEASES@", releases.trim_end())
@@ -149,6 +150,39 @@ mod tests {
                 let is_mark = |text: &str| text.chars().all(|one| one.is_ascii_uppercase());
                 assert!(!marks.any(is_mark), "{path}");
             }
+        }
+    }
+
+    #[test]
+    fn every_page_has_one_localised_form_without_scripting() {
+        let pages = site(&[]);
+        for path in pages.keys() {
+            let html = text(&pages, path);
+            let name = if path.starts_with("de/") {
+                "Darstellung"
+            } else {
+                "Appearance"
+            };
+            assert!(
+                html.contains(&format!("<summary>{name}</summary>")),
+                "{path}"
+            );
+            assert_eq!(html.matches("name=\"scheme\"").count(), 5, "{path}");
+            assert_eq!(html.matches("name=\"print\"").count(), 4, "{path}");
+            assert_eq!(html.matches("name=\"density\"").count(), 4, "{path}");
+            assert_eq!(html.matches("name=\"orientation\"").count(), 2, "{path}");
+            for choice in ["light", "dark", "light-contrast", "dark-contrast"] {
+                let key = format!("name=\"print\" value=\"{choice}\"");
+                assert!(html.contains(&key), "{path}: {choice}");
+            }
+            assert!(
+                html.contains("name=\"print\" value=\"light\" checked"),
+                "{path}"
+            );
+            assert!(
+                html.contains("name=\"orientation\" value=\"portrait\" checked"),
+                "{path}"
+            );
         }
     }
 

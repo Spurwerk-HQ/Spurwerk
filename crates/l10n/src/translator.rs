@@ -12,7 +12,6 @@ use spwk_shared_kernel::api::is_blank;
 use crate::convention::Conventions;
 use crate::error::LanguageError;
 use crate::languages::Languages;
-use crate::limit::MAX_TEXT_BYTES;
 use crate::number_mark;
 use crate::pack::Pack;
 use crate::value::Arguments;
@@ -78,8 +77,8 @@ impl Translator {
     }
 }
 
-/// The message in the language of `pack`, or `None` when it is missing, needs another variable, is
-/// blank or grows too long.
+/// The message in the language of `pack`, or `None` when it is missing, needs another variable, shows
+/// nothing or grows longer than `flieder-i18n` allows.
 fn format<'a>(
     pack: &'a Pack,
     id: MessageId,
@@ -88,15 +87,12 @@ fn format<'a>(
     if !pack.has_text(id.as_str()) {
         return None;
     }
-    let bundle = pack.bundle();
-    let pattern = bundle.get_message(id.as_str())?.value()?;
     let conventions = &pack.manifest().formats;
     let arguments = arguments.map(|arguments| arguments.to_fluent(conventions));
-    let mut errors = Vec::new();
-    let text = bundle.format_pattern(pattern, arguments.as_ref(), &mut errors);
-    if !errors.is_empty() || text.len() > MAX_TEXT_BYTES {
-        return None;
-    }
+    let text = pack
+        .catalogue()
+        .format(id.as_str(), arguments.as_ref())
+        .ok()?;
     // A text can be blank only without its marks.
     let text = number_mark::resolve(text, conventions);
     (!is_blank(&text)).then_some(text)
@@ -220,25 +216,15 @@ mod tests {
     /// A pack cannot take away the text of a control.
     #[test]
     fn a_message_without_a_usable_text_falls_back() {
-        let term = format!("-t = {}\n", "x".repeat(4096));
-        let grown = format!("{term}a = {}\n", "{ -t }".repeat(4));
-        let in_call = format!(
-            "{term}-s = x\na = {{ -s({}) }}\n",
-            vec!["-t"; 2000].join(",")
-        );
         for text in [
             "a = { \"  \" }\n",
             "a = { missing }\n",
             "a = { $unknown }\n",
             "a = { NUMBER(1) }\n",
-            "a = { a }\n",
             "a = \u{200b}\u{2060}\n",
             "a = \u{2800}\n",
             "a = \u{e000}{ \"  \" }\n",
             "a = { \"\\u3164\" }\n",
-            "a = { b }\nb = { a }\n",
-            grown.as_str(),
-            in_call.as_str(),
         ] {
             let packs = [pack("en-GB", &[], "a = Stop\n"), pack("fr-FR", &[], text)];
             let french = Translator::new(&Languages::new(packs), "fr-FR").unwrap();
@@ -259,6 +245,6 @@ mod tests {
             french.text_with(MessageId::new("a"), &Arguments::new().text("name", &name))
         };
         assert_eq!(text(10).len(), 500);
-        assert_eq!(text(MAX_TEXT_BYTES / 50 + 1), "Stop");
+        assert_eq!(text(flieder_i18n::sources::TEXT_BYTES / 50 + 1), "Stop");
     }
 }

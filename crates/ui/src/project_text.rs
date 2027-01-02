@@ -111,15 +111,6 @@ const fn edit_name(kind: EditKind) -> &'static str {
     }
 }
 
-/// Says that the platform shows no dialog for files.
-pub(crate) fn no_chooser(translator: &Translator) -> NoticeText {
-    let text = |id| translator.text(id).into_owned();
-    NoticeText {
-        title: text(MessageId::new("file-chooser-title")),
-        paragraphs: vec![text(MessageId::new("file-chooser-failed"))],
-    }
-}
-
 /// What the user reads about `message`.
 pub(crate) fn message(
     message: &ProjectMessage,

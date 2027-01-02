@@ -16,6 +16,8 @@ pub(crate) trait Loggable: Error {}
 
 impl Loggable for DataRootError {}
 impl Loggable for SettingsProblem {}
+#[cfg(feature = "desktop")]
+impl Loggable for thread_priority::Error {}
 
 /// How much an event matters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -6,15 +6,19 @@
 use std::collections::VecDeque;
 use std::path::PathBuf;
 
+use spwk_hal::api::TrackPower;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::FileError;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
 use spwk_ports_platform::api::FileQuestion;
+use spwk_ports_platform::api::Place;
 use spwk_project::api::EditKind;
 use spwk_project::api::EditSummary;
 
 use super::*;
+use crate::path_dialog::Places;
 use crate::project_desk::Changes;
 use crate::project_desk::MissingPart;
 use crate::project_desk::MissingReason;
@@ -23,20 +27,28 @@ use crate::project_desk::ProjectAccess;
 use crate::project_desk::ProjectDesk;
 use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectPart;
+use crate::project_desk::ProjectRequest;
 use crate::project_desk::SaveProblem;
 use crate::project_desk::Work;
+
+/// The folder of the user.
+pub(super) const HOME: &str = if cfg!(windows) { r"C:\Home" } else { "/home" };
 
 /// A desk and a chooser that note what they are asked and answer what the test tells them.
 #[derive(Clone, Debug)]
 pub(super) struct Files(Rc<RefCell<Content>>);
 
 #[derive(Debug)]
-struct Content {
-    state: ProjectState,
+pub(super) struct Content {
+    pub(super) state: ProjectState,
     messages: VecDeque<ProjectMessage>,
     requests: Vec<String>,
-    questions: Vec<FileQuestion>,
-    answer: FileAnswer,
+    pub(super) questions: Vec<FileQuestion>,
+    pub(super) answer: FileAnswer,
+    /// What there is at every place on the disk.
+    pub(super) found: Option<Result<Place, FileError>>,
+    /// The paths that were looked at.
+    pub(super) looked_at: Vec<PathBuf>,
 }
 
 #[derive(Debug)]
@@ -54,6 +66,8 @@ impl Files {
             requests: Vec::new(),
             questions: Vec::new(),
             answer: FileAnswer::Waiting,
+            found: None,
+            looked_at: Vec::new(),
         })))
     }
 
@@ -68,11 +82,15 @@ impl Files {
         Box::new(self.clone())
     }
 
-    fn change(&self, change: impl FnOnce(&mut Content)) {
+    pub(super) fn places(&self) -> Box<dyn Places> {
+        Box::new(self.clone())
+    }
+
+    pub(super) fn change(&self, change: impl FnOnce(&mut Content)) {
         change(&mut self.0.borrow_mut());
     }
 
-    fn requests(&self) -> Vec<String> {
+    pub(super) fn requests(&self) -> Vec<String> {
         self.0.borrow().requests.clone()
     }
 }
@@ -111,6 +129,20 @@ impl FileChooser for Files {
     }
 }
 
+impl Places for Files {
+    fn home(&self) -> Option<FileLocation> {
+        Some(FileLocation::new(PathBuf::from(HOME)))
+    }
+
+    fn look(&mut self, place: FileLocation) {
+        self.change(|content| content.looked_at.push(place.as_path().to_owned()));
+    }
+
+    fn found(&mut self) -> Option<Result<Place, FileError>> {
+        self.0.borrow().found
+    }
+}
+
 fn file(name: &str) -> FileLocation {
     FileLocation::new(PathBuf::from("/layouts").join(name))
 }
@@ -136,7 +168,7 @@ impl Window {
         self.harness.root().accesskit_node().label()
     }
 
-    fn click(&mut self, label: &str) {
+    pub(super) fn click(&mut self, label: &str) {
         let buttons = [Role::Button, Role::DefaultButton].into_iter();
         let mut buttons =
             buttons.filter_map(|role| self.harness.query_by_role_and_label(role, label));
@@ -145,12 +177,12 @@ impl Window {
         self.harness.run();
     }
 
-    fn is_asking(&self) -> bool {
+    pub(super) fn is_asking(&self) -> bool {
         self.harness.query_by_role(Role::AlertDialog).is_some()
     }
 
     /// Closes the window as the desktop does; returns what the window answers.
-    fn close(&mut self) -> Vec<ViewportCommand> {
+    pub(super) fn close(&mut self) -> Vec<ViewportCommand> {
         let input = self.harness.input_mut();
         let viewport = input.viewports.entry(input.viewport_id).or_default();
         viewport.events.push(eframe::egui::ViewportEvent::Close);
@@ -163,7 +195,7 @@ impl Window {
         commands
     }
 
-    fn commands(&self) -> Vec<ViewportCommand> {
+    pub(super) fn commands(&self) -> Vec<ViewportCommand> {
         let output = self.harness.output();
         let viewports = output.viewport_output.values();
         viewports.flat_map(|one| one.commands.clone()).collect()
@@ -339,15 +371,22 @@ fn opening_asks_for_the_file_and_takes_no_for_an_answer() {
     assert_eq!(window.files.requests(), ["open Harbour.spwk"]);
 }
 
+/// A dialog of the platform takes the keys and may lock the window, and with it the inputs of the
+/// emergency stop.
 #[test]
-fn a_missing_file_dialog_is_said() {
-    let mut window = open(ProjectState::default());
-    window
-        .files
-        .change(|content| content.answer = FileAnswer::Failed);
+fn the_dialog_for_files_is_ours_while_a_command_station_is_connected() {
+    let mut window = Start {
+        station: Some((
+            FakeStation::new(TrackPower::Off),
+            TrackPowerSupport::Switched,
+        )),
+        ..Start::default()
+    }
+    .open();
     window.press(Modifiers::COMMAND, Key::O);
-    let title = window.text("file-chooser-title");
-    window.harness.get_by_role_and_label(Role::Dialog, &title);
+    let path = window.text("path-dialog-path");
+    window.harness.get_by_role_and_label(Role::TextInput, &path);
+    assert_eq!(window.files.0.borrow().questions.len(), 0);
 }
 
 #[test]

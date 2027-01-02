@@ -75,10 +75,15 @@ impl Arrangement {
     /// tools.
     pub(crate) fn initial(workspace: Workspace) -> Self {
         let (views, tools) = Panel::of(workspace).split_at(1);
-        let tools = tools.iter().filter_map(|tool| {
+        // Lists and controls for operation need the whole height.
+        let group_size = match workspace {
+            Workspace::Plan | Workspace::Build | Workspace::Manage => 1,
+            Workspace::Simulate | Workspace::Operate => tools.len(),
+        };
+        let tools = tools.chunks(group_size).filter_map(|group| {
             Some(Part {
                 share: 1.0,
-                area: Area::group(vec![*tool], 0)?,
+                area: Area::group(group.to_vec(), 0)?,
             })
         });
         let tools = Area::split(Direction::Column, tools.collect());

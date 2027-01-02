@@ -5,8 +5,8 @@
 
 use eframe::egui::Ui;
 use spwk_l10n::api::Translator;
+use spwk_ports_platform::api::ProfileChoice;
 use spwk_ui_kit::api::DialogOutcome;
-use spwk_ui_kit::api::Kit;
 
 use super::Workbench;
 use crate::settings_dialog::Change;
@@ -26,6 +26,8 @@ impl Workbench {
             languages: &self.languages,
             themes: &self.themes,
             theme: self.preferences.theme.as_deref(),
+            theme_mode: self.preferences.theme_mode,
+            control_size: self.preferences.control_size,
             scale: self.preferences.scale,
             display: self.preferences.display,
             key_map: &self.key_map,
@@ -48,15 +50,21 @@ impl Workbench {
                 self.preferences.language = Some(tag);
             }
             Change::Theme(id) => {
-                self.preferences.theme = Some(id);
-                if let Some(theme) = self.chosen_theme() {
-                    self.kit = Kit::new(theme.clone(), self.kit.platform());
-                    self.kit.install(ui);
-                }
+                self.preferences.theme = id;
+                self.preferences.theme_mode = ProfileChoice::AsProfile;
+                self.apply_theme(ui);
+            }
+            Change::ThemeMode(mode) => {
+                self.preferences.theme_mode = mode;
+                self.apply_theme(ui);
+            }
+            Change::ControlSize(size) => {
+                self.preferences.control_size = size;
+                self.apply_theme(ui);
             }
             Change::Scale(scale) => {
                 self.preferences.scale = scale;
-                ui.set_zoom_factor(scale.factor());
+                ui.set_zoom_factor(self.zoom());
             }
             Change::Display(path) => self.preferences.display = path,
             Change::Shortcut(command, keys) => self.key_map.set(command, keys),

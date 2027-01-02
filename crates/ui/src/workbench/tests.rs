@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use eframe::egui::Event;
 use eframe::egui::Key;
 use eframe::egui::Modifiers;
+use eframe::egui::Rect;
 use eframe::egui::Shape;
 use eframe::egui::Vec2;
 use eframe::egui::accesskit::Role;
@@ -16,10 +18,12 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::AccessKitNode;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
+use spwk_hal::api::TrackPowerSupport;
 use spwk_l10n::api::CatalogueFile;
 use spwk_l10n::api::Pack;
 use spwk_l10n::api::PackSource;
 use spwk_ports_platform::api::NativeMenuBar;
+use spwk_testkit::api::FakeStation;
 #[cfg(windows)]
 use spwk_testkit::api::draw_alone;
 use spwk_theme::api::ColourToken;
@@ -36,12 +40,24 @@ use crate::preferences::SaveState;
 use crate::preferences::UiScale;
 use crate::project_desk::ProjectState;
 
+/// The frames in which a window has to come to rest, with a scroll bar that fades in.
+const MAX_STEPS: u64 = 8;
+
 mod desktop;
 mod docking;
 mod full_screen;
 mod help;
+mod messages;
+mod operation;
+mod paths;
+mod personal_themes;
 mod platform_menus;
 mod project;
+mod protocol_monitor;
+mod stop;
+mod themes;
+mod throttles;
+mod track;
 
 const LANGUAGES: [&str; 2] = ["en-GB", "de-DE"];
 
@@ -79,11 +95,26 @@ impl Guide for FakeGuide {
     }
 }
 
+#[derive(Debug)]
+struct FakeSupervision(Rc<Cell<u32>>);
+
+impl Supervision for FakeSupervision {
+    fn beat(&self) {
+        self.0.set(self.0.get() + 1);
+    }
+
+    fn keep_awake(&self, _windows: WindowWaker) {}
+}
+
 struct Window {
     harness: Harness<'static, Workbench>,
     saved: Rc<RefCell<Vec<Preferences>>>,
     opened: Opened,
+    /// How many signs of life the window gave.
+    beats: Rc<Cell<u32>>,
     files: project::Files,
+    messages: messages::Messages,
+    records: messages::Records,
 }
 
 /// What a test starts the window with.
@@ -92,10 +123,12 @@ struct Start {
     preferences: Preferences,
     user_packs: Vec<Pack>,
     user_themes: Vec<InstalledTheme>,
+    reports: themes::Reports,
     notices: Vec<String>,
     save: SaveState,
     guide: GuideState,
     project: ProjectState,
+    station: Option<(FakeStation, TrackPowerSupport)>,
     size: Vec2,
     monitors: Vec<Monitor>,
     menu_bar: Option<Box<dyn NativeMenuBar>>,
@@ -108,10 +141,12 @@ impl Default for Start {
             preferences: Preferences::default(),
             user_packs: Vec::new(),
             user_themes: Vec::new(),
+            reports: themes::Reports::default(),
             notices: Vec::new(),
             save: SaveState::Saved,
             guide: GuideState::Opened,
             project: ProjectState::default(),
+            station: None,
             size: smallest(1.0),
             monitors: Vec::new(),
             menu_bar: None,
@@ -139,11 +174,21 @@ impl Start {
     fn open(self) -> Window {
         let saved = Rc::new(RefCell::new(Vec::new()));
         let opened = Opened::default();
+        let beats = Rc::new(Cell::new(0));
         let files = project::Files::new(self.project);
+        let messages = messages::Messages::default();
+        let records = messages::Records::default();
+        let (operation, stop) = operation::Desk::new(self.station, &messages);
+        let stop_trigger = stop.trigger();
+        let last_stop = stop::FakeLastStop(stop.trigger());
         let [first, others @ ..] = Workspace::ALL;
+        let default = spwk_theme::api::default_theme().unwrap();
+        let mut themes = spwk_theme::api::bundled_themes(&default).unwrap();
+        themes.extend(self.user_themes);
         let setup = Setup {
             languages: Languages::with_user_packs(self.user_packs).unwrap(),
-            themes: (spwk_theme::api::default_theme().unwrap(), self.user_themes),
+            themes: (default, themes),
+            looks: Box::new(self.reports),
             workspaces: (first, others.to_vec()),
             preferences: self.preferences,
             notices: self.notices,
@@ -152,7 +197,15 @@ impl Start {
                 state: self.save,
             }),
             desk: files.desk(),
+            operation: Box::new(operation),
+            messages: Box::new(messages.clone()),
+            records: Box::new(records.clone()),
+            stop: Box::new(stop),
+            stop_trigger,
+            last_stop: Box::new(last_stop),
+            supervision: Box::new(FakeSupervision(Rc::clone(&beats))),
             chooser: files.chooser(),
+            places: files.places(),
             menu_bar: self.menu_bar,
             guide: Box::new(FakeGuide {
                 opened: Rc::clone(&opened),
@@ -167,14 +220,17 @@ impl Start {
         };
         let workbench = Workbench::new(setup, self.platform).unwrap();
         let kit = workbench.kit.clone();
+        let stop_keys = workbench.safety.stop_keys();
         let mut is_installed = false;
         let monitors = self.monitors;
         let harness = Harness::builder()
             .with_size(self.size)
+            .with_max_steps(MAX_STEPS)
             .with_os(os)
             .with_context_setup(move |context| {
                 kit.install(context);
                 context.set_embed_viewports(false);
+                context.add_plugin(stop_keys);
                 context.add_plugin(desktop::Screens::default());
             })
             .build_ui_state(
@@ -192,7 +248,10 @@ impl Start {
             harness,
             saved,
             opened,
+            beats,
             files,
+            messages,
+            records,
         }
     }
 }
@@ -238,7 +297,13 @@ impl Window {
     /// Opens the menu bar and presses the arrow keys until the item `label` of `menu` has the
     /// focus.
     fn go_to_item(&mut self, menu: &str, label: &str) {
-        self.press(Modifiers::NONE, Key::F10);
+        let title = self
+            .harness
+            .query_by(is_focused)
+            .is_some_and(|node| node.accesskit_node().role() == Role::MenuItem);
+        if !title {
+            self.press(Modifiers::NONE, Key::F10);
+        }
         self.press_until(Key::ArrowRight, menu);
         self.press_until(Key::ArrowDown, label);
     }
@@ -423,22 +488,6 @@ fn a_pack_of_the_user_is_offered_with_its_completeness() {
     bar.get_by_role_and_label(Role::MenuItem, "View");
 }
 
-/// A theme based on Dark that sets what `tokens` says.
-fn user_theme(tokens: &str) -> InstalledTheme {
-    let source = spwk_theme::api::PackSource {
-        manifest: "schema = 1\nid = \"own\"\nversion = \"1.0.0\"\nmode = \"dark\"\n\
-                   author = \"Someone\"\nlicence = \"MIT\"\n[name]\nen-GB = \"My own\"\n",
-        token_files: &[spwk_theme::api::TokenFile {
-            name: "a.toml",
-            text: tokens,
-        }],
-    };
-    let pack = spwk_theme::api::Pack::parse(&source).unwrap();
-    let dark = spwk_theme::api::default_theme().unwrap();
-    let (mut themes, _) = spwk_theme::api::install(&dark, vec![pack]);
-    themes.pop().unwrap()
-}
-
 #[test]
 fn xwayland_can_be_chosen_on_linux_only() {
     for platform in [Platform::Windows, Platform::MacOs, Platform::Linux] {
@@ -473,73 +522,6 @@ fn missing_x11_is_said_at_the_start() {
     window.harness.run();
     let text = window.text("display-no-x11");
     window.harness.get_by_value(&text);
-}
-
-#[test]
-fn a_theme_of_the_user_changes_the_look_at_once() {
-    let mut window = Start {
-        platform: Platform::Linux,
-        user_themes: vec![user_theme("[surface]\nwindow = \"#010203\"\n")],
-        ..Start::default()
-    }
-    .open();
-    let window_colour = |window: &Window| {
-        let kit = &window.harness.state().kit;
-        kit.colour(ColourToken::SurfaceWindow)
-    };
-    let before = window_colour(&window);
-    window.press(Modifiers::COMMAND, Key::Comma);
-    window.tab_to("Theme");
-    window.press(Modifiers::NONE, Key::Space);
-    window
-        .harness
-        .get_by_role_and_label(Role::ListBoxOption, "Dark");
-    window.press(Modifiers::NONE, Key::End);
-    window.press(Modifiers::NONE, Key::Enter);
-    let after = window_colour(&window);
-    assert_ne!(after, before);
-    assert_eq!([after.r(), after.g(), after.b()], [1, 2, 3]);
-    let saved = window.saved.borrow();
-    let theme = saved.last().and_then(|saved| saved.theme.as_deref());
-    assert_eq!(theme, Some("own"));
-}
-
-#[test]
-fn the_settings_warn_of_colours_that_are_hard_to_see() {
-    for (tokens, expected) in [
-        (
-            "[safety]\nstop-fill = \"#1A1B1E\"\n",
-            "Some colours or sizes of this theme would hide safety controls or safety states. \
-             Spurwerk uses those of its base theme instead: safety.stop-fill",
-        ),
-        (
-            "[size]\nsafety-min = 0\n",
-            "Some colours or sizes of this theme would hide safety controls or safety states. \
-             Spurwerk uses those of its base theme instead: size.safety-min",
-        ),
-        (
-            "[selection]\non-fill = \"#808080\"\n",
-            "1 combination of colours in this theme has too little contrast.",
-        ),
-    ] {
-        let mut window = Start {
-            platform: Platform::Linux,
-            user_themes: vec![user_theme(tokens)],
-            preferences: Preferences {
-                theme: Some("own".to_owned()),
-                ..Preferences::default()
-            },
-            ..Start::default()
-        }
-        .open();
-        window.press(Modifiers::COMMAND, Key::Comma);
-        window.harness.get_by_value(expected);
-        let field = window
-            .harness
-            .get_by_role_and_label(Role::ComboBox, "Theme");
-        let description = field.accesskit_node().description();
-        assert_eq!(description.as_deref(), Some(expected));
-    }
 }
 
 #[test]
@@ -603,22 +585,12 @@ fn a_shortcut_can_be_changed_and_works_at_once() {
 }
 
 #[test]
-fn a_conflict_and_the_emergency_stop_are_refused_with_a_reason() {
+fn keys_that_something_else_needs_are_refused_with_a_reason() {
     for (modifiers, key, reason) in [
         (
             Modifiers::COMMAND,
             Key::Num1,
             "These keys already start “Plan”",
-        ),
-        (
-            Modifiers::SHIFT,
-            Key::Escape,
-            "These keys belong to the emergency stop",
-        ),
-        (
-            Modifiers::NONE,
-            Key::Pause,
-            "These keys belong to the emergency stop",
         ),
         (
             Modifiers::NONE,

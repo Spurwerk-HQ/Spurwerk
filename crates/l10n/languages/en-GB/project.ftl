@@ -127,10 +127,32 @@ project-open-title = Open Project
 project-save-title = Save Project as
 # The kind of file in both dialogs.
 project-file-kind = Spurwerk Projects
-# Title of a dialog of the program, shown when the platform's own dialog for files does not open.
-file-chooser-title = No dialog for files
-# Text of that dialog.
-file-chooser-failed = This computer does not show its dialog for choosing files. Nothing was opened or saved.
+# Label of the field for the whole path of a file, in the program's own dialog for opening or saving.
+path-dialog-path = Path of the file
+# Hint below that field.
+path-dialog-hint = The whole path with all its folders. You can paste it from the file manager.
+# Button of that dialog that takes the file for reading.
+path-dialog-open = Open
+# Button of that dialog that takes the file for writing.
+path-dialog-save = Save
+# Error at the path field: the path does not begin at a drive or at the root.
+path-dialog-not-whole = Enter the whole path, beginning with the drive or the root folder.
+# Error at the path field when a file is to be read.
+path-dialog-no-file = There is no such file. Check the path.
+# Error at the path field when a file is to be written.
+path-dialog-no-folder = The folder does not exist. Check the path.
+# Error at the path field: the path names a folder and not a file.
+path-dialog-is-folder = This is a folder. Add the name of a file.
+# Error at the path field: the user's account may not look there.
+path-dialog-denied = You may not access this place. Choose another folder.
+# Error at the path field: the disk or the network does not answer.
+path-dialog-unreachable = This place cannot be reached. Choose another folder.
+# Title of the question before a file is written over.
+path-dialog-replace-title = Replace the file?
+# Text of that question. $file is the name of the file.
+path-dialog-replace-text = “{ $file }” exists already. Its content will be lost.
+# Button that writes over the file.
+path-dialog-replace = Replace
 
 ## Files that cannot be opened. $file is the name of the file, without its folder
 
