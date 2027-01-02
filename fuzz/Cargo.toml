@@ -15,7 +15,7 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 data-root = ["crates/data-root/", "crates/shared-kernel/"]
 language = ["crates/l10n/", "crates/shared-kernel/"]
-project = ["crates/format-project/"]
+project = ["crates/format-project/", "crates/no-such-crate/"]
 settings = ["crates/shared-kernel/", "crates/store-settings/"]
 theme = ["crates/shared-kernel/", "crates/theme/"]
 

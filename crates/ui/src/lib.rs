@@ -5,6 +5,7 @@
 
 pub mod api;
 mod command;
+mod deliberate;
 #[cfg(any(target_os = "linux", test))]
 mod display;
 pub(crate) mod docking;
