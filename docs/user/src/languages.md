@@ -76,6 +76,8 @@ Context menus keep the target height for your chosen size. The gap between entri
 4. Choose *Install*, or *Replace* if you have another version of it.
 5. Choose the theme or the language in the settings.
 
+Spurwerk rejects a language pack if a text refers back to itself or grows beyond 16 KiB when its references are expanded. Check the file and line in the error report. Your current language stays available.
+
 Choose a unique theme ID. Spurwerk refuses IDs reserved for bundled themes or differing from an
 installed ID only in letter case. If the destination profile is unreadable or has changed since
 the check, Spurwerk leaves it untouched. Check the files before trying again.

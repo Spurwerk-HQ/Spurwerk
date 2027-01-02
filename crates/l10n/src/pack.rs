@@ -119,18 +119,27 @@ fn catalogue(source: &PackSource<'_>, tag: &str) -> Result<Catalogue, LanguageEr
         .builtins(Builtins::None)
         .shared_labels(SharedLabels::Separate);
     for file in source.catalogue {
-        loader = loader.source(file.name, file.text).map_err(|problem| {
-            let (line, cause) = if let Error::Source { line, cause, .. } = problem {
-                (line, *cause)
-            } else {
-                (1, problem)
-            };
-            error::at_line(file.name, line, error::syntax(&cause.to_string()))
-        })?;
+        loader = loader
+            .source(file.name, file.text)
+            .map_err(|problem| catalogue_error(file.name, problem))?;
     }
     loader
         .finish()
-        .map_err(|problem| error::at_line(MANIFEST_NAME, 1, error::syntax(&problem.to_string())))
+        .map_err(|problem| catalogue_error(MANIFEST_NAME, problem))
+}
+
+fn catalogue_error(default_file: &str, problem: Error) -> LanguageError {
+    let Error::Source { path, line, cause } = problem else {
+        return error::at_line(default_file, 1, error::syntax(&problem.to_string()));
+    };
+    let problem = if let Error::ExpansionLimit { id, bytes } = *cause {
+        LanguageProblem::ExpansionLimit { id, bytes }
+    } else if let Error::ReferenceCycle { id } = *cause {
+        LanguageProblem::ReferenceCycle(id)
+    } else {
+        error::syntax(&cause.to_string())
+    };
+    error::at_line(&path.to_string_lossy(), line, problem)
 }
 
 impl Debug for Pack {
@@ -200,11 +209,6 @@ impl Reading {
         let overgrown = expansion::overgrown(&patterns);
         reading.overgrown = overgrown.map(str::to_owned).collect();
         Ok(reading)
-    }
-
-    /// Whether the message `id` takes too much work to format.
-    pub(crate) fn is_overgrown(&self, id: &str) -> bool {
-        self.overgrown.contains(id)
     }
 
     /// The pack, or the first problem of it.

@@ -64,6 +64,11 @@ fn the_shared_document_supplies_all_four_palettes() {
     for mode in ProfileMode::ALL {
         let theme = profile.theme_for(Some(mode));
         let palette = file.palette(mode);
+        let (rendered, _) = theme.portable_colours().unwrap();
+        let marker = rendered.error_marker();
+        assert_eq!(marker, palette.error_marker());
+        assert_eq!(marker.is_some(), mode == ProfileMode::LightContrast);
+        assert_eq!(rendered.error, palette.error);
         assert_eq!(theme.is_light(), !mode.is_dark());
         for (token, colour) in [
             (ColourToken::SurfaceWindow, palette.canvas),

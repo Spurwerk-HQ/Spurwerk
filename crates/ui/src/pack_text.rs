@@ -34,7 +34,9 @@ pub(crate) const fn weight(finding: &PackFinding) -> MessageId {
     match finding {
         PackFinding::Unreadable(_)
         | PackFinding::Theme(ThemeFinding::Refused(_))
-        | PackFinding::Language(LanguageFinding::Refused(_)) => MessageId::new("pack-error"),
+        | PackFinding::Language(LanguageFinding::Refused(_) | LanguageFinding::TooLarge { .. }) => {
+            MessageId::new("pack-error")
+        }
         PackFinding::Theme(ThemeFinding::More) | PackFinding::Language(LanguageFinding::More) => {
             MessageId::new("pack-note")
         }
@@ -43,8 +45,7 @@ pub(crate) const fn weight(finding: &PackFinding) -> MessageId {
         | PackFinding::Language(
             LanguageFinding::RightToLeft(_)
             | LanguageFinding::UnknownVariable { .. }
-            | LanguageFinding::MissingVariable { .. }
-            | LanguageFinding::TooLarge { .. },
+            | LanguageFinding::MissingVariable { .. },
         ) => MessageId::new("pack-warning"),
         PackFinding::Theme(ThemeFinding::Renamed(_))
         | PackFinding::Language(
@@ -182,9 +183,12 @@ fn language_finding(finding: &LanguageFinding, translator: &Translator) -> Strin
         LanguageFinding::MissingVariable { name, message, .. } => {
             about(MessageId::new("pack-missing-variable"), message, name)
         }
-        LanguageFinding::TooLarge { message, .. } => {
-            let arguments = Arguments::new().text("message", message);
-            translator.text_with(MessageId::new("pack-too-large-message"), &arguments)
+        LanguageFinding::TooLarge { message, bytes, .. } => {
+            let count = bytes.to_string();
+            let arguments = Arguments::new()
+                .text("message", message)
+                .text("bytes", &count);
+            translator.text_with(MessageId::new("pack-expansion-limit"), &arguments)
         }
         LanguageFinding::Obsolete { message, .. } => {
             about(MessageId::new("pack-obsolete-message"), message, "")
@@ -204,6 +208,35 @@ mod tests {
     use spwk_theme::api::ProfileMode;
 
     use super::*;
+
+    #[test]
+    fn expansion_failure_identifies_the_pattern_and_blocks_import() {
+        let languages = Languages::bundled().unwrap();
+        let problem = PackFinding::Language(LanguageFinding::TooLarge {
+            message: "dialog-close".to_owned(),
+            bytes: 20_068,
+            place: MessagePlace {
+                file: "dialog.ftl".to_owned(),
+                line: 3,
+            },
+        });
+        assert_eq!(weight(&problem), MessageId::new("pack-error"));
+        for (locale, refusal) in [
+            ("en-GB", "cannot be imported"),
+            ("de-DE", "nicht importiert"),
+        ] {
+            let translator = Translator::new(&languages, locale).unwrap();
+            let text = finding(&problem, &translator);
+            let location = place(&problem, &translator).unwrap();
+            assert!(
+                location.contains("dialog.ftl") && location.contains('3'),
+                "{location}"
+            );
+            for part in ["dialog-close", "20068", refusal] {
+                assert!(text.contains(part), "{text}");
+            }
+        }
+    }
 
     #[test]
     fn rounding_cannot_hide_a_contrast_shortfall() {

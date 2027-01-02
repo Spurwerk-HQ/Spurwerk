@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-31.
 
-- **Status:** Accepted by @greluc. Supersedes rule 1 of ADR-0086.
+- **Status:** Accepted by @greluc. Rule 1 superseded by ADR-0089. Supersedes rule 1 of ADR-0086.
 - **Date:** 2026-12-31
 - **Deciders:** @greluc
 - **Related:** R-UI-14, R-UI-24, R-UI-27, O-122, ADR-0022, ADR-0071, ADR-0086
