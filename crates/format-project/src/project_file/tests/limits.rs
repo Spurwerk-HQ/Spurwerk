@@ -5,6 +5,15 @@
 
 use serde_json::Value;
 use serde_json::json;
+use spwk_geometry::api::Curve;
+use spwk_geometry::api::Pose;
+use spwk_project::api::ProjectSettings;
+use spwk_shared_kernel::api::Angle;
+use spwk_shared_kernel::api::Length;
+use spwk_track::api::DrawingObject;
+use spwk_track::api::DrawingPath;
+use spwk_track::api::Label;
+use spwk_track::api::TrackPlan;
 
 use super::*;
 use crate::attachments::AttachmentValue;
@@ -52,6 +61,30 @@ fn values_have_a_range() {
         let problem = PartProblem::Damaged;
         let report = PartReport { part, problem };
         assert_eq!(read_part(&beyond), [report], "{pointer} {beyond}");
+    }
+}
+
+#[test]
+fn a_direction_that_a_plan_takes_can_be_written() {
+    let size = Length::from_millimetres(10.0);
+    for (radians, is_taken) in [(7.0, true), (1e306, true), (1e307, false), (-1e308, false)] {
+        let start = Pose::new(DVec2::ZERO, Angle::from_radians(radians));
+        let text = DrawingShape::Text(Label {
+            start,
+            text_size: size,
+            text: "Depot".to_owned(),
+        });
+        let straight = Curve::straight(start, size).ok();
+        let path = straight.and_then(|straight| DrawingPath::new(vec![straight]));
+        let shapes = [Some(text), path.map(DrawingShape::Path)];
+        let written = shapes.map(|shape| {
+            let layer = ObjectId::FIRST;
+            let drawing = DrawingObject::new(layer.next()?, layer, shape?.into());
+            let plan = TrackPlan::default().with_drawings([drawing]).ok()?;
+            let project = Project::from_parts(ProjectSettings::default(), [], plan).unwrap();
+            Some(storage().write(&project).is_ok())
+        });
+        assert_eq!(written, [is_taken.then_some(true); 2], "{radians}");
     }
 }
 
