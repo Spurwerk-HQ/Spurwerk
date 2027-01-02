@@ -105,6 +105,9 @@ The checklist is [`../runbook/security-review.md`](../runbook/security-review.md
   everything it refers to has at most 16 KiB, and a larger or circular one falls back like a missing
   one. Tests in `l10n/src/expansion.rs`. Its author is not told at this commit.
 - **L11: names of folders reached the terminal unescaped.** Fixed in `89db967a`.
+- **L12: a label with a mark for internal use could still show nothing.** Found by the fuzz target after
+  @greluc had closed the review, and fixed: a text is checked after its marks are taken out. Test
+  `a_message_without_a_usable_text_falls_back`; the corpus holds such a pack.
 
 ## Not covered
 
