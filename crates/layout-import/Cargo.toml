@@ -26,4 +26,5 @@ spwk-track.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
 spwk-testkit.workspace = true

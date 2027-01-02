@@ -166,7 +166,7 @@ layout-left-out = Is left out
 layout-vehicles-offered = You choose them for the Collection next
 # The same if the Collection can only be read.
 layout-vehicles-left-out = Are left out; the Collection cannot be changed
-# No track can join the ends of the piece.
+# No track can join the ends of the piece, or they lie too far apart for a plan.
 layout-unshaped = No track fits the ends; the piece is left out
 # A note names a document on the computer of its author. $name is the name of the file.
 layout-missing-document = Its document { $name } is not in the file; attach it to the note

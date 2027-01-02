@@ -4,13 +4,9 @@
 //! An imported layout with what the Catalogue knows of its pieces.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use spwk_catalogue::api::Catalogue;
 use spwk_catalogue::api::EndpointIndex;
-use spwk_catalogue::api::TrackGeometry;
-use spwk_geometry::api::Placement;
-use spwk_geometry::api::Pose;
 use spwk_ports_interchange::api::ImportedDrawing;
 use spwk_ports_interchange::api::ImportedEnd;
 use spwk_ports_interchange::api::ImportedJoint;
@@ -39,15 +35,14 @@ use spwk_track::api::EndpointRef;
 use spwk_track::api::Layer;
 use spwk_track::api::Piece;
 use spwk_track::api::Refusal;
-use spwk_track::api::Source;
 use spwk_track::api::TrackPlan;
 
-use crate::article_fit::ArticleFit;
 use crate::derived_ways;
 use crate::matcher::Matcher;
 use crate::matcher::Recognition;
 use crate::piece_group::PieceGroup;
 use crate::piece_group::grouped;
+use crate::piece_place::place;
 use crate::storable::Storable;
 
 /// The most characters of the title of a Project.
@@ -282,7 +277,8 @@ impl LayoutImport {
         &self.left_out
     }
 
-    /// The lines of the pieces that are left out because no track can join their ends.
+    /// The lines of the pieces that are left out because no track can join their ends or they reach
+    /// further than a plan does.
     #[must_use]
     pub fn unshaped(&self) -> &[usize] {
         &self.unshaped
@@ -340,33 +336,6 @@ fn drawings(
         Some(object())
     });
     drawings.collect()
-}
-
-/// The parts of a placed piece; `None` if no track can join its ends.
-fn place(
-    piece: &ImportedPiece,
-    recognition: Recognition,
-    fit: Option<(ArticleFit, Arc<TrackGeometry>)>,
-    storable: &mut Storable,
-) -> Option<(Source, Arc<TrackGeometry>, Placement, Vec<EndpointIndex>)> {
-    if let (Recognition::Article(article), Some((fit, geometry))) = (recognition, fit) {
-        return Some((Source::Article(article), geometry, fit.placement, fit.ends));
-    }
-    let geometry = match &piece.shape {
-        ImportedShape::Ways(geometry) => storable.geometry(piece.line, geometry)?,
-        ImportedShape::Ends(ends) | ImportedShape::SomeEnds { known: ends, .. } => {
-            derived_ways::geometry(ends)?
-        }
-    };
-    // The piece begins at its own origin, as every other piece of free track does.
-    let first = geometry.endpoints().first().copied();
-    let start = first.map_or_else(Pose::default, Pose::reversed);
-    let placement = Placement::aligning(Pose::default(), start);
-    let geometry = geometry.placed(placement.inverse());
-    let ends = (0..geometry.endpoints().len()).map(EndpointIndex).collect();
-    placement
-        .is_finite()
-        .then_some((Source::Free, Arc::new(geometry), placement, ends))
 }
 
 /// The heights of a piece by the endpoint in the plan that each end in the file became.
