@@ -8,6 +8,15 @@ and Fluent runtime from Flieder UI. [Spurwerk's design system](system/README.md)
 the application. Apply the [repository checks](../development.md#shared-ui-and-repository-checks)
 to every change.
 
+## Scope of this integration
+
+The merged M0 application at `6ddc060a` provides the implementation
+baseline. Its workspace still uses its own controls and language loader.
+The sections below specify the Flieder 0.12.0 target. Apply the shared
+contracts in the planning and operation integrations, including ADR-0089
+for language packs. Keep native windows, platform behaviour, safety
+controls and their tests when composing the shared components.
+
 ## Implement and test in Flieder UI first
 
 This rule covers fixes, custom widgets, variants, layouts, interaction patterns, theme

@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Where the keyboard focus is and when it shows (design system 05 §4, 13 §4).
+
+use std::collections::HashMap;
+use std::mem;
+
+use eframe::egui::Context;
+use eframe::egui::CornerRadius;
+use eframe::egui::Event;
+use eframe::egui::EventFilter;
+use eframe::egui::FocusDirection;
+use eframe::egui::Id;
+use eframe::egui::Memory;
+use eframe::egui::Plugin;
+use eframe::egui::RawInput;
+use eframe::egui::Rect;
+use eframe::egui::StrokeKind;
+use eframe::egui::Ui;
+use eframe::egui::ViewportId;
+use eframe::egui::accesskit::Action;
+use spwk_theme::api::ColourToken;
+use spwk_theme::api::LengthToken;
+
+use crate::kit::Kit;
+
+/// The keys that an open list or menu keeps for itself.
+pub(crate) const ALL_KEYS: EventFilter = EventFilter {
+    tab: true,
+    horizontal_arrows: true,
+    vertical_arrows: true,
+    escape: true,
+};
+
+/// Follows whether the user moves the focus with the keyboard or with the pointer, and gives the
+/// focus back once a dialog is gone.
+#[derive(Debug, Default)]
+struct FocusKeeper {
+    visible: bool,
+    windows: HashMap<ViewportId, WindowFocus>,
+}
+
+/// What each window has to know about its focus.
+#[derive(Debug, Default)]
+struct WindowFocus {
+    return_to: Option<Id>,
+    /// The focused element that was brought into view.
+    revealed: Option<Id>,
+}
+
+impl Plugin for FocusKeeper {
+    fn debug_name(&self) -> &'static str {
+        "focus-keeper"
+    }
+
+    fn input_hook(&mut self, _context: &Context, input: &mut RawInput) {
+        for event in &input.events {
+            if let Event::PointerButton { pressed: true, .. } = event {
+                self.visible = false;
+            } else if moves_focus(event) {
+                self.visible = true;
+            }
+        }
+    }
+
+    /// egui takes the focus from everything below a modal layer until the pass after the layer
+    /// was last shown, so the request is made again until the element keeps the focus.
+    fn on_end_pass(&mut self, ui: &mut Ui) {
+        let window = self.windows.entry(ui.viewport_id()).or_default();
+        if focused(ui).is_none() {
+            window.revealed = None;
+        }
+        let Some(id) = window.return_to else {
+            return;
+        };
+        if focused(ui).is_some() {
+            window.return_to = None;
+        } else {
+            ui.memory_mut(|memory| memory.request_focus(id));
+            ui.request_repaint();
+        }
+    }
+}
+
+/// Whether `event` comes from the keyboard or from assistive technology.
+fn moves_focus(event: &Event) -> bool {
+    if let Event::AccessKitActionRequest(request) = event {
+        return request.action == Action::Focus;
+    }
+    matches!(event, Event::Key { pressed: true, .. })
+}
+
+/// Starts to follow how the user moves the focus in `context`.
+pub(crate) fn install(context: &Context) {
+    context.add_plugin(FocusKeeper::default());
+}
+
+/// The element that has the focus.
+pub(crate) fn focused(ui: &Ui) -> Option<Id> {
+    ui.memory(Memory::focused)
+}
+
+/// Whether the focused element shows the focus indicator.
+pub(crate) fn is_visible(context: &Context) -> bool {
+    context
+        .plugin_opt::<FocusKeeper>()
+        .is_some_and(|plugin| plugin.lock().visible)
+}
+
+/// Gives the focus back to the element that had it before a dialog or a menu opened.
+pub(crate) fn return_to(context: &Context, id: Option<Id>) {
+    if let Some(plugin) = context.plugin_opt::<FocusKeeper>() {
+        let mut keeper = plugin.lock();
+        keeper
+            .windows
+            .entry(context.viewport_id())
+            .or_default()
+            .return_to = id;
+    }
+}
+
+/// Leaves an element that is about to go, for the one that had the focus before.
+pub(crate) fn return_to_or_drop(ui: &Ui, origin: Option<Id>) {
+    let focused = focused(ui);
+    if let Some(focused) = focused {
+        ui.memory_mut(|memory| memory.surrender_focus(focused));
+    }
+    return_to(ui, origin);
+}
+
+/// Moves the focus to a part of a component that handles the arrow keys itself.
+pub(crate) fn move_to(ui: &Ui, id: Id) {
+    ui.memory_mut(|memory| {
+        memory.request_focus(id);
+        memory.move_focus(FocusDirection::None);
+    });
+}
+
+/// Moves the focus to the element `id` and shows it there, as if the keyboard had led to it.
+pub(crate) fn go_to(context: &Context, id: Id) {
+    return_to(context, Some(id));
+    if let Some(plugin) = context.plugin_opt::<FocusKeeper>() {
+        plugin.lock().visible = true;
+    }
+    context.memory_mut(|memory| memory.request_focus(id));
+}
+
+/// Keeps `keys` for the focused element `id` instead of letting egui move the focus with them.
+pub(crate) fn hold(ui: &Ui, id: Id, keys: EventFilter) {
+    ui.memory_mut(|memory| memory.set_focus_lock_filter(id, keys));
+}
+
+/// Scrolls to the focused element at `rect` once after it got the focus.
+fn reveal(ui: &Ui, rect: Rect) {
+    let focused = focused(ui);
+    let Some(plugin) = ui.plugin_opt::<FocusKeeper>() else {
+        return;
+    };
+    let mut keeper = plugin.lock();
+    let window = keeper.windows.entry(ui.viewport_id()).or_default();
+    let before = mem::replace(&mut window.revealed, focused);
+    drop(keeper);
+    if before != focused {
+        ui.scroll_to_rect(rect, None);
+    }
+}
+
+/// Draws the focus indicator around `rect`, over whatever clips the element, and brings the
+/// element into view.
+pub(crate) fn paint_ring(ui: &Ui, kit: &Kit, rect: Rect) {
+    let ring = kit.stroke(LengthToken::StrokeFocus, ColourToken::FocusRing);
+    let inner = kit.stroke(LengthToken::StrokeControl, ColourToken::FocusInner);
+    let reach = inner.width + ring.width;
+    reveal(ui, rect.expand(reach));
+    let mut painter = ui.painter().clone();
+    painter.set_clip_rect(ui.clip_rect().expand(reach));
+    let square = CornerRadius::ZERO;
+    painter.rect_stroke(rect, square, inner, StrokeKind::Outside);
+    painter.rect_stroke(rect.expand(inner.width), square, ring, StrokeKind::Outside);
+}
+
+#[cfg(test)]
+mod tests {
+    use eframe::egui::Key;
+    use eframe::egui::Sense;
+    use eframe::egui::Vec2;
+    use egui_kittest::Harness;
+
+    use super::*;
+
+    #[test]
+    fn a_focus_whose_element_is_gone_is_given_up() {
+        let mut harness = Harness::builder().build_ui(|ui| {
+            install(ui);
+            let first = ui.allocate_response(Vec2::splat(20.0), Sense::click());
+            if ui.input(|input| input.key_pressed(Key::A)) {
+                return_to(ui, Some(Id::unique("gone")));
+            }
+            if ui.input(|input| input.key_pressed(Key::B)) {
+                return_to(ui, Some(first.id));
+            }
+        });
+        harness.key_press(Key::A);
+        harness.run();
+        assert_eq!(harness.ctx.memory(Memory::focused), None);
+        harness.key_press(Key::B);
+        harness.run();
+        assert!(harness.ctx.memory(Memory::focused).is_some());
+    }
+}

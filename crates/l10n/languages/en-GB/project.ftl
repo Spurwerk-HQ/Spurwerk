@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+## The Project: its file, its name in the window and the history of its edits
+
+# Title of the main window. $name is the name of the Project, $platform is windows, macos or linux: only Windows names the program too. $state is "changed" while changes are not saved, "read-only" when the Project can only be looked at and "saved" otherwise.
+window-title = { $platform ->
+    [windows] { $state ->
+        [changed] { $name } (changed) – Spurwerk
+        [read-only] { $name } (read-only) – Spurwerk
+       *[saved] { $name } – Spurwerk
+    }
+   *[other] { $state ->
+        [changed] { $name } (changed)
+        [read-only] { $name } (read-only)
+       *[saved] { $name }
+    }
+}
+
+# Name of a Project that has no file yet. Also the name first offered for its file.
+project-untitled = Untitled
+
+# Title of the menu with the commands that change the Project.
+menu-edit = Edit
+
+# Command in the menu "File" that begins a new, empty Project.
+command-new = New
+# Command in the menu "File" that opens the file of a Project. It asks for the file.
+command-open = Open…
+# Command in the menu "File" that writes the Project to its file.
+command-save = Save
+# Command in the menu "File" that writes the Project to another file. It asks for the file.
+command-save-as = Save as…
+
+# Command in the menu "Edit". $edit says what it undoes, and is "none" where the command is only named, as in the list of shortcuts. $count is the number of pieces, where the edit is about some. Pieces are pieces of track; endpoints are their ends.
+command-undo = { $edit ->
+    [settings] Undo change of the Project’s settings
+    [place] { $count ->
+        [one] Undo placing { $count } piece
+       *[other] Undo placing { $count } pieces
+    }
+    [remove] { $count ->
+        [one] Undo deletion of { $count } piece
+       *[other] Undo deletion of { $count } pieces
+    }
+    [move] { $count ->
+        [one] Undo move of { $count } piece
+       *[other] Undo move of { $count } pieces
+    }
+    [connect] Undo connection
+    [disconnect] Undo disconnection
+    [bridge] Undo closing the gap
+    [split] Undo split
+    [merge] Undo merge
+    [lock] { $count ->
+        [one] Undo locking { $count } piece
+       *[other] Undo locking { $count } pieces
+    }
+    [unlock] { $count ->
+        [one] Undo unlocking { $count } piece
+       *[other] Undo unlocking { $count } pieces
+    }
+    [move-to-layer] { $count ->
+        [one] Undo change of layer of { $count } piece
+       *[other] Undo change of layer of { $count } pieces
+    }
+    [add-layer] Undo new layer
+    [change-layer] Undo change of a layer
+    [remove-layer] Undo deletion of a layer
+   *[none] Undo
+}
+
+# Command in the menu "Edit" that does again what was undone. $edit and $count as for "Undo".
+command-redo = { $edit ->
+    [settings] Redo change of the Project’s settings
+    [place] { $count ->
+        [one] Redo placing { $count } piece
+       *[other] Redo placing { $count } pieces
+    }
+    [remove] { $count ->
+        [one] Redo deletion of { $count } piece
+       *[other] Redo deletion of { $count } pieces
+    }
+    [move] { $count ->
+        [one] Redo move of { $count } piece
+       *[other] Redo move of { $count } pieces
+    }
+    [connect] Redo connection
+    [disconnect] Redo disconnection
+    [bridge] Redo closing the gap
+    [split] Redo split
+    [merge] Redo merge
+    [lock] { $count ->
+        [one] Redo locking { $count } piece
+       *[other] Redo locking { $count } pieces
+    }
+    [unlock] { $count ->
+        [one] Redo unlocking { $count } piece
+       *[other] Redo unlocking { $count } pieces
+    }
+    [move-to-layer] { $count ->
+        [one] Redo change of layer of { $count } piece
+       *[other] Redo change of layer of { $count } pieces
+    }
+    [add-layer] Redo new layer
+    [change-layer] Redo change of a layer
+    [remove-layer] Redo deletion of a layer
+   *[none] Redo
+}
+
+## Unsaved changes: the question before a Project is put away
+
+# Title of the dialog that asks before unsaved changes are lost: when the user begins a new Project, opens another one or quits.
+project-unsaved-title = Save changes?
+# Text of that dialog. $name is the name of the Project.
+project-unsaved = { $name } has changes that are not saved.
+# Button of that dialog: saves and then goes on.
+project-unsaved-save = Save
+# Button of that dialog: goes on, and the changes are lost.
+project-unsaved-discard = Discard changes
+
+## Files: the platform's dialog that asks for a file
+
+# Title of the platform's dialog that asks which Project to open.
+project-open-title = Open Project
+# Title of the platform's dialog that asks where to save the Project.
+project-save-title = Save Project as
+# The kind of file in both dialogs.
+project-file-kind = Spurwerk Projects
+# Title of a dialog of the program, shown when the platform's own dialog for files does not open.
+file-chooser-title = No dialog for files
+# Text of that dialog.
+file-chooser-failed = This computer does not show its dialog for choosing files. Nothing was opened or saved.
+
+## Files that cannot be opened. $file is the name of the file, without its folder
+
+# Title of the dialog that says why a file was not opened.
+project-not-opened-title = Project not opened
+# The file does not exist.
+project-open-missing = There is no file { $file }. It may have been moved or renamed.
+# The user has no right to read the file.
+project-open-denied = { $file } is protected and cannot be read.
+# The file is larger than any file that the program writes.
+project-open-too-large = { $file } is larger than the file of a Project can be. It is not opened.
+# The file is something else, or its end is missing.
+project-open-no-project = { $file } is not a Project, or a part of the file is missing. If you have a copy, open that.
+# The file looks like a Project, but breaks a rule of the format.
+project-open-broken = { $file } is damaged or was not written by Spurwerk. If you have a copy, open that.
+# A pre-release is a version for testing. Such versions do not read one another's files. $version is its number.
+project-open-other-pre-release = { $file } was saved by version { $version }. Versions for testing open only their own files.
+# The file was saved by a version that came out after this one.
+project-open-newer = { $file } was saved by a newer version of Spurwerk. Update Spurwerk to open it.
+# Another reason, such as a drive that was removed.
+project-open-unreadable = { $file } cannot be read.
+
+## Projects that open only for viewing
+
+# Title of the dialog that says why a Project cannot be changed.
+project-read-only-title = Project opened read-only
+# One part of the file is damaged. $part is settings, articles or track.
+project-part-damaged = { $part ->
+    [settings] The settings of the Project are damaged and missing.
+    [articles] The articles of the Project are damaged and missing.
+   *[track] The track plan is damaged and missing.
+}
+# One part of the file was saved by a newer version. $part is settings, articles or track.
+project-part-newer = { $part ->
+    [settings] The settings of the Project were saved by a newer version and are missing.
+    [articles] The articles of the Project were saved by a newer version and are missing.
+   *[track] The track plan was saved by a newer version and is missing.
+}
+# Below the damaged parts. The dialog then has the button "Save a copy…".
+project-read-only-damaged = You can save a copy without what is missing and go on with it. The damaged file stays as it is.
+# Shown when a newer version of the program saved the file.
+project-read-only-newer = A newer version of Spurwerk saved this file. You can look at the Project here. Update Spurwerk to change it.
+# Button that saves what was read into another file. It asks for the file.
+project-save-copy = Save a copy…
+
+## Files that cannot be saved. $file is the name of the file, without its folder
+
+# Title of the dialog that says why the Project was not saved.
+project-not-saved-title = Project not saved
+# The folder does not exist any more.
+project-save-no-folder = The folder for { $file } does not exist. Save the Project in another folder.
+# The user has no right to write the file.
+project-save-denied = { $file } or its folder is protected. Save the Project in another folder or under another name.
+# The disk is full.
+project-save-no-space = There is no space left for { $file }. Free some space or save the Project on another drive.
+# The Project is larger than the format allows.
+project-save-too-large = The Project is too large for a file. { $file } was not changed.
+# The user chose the damaged file itself for the copy.
+project-save-damaged-original = { $file } is the damaged file itself and is not replaced. Save the copy under another name.
+# Another reason, such as a drive that was removed.
+project-save-not-written = { $file } cannot be written. Save the Project in another folder.

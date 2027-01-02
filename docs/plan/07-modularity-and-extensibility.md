@@ -85,7 +85,7 @@ Every crate declares its layer (0 to 4) and its kind in its manifest under
 `support`, `extension-host`, `protocol` (Spurwerk Link, ADR-0026), and the
 **implementation kinds**, one per family of extension points: `backend` (the virtual layout is
 one in layer 2), `connection`, `storage`, `platform`, `importer`, `exporter`, `assistant` and
-`client-protocol`. The Depot adapter has its own implementation kind under the
+`client-protocol`. The Depot adapter has its own implementation kind, `depot`, under the
 same dependency rules. A crate that implements an importer and an exporter of one format,
 such as `interchange-omrif`, declares both. The `xtask` architecture test reads the metadata
 from `cargo metadata`, so a new crate needs its metadata, not a change to the test:
@@ -98,6 +98,13 @@ from `cargo metadata`, so a new crate needs its metadata, not a change to the te
 | Layers 0 to 2 build for `wasm32-unknown-unknown` and use no platform API (04 §3.1) | layer; CI build |
 | A crate of kind `protocol` depends on no other crate of the workspace and builds without `std`; only crates of kind `backend`, `connection` and `support` and the fuzz targets depend on it (04 §3.1) | kind; CI build |
 | A crate without metadata, or with an unknown layer or kind, fails | metadata |
+
+A dependency that only a crate's tests use follows the same rules, with one exception: tests of
+every layer may use a crate of kind `support`, which itself stands in layer 4. Cycles are looked
+for among the other dependencies, because the contract suites of `testkit` depend on the ports
+whose implementations use them in their tests. That layers 0 to 2 name no file-system, network,
+process, environment, thread or clock interface of the standard library is checked in their source
+text, as `std` compiles for `wasm32-unknown-unknown` with functions that fail when called.
 
 ### 2.3 Composition
 
@@ -191,8 +198,8 @@ flowchart LR
 
 | Extension point | Port lives in | Built-in implementations (milestone) | Contract suite | Open to extensions |
 |---|---|---|---|---|
-| Hardware backend | `hal` (L1) | Z21, then JMRI (M0c, ADR-0031); Virtual layout (M4); Spurwerk Link (M5, ADR-0026); DCC-EX, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic, emulated peers and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
-| Connection | `ports-connection` (L1) | UDP and WebSocket in `transport` (M0c), TLS for WebSocket where JMRI offers it (ADR-0046); `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
+| Hardware backend | `hal` (L1) | Virtual layout (M4); Z21, then JMRI (M5, ADR-0031, ADR-0067); Spurwerk Link (M5, ADR-0026); DCC-EX, BiDiB, self-built nodes over MQTT, LocoNet, Märklin, ECoS and R-HW-18 after 1.0 (ADR-0025) | Recorded traffic, emulated peers and the virtual layout; emergency stop through the priority lane, queued drive and track-power frames dropped and new ones refused after a stop, connection loss, capability descriptors | Protocol drivers, after 1.0 and only after their own ADR (08 §9.3) |
+| Connection | `ports-connection` (L1) | UDP and WebSocket in `transport` (M5), TLS for WebSocket where JMRI offers it (ADR-0046); `link-device-sim` in memory (M4); USB and TCP in `transport` (M5); serial and MQTT after 1.0; WebSerial and WebSocket in a browser build | Loopback with injected timeouts and drops; the priority write path delivers while the queue is full | No |
 | Depot inventory exchange | `ports-interchange` (L1) | Dedicated outgoing HTTPS adapter (L3), search, read and link in M2, two-way creation and editing in M6 | Confirmed matches and partial mappings, field permissions, revocation, conflict handling, retries, recovery, cancellation and parser limits (04 §§6, 9.3, 12) | No |
 | Importer | `ports-interchange` (L1) | XTrackCAD (M1, M2), CSV (M1), WinTrack (M1, M2), JMRI (M6), OMRIF and DXF (M8) | Sample files with expected results; the preview lists every unmatched piece (R-IO-17); limits; fuzz target | Yes |
 | Exporter | `ports-interchange` (L1) | PDF, SVG, PNG, CSV (M1); DXF, STL, 3MF, glTF, OMRIF (M8) | Snapshot tests; no user names, host names or local paths (R-SEC-3); third-party entries only as references in files that carry definitions, their origin named in documents (04 §2, O-23) | Yes, including lists, reports and operating documents (08 §3) |
@@ -223,7 +230,12 @@ extension interface that brings them; version 1.0 holds stage 1 and user scripts
 - Its descriptor tells the UI what an implementation offers, so adding an implementation needs no
   change to the UI.
 - It has a contract test suite in `testkit`. Every implementation runs it in its own tests; an
-  extension runs it through the development kit (08 §13).
+  extension runs it through the development kit (08 §13). A new suite is a module
+  `<port>_contract` of `testkit`, built like that of the file service: a fixture trait that gives
+  the implementation under test and what the rules need to observe, one function per rule that
+  returns a `Violation` naming the rule, and `check_<port>`, which runs every rule with a fresh
+  fixture. The fake of the port passes the same suite, and a deliberately wrong implementation
+  proves that the suite finds the fault.
 - Adding or removing an implementation touches its own crate, the feature list and composition in
   `app`, and the documents that list implementations (the protocol notes in 02, the hardware
   compatibility list, the user guide), and nothing else.

@@ -2,7 +2,7 @@
 
 > **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-10.
 
-- **Status:** Accepted on 2026-12-10 by @greluc
+- **Status:** Accepted on 2026-12-10 by @greluc; its rule 12 superseded in part by ADR-0065
 - **Date:** 2026-12-07
 - **Deciders:** @greluc
 - **Related:** O-3, O-4, O-6, O-31, O-55, O-56, O-60, O-62 · ADR-0003 · ADR-0020 · ADR-0021 ·

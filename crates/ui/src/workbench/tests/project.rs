@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! New, Open, Save, Undo and closing the window.
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+
+use spwk_ports_platform::api::FileAnswer;
+use spwk_ports_platform::api::FileChooser;
+use spwk_ports_platform::api::FileLocation;
+use spwk_ports_platform::api::FilePurpose;
+use spwk_ports_platform::api::FileQuestion;
+use spwk_project::api::EditKind;
+use spwk_project::api::EditSummary;
+
+use super::*;
+use crate::project_desk::Changes;
+use crate::project_desk::MissingPart;
+use crate::project_desk::MissingReason;
+use crate::project_desk::OpenFailure;
+use crate::project_desk::ProjectAccess;
+use crate::project_desk::ProjectDesk;
+use crate::project_desk::ProjectMessage;
+use crate::project_desk::ProjectPart;
+use crate::project_desk::SaveProblem;
+use crate::project_desk::Work;
+
+/// A desk and a chooser that note what they are asked and answer what the test tells them.
+#[derive(Clone, Debug)]
+pub(super) struct Files(Rc<RefCell<Content>>);
+
+#[derive(Debug)]
+struct Content {
+    state: ProjectState,
+    messages: VecDeque<ProjectMessage>,
+    requests: Vec<String>,
+    questions: Vec<FileQuestion>,
+    answer: FileAnswer,
+}
+
+#[derive(Debug)]
+struct FakeDesk {
+    files: Files,
+    /// What the window borrows.
+    shown: ProjectState,
+}
+
+impl Files {
+    pub(super) fn new(state: ProjectState) -> Self {
+        Self(Rc::new(RefCell::new(Content {
+            state,
+            messages: VecDeque::new(),
+            requests: Vec::new(),
+            questions: Vec::new(),
+            answer: FileAnswer::Waiting,
+        })))
+    }
+
+    pub(super) fn desk(&self) -> Box<dyn ProjectDesk> {
+        Box::new(FakeDesk {
+            files: self.clone(),
+            shown: ProjectState::default(),
+        })
+    }
+
+    pub(super) fn chooser(&self) -> Box<dyn FileChooser> {
+        Box::new(self.clone())
+    }
+
+    fn change(&self, change: impl FnOnce(&mut Content)) {
+        change(&mut self.0.borrow_mut());
+    }
+
+    fn requests(&self) -> Vec<String> {
+        self.0.borrow().requests.clone()
+    }
+}
+
+impl ProjectDesk for FakeDesk {
+    fn ask(&mut self, request: ProjectRequest) {
+        let text = match request {
+            ProjectRequest::Open(file) => format!("open {}", file.name()),
+            ProjectRequest::SaveAs(file) => format!("save as {}", file.name()),
+            ProjectRequest::New => "New".to_owned(),
+            ProjectRequest::Save => "Save".to_owned(),
+            ProjectRequest::Edit(_) => "Edit".to_owned(),
+            ProjectRequest::Undo => "Undo".to_owned(),
+            ProjectRequest::Redo => "Redo".to_owned(),
+        };
+        self.files.change(|content| content.requests.push(text));
+    }
+
+    fn state(&mut self) -> &ProjectState {
+        self.shown = self.files.0.borrow().state.clone();
+        &self.shown
+    }
+
+    fn take_message(&mut self) -> Option<ProjectMessage> {
+        self.files.0.borrow_mut().messages.pop_front()
+    }
+}
+
+impl FileChooser for Files {
+    fn ask(&mut self, question: FileQuestion) {
+        self.change(|content| content.questions.push(question));
+    }
+
+    fn answer(&mut self) -> FileAnswer {
+        self.0.borrow().answer.clone()
+    }
+}
+
+fn file(name: &str) -> FileLocation {
+    FileLocation::new(PathBuf::from("/layouts").join(name))
+}
+
+fn unsaved(name: Option<&str>) -> ProjectState {
+    ProjectState {
+        file: name.map(file),
+        changes: Changes::Unsaved,
+        ..ProjectState::default()
+    }
+}
+
+fn open(project: ProjectState) -> Window {
+    Start {
+        project,
+        ..Start::default()
+    }
+    .open()
+}
+
+impl Window {
+    fn title(&self) -> Option<String> {
+        self.harness.root().accesskit_node().label()
+    }
+
+    fn click(&mut self, label: &str) {
+        let buttons = [Role::Button, Role::DefaultButton].into_iter();
+        let mut buttons =
+            buttons.filter_map(|role| self.harness.query_by_role_and_label(role, label));
+        buttons.next().unwrap().click();
+        drop(buttons);
+        self.harness.run();
+    }
+
+    fn is_asking(&self) -> bool {
+        self.harness.query_by_role(Role::AlertDialog).is_some()
+    }
+
+    /// Closes the window as the desktop does; returns what the window answers.
+    fn close(&mut self) -> Vec<ViewportCommand> {
+        let input = self.harness.input_mut();
+        let viewport = input.viewports.entry(input.viewport_id).or_default();
+        viewport.events.push(eframe::egui::ViewportEvent::Close);
+        self.harness.step();
+        let commands = self.commands();
+        let input = self.harness.input_mut();
+        let viewport = input.viewports.entry(input.viewport_id).or_default();
+        viewport.events.clear();
+        self.harness.run();
+        commands
+    }
+
+    fn commands(&self) -> Vec<ViewportCommand> {
+        let output = self.harness.output();
+        let viewports = output.viewport_output.values();
+        viewports.flat_map(|one| one.commands.clone()).collect()
+    }
+}
+
+#[test]
+fn the_title_names_the_project_and_its_state() {
+    let read_only = ProjectState {
+        file: Some(file("Harbour.spwk")),
+        access: ProjectAccess::ReadOnly(Vec::new()),
+        ..ProjectState::default()
+    };
+    for (platform, project, title) in [
+        (
+            Platform::Windows,
+            unsaved(None),
+            "Untitled (changed) – Spurwerk",
+        ),
+        (
+            Platform::Linux,
+            unsaved(Some("Harbour.spwk")),
+            "Harbour (changed)",
+        ),
+        (Platform::MacOs, read_only, "Harbour (read-only)"),
+    ] {
+        let window = Start {
+            platform,
+            project,
+            ..Start::default()
+        }
+        .open();
+        assert_eq!(window.title().as_deref(), Some(title));
+    }
+}
+
+#[test]
+fn shortcuts_reach_the_project() {
+    let edit = EditSummary {
+        kind: EditKind::Move,
+        pieces: 3,
+    };
+    let project = ProjectState {
+        file: Some(file("Harbour.spwk")),
+        undo: Some(edit),
+        redo: Some(edit),
+        ..ProjectState::default()
+    };
+    let mut window = open(project);
+    let shift = Modifiers::COMMAND | Modifiers::SHIFT;
+    window.press(Modifiers::COMMAND, Key::S);
+    window.press(Modifiers::COMMAND, Key::Z);
+    window.press(Modifiers::COMMAND, Key::Y);
+    window.press(shift, Key::Z);
+    window.press(Modifiers::COMMAND, Key::N);
+    let expected = ["Save", "Undo", "Redo", "Redo", "New"];
+    assert_eq!(window.files.requests(), expected);
+}
+
+#[test]
+fn the_menu_names_what_it_undoes() {
+    let edit = EditSummary {
+        kind: EditKind::Move,
+        pieces: 3,
+    };
+    let mut window = open(ProjectState {
+        undo: Some(edit),
+        ..ProjectState::default()
+    });
+    window.press(Modifiers::NONE, Key::F10);
+    window.press(Modifiers::NONE, Key::ArrowRight);
+    window.press(Modifiers::NONE, Key::ArrowDown);
+    let item = |label| {
+        let item = window.harness.get_by_role_and_label(Role::MenuItem, label);
+        item.accesskit_node().is_disabled()
+    };
+    assert!(!item("Undo move of 3 pieces"));
+    assert!(item("Redo"));
+}
+
+#[test]
+fn nothing_is_undone_without_an_edit() {
+    let mut window = open(ProjectState::default());
+    window.press(Modifiers::COMMAND, Key::Z);
+    assert_eq!(window.files.requests(), [""; 0]);
+}
+
+#[test]
+fn unsaved_changes_are_lost_only_on_request() {
+    let mut window = open(unsaved(Some("Harbour.spwk")));
+    window.press(Modifiers::COMMAND, Key::N);
+    assert!(window.is_asking());
+    window
+        .harness
+        .get_by_value("Harbour has changes that are not saved.");
+    window.press(Modifiers::NONE, Key::F1);
+    let topic = window.opened.borrow().first().map(|(topic, _)| *topic);
+    assert_eq!(topic, Some(GuideTopic::Project));
+    window.press(Modifiers::NONE, Key::Escape);
+    assert!(!window.is_asking());
+    assert_eq!(window.files.requests(), [""; 0]);
+
+    window.press(Modifiers::COMMAND, Key::N);
+    window.click("Discard changes");
+    assert_eq!(window.files.requests(), ["New"]);
+}
+
+#[test]
+fn saving_goes_first_and_the_wish_follows() {
+    let mut window = open(unsaved(Some("Harbour.spwk")));
+    window.press(Modifiers::COMMAND, Key::N);
+    window
+        .files
+        .change(|content| content.state.work = Work::Busy);
+    window.click("Save");
+    window.harness.run_steps(3);
+    assert_eq!(window.files.requests(), ["Save"]);
+    window.files.change(|content| {
+        content.state.work = Work::Done;
+        content.state.changes = Changes::None;
+    });
+    window.harness.run_steps(3);
+    assert_eq!(window.files.requests(), ["Save", "New"]);
+}
+
+#[test]
+fn a_failed_save_keeps_the_project_open() {
+    let mut window = open(unsaved(Some("Harbour.spwk")));
+    window.press(Modifiers::COMMAND, Key::N);
+    window.files.change(|content| {
+        let problem = SaveProblem::NoSpace;
+        let message = ProjectMessage::NotSaved("Harbour.spwk".to_owned(), problem);
+        content.messages.push_back(message);
+    });
+    window.click("Save");
+    assert!(!window.is_asking());
+    let dialog = window.text("project-not-saved-title");
+    window.harness.get_by_role_and_label(Role::Dialog, &dialog);
+    window.press(Modifiers::NONE, Key::Escape);
+    assert!(!window.has_dialog());
+    assert_eq!(window.files.requests(), ["Save"]);
+}
+
+#[test]
+fn an_untitled_project_is_saved_where_the_user_says() {
+    let mut window = open(unsaved(None));
+    window.files.change(|content| {
+        content.answer = FileAnswer::Chosen(file("Harbour.spwk"));
+    });
+    window.press(Modifiers::COMMAND, Key::S);
+    assert_eq!(window.files.requests(), ["save as Harbour.spwk"]);
+    let purpose = FilePurpose::Save {
+        suggested_name: "Untitled".to_owned(),
+    };
+    let questions = window.files.0.borrow().questions.clone();
+    assert_eq!(questions.len(), 1);
+    assert_eq!(questions[0].purpose, purpose);
+    assert_eq!(questions[0].kind.extension, "spwk");
+}
+
+#[test]
+fn opening_asks_for_the_file_and_takes_no_for_an_answer() {
+    let mut window = open(ProjectState::default());
+    window
+        .files
+        .change(|content| content.answer = FileAnswer::Cancelled);
+    window.press(Modifiers::COMMAND, Key::O);
+    assert_eq!(window.files.requests(), [""; 0]);
+    window.files.change(|content| {
+        content.answer = FileAnswer::Chosen(file("Harbour.spwk"));
+    });
+    window.press(Modifiers::COMMAND, Key::O);
+    assert_eq!(window.files.requests(), ["open Harbour.spwk"]);
+}
+
+#[test]
+fn a_missing_file_dialog_is_said() {
+    let mut window = open(ProjectState::default());
+    window
+        .files
+        .change(|content| content.answer = FileAnswer::Failed);
+    window.press(Modifiers::COMMAND, Key::O);
+    let title = window.text("file-chooser-title");
+    window.harness.get_by_role_and_label(Role::Dialog, &title);
+}
+
+#[test]
+fn the_window_closes_only_when_nothing_is_lost() {
+    let mut window = open(ProjectState::default());
+    assert!(!window.close().contains(&ViewportCommand::CancelClose));
+
+    let mut window = open(unsaved(None));
+    assert!(window.close().contains(&ViewportCommand::CancelClose));
+    assert!(window.is_asking());
+    let discard = window.text("project-unsaved-discard");
+    window
+        .harness
+        .get_by_role_and_label(Role::Button, &discard)
+        .click();
+    window.harness.step();
+    window.harness.step();
+    assert!(!window.close().contains(&ViewportCommand::CancelClose));
+}
+
+#[test]
+fn a_damaged_project_is_offered_as_a_copy() {
+    for (reason, is_offered) in [
+        (MissingReason::Damaged, true),
+        (MissingReason::Newer, false),
+    ] {
+        let mut window = open(ProjectState {
+            file: Some(file("Harbour.spwk")),
+            access: ProjectAccess::ReadOnly(vec![MissingPart {
+                part: ProjectPart::Track,
+                reason,
+            }]),
+            ..ProjectState::default()
+        });
+        window.files.change(|content| {
+            content.messages.push_back(ProjectMessage::OpenedReadOnly);
+        });
+        window.harness.run();
+        assert!(window.has_dialog());
+        let copy = window.text("project-save-copy");
+        let role = Role::DefaultButton;
+        let button = window.harness.query_by_role_and_label(role, &copy);
+        assert_eq!(button.is_some(), is_offered);
+        window.press(Modifiers::NONE, Key::Escape);
+        window.press(Modifiers::COMMAND, Key::S);
+        assert_eq!(window.files.requests(), [""; 0]);
+        assert_eq!(window.files.0.borrow().questions.len(), 0);
+    }
+}
+
+#[test]
+fn every_message_names_the_file_in_both_languages() {
+    let failures = [
+        OpenFailure::Missing,
+        OpenFailure::Denied,
+        OpenFailure::TooLarge,
+        OpenFailure::NoProject,
+        OpenFailure::Broken,
+        OpenFailure::OtherPreRelease("0.3.0-alpha.1".to_owned()),
+        OpenFailure::Newer,
+        OpenFailure::Unreadable,
+    ];
+    let problems = [
+        SaveProblem::NoFolder,
+        SaveProblem::Denied,
+        SaveProblem::NoSpace,
+        SaveProblem::TooLarge,
+        SaveProblem::DamagedOriginal,
+        SaveProblem::NotWritten,
+    ];
+    let name = || "Harbour.spwk".to_owned();
+    let failures = failures.map(|failure| ProjectMessage::NotOpened(name(), failure));
+    let problems = problems.map(|problem| ProjectMessage::NotSaved(name(), problem));
+    let messages: Vec<_> = failures.into_iter().chain(problems).collect();
+    let languages = Languages::bundled().unwrap();
+    let mut texts = std::collections::BTreeSet::new();
+    for tag in LANGUAGES {
+        let translator = Translator::new(&languages, tag).unwrap();
+        for message in &messages {
+            let state = ProjectState::default();
+            let text = project_text::message(message, &state, &translator);
+            assert!(text.paragraphs[0].contains("Harbour.spwk"), "{text:?}");
+            texts.insert(text.paragraphs[0].clone());
+        }
+    }
+    assert_eq!(texts.len(), messages.len() * LANGUAGES.len());
+}

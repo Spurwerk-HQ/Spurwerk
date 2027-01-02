@@ -1,0 +1,14 @@
+schema = 1
+tag = "de-AT"
+native-name = "Deutsch"
+english-name = "German"
+fallback = ["de-DE"]
+version = "1.0.0"
+licence = "MIT"
+[formats]
+decimal-separator = ","
+group-separator = "\u202f"
+date = "dd.MM.yyyy"
+---
+a = { 1234.5 }
+b = { "\u200b" }

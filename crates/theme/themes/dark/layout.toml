@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# Lengths are in device-independent pixels at a UI scale of 100 %.
+
+[space]
+# Between an icon and its label, and inside dense rows.
+1 = 4
+# Between related controls, and the padding inside controls.
+2 = 8
+# The padding of panels and popovers.
+3 = 12
+# Between groups in a panel or dialog.
+4 = 16
+# The padding of dialogs, and between sections.
+6 = 24
+# Between the major regions of a page.
+8 = 32
+
+[size]
+# The height of buttons, fields, drop-downs and list rows.
+control = 28
+# The height of rows in tables that are mostly read, and in the object list.
+row-dense = 24
+# The smallest pointer target anywhere.
+target-min = 24
+# Targets of the control panel and the throttles when used by touch.
+touch-target = 40
+# The smallest side of the emergency-stop and track-power controls.
+safety-min = 48
+# A cell of the control-panel grid at a zoom of 100 %.
+panel-cell = 32
+# The drawn size of a selection handle on a canvas.
+handle = 8
+# Icons in menus and dense rows, and inline marks.
+icon-small = 16
+# Icons in toolbars, buttons and tabs.
+icon = 20
+# Icons of the safety controls and of empty states.
+icon-large = 24
+
+[radius]
+# The corners of buttons, fields, drop-downs, check boxes, chips and tooltips.
+control = 2
+# The corners of panels, tables, canvases, menus, popovers and the selection.
+none = 0
+
+[stroke]
+# Separators between panels, rows and groups.
+hairline = 1
+# The outline of a control and of the primary button.
+control = 1
+# The focus ring, outside its inner line.
+focus = 2
+# The bar at the leading edge of a selected row.
+selection-indicator = 3
+# The borders of menus, popovers and tooltips under high contrast.
+contrast-border = 2
+# The stroke of every icon at every size.
+icon = 1.5
+
+[pattern]
+# Shunting routes on the control panel and polarity B on the plan canvas: dash, gap.
+dash = [9, 6]
+# The unknown state on the control panel, with round caps: dash, gap.
+dot = [1, 6]

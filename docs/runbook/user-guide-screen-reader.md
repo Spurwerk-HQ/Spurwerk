@@ -20,7 +20,7 @@ as not done (O-73).
 ## 2. Preparation
 
 1. Build the guide from the commit under test in both languages, or open it on spurwerk.org.
-   *Check: the first page shows the version.*
+   *Check: the end of every page names the version.*
 2. Choose the pages: the start page, the search, every page that the milestone added or changed, and
    one page each with a table, a figure, a code block and a note.
 3. Start the screen reader with its default settings and note its version and the browser's.
@@ -40,7 +40,7 @@ The critical workflow is: find the page for a question, read it, and follow its 
 | ☐ | Read a figure | Its alternative text says what a reader needs for the step |
 | ☐ | Read a table | Headers are read with the cells |
 | ☐ | Follow one instruction | Keys and names of controls are read as the app names them |
-| ☐ | Change the theme and the language | Name and state of both controls are read, and the place in the text is kept |
+| ☐ | Change the language | The link is read with a voice of its language, and the place in the text is kept |
 | ☐ | Leave the page by a link and come back | Link texts make sense on their own; focus returns to the link |
 
 ## 4. Recording findings

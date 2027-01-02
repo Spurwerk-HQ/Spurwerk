@@ -1,0 +1,120 @@
+[
+  {
+    "packages": ["appimage", "deb", "flatpak", "macos-app", "msi", "portable", "rpm"],
+    "component": {
+      "type": "library",
+      "bom-ref": "rust-standard-library",
+      "name": "Rust standard library",
+      "version": "1.101.0",
+      "licenses": [{ "expression": "MIT OR Apache-2.0" }],
+      "externalReferences": [{ "type": "vcs", "url": "https://github.com/rust-lang/rust" }]
+    }
+  },
+  {
+    "packages": ["appimage", "deb", "flatpak", "macos-app", "msi", "portable", "rpm"],
+    "component": {
+      "type": "file",
+      "bom-ref": "noto-sans",
+      "name": "Noto Sans",
+      "version": "2.015",
+      "copyright": "Copyright 2022 The Noto Project Authors",
+      "licenses": [{ "expression": "OFL-1.1" }],
+      "purl": "pkg:github/notofonts/latin-greek-cyrillic@NotoSans-v2.015"
+    }
+  },
+  {
+    "packages": ["appimage", "deb", "flatpak", "macos-app", "msi", "portable", "rpm"],
+    "component": {
+      "type": "file",
+      "bom-ref": "noto-sans-mono",
+      "name": "Noto Sans Mono",
+      "version": "2.014",
+      "copyright": "Copyright 2022 The Noto Project Authors",
+      "licenses": [{ "expression": "OFL-1.1" }],
+      "purl": "pkg:github/notofonts/latin-greek-cyrillic@NotoSansMono-v2.014"
+    }
+  },
+  {
+    "packages": ["msi"],
+    "component": {
+      "type": "file",
+      "bom-ref": "msi-path-guard-wix",
+      "name": "WiX files of msi-path-guard",
+      "version": "0.2.0",
+      "licenses": [{ "expression": "MIT OR Apache-2.0" }],
+      "purl": "pkg:github/greluc/msi-path-guard@v0.2.0"
+    }
+  },
+  {
+    "packages": ["msi"],
+    "component": {
+      "type": "file",
+      "bom-ref": "wix-dialogs",
+      "name": "WixToolset.UI.wixext",
+      "description": "The standard dialogs of the installer.",
+      "version": "7.0.1",
+      "licenses": [{ "expression": "MS-RL" }],
+      "purl": "pkg:nuget/WixToolset.UI.wixext@7.0.1"
+    }
+  },
+  {
+    "packages": ["appimage"],
+    "architecture": "x86_64",
+    "component": {
+      "type": "application",
+      "bom-ref": "appimage-runtime",
+      "name": "AppImage type 2 runtime",
+      "description": "Mounts the content of the AppImage; statically linked.",
+      "version": "continuous",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
+        }
+      ],
+      "licenses": [{ "expression": "MIT" }],
+      "externalReferences": [{ "type": "vcs", "url": "https://github.com/AppImage/type2-runtime" }]
+    }
+  },
+  {
+    "packages": ["appimage"],
+    "architecture": "aarch64",
+    "component": {
+      "type": "application",
+      "bom-ref": "appimage-runtime",
+      "name": "AppImage type 2 runtime",
+      "description": "Mounts the content of the AppImage; statically linked.",
+      "version": "continuous",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9a72a744d221576c9347ec074243acc5c3c7568896b12714e0e82e9f0bf47900"
+        }
+      ],
+      "licenses": [{ "expression": "MIT" }],
+      "externalReferences": [{ "type": "vcs", "url": "https://github.com/AppImage/type2-runtime" }]
+    }
+  },
+  {
+    "packages": ["appimage"],
+    "component": {
+      "type": "library",
+      "bom-ref": "appimage-runtime/libfuse",
+      "name": "libfuse",
+      "description": "Part of the AppImage runtime.",
+      "version": "3.15.0",
+      "licenses": [{ "expression": "LGPL-2.1-only" }]
+    }
+  },
+  {
+    "packages": ["appimage"],
+    "component": {
+      "type": "library",
+      "bom-ref": "appimage-runtime/squashfuse",
+      "name": "squashfuse",
+      "description": "Part of the AppImage runtime.",
+      "version": "0.5.2",
+      "licenses": [{ "expression": "BSD-2-Clause" }]
+    }
+  }
+]

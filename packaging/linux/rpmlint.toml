@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+#
+# The messages of rpmlint that are accepted for the RPM package (ADR-0037 rule 4). The release
+# workflow treats every other one as an error.
+
+Filters = [
+    # The changes are in the documentation of the package, as in the other packages.
+    'E: no-changelogname-tag',
+    # The release workflow makes the archive of the source, which has no address of its own.
+    'E: invalid-url Source0: spurwerk-',
+    # The pages that only lead on are the same in every language of the guide.
+    'E: files-duplicate /usr/share/doc/spurwerk/guide/en-GB/help-',]

@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2027-01-02.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -9,6 +9,10 @@ state in every bundled theme; the smallest-window test ([05](05-layout-and-densi
 Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in the M0 spike
 (O-37). Sources: the [synthesis](../research/05-synthesis.md) §2.8 and parts 02 §7 and §8 and 03
 §3.3 and §3.4 of the research.
+
+The **egui** rows specify the [Flieder target](../shared-components.md).
+The **M0 implementation** rows describe the controls in the application
+at `6ddc060a` where the adapter differs.
 
 ## 1. Button
 
@@ -28,6 +32,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Text | A verb or verb phrase ([07](07-writing-style.md)); never wraps or truncates, the button grows, and a row of buttons wraps at the smallest width |
 | Motion | None |
 | egui | Flieder UI button variants for standard, icon-only, primary and destructive actions, with per-button borders where required (M0, O-34) |
+| M0 implementation | A widget of our own in `ui-kit` with standard, primary and destructive as variants, because egui's style sets neither a border per button nor the two-colour focus ring (O-34) |
 | Tests | Standard |
 | Sources | Part 02 §7 (default button, dialog order); part 03 §3.4; [01](01-principles.md) §6 |
 
@@ -90,11 +95,12 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Pointer and touch | Opening the menu bar or a context menu by mouse or touch selects no command. Enter cannot activate a command until the user selects an item. Clicking or tapping an available item activates it on release. |
 | Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. Standard AccessKit activation toggles the title and updates its expanded state. On macOS AppKit exposes the native menu bar itself |
 | Announcements | None |
-| Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056) |
+| Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056). The App menu holds Settings, Hide, Hide Others, Show All and Quit. While a dialog is open, only Quit and the user guide can be chosen, and no item has a shortcut, so the dialog gets every key |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
 | egui | A Flieder UI menu composed in `ui-kit` on Windows and Linux; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)), so the Flieder UI menu must set the roles above on those nodes (O-37) |
 | Tests | Standard, every command of the key map in a menu, focus tracking in both directions at 400 × 300 dip and return to wrapping after resize |
+| M0 implementation | On Windows and Linux `ui-kit` uses the egui popup layer for arrow keys, F10, Alt and menu roles. Submenus and access keys follow with the first menu that needs them. On macOS the same commands feed the native menu bar. Tests check every key map command. |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 
 ## 5. Context menu

@@ -1,6 +1,6 @@
 # Hardware-test procedure
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 How a test on real hardware and a capture of its traffic are carried out. They are opt-in, never run
 in CI, and need @greluc's yes **for each run**. [`AGENTS.md`](../../AGENTS.md), "Real hardware", is
@@ -13,9 +13,9 @@ Everything that can be tested without hardware is tested first: against the emul
 
 | Milestone | Equipment (O-69) | State |
 |---|---|---|
-| M0c | Z21 START newGen | Next |
-| M0c | Black Z21 | Once @greluc has it |
-| M0c | A JMRI instance connected to a Z21 | Next |
+| M5 | Z21 START newGen | Later |
+| M5 | Black Z21 | Once @greluc has it |
+| M5 | A JMRI instance connected to a Z21 | Later |
 | M5 | Test bench: a command station and a section node with a RailCom detector on an H0 two-rail track, its stop loop with buttons, a locomotive decoder, a wagon decoder, and an accessory node with a light signal that reports its aspect and lamp faults | Later |
 | M5 | USB push button or foot switch as a stop input | Later |
 | M8b | Game controller with a stop button | Later |

@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! What an edit is called when it can be undone.
+
+use crate::command::Command;
+
+/// What kind of edit a step of the history is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum EditKind {
+    /// The settings changed.
+    Settings,
+    /// Pieces were placed.
+    Place,
+    /// Pieces were taken away.
+    Remove,
+    /// Pieces were moved, turned or mirrored.
+    Move,
+    /// Two endpoints were joined.
+    Connect,
+    /// Two endpoints were parted.
+    Disconnect,
+    /// A gap was closed.
+    Bridge,
+    /// A piece was cut.
+    Split,
+    /// Two pieces became one.
+    Merge,
+    /// Pieces were locked.
+    Lock,
+    /// Pieces were released.
+    Unlock,
+    /// Pieces went to another layer.
+    MoveToLayer,
+    /// A layer was added.
+    AddLayer,
+    /// A layer changed.
+    ChangeLayer,
+    /// A layer was taken away.
+    RemoveLayer,
+}
+
+/// What an edit is called when it can be undone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EditSummary {
+    /// The kind of the edit.
+    pub kind: EditKind,
+    /// How many pieces the user chose or placed; 0 where the edit is about something else.
+    pub pieces: usize,
+}
+
+impl EditSummary {
+    pub(crate) fn of(command: &Command) -> Self {
+        let (kind, pieces) = match command {
+            Command::ChangeSettings(_) => (EditKind::Settings, 0),
+            Command::PlaceArticle { .. } => (EditKind::Place, 1),
+            Command::PlaceFree { curves, .. } => (EditKind::Place, curves.len()),
+            Command::PlaceMany { pieces, .. } => (EditKind::Place, pieces.len()),
+            Command::Remove(pieces) => (EditKind::Remove, pieces.len()),
+            Command::Move { pieces, .. } => (EditKind::Move, pieces.len()),
+            Command::Connect(..) => (EditKind::Connect, 0),
+            Command::Disconnect(_) => (EditKind::Disconnect, 0),
+            Command::Bridge(..) => (EditKind::Bridge, 0),
+            Command::Split { .. } => (EditKind::Split, 0),
+            Command::Merge(_) => (EditKind::Merge, 0),
+            Command::SetLocked { pieces, is_locked } => {
+                let kind = if *is_locked {
+                    EditKind::Lock
+                } else {
+                    EditKind::Unlock
+                };
+                (kind, pieces.len())
+            }
+            Command::MoveToLayer { pieces, .. } => (EditKind::MoveToLayer, pieces.len()),
+            Command::AddLayer(_) => (EditKind::AddLayer, 0),
+            Command::ChangeLayer(_) => (EditKind::ChangeLayer, 0),
+            Command::RemoveLayer(_) => (EditKind::RemoveLayer, 0),
+        };
+        Self { kind, pieces }
+    }
+}

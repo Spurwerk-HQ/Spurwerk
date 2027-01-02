@@ -1,0 +1,31 @@
+{{!-- SPDX-License-Identifier: GPL-3.0-or-later --}}
+{{!-- SPDX-FileCopyrightText: The Spurwerk contributors --}}
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{chapter_title}} – Spurwerk specifications</title>
+<link rel="icon" type="image/svg+xml" href="{{path_to_root}}../assets/icon.svg">
+<link rel="stylesheet" href="{{path_to_root}}../assets/tokens.css">
+<link rel="stylesheet" href="{{path_to_root}}../assets/guide.css">
+<link rel="stylesheet" href="{{path_to_root}}../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to the content</a>
+<header class="bar">
+<a class="guide-title" href="{{path_to_root}}../index.html"><img class="logo" src="{{path_to_root}}../assets/logo.svg" alt="Spurwerk"></a>
+<nav class="site-links" aria-label="Website">
+<a href="{{path_to_root}}index.html">Specifications</a>
+<a href="{{path_to_root}}../legal-notice.html">Legal notice</a>
+<a href="{{path_to_root}}../privacy.html">Privacy</a>
+</nav>
+</header>
+<main id="content" tabindex="-1">
+<article>
+{{{content}}}
+</article>
+</main>
+</body>
+</html>

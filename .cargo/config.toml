@@ -1,0 +1,7 @@
+[alias]
+xtask = "run --quiet --locked --package xtask --"
+
+# Windows programs bring the C runtime with them (ADR-0043 rule 6). `/Brepro` makes the linker derive
+# the time and the ID in the header of a program from its content (R-SEC-12).
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-Ctarget-feature=+crt-static", "-Clink-arg=/Brepro"]

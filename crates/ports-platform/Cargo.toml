@@ -1,0 +1,19 @@
+[package]
+name = "spwk-ports-platform"
+description = "The platform services the program needs: files and the folder for user data."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 1
+kind = "port"
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true
