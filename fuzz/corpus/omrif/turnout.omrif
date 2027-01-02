@@ -1,0 +1,168 @@
+{
+  "layout": {
+    "attributes": {
+      "length": 100,
+      "units": "cm",
+      "width": 50
+    },
+    "connections": [
+      [
+        1,
+        2
+      ]
+    ],
+    "endpoints": [
+      {
+        "coord": [
+          10,
+          40
+        ],
+        "direction": 90,
+        "id": 0
+      },
+      {
+        "coord": [
+          20,
+          40
+        ],
+        "direction": 270,
+        "id": 1
+      },
+      {
+        "coord": [
+          20,
+          40
+        ],
+        "direction": 90,
+        "id": 2
+      },
+      {
+        "coord": [
+          30,
+          40
+        ],
+        "direction": 270,
+        "id": 3
+      },
+      {
+        "coord": [
+          30,
+          30
+        ],
+        "direction": 0,
+        "id": 4
+      }
+    ],
+    "parts": [
+      {
+        "attributes": {
+          "bridge": false,
+          "hidden": false,
+          "id": 1,
+          "type": "unknown"
+        },
+        "drawing": null,
+        "endpoint-ids": [
+          0,
+          1
+        ],
+        "routes": [
+          {
+            "direction-of-travel": "both",
+            "from": 0,
+            "length": 10,
+            "route": [
+              {
+                "p1": [
+                  10,
+                  40
+                ],
+                "p2": [
+                  20,
+                  40
+                ],
+                "type": "line"
+              }
+            ],
+            "to": 1
+          }
+        ]
+      },
+      {
+        "attributes": {
+          "bridge": false,
+          "hidden": false,
+          "id": 1,
+          "type": "unknown"
+        },
+        "drawing": null,
+        "endpoint-ids": [
+          2,
+          3,
+          4
+        ],
+        "routes": [
+          {
+            "direction-of-travel": "both",
+            "from": 2,
+            "length": 10,
+            "route": [
+              {
+                "p1": [
+                  20.01,
+                  40
+                ],
+                "p2": [
+                  30,
+                  40.02
+                ],
+                "type": "line"
+              }
+            ],
+            "to": 3
+          },
+          {
+            "direction-of-travel": "both",
+            "from": 2,
+            "length": 10,
+            "route": [
+              {
+                "angle": -90,
+                "center": [
+                  20,
+                  30
+                ],
+                "direction": 270,
+                "p1": [
+                  20.01,
+                  40
+                ],
+                "p2": [
+                  30,
+                  30
+                ],
+                "radius": 10,
+                "type": "arc"
+              }
+            ],
+            "to": 4
+          }
+        ],
+        "switchpoints": [
+          {
+            "from": 2,
+            "leg": "N",
+            "to": 3
+          },
+          {
+            "from": 2,
+            "leg": "L",
+            "to": 4
+          }
+        ]
+      }
+    ],
+    "sections": []
+  },
+  "version": "1.0"
+}

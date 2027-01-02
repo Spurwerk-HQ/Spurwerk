@@ -7,9 +7,10 @@ use std::error::Error;
 use std::time::SystemTime;
 
 use spwk_data_root::api::DataRootError;
+use spwk_shared_kernel::api::is_disguising;
 use spwk_store_settings::api::SettingsProblem;
 
-use crate::log::utc_time;
+use crate::utc_time;
 
 /// An error whose text names no user, host or path, so that the log may hold it.
 pub(crate) trait Loggable: Error {}
@@ -112,14 +113,14 @@ impl Event {
     }
 }
 
-/// Keeps every control character out of the line.
+/// Keeps everything out of the line that changes how it is shown.
 fn push_escaped(line: &mut String, text: &str) {
     for character in text.chars() {
         match character {
             '\n' => line.push_str("\\n"),
             '"' => line.push_str("\\\""),
             '\\' => line.push_str("\\\\"),
-            _ if character.is_control() => line.extend(character.escape_unicode()),
+            _ if is_disguising(character) => line.extend(character.escape_unicode()),
             _ => line.push(character),
         }
     }
@@ -133,11 +134,11 @@ mod tests {
     fn an_event_is_one_line_in_the_documented_format() {
         let mut event = Event::warning("settings", "not all\nsettings are used")
             .with_number("count", 2)
-            .with("cause", "a \"b\" \\ c\r\n".to_owned());
+            .with("cause", "a \"b\" \\ c\r\n\u{202e}".to_owned());
         event.time = SystemTime::UNIX_EPOCH;
         let expected = concat!(
             "1970-01-01T00:00:00.000Z WARNING settings: not all\\nsettings are used",
-            r#" count="2" cause="a \"b\" \\ c\u{d}\n""#,
+            r#" count="2" cause="a \"b\" \\ c\u{d}\n\u{202e}""#,
             "\n"
         );
         assert_eq!(event.line(), expected);

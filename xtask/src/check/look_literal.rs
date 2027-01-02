@@ -32,8 +32,8 @@ const CALLS: [&str; 22] = [
     ".size",
 ];
 
-/// Names that are a colour or a font of their own.
-const NAMES: [&str; 3] = ["hex_color!", "Colour::from_hex", "FontFamily::Name(\""];
+/// Beginnings of a colour or a font that is written in place.
+const NAMES: [&str; 3] = ["hex_color!", "Colour::from_hex(\"", "FontFamily::Name(\""];
 
 /// Colours that stand for the absence of one.
 const NO_COLOUR: [&str; 2] = ["TRANSPARENT", "PLACEHOLDER"];
@@ -102,6 +102,7 @@ mod tests {
             "ui.add_space(8.0);",
             "Stroke::new(1.5, colour)",
             "const COLOUR: Color32 = hex_color!(\"#DA1A32\");",
+            "let red = Colour::from_hex(\"#DA1A32\");",
         ];
         for line in lines {
             assert!(is_found(line), "{line}");
@@ -117,6 +118,7 @@ mod tests {
             "let size = response.rect.size();",
             "/// Never `Color32::RED`.",
             "Stroke::new(width, colour)",
+            "let colour = Colour::from_hex(text);",
         ];
         for line in lines {
             assert!(!is_found(line), "{line}");

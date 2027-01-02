@@ -1,211 +1,237 @@
 {
   "articles": [
     {
-      "gauge": 16.5,
-      "geometry": {
-        "endpoints": [
+      "article": {
+        "id": "01010101-0101-4101-8101-010101010101",
+        "names": [
           {
-            "at": [
-              0.0,
-              0.0
-            ],
-            "direction": 3.141592653589793
+            "language": "de",
+            "name": "Beispielgleis"
           },
           {
-            "at": [
-              119.5,
-              0.0
-            ],
-            "direction": 0.0
+            "language": "en",
+            "name": "Example track"
           }
         ],
-        "positions": [
+        "numbers": [
           {
-            "name": "",
-            "ways": [
-              [
-                {
-                  "curvature": [
-                    0.0,
-                    0.0
-                  ],
-                  "kind": "sweep",
-                  "length": 119.5,
-                  "start": {
-                    "at": [
-                      0.0,
-                      0.0
-                    ],
-                    "direction": 0.0
-                  }
-                }
-              ]
-            ]
+            "brand": "Example",
+            "number": "G119",
+            "status": "current"
           }
-        ]
+        ],
+        "track": {
+          "gaugeMm": 16.5,
+          "geometry": {
+            "endpoints": [
+              {
+                "atMm": [
+                  0.0,
+                  0.0
+                ],
+                "directionDeg": 180.0
+              },
+              {
+                "atMm": [
+                  119.5,
+                  0.0
+                ],
+                "directionDeg": 0.0
+              }
+            ],
+            "positions": [
+              {
+                "name": "",
+                "ways": [
+                  [
+                    {
+                      "curvaturePerMm": [
+                        0.0,
+                        0.0
+                      ],
+                      "kind": "sweep",
+                      "lengthMm": 119.5,
+                      "start": {
+                        "atMm": [
+                          0.0,
+                          0.0
+                        ],
+                        "directionDeg": 0.0
+                      }
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "geometryOrigin": {
+            "kind": "derived"
+          },
+          "measures": {
+            "kind": "straight",
+            "lengthMm": {
+              "evidence": {
+                "checked": "2026-12-01",
+                "source": "overview",
+                "status": "provisional"
+              },
+              "state": "known",
+              "tolerance": 0.2,
+              "value": 119.5
+            }
+          },
+          "scale": 87.0,
+          "trackSystems": []
+        }
       },
-      "id": "01010101-0101-4101-8101-010101010101",
       "kind": "embedded",
       "licence": "CC0-1.0",
-      "measures": {
-        "kind": "straight",
-        "length": {
-          "evidence": {
-            "checked": "2026-12-01",
-            "source": "Example catalogue 2026, page 12",
-            "status": "provisional"
-          },
-          "state": "known",
-          "value": 119.5
-        }
-      },
-      "names": [
+      "sources": [
         {
-          "language": "de",
-          "name": "Beispielgleis"
-        },
-        {
-          "language": "en",
-          "name": "Example track"
+          "edition": "2026",
+          "key": "overview",
+          "kind": "rangeOverview",
+          "title": "Example catalogue 2026, page 12"
         }
-      ],
-      "numbers": [
-        {
-          "brand": "Example",
-          "number": "G119",
-          "status": "current"
-        }
-      ],
-      "scale": 87.0
+      ]
     },
     {
-      "gauge": 16.5,
-      "geometry": {
-        "endpoints": [
+      "article": {
+        "id": "02020202-0202-4202-8202-020202020202",
+        "names": [
           {
-            "at": [
-              0.0,
-              0.0
-            ],
-            "direction": 3.141592653589793
+            "language": "de",
+            "name": "Beispielgleis"
           },
           {
-            "at": [
-              230.0,
-              0.0
-            ],
-            "direction": 0.0
-          },
-          {
-            "at": [
-              197.1205217359834,
-              -19.667159339574926
-            ],
-            "direction": -0.20943951023931984
+            "language": "en",
+            "name": "Example track"
           }
         ],
-        "positions": [
+        "numbers": [
           {
-            "name": "straight",
-            "ways": [
-              [
-                {
-                  "curvature": [
-                    0.0,
-                    0.0
-                  ],
-                  "kind": "sweep",
-                  "length": 230.0,
-                  "start": {
-                    "at": [
-                      0.0,
-                      0.0
-                    ],
-                    "direction": 0.0
-                  }
-                }
-              ]
+            "brand": "Example",
+            "number": "WR15",
+            "status": "former"
+          }
+        ],
+        "track": {
+          "gaugeMm": 16.5,
+          "geometry": {
+            "endpoints": [
+              {
+                "atMm": [
+                  0.0,
+                  0.0
+                ],
+                "directionDeg": 180.0
+              },
+              {
+                "atMm": [
+                  230.0,
+                  0.0
+                ],
+                "directionDeg": 0.0
+              },
+              {
+                "atMm": [
+                  197.120522,
+                  -19.667159
+                ],
+                "directionDeg": -12.0
+              }
+            ],
+            "positions": [
+              {
+                "name": "straight",
+                "ways": [
+                  [
+                    {
+                      "curvaturePerMm": [
+                        0.0,
+                        0.0
+                      ],
+                      "kind": "sweep",
+                      "lengthMm": 230.0,
+                      "start": {
+                        "atMm": [
+                          0.0,
+                          0.0
+                        ],
+                        "directionDeg": 0.0
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "name": "diverging",
+                "ways": [
+                  [
+                    {
+                      "curvaturePerMm": [
+                        0.0,
+                        0.0
+                      ],
+                      "kind": "sweep",
+                      "lengthMm": 10.0,
+                      "start": {
+                        "atMm": [
+                          0.0,
+                          0.0
+                        ],
+                        "directionDeg": 0.0
+                      }
+                    },
+                    {
+                      "curvaturePerMm": [
+                        -0.0011111111111111111,
+                        -0.0011111111111111111
+                      ],
+                      "kind": "sweep",
+                      "lengthMm": 188.4955592153876,
+                      "start": {
+                        "atMm": [
+                          10.0,
+                          0.0
+                        ],
+                        "directionDeg": 0.0
+                      }
+                    }
+                  ]
+                ]
+              }
             ]
           },
-          {
-            "name": "diverging",
-            "ways": [
-              [
-                {
-                  "curvature": [
-                    0.0,
-                    0.0
-                  ],
-                  "kind": "sweep",
-                  "length": 10.0,
-                  "start": {
-                    "at": [
-                      0.0,
-                      0.0
-                    ],
-                    "direction": 0.0
-                  }
-                },
-                {
-                  "curvature": [
-                    -0.0011111111111111111,
-                    -0.0011111111111111111
-                  ],
-                  "kind": "sweep",
-                  "length": 188.4955592153876,
-                  "start": {
-                    "at": [
-                      10.0,
-                      0.0
-                    ],
-                    "direction": 0.0
-                  }
-                }
-              ]
-            ]
-          }
-        ]
+          "geometryOrigin": {
+            "kind": "derived"
+          },
+          "measures": {
+            "angleDeg": {
+              "state": "known",
+              "value": 12.0
+            },
+            "kind": "turnout",
+            "leadMm": {
+              "state": "known",
+              "value": 10.0
+            },
+            "lengthMm": {
+              "state": "known",
+              "value": 230.0
+            },
+            "radiusMm": {
+              "state": "known",
+              "value": 900.0
+            },
+            "side": "right"
+          },
+          "scale": 87.0,
+          "trackSystems": []
+        }
       },
-      "id": "02020202-0202-4202-8202-020202020202",
       "kind": "embedded",
-      "measures": {
-        "angle": {
-          "state": "known",
-          "value": 0.20943951023931956
-        },
-        "kind": "turnout",
-        "lead": {
-          "state": "known",
-          "value": 10.0
-        },
-        "length": {
-          "state": "known",
-          "value": 230.0
-        },
-        "radius": {
-          "state": "known",
-          "value": 900.0
-        },
-        "side": "right"
-      },
-      "names": [
-        {
-          "language": "de",
-          "name": "Beispielgleis"
-        },
-        {
-          "language": "en",
-          "name": "Example track"
-        }
-      ],
-      "numbers": [
-        {
-          "brand": "Example",
-          "number": "WR15",
-          "status": "former"
-        }
-      ],
-      "scale": 87.0
+      "sources": []
     },
     {
       "collection": "Example H0",

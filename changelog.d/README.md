@@ -13,6 +13,8 @@ below, and `cargo xtask changelog <version>` folds the fragments into the sectio
 - Then one or more list items: `- ` at the start of the line, continuation lines indented by two
   spaces, no blank lines between items, no headings. One to three sentences per item: what changed
   and why it matters to the user, plus the requirement ID.
+- Only what the program does. A decision or a requirement gets its fragment with the change that builds
+  it, because the fragments become the release notes.
 
 ```markdown
 ### Added

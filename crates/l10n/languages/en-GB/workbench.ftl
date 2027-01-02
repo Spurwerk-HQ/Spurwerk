@@ -36,6 +36,12 @@ menu-bar = Menu bar
 # Title of the first menu, with the commands for files and for the program itself.
 menu-file = File
 
+# Title of the menu with the tools and commands for track on the plan.
+menu-track = Track
+
+# Title of the menu with the tools and commands for lines, texts and notes on the plan.
+menu-drawing = Drawing
+
 # Item in the menu of the program on macOS that hides the windows of Spurwerk. Use the word that macOS uses in every program.
 menu-hide = Hide Spurwerk
 
@@ -86,18 +92,18 @@ command-quit = Quit
 
 # Title of the panel with the plan of the layout.
 panel-track-plan = Track plan
-# What belongs in the panel "Track plan". Shown in the panel while it is empty.
-panel-track-plan-description = The plan of the layout is drawn here
 
 # Title of the panel with the objects of the plan as a table.
 panel-objects = Objects
-# What belongs in the panel "Objects". Shown in the panel while it is empty.
-panel-objects-description = Lists everything in the plan
+# Title of the panel that lists what the checks of the plan found.
+panel-findings = Findings
+# Title of the panel that lists the layers of the plan.
+panel-layers = Layers
 
 # Title of the panel with the values of what is selected.
 panel-inspector = Inspector
-# What belongs in the panel "Inspector". Shown in the panel while it is empty.
-panel-inspector-description = Shows the values of the selection
+# Title of the panel that lists the articles of track that can be placed on the plan.
+panel-catalogue = Catalogue
 
 # Title of the panel with the diagram on which turnouts, routes and signals are operated.
 panel-control-panel = Control panel
@@ -111,8 +117,8 @@ panel-throttles-description = Trains are driven here
 
 # Title of the panel with the parts that the layout needs.
 panel-parts = Parts
-# What belongs in the panel "Parts". Shown in the panel while it is empty.
-panel-parts-description = Lists what the layout needs
+# Title of the panel with the parts that a list from a file names. The panel "Parts" beside it holds those of the plan.
+panel-parts-file = Parts from a file
 
 # Title of the panel with the documents for building the layout.
 panel-documents = Documents
@@ -121,8 +127,6 @@ panel-documents-description = Holds templates and plans for building
 
 # Title of the panel with the vehicles of the collection.
 panel-rolling-stock = Rolling stock
-# What belongs in the panel "Rolling stock". Shown in the panel while it is empty.
-panel-rolling-stock-description = Lists every vehicle
 
 # Title of the panel with the decoders in the vehicles and their settings.
 panel-decoders = Decoders
@@ -222,3 +226,10 @@ monitor-name = Monitor { $number } ({ $width } × { $height })
 
 # The monitor in the list of the dialog "Full screen" that shows the window now. $number counts from 1, $width and $height are its size in pixels.
 monitor-name-here = Monitor { $number } ({ $width } × { $height }), here
+
+## Tables in panels
+
+# Said by screen readers about the title of a column by which a table is sorted from the least value to the greatest. $title is that title.
+column-sorted-ascending = { $title }, sorted ascending
+# Said by screen readers about the title of a column by which a table is sorted from the greatest value to the least. $title is that title.
+column-sorted-descending = { $title }, sorted descending

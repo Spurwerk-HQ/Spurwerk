@@ -10,6 +10,8 @@ pub enum Value<T> {
     Known {
         /// The value.
         value: T,
+        /// How far an article may differ from it, if a source states that.
+        tolerance: Option<T>,
         /// What it rests on; the user's own entries and imports may leave it out.
         evidence: Option<Evidence>,
     },
@@ -22,7 +24,7 @@ pub enum Value<T> {
 /// What a value rests on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Evidence {
-    /// The entry in the data set's list of sources.
+    /// The key of the entry in the list of sources.
     pub source: String,
     /// The day on which the source was checked, as RFC 3339 writes a date.
     pub checked: String,
@@ -44,8 +46,23 @@ impl<T> Value<T> {
     pub const fn plain(value: T) -> Self {
         Self::Known {
             value,
+            tolerance: None,
             evidence: None,
         }
+    }
+
+    /// What a known value rests on, if it says so.
+    #[must_use]
+    pub const fn evidence(&self) -> Option<&Evidence> {
+        match self {
+            Self::Known { evidence, .. } => evidence.as_ref(),
+            Self::Unknown | Self::Inapplicable => None,
+        }
+    }
+
+    /// Whether a known value says what it rests on.
+    pub(crate) const fn is_evident(&self) -> bool {
+        !matches!(self, Self::Known { evidence: None, .. })
     }
 
     /// The value, if it is known.

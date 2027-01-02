@@ -28,6 +28,8 @@ pub enum PartProblem {
     Damaged,
     /// A newer version of the program wrote it.
     Newer,
+    /// An earlier version of the program wrote it, and it cannot be carried over to this one.
+    NotMigrated,
 }
 
 /// A part that could not be read.

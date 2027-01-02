@@ -1,6 +1,10 @@
 {
   "$comment": "SPDX-License-Identifier: MIT OR Apache-2.0. SPDX-FileCopyrightText: The Spurwerk contributors",
   "$defs": {
+    "Degrees": {
+      "$ref": "#/$defs/Number",
+      "description": "An angle in degrees."
+    },
     "Millimetres": {
       "description": "A coordinate or a length in millimetres, at most 10,000,000 from zero.",
       "format": "double",
@@ -14,7 +18,7 @@
       "type": "number"
     },
     "Text": {
-      "description": "A text of at most 10,000 characters.",
+      "description": "A text of at most 10,000 characters: no control characters but tabs and line breaks, no U+2028 and\nU+2029, and none with the Unicode property `Bidi_Control`.",
       "maxLength": 10000,
       "type": "string"
     }
@@ -24,7 +28,7 @@
   "additionalProperties": false,
   "description": "What the user decided for the whole Project.",
   "properties": {
-    "gauge": {
+    "closingGapMm": {
       "anyOf": [
         {
           "$ref": "#/$defs/Millimetres"
@@ -33,11 +37,33 @@
           "type": "null"
         }
       ],
-      "description": "The gauge of new track in millimetres.",
+      "description": "The greatest gap that moving track closes, 5 if it is left out."
+    },
+    "closingKinkDeg": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Degrees"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The greatest kink that moving track straightens, 5 if it is left out, at most 45."
+    },
+    "gaugeMm": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Millimetres"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The gauge of new track.",
       "maximum": 2000.0,
       "minimum": 1.0
     },
-    "minimumRadius": {
+    "gridSpacingMm": {
       "anyOf": [
         {
           "$ref": "#/$defs/Millimetres"
@@ -46,7 +72,42 @@
           "type": "null"
         }
       ],
-      "description": "The smallest radius allowed, in millimetres."
+      "description": "The distance of the dots of the grid, 50 if it is left out.",
+      "maximum": 1000.0,
+      "minimum": 1.0
+    },
+    "jointGapMm": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Millimetres"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The greatest distance between two endpoints that are joined, 0.5 if it is left out."
+    },
+    "jointKinkDeg": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Degrees"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The greatest kink between two endpoints that are joined, 1 if it is left out, at most 45."
+    },
+    "minimumRadiusMm": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Millimetres"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The smallest radius allowed."
     },
     "scale": {
       "anyOf": [

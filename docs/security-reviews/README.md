@@ -13,3 +13,14 @@ vulnerability is not described in a record while it is open.
 | [2026-12-31-themes.md](2026-12-31-themes.md) | Themes | Closed on 2027-01-02 |
 | [2026-12-31-language-packs.md](2026-12-31-language-packs.md) | Language packs | Closed on 2027-01-02 |
 | [2026-12-31-projects.md](2026-12-31-projects.md) | Project files | Closed on 2027-01-02 |
+| [2026-12-31-anyrail.md](2026-12-31-anyrail.md) | AnyRail plans | Agent part done, review open |
+| [2026-12-31-catalogue.md](2026-12-31-catalogue.md) | The Catalogue and published data sets | Agent part done, review open |
+| [2026-12-31-collection.md](2026-12-31-collection.md) | The Collection | Agent part done, review open |
+| [2026-12-31-images.md](2026-12-31-images.md) | Images and attachments | Agent part done, review open |
+| [2026-12-31-layout-parts.md](2026-12-31-layout-parts.md) | The parts of a layout in a Project, with the canvas, the checks and the export | Agent part done, review open |
+| [2026-12-31-lists-and-prices.md](2026-12-31-lists-and-prices.md) | CSV lists and prices | Agent part done, review open |
+| [2026-12-31-omrif.md](2026-12-31-omrif.md) | OMRIF plans | Agent part done, review open |
+| [2026-12-31-rocrail.md](2026-12-31-rocrail.md) | Vehicles of Rocrail plans | Agent part done, review open |
+| [2026-12-31-wintrack.md](2026-12-31-wintrack.md) | WinTrack plans | Agent part done, review open |
+| [2026-12-31-xtrackcad-layouts.md](2026-12-31-xtrackcad-layouts.md) | XTrackCAD layouts | Agent part done, review open |
+| [2026-12-31-xtrackcad-parameters.md](2026-12-31-xtrackcad-parameters.md) | XTrackCAD parameter files | Agent part done, review open |

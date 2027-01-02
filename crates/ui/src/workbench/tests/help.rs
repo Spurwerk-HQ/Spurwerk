@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Opening the user guide.
+//! Opening the user guide and the links of notes.
 
 use super::*;
-use crate::help::GuideFailure;
-use crate::help::GuideState;
-use crate::help::GuideTopic;
+use spwk_shared_kernel::api::WebAddress;
 
-fn opened(window: &Window) -> Vec<(GuideTopic, String)> {
+use crate::browser::GuideTopic;
+use crate::browser::PageFailure;
+
+/// The page of the guide about `topic`.
+pub(super) fn guide(topic: GuideTopic, language: &str) -> Page {
+    let language = language.to_owned();
+    Page::Guide { topic, language }
+}
+
+fn opened(window: &Window) -> Vec<Page> {
     window.opened.borrow().clone()
 }
 
@@ -32,10 +39,7 @@ fn f1_opens_the_chapter_for_what_is_on_the_screen() {
         GuideTopic::Workbench,
         GuideTopic::Settings,
     ];
-    assert_eq!(
-        opened(&window),
-        topics.map(|topic| (topic, "de-DE".to_owned()))
-    );
+    assert_eq!(opened(&window), topics.map(|topic| guide(topic, "de-DE")));
     assert!(window.has_dialog());
 }
 
@@ -57,18 +61,18 @@ fn the_help_menu_opens_the_guide() {
     window.press(Modifiers::NONE, Key::ArrowLeft);
     window.press(Modifiers::NONE, Key::ArrowDown);
     window.press(Modifiers::NONE, Key::Enter);
-    let expected = (GuideTopic::Workbench, "en-GB".to_owned());
+    let expected = guide(GuideTopic::Workbench, "en-GB");
     assert_eq!(opened(&window), [expected]);
 }
 
 #[test]
 fn a_field_that_waits_for_keys_gets_f1_first() {
-    let mut window = Start::default().open();
-    window.harness.state_mut().settings = Some(SettingsDialog::default());
-    window.harness.run();
-    let general = window.text("settings-general");
-    window.tab_to(&general);
-    window.press(Modifiers::NONE, Key::ArrowRight);
+    let mut window = Start {
+        platform: Platform::Linux,
+        ..Start::default()
+    }
+    .open();
+    window.open_settings("settings-shortcuts");
     let plan = window
         .harness
         .get_all_by_label_contains("Plan")
@@ -84,13 +88,23 @@ fn a_field_that_waits_for_keys_gets_f1_first() {
 #[test]
 fn a_failure_says_what_the_user_can_do() {
     let place = "C:\\Spurwerk\\guide\\en-GB\\help-settings.html";
-    for (failure, expected) in [
-        (GuideFailure::Missing, "missing"),
-        (GuideFailure::NotOpened(place.to_owned()), place),
+    let web = WebAddress::parse("https://example.org/signal").unwrap();
+    for (failure, expected, title) in [
+        (PageFailure::NoGuide, "missing", "command-guide"),
+        (
+            PageFailure::GuideNotOpened(place.to_owned()),
+            place,
+            "command-guide",
+        ),
+        (
+            PageFailure::WebNotOpened(web),
+            "https://example.org/signal",
+            "command-open-link",
+        ),
     ] {
         let mut window = Start {
             platform: Platform::Linux,
-            guide: GuideState::Failed(failure),
+            page: PageState::Failed(failure),
             ..Start::default()
         }
         .open();
@@ -107,9 +121,46 @@ fn a_failure_says_what_the_user_can_do() {
             "{texts:?}"
         );
         window.press(Modifiers::NONE, Key::Escape);
-        let title = window.text("command-guide");
+        let title = window.text(title);
         let failed = window.harness.query_by_role_and_label(Role::Dialog, &title);
         assert!(failed.is_none());
         assert!(window.has_dialog());
+    }
+}
+
+#[test]
+fn f1_opens_the_place_for_the_panel_that_the_user_works_in() {
+    for (workspace, panel, topic) in [
+        (Key::Num1, "panel-catalogue", GuideTopic::Placing),
+        (Key::Num1, "panel-findings", GuideTopic::Findings),
+        (Key::Num1, "panel-layers", GuideTopic::Layers),
+        (Key::Num1, "panel-inspector", GuideTopic::Values),
+        (Key::Num1, "panel-objects", GuideTopic::Objects),
+        (Key::Num3, "panel-parts", GuideTopic::Parts),
+    ] {
+        let mut window = Start::default().open();
+        window.press(Modifiers::COMMAND, workspace);
+        let title = window.text(panel);
+        window.click_on(Role::Tab, &title);
+        window.press(Modifiers::NONE, Key::F1);
+        assert_eq!(opened(&window), [guide(topic, "en-GB")], "{panel}");
+    }
+}
+
+#[test]
+fn f1_opens_the_place_for_the_dialog() {
+    for (command, topic) in [
+        ("command-export", GuideTopic::Export),
+        ("command-data-sets", GuideTopic::Imports),
+        ("command-versions", GuideTopic::Versions),
+        ("command-project-settings", GuideTopic::ProjectSettings),
+    ] {
+        let mut window = Start::default().open();
+        let (menu, command) = (window.text("menu-file"), window.text(command));
+        window.go_to_item(&menu, &command);
+        window.press(Modifiers::NONE, Key::Enter);
+        assert!(window.has_dialog(), "{command}");
+        window.press(Modifiers::NONE, Key::F1);
+        assert_eq!(opened(&window), [guide(topic, "en-GB")], "{command}");
     }
 }

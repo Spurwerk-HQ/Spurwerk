@@ -156,8 +156,9 @@ exists, code and documents move together in the same commit.
   ADR-0020 rule 2 (O-23), JMRI's GPL-2.0-only files only with an ADR of their own (O-60). Commercial
   tools (LiveRail, SCARM, AnyRail, TrainController, iTrain and others) are studied only through
   their public documentation; never decompile them, and reverse-engineer an undocumented file format
-  only after the legal review (O-21) and an accepted ADR, and not before 1.0; the one exception is
-  the WinTrack plan format, read from plan files only and imported from M1a on (ADR-0060, ADR-0062).
+  only after the legal review (O-21) and an accepted ADR, and not before 1.0; the two exceptions are
+  the plan formats of WinTrack and AnyRail, read from plan files only and imported from M1a on (ADR-0060,
+  ADR-0062, ADR-0068).
   Trackplanner.io is not evaluated at all, because its terms forbid it (O-65): agents do not access its pages, and nothing
   in the repository describes its functions, uses its data or rests on it. Details: ADR-0004,
   ADR-0020, ADR-0021 and ADR-0061.
@@ -230,8 +231,8 @@ already bind:
   artefacts with an SBOM per package and GitHub artifact attestations (R-SEC-6, ADR-0035), the
   pinned packaging tools of ADR-0035 and the RPM checks of ADR-0037, and veraPDF's container
   image, pinned by digest, for the PDF conformance check only (ADR-0034), and `cargo-llvm-cov`, run by
-  hand for the coverage of a crate; no `cargo-vet`, no
-  vendoring, no operating-system code signing (O-11).
+  hand for the coverage of a crate, and `Swatinem/rust-cache`, saved only on `main` and never used
+  for a release; no `cargo-vet`, no vendoring, no operating-system code signing (O-11).
 - No automatic download of code, no auto-update, no telemetry. Extensions install only on the
   user's action, from a file the user chose or an index the user added (O-30).
 
@@ -413,7 +414,8 @@ comments; both short and precise, describing only the current state.
   failed one: licence headers, changelog fragments, links in Markdown, issue forms (in the part of
   YAML that `xtask/src/yaml.rs` reads), architecture, the fuzz targets, colour, size and font literals outside
   `theme`, message IDs and catalogues, texts inside view code, format, Clippy, rustdoc, tests,
-  the feature sets `full`, `headless` and `minimal` each on its own, layers 0 to 2 for
+  the feature sets `full`, `headless` and `minimal` each on its own, the PDFs with veraPDF where
+  Docker runs Linux containers (reported as skipped elsewhere), layers 0 to 2 for
   `wasm32-unknown-unknown`, and `cargo-deny`, which has to be installed (`cargo install --locked
   cargo-deny`).
 - `cargo xtask changelog <version>` folds the fragments of `changelog.d/` into `CHANGELOG.md` for a

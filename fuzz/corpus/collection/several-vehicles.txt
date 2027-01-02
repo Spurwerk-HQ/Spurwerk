@@ -1,0 +1,3 @@
+{"appVersion":"1.0.0","containerVersion":1,"format":"org.spurwerk.collection","parts":[{"name":"vehicles","owner":{"kind":"core"},"schemaVersion":1}]}
+---
+{"lastId":4,"vehicles":[{"id":1,"manufacturer":"Example Models","articleNumber":"4711","name":"Tank wagon","railwayCompany":"Example Railway","roadNumber":"80 123-4","lengthOverBuffersMm":142.5,"lengthOverCouplingsMm":145.0,"widthMm":34.0,"bogieDistanceMm":82.75,"note":"Bought used.\nOne buffer is missing."},{"id":3,"roadNumber":"D 7"}]}

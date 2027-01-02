@@ -4,6 +4,8 @@
 use proptest::prelude::*;
 
 use super::*;
+use crate::intersection::Crossing;
+use crate::intersection::crossings;
 use crate::reach::FARTHEST;
 
 const TOLERANCE: f64 = 0.01;
@@ -144,6 +146,24 @@ proptest! {
     }
 
     #[test]
+    fn a_straight_across_the_curve_crosses_it(
+        curve in curves(), share in 0.05..0.95, degrees in 30.0..150.0,
+    ) {
+        let place = curve.pose_at(curve.length() * share);
+        let across = Pose::new(place.position, place.direction + Angle::from_degrees(degrees));
+        let start = Pose::new(place.position - across.tangent() * 3.0, across.direction);
+        let line = Curve::straight(start, mm(5.0)).unwrap();
+        let found = crossings(&curve, &line);
+        let gap = |crossing: &Crossing| crossing.position.distance(place.position);
+        prop_assert!(found.iter().any(|crossing| gap(crossing) < 1e-3), "{found:?}");
+        for crossing in &found {
+            for curve in [&curve, &line] {
+                prop_assert!(curve.nearest(crossing.position).distance < mm(1e-3));
+            }
+        }
+    }
+
+    #[test]
     fn beziers_follow_the_curve(curve in curves(), share in 0.0..1.0) {
         let point = curve.pose_at(curve.length() * share).position;
         let gap = curve
@@ -153,6 +173,42 @@ proptest! {
             .map(|bezier| Curve::bezier(bezier).unwrap().nearest(point).distance.millimetres())
             .fold(f64::INFINITY, f64::min);
         prop_assert!(gap <= TOLERANCE, "{gap}");
+    }
+}
+
+/// How far the curve strays at most from its Béziers, looked at in many places.
+fn greatest_gap(curve: &Curve) -> f64 {
+    const PLACES: u32 = 400;
+    let beziers = curve.beziers(mm(TOLERANCE)).unwrap().into_iter();
+    let beziers: Vec<_> = beziers.map(|one| Curve::bezier(one).unwrap()).collect();
+    let gap = |place: u32| {
+        let share = f64::from(place) / f64::from(PLACES);
+        let point = curve.pose_at(curve.length() * share).position;
+        let gaps = beziers.iter().map(|bezier| bezier.nearest(point).distance);
+        gaps.map(Length::millimetres).fold(f64::INFINITY, f64::min)
+    };
+    (0..=PLACES).map(gap).fold(0.0, f64::max)
+}
+
+/// Where its bend changes sides, a Bézier strays most in the middle.
+#[test]
+fn beziers_follow_a_curve_that_bends_to_both_sides() {
+    for (length, from, to) in [
+        (
+            547.084_338_546_341_1,
+            -0.001_145_977_453_019_18,
+            0.004_774_855_453_574_345,
+        ),
+        (
+            80.576_994_211_436_95,
+            -0.009_368_122_108_756_538,
+            0.006_208_691_190_750_291,
+        ),
+    ] {
+        let [from, to] = [from, to].map(Curvature::per_millimetre);
+        let curve = Curve::clothoid(Pose::default(), mm(length), from, to).unwrap();
+        let gap = greatest_gap(&curve);
+        assert!(gap <= TOLERANCE, "{length}: {gap}");
     }
 }
 
@@ -184,7 +240,7 @@ fn a_quarter_circle_ends_where_it_should() {
 /// C(1) = 0.779 893 400 376 822 8, S(1) = 0.438 259 147 390 354 8 (DLMF 7.2).
 #[test]
 fn a_clothoid_follows_the_fresnel_integrals() {
-    let curvature = Curvature::per_millimetre(std::f64::consts::PI);
+    let curvature = Curvature::per_millimetre(PI);
     let curve = Curve::clothoid(Pose::default(), mm(1.0), Curvature::STRAIGHT, curvature).unwrap();
     let end = curve.end();
     assert!((end.position.x - 0.779_893_400_376_822_8).abs() < 1e-14);
@@ -290,4 +346,35 @@ fn a_part_of_a_curve_has_a_length() {
         assert_eq!(short, Err(GeometryError::NoLength));
         assert!(curve.part(mm(1.0), mm(1.0 + 1e-3)).is_ok());
     }
+}
+
+#[test]
+fn a_straight_and_an_arc_have_exact_bounds() {
+    let straight = Curve::straight(pose(10.0, 20.0, 0.0), mm(230.0)).unwrap();
+    assert!(
+        straight
+            .bounds()
+            .size()
+            .abs_diff_eq(DVec2::new(230.0, 0.0), 1e-5)
+    );
+    for side in [Side::Left, Side::Right] {
+        let half = Curve::arc(
+            pose(0.0, 0.0, 0.0),
+            mm(400.0),
+            side,
+            Angle::from_degrees(180.0),
+        );
+        let size = half.unwrap().bounds().size();
+        assert!(size.abs_diff_eq(DVec2::new(400.0, 800.0), 1e-5), "{size}");
+    }
+    let from_south_west = Curve::arc(
+        pose(0.0, 0.0, 45.0),
+        mm(400.0),
+        Side::Right,
+        Angle::from_degrees(90.0),
+    );
+    let size = from_south_west.unwrap().bounds().size();
+    let half = 45_f64.to_radians();
+    let expected = DVec2::new(800.0 * half.sin(), 400.0 * (1.0 - half.cos()));
+    assert!(size.abs_diff_eq(expected, 1e-5), "{size}");
 }

@@ -30,6 +30,7 @@ use crate::keys;
 use crate::kit::Kit;
 use crate::menu_list;
 use crate::menu_list::MenuList;
+use crate::popup;
 use crate::state;
 use crate::text;
 
@@ -185,8 +186,8 @@ impl<'a> MenuBar<'a> {
                 list: Some(OpenMenu { item: None }),
                 origin,
             };
-            if title.clicked() {
-                let closes = open.is_some_and(|active| active.title == index);
+            let closes = open.is_some_and(|active| active.title == index);
+            if popup::is_toggled(ui, title, closes) {
                 *active = (!closes).then_some(opened);
                 if closes {
                     focus::return_to_or_drop(ui, origin);
@@ -297,10 +298,7 @@ fn title(ui: &mut Ui, kit: &Kit, id: Id, name: &str, active: Option<Active>) -> 
     };
     let response = ui.interact(rect, id, sense);
     response.widget_info(|| WidgetInfo::labeled(Role::MenuItem, ui.is_enabled(), name));
-    ui.accesskit_node_builder(id, |node| {
-        node.set_has_popup(HasPopup::Menu);
-        node.set_expanded(is_open);
-    });
+    popup::expose(ui, &response, HasPopup::Menu, is_open);
     if is_open || response.hovered() || response.has_focus() {
         let fill = kit.colour(ColourToken::MenuItemFillHover);
         ui.painter().rect_filled(rect, 0.0, fill);

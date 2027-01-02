@@ -15,6 +15,9 @@ settings-pages = Pages
 # Tab with the language, the theme and the scale.
 settings-general = General
 
+# Tab about the versions of Projects that the program keeps by itself.
+settings-saving = Saving
+
 # Tab with the shortcuts of all commands.
 settings-shortcuts = Shortcuts
 
@@ -42,6 +45,22 @@ settings-scale = Scale
 # One size in the list of scales. $percent is a whole number, such as 125.
 settings-scale-percent = { $percent } %
 
+# Setting: the unit in which lengths on the layout are shown and typed.
+settings-lengths = Lengths
+# Choice for the setting "Lengths".
+settings-lengths-millimetres = Millimetres
+# Choice for the setting "Lengths".
+settings-lengths-centimetres = Centimetres
+# Choice for the setting "Lengths": inches such as 1.5.
+settings-lengths-inches = Inches with decimals
+# Choice for the setting "Lengths": inches such as 1 1/2.
+settings-lengths-fractions = Inches with fractions
+# Check box in the settings: whether the mouse wheel zooms the plan of the layout instead of scrolling it.
+settings-wheel = Mouse wheel zooms
+
+# Below that check box. $key is the key that swaps the two, such as Ctrl or Command.
+settings-wheel-hint = On plans, the wheel then scrolls while { $key } is held.
+
 # Check box in the settings, on Linux only. XWayland is the X server that runs inside a Wayland session.
 settings-xwayland = Run through XWayland
 
@@ -56,3 +75,24 @@ settings-not-saved = The settings could not be saved. They apply until you quit.
 
 # Shown in the dialog when the settings file belongs to a newer version and is therefore kept as it is.
 settings-protected = This version cannot read the settings file and does not replace it. Changes apply until you quit.
+
+# Check box: whether the program keeps versions of open Projects by itself.
+settings-autosave = Keep versions automatically
+# Below that check box while it is on.
+settings-autosave-on = After a crash, Spurwerk offers the last version. The file of the Project changes only when you save.
+# Below that check box while it is off: says what that means.
+settings-autosave-off = After a crash, all changes since you last saved are lost.
+# Label of the choice how often the program keeps a version.
+settings-autosave-interval = Keep a version every
+# One interval on offer.
+settings-autosave-minutes = { $count ->
+    [one] { $count } minute
+   *[other] { $count } minutes
+}
+# Label of the choice how many versions the program keeps of each Project.
+settings-autosave-versions = Versions for each Project
+# One number on offer.
+settings-autosave-count = { $count ->
+    [one] { $count } version
+   *[other] { $count } versions
+}

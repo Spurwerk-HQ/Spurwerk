@@ -21,6 +21,26 @@ use crate::docking::desktop;
 use crate::workbench::TITLE;
 use crate::workbench::Workbench;
 
+pub use crate::attachment_desk::AttachFailure;
+pub use crate::autosave::Autosave;
+pub use crate::autosave::AutosaveInterval;
+pub use crate::autosave::AutosaveSwitch;
+pub use crate::autosave::VersionCount;
+pub use crate::browser::Browser;
+pub use crate::browser::GuideTopic;
+pub use crate::browser::Page;
+pub use crate::browser::PageFailure;
+pub use crate::browser::PageState;
+pub use crate::catalogue_desk::ImportFailure;
+pub use crate::catalogue_desk::ImportPreview;
+pub use crate::catalogue_desk::KnownImport;
+pub use crate::catalogue_desk::MissingCollection;
+pub use crate::catalogue_desk::UnreadSets;
+pub use crate::collection_desk::CollectionAccess;
+pub use crate::collection_desk::CollectionFault;
+pub use crate::collection_desk::CollectionNotice;
+pub use crate::collection_desk::CollectionRequest;
+pub use crate::collection_desk::CollectionState;
 pub use crate::docking::area::Area;
 pub use crate::docking::area::Direction;
 pub use crate::docking::area::Group;
@@ -33,10 +53,13 @@ pub use crate::docking::arrangement::WindowKey;
 pub use crate::docking::arrangement::WindowPlace;
 pub use crate::docking::monitor::ChosenMonitor;
 pub use crate::docking::panel::Panel;
-pub use crate::help::Guide;
-pub use crate::help::GuideFailure;
-pub use crate::help::GuideState;
-pub use crate::help::GuideTopic;
+pub use crate::exporters::Exporters;
+pub use crate::layout_preview::LayoutPreview;
+pub use crate::list_desk::ListPreview;
+pub use crate::list_desk::ListPurpose;
+pub use crate::list_desk::ListRequest;
+pub use crate::list_desk::UnreadPrices;
+pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
 pub use crate::preferences::PreferenceStore;
@@ -46,19 +69,26 @@ pub use crate::preferences::SaveState;
 pub use crate::preferences::ShortcutChanges;
 pub use crate::preferences::UiScale;
 pub use crate::project_desk::Changes;
+pub use crate::project_desk::ExportJob;
+pub use crate::project_desk::KeptVersion;
 pub use crate::project_desk::MissingPart;
 pub use crate::project_desk::MissingReason;
 pub use crate::project_desk::OpenFailure;
+pub use crate::project_desk::OpenedProject;
 pub use crate::project_desk::ProjectAccess;
 pub use crate::project_desk::ProjectDesk;
 pub use crate::project_desk::ProjectMessage;
+pub use crate::project_desk::ProjectNotice;
 pub use crate::project_desk::ProjectPart;
 pub use crate::project_desk::ProjectRequest;
 pub use crate::project_desk::ProjectState;
 pub use crate::project_desk::SaveProblem;
+pub use crate::project_desk::VersionKey;
 pub use crate::project_desk::Work;
 pub use crate::setup::Setup;
+pub use crate::vehicle_preview::VehiclePreview;
 pub use crate::workspace::Workspace;
+pub use spwk_ui_canvas::api::Wheel;
 
 /// Why the main window could not run.
 #[derive(Debug, thiserror::Error)]
@@ -104,6 +134,9 @@ pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<(), W
         options,
         Box::new(move |creation| {
             workbench.install(&creation.egui_ctx);
+            if let Some(state) = &creation.wgpu_render_state {
+                spwk_ui_canvas::api::install(state);
+            }
             if let Some(window) = creation.winit_window() {
                 if let Some(place) = workbench.window_place() {
                     desktop::restore(window, place, workbench.zoom());

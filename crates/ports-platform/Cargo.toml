@@ -16,4 +16,5 @@ kind = "port"
 workspace = true
 
 [dependencies]
+spwk-shared-kernel.workspace = true
 thiserror.workspace = true

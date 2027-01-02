@@ -30,7 +30,8 @@ pub(crate) fn is_pressed(ui: &Ui, wanted: Key) -> bool {
 }
 
 /// Takes a press of `key` with exactly these modifiers.
-pub(crate) fn take_with(ui: &Ui, wanted: Modifiers, wanted_key: Key) -> bool {
+#[must_use]
+pub fn take_with(ui: &Ui, wanted: Modifiers, wanted_key: Key) -> bool {
     ui.input_mut(|input| {
         let before = input.events.len();
         input.events.retain(|event| {

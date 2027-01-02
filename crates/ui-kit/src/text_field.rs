@@ -1,31 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The text field of one line (design system 11 §1).
+//! The text field (design system 11 §1).
 
-use eframe::egui::Align2;
 use eframe::egui::AsIdSalt;
-use eframe::egui::EventFilter;
-use eframe::egui::Frame;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
 use eframe::egui::Key;
-use eframe::egui::Margin;
 use eframe::egui::Response;
-use eframe::egui::Stroke;
 use eframe::egui::TextBuffer;
-use eframe::egui::TextEdit;
 use eframe::egui::Ui;
-use eframe::egui::vec2;
-use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::field;
-use crate::focus;
+use crate::field::FieldLabel;
+use crate::field::LabelPlace;
 use crate::keys;
 use crate::kit::Kit;
 use crate::state;
+use crate::text_area::TextArea;
+use crate::text_line::TextLine;
 
 /// What the user can do with the value of a field.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -37,15 +31,26 @@ pub enum FieldAccess {
     ReadOnly,
 }
 
-/// One line of free text under a label.
+/// How much text a field takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TextExtent {
+    /// One line, which Enter commits.
+    #[default]
+    Line,
+    /// Several lines, the next of which begins with Enter.
+    Lines,
+}
+
+/// Free text under a label.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "a field does nothing until it is shown"]
 pub struct TextField<'a> {
     key: IdSalt,
-    label: &'a str,
+    label: FieldLabel<'a>,
     hint: Option<&'a str>,
     error: Option<&'a str>,
     access: FieldAccess,
+    extent: TextExtent,
 }
 
 /// What the user has typed and not committed yet.
@@ -58,11 +63,18 @@ impl<'a> TextField<'a> {
     pub fn new(key: impl AsIdSalt, label: &'a str) -> Self {
         Self {
             key: IdSalt::new(key),
-            label,
+            label: FieldLabel::above(label),
             hint: None,
             error: None,
             access: FieldAccess::Editable,
+            extent: TextExtent::Line,
         }
+    }
+
+    /// Sets where the label stands.
+    pub const fn label_place(mut self, place: LabelPlace) -> Self {
+        self.label.place = place;
+        self
     }
 
     /// Explains below the field what belongs into it.
@@ -83,15 +95,20 @@ impl<'a> TextField<'a> {
         self
     }
 
+    /// Sets how much text the field takes.
+    pub const fn extent(mut self, extent: TextExtent) -> Self {
+        self.extent = extent;
+        self
+    }
+
     /// Adds the field to `ui` over its whole width.
     ///
-    /// Returns the new value once the user commits a change, with Enter or by leaving the field.
+    /// Returns the new value once the user commits a change, by leaving the field or with Enter in a
+    /// field of one line.
     /// Escape goes back to `value`.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: &str) -> Option<String> {
         let id = ui.make_persistent_id(self.key);
-        ui.vertical(|ui| {
-            let label_id = field::label(ui, kit, id, self.label);
-
+        self.label.show(ui, kit, id, |ui, label_id| {
             let committed = self.edit(ui, kit, id, value);
             ui.accesskit_node_builder(id, |node| {
                 node.clear_label();
@@ -100,7 +117,6 @@ impl<'a> TextField<'a> {
             field::explain(ui, kit, id, self.error, self.hint);
             committed
         })
-        .inner
     }
 
     fn edit(&self, ui: &mut Ui, kit: &Kit, id: Id, value: &str) -> Option<String> {
@@ -119,11 +135,21 @@ impl<'a> TextField<'a> {
             None => value.to_owned(),
         };
         let response = self.line(ui, kit, id, &mut typed);
+        let is_entered = match self.extent {
+            TextExtent::Line => keys::is_pressed(ui, Key::Enter),
+            TextExtent::Lines => {
+                if response.has_focus() {
+                    // The key began a line and does not also answer the dialog around the field.
+                    keys::take(ui, Key::Enter);
+                }
+                false
+            }
+        };
         if typed == value {
             return None;
         }
 
-        if response.has_focus() && !keys::is_pressed(ui, Key::Enter) {
+        if response.has_focus() && !is_entered {
             state::keep(ui, id, Draft(typed));
             None
         } else {
@@ -131,54 +157,26 @@ impl<'a> TextField<'a> {
         }
     }
 
-    /// Draws the line that holds the text.
+    /// Draws the line or the lines that hold the text.
     fn line(&self, ui: &mut Ui, kit: &Kit, id: Id, buffer: &mut dyn TextBuffer) -> Response {
-        let hovered = ui.read_response(id).is_some_and(|last| last.hovered());
-        let border = match self.access {
-            FieldAccess::ReadOnly => Stroke {
-                color: kit.colour(ColourToken::FieldFillRest),
-                ..kit.stroke(LengthToken::StrokeControl, ColourToken::FieldBorderRest)
-            },
-            FieldAccess::Editable => {
-                let border = field::border(ui, self.error, hovered);
-                kit.stroke(LengthToken::StrokeControl, border)
-            }
-        };
-        let content = if ui.is_enabled() {
-            ColourToken::FieldText
-        } else {
-            ColourToken::TextDisabled
-        };
-        let padding = kit.length(LengthToken::Space2) - border.width;
-        let frame = Frame::NONE
-            .fill(kit.colour(ColourToken::FieldFillRest))
-            .stroke(border)
-            .corner_radius(kit.radius(LengthToken::RadiusControl))
-            .inner_margin(Margin::from(vec2(padding, 0.0)));
-        let response = TextEdit::singleline(buffer)
-            .id(id)
-            .font(kit.font(TextToken::Body))
-            .text_color(kit.colour(content))
-            .frame(frame)
-            .min_size(vec2(0.0, kit.length(LengthToken::SizeControl)))
-            .desired_width(f32::INFINITY)
-            .align(Align2::LEFT_CENTER)
-            .event_filter(EventFilter {
-                tab: false,
-                horizontal_arrows: true,
-                vertical_arrows: true,
-                escape: true,
-            })
-            .return_key(None)
-            .show(ui)
-            .response
-            .response;
-        if response.has_focus() {
-            focus::paint_ring(ui, kit, response.rect);
+        if self.extent == TextExtent::Lines {
+            let area = TextArea {
+                access: self.access,
+                error: self.error,
+            };
+            return area.show(ui, kit, id, buffer);
         }
-        response
+        let line = TextLine {
+            access: self.access,
+            error: self.error,
+            font: TextToken::Body,
+            unit: None,
+            placeholder: "",
+            mark: None,
+            space_at_end: 0.0,
+        };
+        line.show(ui, kit, id, buffer)
     }
 }
-
 #[cfg(test)]
 mod tests;

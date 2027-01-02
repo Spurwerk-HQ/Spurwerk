@@ -1,0 +1,255 @@
+{
+  "version": "1.0",
+  "layout": {
+    "attributes": {
+      "units": "mm",
+      "length": 806.6924,
+      "width": 800.0
+    },
+    "connections": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "endpoints": [
+      {
+        "id": 0,
+        "coord": [
+          81.9458,
+          92.527,
+          0.0
+        ],
+        "direction": 110.0
+      },
+      {
+        "id": 1,
+        "coord": [
+          269.8843,
+          24.123,
+          0.0
+        ],
+        "direction": 290.0
+      },
+      {
+        "id": 2,
+        "coord": [
+          269.8843,
+          24.123,
+          0.0
+        ],
+        "direction": 110.0
+      },
+      {
+        "id": 3,
+        "coord": [
+          30.8154,
+          536.8081,
+          40.0
+        ],
+        "direction": 20.0
+      },
+      {
+        "id": 4,
+        "coord": [
+          30.8154,
+          536.8081,
+          40.0
+        ],
+        "direction": 200.0
+      },
+      {
+        "id": 5,
+        "coord": [
+          1.3735,
+          240.1362,
+          40.0
+        ],
+        "direction": 358.5141
+      }
+    ],
+    "parts": [
+      {
+        "attributes": {
+          "id": 1,
+          "type": "straight",
+          "bridge": false,
+          "hidden": false
+        },
+        "endpoint-ids": [
+          0,
+          1
+        ],
+        "routes": [
+          {
+            "from": 0,
+            "to": 1,
+            "direction-of-travel": "both",
+            "length": 200.0,
+            "section": 1,
+            "route": [
+              {
+                "type": "line",
+                "p1": [
+                  81.9458,
+                  92.527,
+                  0.0
+                ],
+                "p2": [
+                  269.8843,
+                  24.123,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ],
+        "drawing": null
+      },
+      {
+        "attributes": {
+          "id": 2,
+          "type": "curve",
+          "bridge": false,
+          "hidden": false
+        },
+        "endpoint-ids": [
+          2,
+          3
+        ],
+        "routes": [
+          {
+            "from": 2,
+            "to": 3,
+            "direction-of-travel": "both",
+            "length": 1884.9556,
+            "section": 2,
+            "route": [
+              {
+                "type": "arc",
+                "p1": [
+                  269.8843,
+                  24.123,
+                  0.0
+                ],
+                "p2": [
+                  769.2155,
+                  569.0473,
+                  20.0
+                ],
+                "center": [
+                  406.6924,
+                  400.0
+                ],
+                "radius": 400.0,
+                "direction": 290.0,
+                "angle": -135.0
+              },
+              {
+                "type": "arc",
+                "p1": [
+                  769.2155,
+                  569.0473,
+                  20.0
+                ],
+                "p2": [
+                  30.8154,
+                  536.8081,
+                  40.0
+                ],
+                "center": [
+                  406.6924,
+                  400.0
+                ],
+                "radius": 400.0,
+                "direction": 155.0,
+                "angle": -135.0
+              }
+            ]
+          }
+        ],
+        "drawing": null
+      },
+      {
+        "attributes": {
+          "id": 3,
+          "type": "flex",
+          "bridge": true,
+          "hidden": true
+        },
+        "endpoint-ids": [
+          4,
+          5
+        ],
+        "routes": [
+          {
+            "from": 4,
+            "to": 5,
+            "direction-of-travel": "both",
+            "length": 300.0,
+            "section": 2,
+            "route": [
+              {
+                "type": "bezier",
+                "cp1": [
+                  30.8154,
+                  536.8081,
+                  40.0
+                ],
+                "cp2": [
+                  13.6861,
+                  489.7458
+                ],
+                "cp3": [
+                  5.564,
+                  440.0429
+                ],
+                "cp4": [
+                  2.1702,
+                  390.0755
+                ]
+              },
+              {
+                "type": "bezier",
+                "cp1": [
+                  2.1702,
+                  390.0755
+                ],
+                "cp2": [
+                  -1.2186,
+                  340.1813
+                ],
+                "cp3": [
+                  0.0767,
+                  290.1285
+                ],
+                "cp4": [
+                  1.3735,
+                  240.1362,
+                  40.0
+                ]
+              }
+            ]
+          }
+        ],
+        "drawing": null
+      }
+    ],
+    "sections": [
+      {
+        "id": 1,
+        "name": "1",
+        "length": 200.0
+      },
+      {
+        "id": 2,
+        "name": "2",
+        "length": 2184.9556
+      }
+    ]
+  }
+}

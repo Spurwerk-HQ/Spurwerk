@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! IDs of the objects of a Project.
+//! IDs of the objects of a Project and of what the Collection holds.
 
-/// The ID that an object of a Project keeps for good.
+/// The ID that an object of a Project, or something in the Collection, keeps for good.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ObjectId(u64);
 
 impl ObjectId {
-    /// The first ID of a Project.
+    /// The first ID of a Project and of the Collection.
     pub const FIRST: Self = Self(1);
     /// The greatest ID, which every JSON reader takes without loss (RFC 7493 §2.2).
     const LAST: u64 = (1 << 53) - 1;

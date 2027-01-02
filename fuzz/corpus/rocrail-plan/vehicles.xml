@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made for the tests of Spurwerk. -->
+<plan title="Harbour">
+  <tklist><tk id="a" x="1" y="1" type="straight"/></tklist>
+  <swlist><sw id="w" x="2" y="1" type="left" addr1="3"/></swlist>
+  <lclist>
+    <lc id="Shunter" addr="3" len="9" catnr="S1" roadname="Example Railways" number="12 345">
+      <fundef fn="0" text="Light"/>
+    </lc>
+    <lc id="K&#246;f" addr="4" remark="Runs
+well"/>
+  </lclist>
+  <carlist><car id="Tank wagon" type="goods" len="10"/></carlist>
+</plan>

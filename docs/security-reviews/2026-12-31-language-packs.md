@@ -108,6 +108,7 @@ The checklist is [`../runbook/security-review.md`](../runbook/security-review.md
 - **L12: a label with a mark for internal use could still show nothing.** Found by the fuzz target after
   @greluc had closed the review, and fixed: a text is checked after its marks are taken out. Test
   `a_message_without_a_usable_text_falls_back`; the corpus holds such a pack.
+  @greluc confirmed on 2027-01-02 that the review stays closed.
 
 ## Not covered
 

@@ -4,8 +4,9 @@
 //! The interface of this crate.
 
 pub use crate::parts::ARTICLES;
+pub use crate::parts::ATTACHMENTS;
 pub use crate::parts::PROJECT;
 pub use crate::parts::TRACK;
 pub use crate::project_file::ProjectFile;
-#[cfg(feature = "fuzzing")]
+#[cfg(any(test, feature = "fuzzing"))]
 pub use crate::project_file::file_of;

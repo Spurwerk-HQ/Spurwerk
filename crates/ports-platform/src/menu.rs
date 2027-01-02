@@ -99,6 +99,14 @@ pub enum ItemMark {
     Radio(Marked),
 }
 
+impl Marked {
+    /// Whether `is_marked` holds.
+    #[must_use]
+    pub const fn when(is_marked: bool) -> Self {
+        if is_marked { Self::Yes } else { Self::No }
+    }
+}
+
 /// Whether an option is on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Marked {

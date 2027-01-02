@@ -79,6 +79,15 @@ fn tells_what_is_wrong_and_announces_it() {
 }
 
 #[test]
+fn a_pasted_text_loses_what_disguises_it() {
+    let mut harness = form(None, FieldAccess::Editable);
+    focus_and_type(&mut harness, "Yard\u{202e} 2\u{200f}");
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().commits, ["Yard 2"]);
+}
+
+#[test]
 fn a_value_that_cannot_change_says_so() {
     let mut harness = form(None, FieldAccess::ReadOnly);
     assert!(field(&harness).accesskit_node().is_read_only());
@@ -143,4 +152,36 @@ fn assistive_technology_sets_the_value() {
     field(&harness).set_text_value_accesskit("Yard");
     harness.run();
     assert_eq!(harness.state().commits, ["Yard"]);
+}
+
+#[test]
+fn a_field_of_several_lines_goes_on_with_enter_and_commits_when_left() {
+    let commits: Vec<String> = Vec::new();
+    let mut harness = harness(Platform::Windows, commits, |ui, kit, commits| {
+        let field = TextField::new("note", NAME).extent(TextExtent::Lines);
+        commits.extend(field.show(ui, kit, "One"));
+        TextField::new("other", "Other").show(ui, kit, "");
+        assert!(!keys::is_pressed(ui, Key::Enter), "the field took the key");
+    });
+    harness.key_press(Key::Tab);
+    harness.run();
+    let note = |harness: &Harness<'static, Vec<String>>| {
+        let node = harness.get_by_role_and_label(Role::MultilineTextInput, NAME);
+        node.value()
+    };
+    harness.key_press_modifiers(eframe::egui::Modifiers::COMMAND, Key::End);
+    harness.key_press(Key::Enter);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::MultilineTextInput, NAME)
+        .type_text("Two");
+    harness.run();
+    assert_eq!(note(&harness).as_deref(), Some("One\nTwo"));
+    assert_eq!(harness.state().len(), 0);
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert_eq!(
+        harness.state().first().map(String::as_str),
+        Some("One\nTwo")
+    );
 }

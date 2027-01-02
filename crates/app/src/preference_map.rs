@@ -3,22 +3,53 @@
 
 //! Translates between the settings file and what the window lets the user choose.
 
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_store_settings::api::Settings;
 use spwk_store_settings::api::SettingsProblem;
+use spwk_ui::api::Autosave;
+use spwk_ui::api::AutosaveInterval;
+use spwk_ui::api::AutosaveSwitch;
 use spwk_ui::api::DisplayPath;
 use spwk_ui::api::FloatingNotice;
 use spwk_ui::api::Preferences;
 use spwk_ui::api::UiScale;
+use spwk_ui::api::VersionCount;
+use spwk_ui::api::Wheel;
 use spwk_ui::api::Workspace;
 
 use crate::arrangement_map;
 
 const SCALE: &str = "scale";
+const LENGTHS: &str = "lengths";
+const AUTOSAVE_MINUTES: &str = "autosave-minutes";
+const AUTOSAVE_VERSIONS: &str = "autosave-versions";
 
-/// The preferences in `settings`; a scale out of range gives a problem and the normal size.
-pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<SettingsProblem>) {
+/// The units of lengths by their ID in the settings.
+const LENGTH_UNITS: [(&str, LengthUnit); 4] = [
+    ("mm", LengthUnit::Millimetres),
+    ("cm", LengthUnit::Centimetres),
+    ("in", LengthUnit::Inches),
+    ("in-fraction", LengthUnit::InchFractions),
+];
+
+/// The preferences in `settings`; each value out of range gives a problem and its default.
+pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Vec<SettingsProblem>) {
     let scale = settings.scale.map(UiScale::from_percent);
-    let problem = (scale == Some(None)).then_some(SettingsProblem::WrongValue { name: SCALE });
+    let lengths = settings.lengths.as_deref().map(|id| {
+        let mut units = LENGTH_UNITS.iter();
+        units.find(|(known, _)| *known == id).map(|(_, unit)| *unit)
+    });
+    let interval = settings.autosave_minutes;
+    let interval = interval.map(AutosaveInterval::from_minutes);
+    let versions = settings.autosave_versions.map(VersionCount::new);
+    let checks = [
+        (SCALE, scale == Some(None)),
+        (LENGTHS, lengths == Some(None)),
+        (AUTOSAVE_MINUTES, interval == Some(None)),
+        (AUTOSAVE_VERSIONS, versions == Some(None)),
+    ];
+    let problems = checks.into_iter().filter(|(_, is_wrong)| *is_wrong);
+    let problems = problems.map(|(name, _)| SettingsProblem::WrongValue { name });
     let arrangements = Workspace::ALL.into_iter().filter_map(|workspace| {
         let stored = settings
             .arrangements
@@ -41,13 +72,29 @@ pub(crate) fn to_preferences(settings: &Settings) -> (Preferences, Option<Settin
             Some(true) => DisplayPath::XWayland,
             Some(false) | None => DisplayPath::Native,
         },
+        wheel: match settings.wheel_zooms {
+            Some(true) => Wheel::Zooms,
+            Some(false) | None => Wheel::Scrolls,
+        },
+        lengths: lengths.flatten().unwrap_or_default(),
+        autosave: Autosave {
+            switch: match settings.autosave {
+                Some(false) => AutosaveSwitch::Off,
+                Some(true) | None => AutosaveSwitch::On,
+            },
+            interval: interval.flatten().unwrap_or_default(),
+            versions: versions.flatten().unwrap_or_default(),
+        },
     };
-    (preferences, problem)
+    (preferences, problems.collect())
 }
 
 /// The settings that keep `preferences`; the normal size is left to the program.
 pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
     let scale = Some(preferences.scale).filter(|scale| *scale != UiScale::default());
+    let autosave = preferences.autosave;
+    let interval = Some(autosave.interval).filter(|one| *one != AutosaveInterval::default());
+    let versions = Some(autosave.versions).filter(|one| *one != VersionCount::default());
     let arrangements = preferences.arrangements.iter();
     let arrangements = arrangements.map(|(workspace, arrangement)| {
         let id = workspace.descriptor().id.as_str().to_owned();
@@ -69,7 +116,25 @@ pub(crate) fn to_settings(preferences: &Preferences) -> Settings {
             DisplayPath::Native => None,
             DisplayPath::XWayland => Some(true),
         },
+        wheel_zooms: match preferences.wheel {
+            Wheel::Scrolls => None,
+            Wheel::Zooms => Some(true),
+        },
+        lengths: length_id(preferences.lengths),
+        autosave: match autosave.switch {
+            AutosaveSwitch::On => None,
+            AutosaveSwitch::Off => Some(false),
+        },
+        autosave_minutes: interval.map(|interval| interval.minutes().into()),
+        autosave_versions: versions.map(|versions| versions.get().into()),
     }
+}
+
+/// The ID of `unit`, or `None` for the default.
+fn length_id(unit: LengthUnit) -> Option<String> {
+    let mut units = LENGTH_UNITS.iter();
+    let (id, _) = units.find(|(_, known)| *known == unit)?;
+    (unit != LengthUnit::default()).then(|| (*id).to_owned())
 }
 
 #[cfg(test)]
@@ -104,20 +169,30 @@ mod tests {
             arrangements: [("workspace.build".to_owned(), StoredArrangement::default())].into(),
             floating_notice: Some(false),
             xwayland: Some(true),
+            wheel_zooms: Some(true),
+            lengths: Some("in-fraction".to_owned()),
+            autosave: Some(false),
+            autosave_minutes: Some(20),
+            autosave_versions: Some(3),
         };
-        let (preferences, problem) = to_preferences(&settings);
-        assert_eq!(problem, None);
+        let (preferences, problems) = to_preferences(&settings);
+        assert_eq!(problems, []);
         assert_eq!(to_settings(&preferences), settings);
     }
 
     #[test]
-    fn a_scale_out_of_range_is_a_problem() {
+    fn a_value_out_of_range_is_a_problem() {
         let settings = Settings {
             scale: Some(300),
+            lengths: Some("league".to_owned()),
+            autosave_minutes: Some(0),
+            autosave_versions: Some(1000),
             ..Settings::default()
         };
-        let (preferences, problem) = to_preferences(&settings);
+        let (preferences, problems) = to_preferences(&settings);
         assert_eq!(preferences, Preferences::default());
-        assert_eq!(problem, Some(SettingsProblem::WrongValue { name: "scale" }));
+        let expected = ["scale", "lengths", "autosave-minutes", "autosave-versions"]
+            .map(|name| SettingsProblem::WrongValue { name });
+        assert_eq!(problems, expected);
     }
 }

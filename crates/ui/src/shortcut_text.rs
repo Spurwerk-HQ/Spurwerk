@@ -39,10 +39,10 @@ pub(crate) fn text(shortcut: Shortcut, platform: Platform, translator: &Translat
     parts.join(JOINT)
 }
 
-/// The name of the main modifier.
+/// The name of the main modifier in a sentence.
 pub(crate) fn primary_name(platform: Platform, translator: &Translator) -> String {
     match platform {
-        Platform::MacOs => "⌘".to_owned(),
+        Platform::MacOs => name(translator, MessageId::new("key-command")),
         Platform::Windows | Platform::Linux => control_name(translator),
     }
 }

@@ -1,15 +1,343 @@
 {
   "connections": [
-    [
-      {
-        "endpoint": 1,
-        "piece": 3
+    {
+      "ends": [
+        {
+          "endpoint": 1,
+          "piece": 3
+        },
+        {
+          "endpoint": 0,
+          "piece": 4
+        }
+      ],
+      "insulated": "left"
+    }
+  ],
+  "drawings": [
+    {
+      "id": 11,
+      "layer": 2,
+      "locked": true,
+      "look": {
+        "lineType": "dashDot",
+        "lineWidth": {
+          "kind": "heavy"
+        }
       },
-      {
-        "endpoint": 0,
-        "piece": 4
+      "shape": {
+        "endsMm": [
+          [
+            0.0,
+            -20.0
+          ],
+          [
+            239.0,
+            -20.0
+          ]
+        ],
+        "kind": "line"
       }
-    ]
+    },
+    {
+      "id": 12,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "anchors": [
+          {
+            "endpoint": 0,
+            "kind": "end",
+            "piece": 3
+          },
+          {
+            "atMm": [
+              239.0,
+              -20.0
+            ],
+            "kind": "within",
+            "piece": 3
+          }
+        ],
+        "endsMm": [
+          [
+            0.0,
+            -20.0
+          ],
+          [
+            239.0,
+            -20.0
+          ]
+        ],
+        "kind": "dimension",
+        "offsetMm": -25.0,
+        "textSizeMm": 8.0
+      }
+    },
+    {
+      "id": 13,
+      "layer": 1,
+      "locked": false,
+      "purpose": {
+        "kind": "tableEdge"
+      },
+      "shape": {
+        "centre": {
+          "atMm": [
+            0.0,
+            500.0
+          ],
+          "directionDeg": 15.0
+        },
+        "kind": "rectangle",
+        "sizeMm": [
+          300.0,
+          120.0
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "centre": {
+          "atMm": [
+            400.0,
+            500.0
+          ],
+          "directionDeg": 15.0
+        },
+        "kind": "ellipse",
+        "sizeMm": [
+          80.0,
+          80.0
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "kind": "text",
+        "start": {
+          "atMm": [
+            0.0,
+            600.0
+          ],
+          "directionDeg": 0.0
+        },
+        "text": "Bahnhof\nSüd",
+        "textSizeMm": 20.0
+      }
+    },
+    {
+      "id": 16,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "atMm": [
+          119.5,
+          0.0
+        ],
+        "files": [
+          {
+            "sha256": "a8cbdd3ab6b09f1a0249315ea90e1b9892e378060febd67e7570b4de444acb05",
+            "title": "Einkaufszettel"
+          }
+        ],
+        "kind": "note",
+        "link": "https://example.org/signal",
+        "text": "Hier fehlt noch ein Signal."
+      }
+    },
+    {
+      "id": 17,
+      "layer": 1,
+      "locked": false,
+      "look": {
+        "colour": [
+          176,
+          176,
+          160
+        ],
+        "filled": true,
+        "lineWidth": {
+          "kind": "real",
+          "widthMm": 3.0
+        }
+      },
+      "shape": {
+        "curves": [
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 200.0,
+            "start": {
+              "atMm": [
+                600.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.05,
+              0.05
+            ],
+            "kind": "sweep",
+            "lengthMm": 62.83185307179586,
+            "start": {
+              "atMm": [
+                800.0,
+                0.0
+              ],
+              "directionDeg": 0.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 200.0,
+            "start": {
+              "atMm": [
+                800.0,
+                40.0
+              ],
+              "directionDeg": 180.0
+            }
+          },
+          {
+            "curvaturePerMm": [
+              0.0,
+              0.0
+            ],
+            "kind": "sweep",
+            "lengthMm": 40.0,
+            "start": {
+              "atMm": [
+                600.0,
+                40.0
+              ],
+              "directionDeg": -90.0
+            }
+          }
+        ],
+        "kind": "path"
+      }
+    },
+    {
+      "id": 18,
+      "layer": 1,
+      "locked": false,
+      "shape": {
+        "atMm": [
+          300.0,
+          250.0
+        ],
+        "importedAs": {
+          "brand": "",
+          "name": "943",
+          "number": "",
+          "tool": "Example planner"
+        },
+        "kind": "marker"
+      }
+    },
+    {
+      "id": 19,
+      "layer": 1,
+      "locked": false,
+      "purpose": {
+        "kind": "building"
+      },
+      "shape": {
+        "figures": [
+          {
+            "look": {
+              "colour": [
+                160,
+                60,
+                40
+              ],
+              "filled": true
+            },
+            "shape": {
+              "centre": {
+                "atMm": [
+                  745.0,
+                  330.0
+                ],
+                "directionDeg": 0.0
+              },
+              "kind": "rectangle",
+              "sizeMm": [
+                90.0,
+                60.0
+              ]
+            }
+          },
+          {
+            "shape": {
+              "kind": "text",
+              "start": {
+                "atMm": [
+                  705.0,
+                  305.0
+                ],
+                "directionDeg": 0.0
+              },
+              "text": "Lokschuppen",
+              "textSizeMm": 12.0
+            }
+          }
+        ],
+        "importedAs": {
+          "brand": "Example",
+          "name": "Shed",
+          "number": "S-1",
+          "tool": "Example planner"
+        },
+        "kind": "group"
+      }
+    },
+    {
+      "id": 20,
+      "layer": 1,
+      "locked": false,
+      "purpose": {
+        "kind": "benchwork",
+        "timber": {
+          "laid": "onEdge",
+          "profile": "lGirder",
+          "sizeMm": [
+            20.0,
+            80.0
+          ]
+        }
+      },
+      "shape": {
+        "endsMm": [
+          [
+            0.0,
+            -200.0
+          ],
+          [
+            1200.0,
+            -200.0
+          ]
+        ],
+        "kind": "line"
+      }
+    }
   ],
   "layers": [
     {
@@ -39,12 +367,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           0.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -53,12 +381,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           119.5,
           0.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -67,12 +395,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           400.0,
           0.0
         ],
         "mirrored": true,
-        "rotation": 0.5235987755982988
+        "rotationDeg": 30.0
       }
     },
     {
@@ -80,18 +408,18 @@
       "geometry": {
         "endpoints": [
           {
-            "at": [
+            "atMm": [
               0.0,
               0.0
             ],
-            "direction": 3.141592653589793
+            "directionDeg": 180.0
           },
           {
-            "at": [
+            "atMm": [
               149.55978301699878,
               8.553452883833616
             ],
-            "direction": 0.17142857142857143
+            "directionDeg": 9.822133630814113
           }
         ],
         "positions": [
@@ -100,18 +428,18 @@
             "ways": [
               [
                 {
-                  "curvature": [
+                  "curvaturePerMm": [
                     0.0,
                     0.002285714285714286
                   ],
                   "kind": "sweep",
-                  "length": 150.0,
+                  "lengthMm": 150.0,
                   "start": {
-                    "at": [
+                    "atMm": [
                       0.0,
                       0.0
                     ],
-                    "direction": 0.0
+                    "directionDeg": 0.0
                   }
                 }
               ]
@@ -123,12 +451,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           200.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -137,12 +465,12 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           300.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
@@ -151,30 +479,30 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           0.0,
           400.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
       "geometry": {
         "endpoints": [
           {
-            "at": [
+            "atMm": [
               0.0,
               0.0
             ],
-            "direction": 3.141592653589793
+            "directionDeg": 180.0
           },
           {
-            "at": [
+            "atMm": [
               200.0,
               40.0
             ],
-            "direction": 0.0
+            "directionDeg": 0.0
           }
         ],
         "positions": [
@@ -184,7 +512,7 @@
               [
                 {
                   "kind": "bezier",
-                  "points": [
+                  "pointsMm": [
                     [
                       0.0,
                       0.0
@@ -212,30 +540,30 @@
       "layer": 2,
       "locked": true,
       "placement": {
-        "at": [
+        "atMm": [
           0.1,
           0.2
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
       }
     },
     {
       "geometry": {
         "endpoints": [
           {
-            "at": [
+            "atMm": [
               0.0,
               0.0
             ],
-            "direction": 3.141592653589793
+            "directionDeg": 180.0
           },
           {
-            "at": [
+            "atMm": [
               -8.817456953860943e-14,
               1.0798270435165376e-29
             ],
-            "direction": 0.0
+            "directionDeg": 0.0
           }
         ],
         "positions": [
@@ -244,18 +572,18 @@
             "ways": [
               [
                 {
-                  "curvature": [
+                  "curvaturePerMm": [
                     0.002777777777777778,
                     0.002777777777777778
                   ],
                   "kind": "sweep",
-                  "length": 2261.946710584651,
+                  "lengthMm": 2261.946710584651,
                   "start": {
-                    "at": [
+                    "atMm": [
                       0.0,
                       0.0
                     ],
-                    "direction": 0.0
+                    "directionDeg": 0.0
                   }
                 }
               ]
@@ -267,12 +595,174 @@
       "layer": 1,
       "locked": false,
       "placement": {
-        "at": [
+        "atMm": [
           -500.0,
           0.0
         ],
         "mirrored": false,
-        "rotation": 0.0
+        "rotationDeg": 0.0
+      }
+    },
+    {
+      "article": "01010101-0101-4101-8101-010101010101",
+      "cut": true,
+      "geometry": {
+        "endpoints": [
+          {
+            "atMm": [
+              0.0,
+              0.0
+            ],
+            "directionDeg": 180.0
+          },
+          {
+            "atMm": [
+              80.0,
+              0.0
+            ],
+            "directionDeg": 0.0
+          }
+        ],
+        "positions": [
+          {
+            "name": "",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    0.0,
+                    0.0
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 80.0,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "id": 40,
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "atMm": [
+          0.0,
+          -100.0
+        ],
+        "mirrored": false,
+        "rotationDeg": 0.0
+      }
+    },
+    {
+      "bed": {
+        "hidden": true,
+        "sleepersCovered": true,
+        "support": "bridge"
+      },
+      "geometry": {
+        "endpoints": [
+          {
+            "atMm": [
+              0.0,
+              0.0
+            ],
+            "directionDeg": 180.0
+          },
+          {
+            "atMm": [
+              160.0,
+              0.0
+            ],
+            "directionDeg": 0.0
+          },
+          {
+            "atMm": [
+              155.29142706151242,
+              -20.44450422655902
+            ],
+            "directionDeg": -14.999999999999982
+          }
+        ],
+        "positions": [
+          {
+            "name": "Normal",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    0.0,
+                    0.0
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 160.0,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          },
+          {
+            "name": "Reverse",
+            "ways": [
+              [
+                {
+                  "curvaturePerMm": [
+                    -0.0016666666666666668,
+                    -0.0016666666666666668
+                  ],
+                  "kind": "sweep",
+                  "lengthMm": 157.07963267948963,
+                  "start": {
+                    "atMm": [
+                      0.0,
+                      0.0
+                    ],
+                    "directionDeg": 0.0
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "heights": [
+        {
+          "endpoint": 0,
+          "heightMm": 0.0
+        },
+        {
+          "endpoint": 2,
+          "heightMm": 4.5
+        }
+      ],
+      "id": 41,
+      "importedAs": {
+        "brand": "Beispiel",
+        "name": "Weiche rechts",
+        "number": "4711",
+        "tool": "Example planner"
+      },
+      "layer": 1,
+      "locked": false,
+      "placement": {
+        "atMm": [
+          0.0,
+          -200.0
+        ],
+        "mirrored": false,
+        "rotationDeg": 0.0
       }
     }
   ]

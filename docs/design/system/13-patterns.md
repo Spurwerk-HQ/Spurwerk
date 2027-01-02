@@ -93,8 +93,8 @@ Linux follows GNOME (O-36); whether KDE gets a profile of its own is open (part 
 - Commands in operation, such as switching a turnout or setting a route, are never confirmed;
   they can only be countered. The emergency stop needs no confirmation (R-SAFE-8).
 
-- A Project with unsaved changes is put away only after a question: at "New", "Open…" and "Quit",
-  and when the desktop closes the window. The dialog "Save changes?" names the Project and offers
+- A Project with unsaved changes is put away only after a question: at "Close Project" and "Quit",
+  and when the desktop closes the window, then for each such Project in turn (§16). The dialog "Save changes?" names the Project and offers
   "Save", the default, "Discard changes", which is destructive (§7), and "Cancel". After "Save" the
   wish follows only once the file is written; if that fails, the Project stays open and a dialog says
   why.
@@ -139,6 +139,7 @@ the rest of the app stays operable.
 | A wrong value | Below its field, with the error symbol, on leaving the field or on commit, never while typing | "The radius must be at least 360 mm." |
 | A safety event | The notice band ([16](16-safety-controls.md) §6) | Emergency stop, lost connection |
 | A lasting state | The status bar | "Virtual layout", no external stop input |
+| An edit that the Project does not take | A toast with the reason and, where there is one, the way out | "Nothing was changed: something in the selection or its layer is locked. Unlock it first." |
 | Finished background work | A toast ([12](12-components-containers.md) §10) | "Parts list exported." |
 | A decision the user must take | A dialog ([12](12-components-containers.md) §3) | "Delete project?" |
 | Results of checks | The findings list and markers ([14](14-plan-canvas.md) §5) | Polarity conflict |
@@ -167,3 +168,185 @@ the rest of the app stays operable.
 
 An empty view says in one sentence what belongs there and offers the one action that starts it,
 such as "No locomotives yet." with "Add locomotive".
+
+## 13. Files of other programs
+
+An import changes nothing before the user has seen what it brings (R-IO-17).
+
+- "Imported articles…" in the menu "File" opens the list of the data sets that were imported
+  into the Catalogue: the name of each, its program, the number of its articles and whether a later
+  import has taken its place. Its default button "Import…" asks for a file; "Remove data
+  set" is destructive and acts at once. The list keeps the history of its own changes until the
+  program ends: buttons named "Undo removal" and "Redo import" take the last import or removal back
+  and do it again, and are missing while there is nothing to take back.
+- After the file is chosen, a dialog with a table shows every entry that is track with its number. Those
+  that are left out come first, each with the reason and, if the file consists of lines, its line; the others
+  show their kind and measures. The text above says how many entries are left out and whether the
+  Catalogue has the data set already. The default button names the number of articles; without any it is
+  missing. "Cancel" leaves everything as it was.
+- A toast says that the import is done.
+- A Project whose pieces come from a data set that this computer lacks opens all the same; those pieces
+  show as placeholders. A dialog names the missing data sets and offers "Import…"; it says when only
+  another version of one is there. The shapes appear with the import, which is no edit of the
+  Project.
+- "Update articles…" in the menu "File" compares the articles in use with the Catalogue. A dialog lets
+  the user choose all of them or one, and its table names what changes before anything does: the
+  joints that come apart first, then every value with its state in the Project and in the Catalogue.
+  The default button "Update" is one edit, which undo takes back. Without a difference, the dialog
+  says so and has no such button.
+- "Import layout…" in the menu "File" asks for the layout of another program. A dialog with a table,
+  as wide as one with a preview, says how many pieces of track the file holds and how many of them are
+  articles of the Catalogue. The table begins with the entries that need attention, each with its
+  line; the pieces follow by their number and name, those that are no article first, each group with
+  its count and what becomes of it; then the drawings, notes and markers that are taken over; the kinds of things
+  that are left out come last, with their count. A note that belongs to a document needs attention: its
+  row names the file without its folders and asks the user to attach it.
+  Where the file has no lines, a place is the number of its object. Where it does not name the makers'
+  articles, the importer may suggest some: each group names the article it probably is, and the check
+  box "Use the suggested articles" above the table, off at first, lets them count. The table shows at
+  once what follows from it.
+  The default button "Open as Project" opens the result beside the other Projects, unsaved and named
+  after the file; without anything to open it is missing. Vehicles in the file are a row of their own.
+  If the Collection can be changed, the dialog about them follows (§19); a layout with nothing but
+  vehicles leads there with the default button "Choose vehicles…" and opens no Project.
+- Price lists are a pattern of their own (§17).
+
+## 14. Asking for a file
+
+The platform's own dialog asks for a file to open or to save. Where the platform shows none, a dialog
+of ours takes its place, so that no command ends in a dead end.
+
+- It has the title that the platform's dialog would have and one field, "Path of the file". The field
+  begins with the folder of the open Project, else of the last file, else the user's documents,
+  followed by the suggested name when a file is written. Characters that one of the platforms refuses
+  in names become hyphens in the suggestion.
+- The default button is "Open" or "Save". Quotation marks around a pasted path do not count, and a file
+  that is written gets its extension.
+- What is wrong with a path stands at the field: not whole, no such file, no such folder, a folder
+  instead of a file, no access, out of reach.
+- A file that exists is replaced only after a confirmation with the destructive button "Replace";
+  "Cancel" there leads back to the path.
+- The window never waits for the disk; a place that does not answer leaves the dialog usable.
+
+## 15. Files that belong to a note
+
+The Project holds a copy of each file, so nothing opens another program and nothing looks for a file
+on the disk again (R-TRK-12, ADR-0005 rule 3).
+
+- "Attached files…" in the menu "Drawing" opens a list of the files of the selected note: title, kind,
+  size and, for an image, its description, "Missing" or "Decorative". The text above says that whoever
+  gets the Project gets the files too.
+- "Attach…" is the default button; "Describe…", "Export…" and the destructive "Remove" act on the
+  selected row and are missing while there is none. Undo brings a removed file back, so nothing asks
+  first. Of a Project that can only be read, only "Export…" remains.
+- After a file is attached, a dialog asks for its title; the file's own name is not kept, because it
+  often tells more than its owner means to tell. For an image it also asks what the image shows, or for
+  the mark that it is only decoration. It can stay empty until the image goes into an exported document.
+- The same dialog says what happens to the metadata: an image is stored without them, any other file
+  keeps its own, which whoever gets the Project can read (R-SEC-3).
+- A file that cannot be attached is named with the reason, and nothing has changed.
+
+## 16. Several open Projects
+
+- "New", "Open…" and an earlier version open a further Project and put nothing away. The window shows
+  one Project; the others keep their undo history, their unsaved changes and their earlier versions.
+  An empty Project with which nothing was done makes way. A file is open once: opening it again shows
+  its Project, and another Project is not saved over it.
+- "Open Projects…" in the menu "File" lists them by name, with "Not saved" where that is so, and is
+  unavailable while there is only one. "Show" is the default button.
+- "Close Project" leads back to the Project shown before; after the last one, an empty Project is
+  shown. The window closes only with "Quit".
+- Each Project comes back as the user left it: the part of the plan in view, the selection and the
+  choice in the layer panel.
+- "Quit" shows each Project with unsaved changes and asks about it, and then about the Collection
+  (§19); "Cancel" stays with the one shown.
+- Track copied in a Project of another scale is pasted only after a confirmation that names both
+  scales and says that the track keeps its size (R-TRK-20). Its button is "Paste"; undo takes the
+  track away again.
+
+## 17. Prices of the user
+
+The prices belong to the user and serve every Project (R-BLD-1); a Project and the Catalogue hold none.
+
+- "Prices…" in the menu "File" lists them by brand and number. Its default button "Import…" asks for a
+  CSV file; "Change…" and the destructive "Remove price" act on the selected row, and "Undo" and "Redo"
+  on the last change of the list until the program ends. A button without anything to act on is missing.
+- The dialog of the import has the choices beside the preview, as the export has (12 §3): the separator,
+  the brand as a column or as one name for all rows, the columns for number and price, the decimal sign,
+  the currency, and whether prices of articles are kept that the Catalogue does not know. Each field
+  begins with what was recognised in the file. A column is named by its place and the first text in it.
+- While a field without which nothing can be read is empty, a sentence stands in place of the preview.
+  Then the text says how many prices are taken over, how many of them replace one, how many rows name an
+  unknown article and how many cannot be read. The table begins with the prices that replace another,
+  each with the price that goes; then come the rows that cannot be read, with the reason and the line,
+  and the unknown articles. The default button names the number of prices; without any it is missing.
+- The form for the price of one article has its amount, written as the language writes numbers, and its
+  currency, which begins with that of the other prices. It opens from the list and from a row of the
+  panel "Parts" by Enter or a double click.
+- The panel "Parts" shows the price of one piece and of all of them. Above the list stands one total
+  for each currency, never a sum of several, and how many rows it leaves out. An article without a price
+  says "None"; without any price, a sentence says how to get some.
+
+## 18. A parts list from a file
+
+A list that a shop, another program or the user wrote can be seen beside the parts of the plan (R-IO-7).
+It changes neither the Project nor the Catalogue.
+
+- "Import parts list…" in the menu "File" asks for a CSV file. The dialog has the fields of the price
+  import (§17) for the separator, the brand and the number, and the columns for the quantity and for the
+  name, which the file need not have. The text beside them says how many rows name a known article, an
+  unknown one or one that an earlier row has named, and how many cannot be read. The table begins with
+  the rows that cannot be read, with the reason and the line, and then the unknown articles. The default
+  button names the number of articles; without any it is missing.
+- The list opens in the panel "Parts from a file" in the workspace "Build", beside the panel "Parts" and
+  never in its place. The first line names the file and says that the list is not from the plan. An
+  article that nobody knows stands there with the text of the file.
+- "Show" changes between the list and its comparison with the plan. The comparison has a row for each
+  article of either side with the quantity that the plan needs, that in the file, and the difference in
+  words: "2 missing", "As needed" or "1 left over". No colour says it instead. Parts of the plan without
+  a number are counted in a sentence above the table.
+- "Close list" puts it away, and so does the end of the program. It stays open while the user changes
+  the plan or shows another Project, and the comparison follows.
+- While a list is open, "Export…" offers it and the comparison as documents and as CSV. Their titles name
+  the file, so that no paper is taken for the parts list of the plan.
+- Without a list, the panel says what belongs there and has the button "Import…".
+
+## 19. The Collection
+
+The Collection belongs to the user and serves every Project (ADR-0023). It has a file, changes that
+are not saved and an undo history of its own.
+
+- The panel "Rolling stock" in the workspace "Manage" lists the vehicles in a table (12 §5) with the
+  columns name, manufacturer, article number, railway and road number; a narrow panel leaves out the last
+  ones. It begins sorted by name;
+  a vehicle without the text of the sorted column stands last in either order. Several can be selected.
+- Above the table stand "Add vehicle…", "Change…" while one vehicle is selected, and the
+  destructive "Delete" while at least one is. Enter or a double click opens the form, and Delete deletes. Nothing
+  asks first, because undo brings the vehicles back. Without a vehicle, a sentence says what belongs there
+  and "Change…" and "Delete" are missing.
+- "Import vehicles…" in the menu "File" and "Import…" above the table ask for the file of another
+  program. A dialog as wide as one with a preview says how many vehicles the file holds. Its choice table
+  (12 §5) lists them with the columns of the panel and a last one that says whether the vehicle is added;
+  a narrow dialog leaves out the columns before that one. All vehicles are chosen at first except those whose five texts
+  equal those of a vehicle in the Collection; the last column says that too. "Choose all" and "Choose none" stand above the
+  table. Below it, a second table names the places that need attention, each with its line, and then
+  counts by kind what Spurwerk has no use for yet. The default button names the number of chosen vehicles and is
+  missing without any. They are added as one edit that undo takes back, no Project changes, and a toast
+  says that it is done.
+- The form is a dialog with the default button "Add" or "Apply", because a new vehicle needs its texts
+  before it exists and one edit takes them all. One of the first five texts is enough. A size takes a
+  length in any unit; an empty field means that the size is unknown. A wrong entry is explained at its
+  field, and the dialog stays open.
+- "Save Collection" in the menu "File" writes it, and so does saving a Project while the Collection has
+  changes. It has no shortcut, because the user seldom needs it alone.
+- "Quit" asks about its changes after those of the Projects (§16), with the dialog of §6. Whoever has
+  just saved a Project is not asked, because the Collection is saved with it. "Close Project" does not
+  ask about it.
+- In the workspace "Manage", "Undo" and "Redo" act on the Collection and name its last edit; in every
+  other workspace they act on the Project.
+- After a crash, the changes that autosave kept are offered in a dialog of their own, after that of a
+  Project. "Earlier versions of the Collection…" in the menu "File" lists its versions. A version takes
+  the place of the whole Collection as an edit that undo takes back, and nothing is saved by it.
+- A file that is damaged, that another version of the program wrote or that cannot be read is never
+  replaced. A dialog after the start says so with what helps, and so does the panel. The list and the
+  form, which then has only "Close", can still be read.

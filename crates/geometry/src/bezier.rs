@@ -111,17 +111,21 @@ impl Cubic {
         self.curve.subsegment(0.0..nearest.t).arclen(PRECISION)
     }
 
-    /// Points on the curve whose polyline stays within `tolerance` of it.
-    pub(crate) fn polyline(&self, tolerance: f64, most: u32) -> Vec<DVec2> {
+    /// The points between `parts` equal parts of the parameter, both ends included.
+    pub(crate) fn polyline(&self, parts: u32) -> Vec<DVec2> {
+        (0..=parts)
+            .map(|part| position(self.curve.eval(f64::from(part) / f64::from(parts))))
+            .collect()
+    }
+
+    /// In how many parts a polyline stays within `tolerance` of the curve, at most `most`.
+    pub(crate) fn parts(&self, tolerance: f64, most: u32) -> u32 {
         let CubicBez { p0, p1, p2, p3 } = self.curve;
         let bend = |a: Point, b: Point, c: Point| {
             (a.to_vec2() - 2.0 * b.to_vec2() + c.to_vec2()).hypot() * 6.0
         };
         let greatest = bend(p0, p1, p2).max(bend(p1, p2, p3));
-        let steps = steps((greatest / (8.0 * tolerance)).sqrt(), most);
-        (0..=steps)
-            .map(|step| position(self.curve.eval(f64::from(step) / f64::from(steps))))
-            .collect()
+        steps((greatest / (8.0 * tolerance)).sqrt(), most)
     }
 
     /// The parameter of the Bézier `along` its length.

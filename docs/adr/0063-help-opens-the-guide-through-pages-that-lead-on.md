@@ -38,7 +38,7 @@ a file, and a path has no fragment.
 1. **A page per topic.** The guide has a page for every topic that the app can ask for, such as
    `help-data.html`. It holds only an immediate redirect to the section and a link to it. The app
    opens this page by its plain path on every platform, so the browser itself adds the anchor.
-2. **The platform opens the file.** The port `FileOpener` of `ports-platform` hands a file to its
+2. **The platform opens the file.** The port `Opener` of `ports-platform` hands a file to its
    default program: through `Launcher.LaunchFileAsync` on Windows, `xdg-open` on Linux and `open` on
    macOS. The app calls it on a thread of its own. When it fails, a dialog names the file, so that
    the user can open it.

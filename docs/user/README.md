@@ -1,6 +1,6 @@
 # User guide
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
 
 The source of the guide that ships with Spurwerk (ADR-0019, ADR-0063). This note is for people who
 write it; it is not part of the guide. The pages in `src/` carry no document type of their own,
@@ -41,4 +41,4 @@ cargo install --locked mdbook-i18n-helpers@0.4.0
 - Every section has an ID of its own, such as `## Workspaces {#workspaces}`, so that its address is
   the same in every language and stays when the heading changes.
 - A new topic of the help command is a page in `[output.html.redirect]` of `book.toml` and a
-  variant of `GuideTopic` in `crates/ui/src/help.rs`.
+  variant of `GuideTopic` in `crates/ui/src/browser.rs`.

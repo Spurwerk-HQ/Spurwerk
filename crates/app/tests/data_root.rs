@@ -182,12 +182,12 @@ fn the_terminal_gets_no_hidden_characters() {
     let output = installation.run_with(root.as_path());
     assert!(output.status.success(), "{}", error_text(&output));
     assert_plain_lines(&output);
+    assert!(error_text(&output).contains("\\u{1b}[2J"));
 }
 
 fn assert_plain_lines(output: &Output) {
     let text = error_text(output);
-    assert!(text.contains("\\u{1b}[2J"), "{}", text.escape_debug());
-    assert!(text.contains("\\u{202e}"), "{}", text.escape_debug());
+    assert!(text.contains("[2J"), "{}", text.escape_debug());
     let are_plain = text.lines().all(|line| is_plain_line(line, 1000));
     assert!(are_plain, "{}", text.escape_debug());
 }

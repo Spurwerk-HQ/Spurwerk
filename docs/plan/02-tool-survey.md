@@ -1,6 +1,6 @@
 # Tool survey
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-25.
 
 What the reference tools, the inspiration tool and other model railway programs offer, which of
 their features are worth taking over, and which protocols and data sources exist. The survey was
@@ -28,7 +28,7 @@ requirement named, or not offered for the reason given, with a local alternative
 | Licence | GPL-2.0-or-later (source headers and `debian/copyright`, checked again on 2026-12-08, 06 §2; SourceForge says "GPLv2"); bundled components under MIT-style (cJSON), BSD and LGPL-2.0-or-later licences |
 | Parameter files | About 337 `.xtp` files in the Debian package (Atlas, Peco, Kato, Märklin C and M track, Roco, Tillig, LGB, Walthers, Micro Engineering, Shinohara, Lionel, Hornby, Bachmann, Piko, Lego and more); no licence file in the folder, Debian covers them as GPL-2.0-or-later; an upstream statement per file is **unverified** |
 | Platforms | Windows, Linux, macOS (Intel and Arm); C with GTK or Win32 |
-| Source | Mercurial on SourceForge; support on groups.io |
+| Source | The official repository is the Mercurial repository <https://sourceforge.net/p/xtrkcad-fork/xtrkcad/>, branch `default` (read on 2026-12-25 at `428f1bd03d4b`, the development version 5.4.0; newest tag "V5.3.1 HS1" of 2026-10-26); copies on GitHub are not official; support on groups.io |
 
 **Functions by area**
 
@@ -69,14 +69,16 @@ requirement named, or not offered for the reason given, with a local alternative
   scale selected for the layout (project wiki page ParameterFile, checked on 2026-12-08).
 
 **Formats** (UTF-8 text with LF unless noted; documented in the project wiki, file format
-version 12):
+version 12; the source repository defines version 13):
 
 | Format | Content |
 |---|---|
 | `.xtc` | Layout as line-oriented records (`STRAIGHT`, `CURVE`, `BEZIER`, `CORNU`, `TURNOUT`, `TURNTABLE`, `STRUCTURE`, `DRAW`, `TEXT`, `NOTE`, `CAR`, `BLOCK`, `SWITCHMOTOR`, `SIGNAL`, `SENSOR`, `CONTROL`, …) with end markers |
 | `.xtce` | ZIP with a JSON manifest, the `.xtc` and the background image |
 | `.xtp` | Parameter library: `CONTENTS` header, `TURNOUT`, `STRUCTURE`, `CARPROTO`, `CARPART` objects of segments (paths, endpoints, straights, curves, drawing segments); inches with six decimals, angles in degrees clockwise from north |
-| `.xtq` | Scale definitions |
+| `.cus` | The user's own articles, laid out like `.xtp` |
+| `.xtq` | Scale definitions and basic articles, laid out like `.xtp` |
+| `.bkp`, `.ckp` | Copies that the program makes by itself, laid out like `.xtc` |
 | `.xti`, `.xtm` | Partial and module export |
 | CSV | Car inventory |
 
@@ -85,6 +87,21 @@ parameter files of an installed XTrackCAD 5.3.1: files up to version 10 mix UTF-
 Windows-1252; the end markers and the endpoint records differ between the versions; a layout only
 names its scale, and the gauge comes from the installation's `.xtq` file; a few parameter files hold
 entries with typing errors, which an importer has to report one by one (R-IO-17).
+
+Added 2026-12-25, read in the source repository at `428f1bd03d4b`, which answers what the wiki leaves
+open. Only facts about the format were taken from it (06 §2):
+
+- XTrackCAD 5.3.1 writes version 12, the development version 5.4.0 version 13. Both read every
+  version from 1 on and refuse newer ones.
+- The heads of the records differ: before version 3 they name no layer, before version 9 no height, and
+  layers have their settings from version 7 on. Colours are numbers of a palette before version 9. The
+  kind of a note and its texts are quoted from version 12 on.
+- The segments have a version of their own from 0 to 5, behind the letter: heights from 3 on, the kind
+  of a polygon and of its corners from 4 on.
+- An end says whether its rail is interrupted: the right one, seen from the track that ends there.
+- Parts of a way and joined ends may lie up to 0.1 inch apart.
+- A parameter file may begin with any known keyword, describe scales itself (`SCALE`) and name other
+  files (`INCLUDE`). None of the 351 files of version 5.3.1 does the last two.
 
 **Parity** — XTrackCAD's areas and the requirements that cover them:
 
@@ -425,6 +442,8 @@ crossing points, sections (blocks), stretches and vertical clearance points. It 
 manufacturer or article number, scale, gauge, layer, scenery, benchwork or wiring, so an import
 gives free track pieces and an export loses the Catalogue articles. AnyRail exports it since 7.24
 and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import, none has it yet.
+Corrected 2026-12-25: omrif.com states the MIT licence, "Copyright (c) DRail Software", for the format,
+the schema and the scripts.
 
 **Decisions:**
 
@@ -462,6 +481,7 @@ and imports nothing; JMRI, Rocrail, iTrain and TrainPlayer have announced import
 | Printing at scale and 1:1 on tiled pages with marks, page grid and preview | Offered | R-BLD-5, R-IO-5, R-UI-7 |
 | PDF; DXF of the track outline | Offered | R-IO-5, R-IO-6, R-BLD-4 |
 | OMRIF export | Offered, with import | R-IO-3 |
+| Plans of AnyRail itself (`.any`) | Imported, learnt from plan files alone (ADR-0068) | R-IO-8b |
 | JMRI layout file | Offered | R-IO-10 |
 | TrainPlayer file | Not offered: the format is not published; TrainPlayer has announced OMRIF import | R-IO-3 |
 | Autosave with recovery | Offered | R-NF-7 |
@@ -814,7 +834,8 @@ the FCC (checked 2026-12-18).
 
 Reference tools:
 
-- XTrackCAD: <https://sourceforge.net/projects/xtrkcad-fork/>, project wiki pages FileFormats,
+- XTrackCAD: <https://sourceforge.net/projects/xtrkcad-fork/>, source repository
+  <https://sourceforge.net/p/xtrkcad-fork/xtrkcad/>, project wiki pages FileFormats,
   ParameterFileInformation, ParameterFile, ArchiveFormat, LayoutElements; Debian package 5.3.1GA
   sources and `debian/copyright` on <https://sources.debian.org/src/xtrkcad/>
 - LiveRail: <https://liverail.io/>, `/features`, `/releases`, `/terms`, `/wiki/`, `/roadmap`

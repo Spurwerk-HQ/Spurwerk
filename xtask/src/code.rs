@@ -7,6 +7,8 @@ const TEST_ONLY: &str = "#[cfg(test)]";
 const ATTRIBUTE: &str = "#[";
 /// Files whose modules lie beside them and not in a folder of their name.
 const CRATE_ROOTS: [&str; 2] = ["lib", "main"];
+/// Folders of a crate that hold no part of the program.
+const TEST_FOLDERS: [&str; 2] = ["tests", "benches"];
 
 /// The lines of `text` with their numbers, without comments and tests.
 ///
@@ -38,6 +40,12 @@ pub(crate) fn test_files(path: &str, text: &str) -> Vec<String> {
         .filter_map(|rest| declared_module(rest.lines().skip(1)))
         .map(|name| format!("{folder}/{name}.rs"))
         .collect()
+}
+
+/// Whether Cargo builds the file at `path` only for the tests or the benchmarks of its crate.
+pub(crate) fn is_test_target(path: &str) -> bool {
+    let folder = path.split('/').nth(2);
+    folder.is_some_and(|folder| TEST_FOLDERS.contains(&folder))
 }
 
 /// Whether the file at `path` holds the module at `module` or a module inside it.
@@ -83,6 +91,14 @@ mod tests {
             ["x/src/d/b.rs", "x/src/d/c.rs"]
         );
         assert_eq!(test_files("a.rs", "#[cfg(test)]\nmod tests {}\n").len(), 0);
+    }
+
+    #[test]
+    fn the_folders_for_tests_and_benchmarks_are_no_program() {
+        assert!(is_test_target("crates/x/tests/a.rs"));
+        assert!(is_test_target("crates/x/benches/a.rs"));
+        assert!(!is_test_target("crates/x/src/tests/a.rs"));
+        assert!(!is_test_target("crates/x/src/a.rs"));
     }
 
     #[test]

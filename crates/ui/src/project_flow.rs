@@ -3,36 +3,59 @@
 
 //! New, Open, Save and closing the window, with every question they ask before something is lost.
 
+mod attachments;
+mod chooser;
+mod collection;
+mod dialogs;
+mod help;
+mod imports;
+mod messages;
+mod parts;
+mod prices;
+mod step;
+
+use std::collections::BTreeSet;
 use std::mem;
+use std::sync::Arc;
 use std::time::Duration;
 
 use eframe::egui::Context;
 use eframe::egui::Ui;
 use eframe::egui::ViewportCommand;
+use spwk_catalogue::api::ArticleId;
+use spwk_document::api::Date;
+use spwk_l10n::api::Languages;
 use spwk_l10n::api::Translator;
-use spwk_ports_platform::api::FileAnswer;
-use spwk_ports_platform::api::FileChooser;
-use spwk_ports_platform::api::FileKind;
-use spwk_ports_platform::api::FilePurpose;
-use spwk_ports_platform::api::FileQuestion;
-use spwk_shared_kernel::api::MessageId;
-use spwk_ui_kit::api::ActionKind;
-use spwk_ui_kit::api::Dialog;
-use spwk_ui_kit::api::DialogKind;
-use spwk_ui_kit::api::DialogOutcome;
+use spwk_ports_interchange::api::CatalogueImporterDescriptor;
+use spwk_ports_interchange::api::LayoutImporterDescriptor;
+use spwk_ports_interchange::api::ListImporterDescriptor;
+use spwk_ports_interchange::api::VehicleImporterDescriptor;
+use spwk_project::api::ListedParts;
+use spwk_shared_kernel::api::LengthUnit;
 use spwk_ui_kit::api::Kit;
-use spwk_ui_kit::api::Paragraph;
 
+use self::messages::Done;
+use self::step::Goal;
+use self::step::Next;
+use self::step::Notice;
+use self::step::Step;
+use crate::attachment_dialog::AttachmentDialog;
+use crate::collection_desk::CollectionRequest;
+use crate::data_set_dialog::DataSetDialog;
+use crate::export_dialog::ExportDialog;
+use crate::exporters::Exporters;
+use crate::file_request::FileRequest;
+use crate::price_dialog::PriceDialog;
 use crate::project_desk::Changes;
 use crate::project_desk::ProjectDesk;
-use crate::project_desk::ProjectMessage;
 use crate::project_desk::ProjectRequest;
 use crate::project_desk::ProjectState;
 use crate::project_desk::Work;
-use crate::project_text;
-
-/// The extension of a Project's file.
-const EXTENSION: &str = "spwk";
+use crate::project_list_dialog::ProjectListDialog;
+use crate::situation::Abilities;
+use crate::situation::Ability;
+use crate::version_dialog::VersionDialog;
+use crate::version_dialog::VersionSubject;
 
 /// How often the window asks whether a file is read, written or chosen.
 const POLL: Duration = Duration::from_millis(50);
@@ -42,74 +65,93 @@ const POLL: Duration = Duration::from_millis(50);
 pub(crate) enum FileCommand {
     New,
     Open,
+    /// Lists the earlier versions.
+    Versions,
+    /// Lists the earlier versions of the Collection.
+    CollectionVersions,
     Save,
     SaveAs,
+    /// Writes the Collection over its file.
+    SaveCollection,
+    /// Writes the Project for other programs and people.
+    Export,
+    /// Opens a layout of another program.
+    ImportLayout,
+    /// Adds vehicles of another program to the Collection.
+    ImportVehicles,
+    /// Lists what was imported into the Catalogue.
+    DataSets,
+    /// Opens the parts of a list beside those of the plan.
+    ImportParts,
+    /// Lists the prices of the user.
+    Prices,
+    /// Lists the open Projects.
+    Projects,
+    /// Puts the shown Project away.
+    Close,
 }
 
-/// What puts the open Project away.
+/// How articles keep a command from being carried out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Next {
-    New,
-    Open,
-    Quit,
+pub(crate) enum ArticleObstacle {
+    /// The Catalogue knows no mirrored counterpart.
+    NoCounterpart,
+    /// The Project uses them in another version than the copied pieces.
+    OtherVersion,
+    /// The Catalogue no longer holds them, so their pieces cannot be copied.
+    NotCopied,
 }
 
-/// What a file is chosen for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Goal {
-    Open,
-    /// Saving, and then what waits for it.
-    Save(Option<Next>),
-}
-
-/// How far the user has come. Until the way is done, the window takes no other command.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Step {
-    #[default]
-    Idle,
-    /// Waits for what was asked for before, to know whether anything is unsaved.
-    Settling(Next),
-    /// Asks what happens with unsaved changes.
-    Asking(Next),
-    Choosing(Goal),
-    Opening,
-    Saving(Next),
-}
-
-/// Something that the user has to read.
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Notice {
-    Project(ProjectMessage),
-    /// The platform shows no dialog for files.
-    NoChooser,
-}
-
-/// What the user answers to unsaved changes.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Answer {
-    Save,
-    Discard,
+/// What this build holds to read and write files of other programs.
+#[derive(Debug)]
+pub(crate) struct Components {
+    pub(crate) exporters: Exporters,
+    pub(crate) importers: Vec<CatalogueImporterDescriptor>,
+    pub(crate) layout_importers: Vec<LayoutImporterDescriptor>,
+    pub(crate) list_importers: Vec<ListImporterDescriptor>,
+    pub(crate) vehicle_importers: Vec<VehicleImporterDescriptor>,
 }
 
 /// The open Project, with what the user is about to do with it.
 #[derive(Debug)]
 pub(crate) struct ProjectFlow {
     desk: Box<dyn ProjectDesk>,
-    chooser: Box<dyn FileChooser>,
+    files: FileRequest,
+    components: Components,
+    today: fn() -> Option<Date>,
     step: Step,
     notice: Option<Notice>,
+    /// The list that the user has opened from a file, for every Project.
+    listed: Option<Arc<ListedParts>>,
+    /// Whether that list is still to be shown.
+    is_list_new: bool,
+    /// What is done in the background, until the user is told.
+    done: Vec<Done>,
     /// Whether the window may close without another question.
     is_leaving: bool,
+    /// Whose changes from before this start the user has been offered.
+    offered: Vec<VersionSubject>,
 }
 
 impl ProjectFlow {
-    pub(crate) const fn new(desk: Box<dyn ProjectDesk>, chooser: Box<dyn FileChooser>) -> Self {
+    pub(crate) fn new(
+        desk: Box<dyn ProjectDesk>,
+        files: FileRequest,
+        components: Components,
+        today: fn() -> Option<Date>,
+    ) -> Self {
         Self {
             desk,
-            chooser,
+            files,
+            components,
+            today,
             step: Step::Idle,
             notice: None,
+            listed: None,
+            is_list_new: false,
+            done: Vec::new(),
             is_leaving: false,
+            offered: Vec::new(),
         }
     }
 
@@ -118,22 +160,83 @@ impl ProjectFlow {
         self.desk.state()
     }
 
+    /// What the user can do with files of other programs.
+    pub(crate) fn abilities(&self) -> Abilities {
+        let Components {
+            exporters,
+            layout_importers,
+            list_importers,
+            vehicle_importers,
+            ..
+        } = &self.components;
+        Abilities {
+            export: Ability::given(!exporters.contents(None).is_empty()),
+            layout_import: Ability::given(!layout_importers.is_empty()),
+            list_import: Ability::given(!list_importers.is_empty()),
+            vehicle_import: Ability::given(!vehicle_importers.is_empty()),
+        }
+    }
+
     /// Asks for something that needs no question.
     pub(crate) fn ask(&mut self, context: &Context, request: ProjectRequest) {
         self.desk.ask(request);
         context.request_repaint();
     }
 
+    /// Tells the user how `articles` kept a command from being carried out.
+    pub(crate) fn tell_obstacle(
+        &mut self,
+        context: &Context,
+        obstacle: ArticleObstacle,
+        articles: BTreeSet<ArticleId>,
+    ) {
+        self.notice = Some(Notice::Articles(obstacle, articles));
+        context.request_repaint();
+    }
+
     /// Whether the window has to wait for the user or a file.
     pub(crate) fn is_modal(&self) -> bool {
-        self.step != Step::Idle || self.notice.is_some()
+        !self.is_idle() || self.notice.is_some()
+    }
+
+    const fn is_idle(&self) -> bool {
+        matches!(self.step, Step::Idle)
     }
 
     /// Begins what the user wants to do.
     pub(crate) fn run(&mut self, context: &Context, command: FileCommand, translator: &Translator) {
         match command {
-            FileCommand::New => self.step = Step::Settling(Next::New),
-            FileCommand::Open => self.step = Step::Settling(Next::Open),
+            FileCommand::New => {
+                self.desk.ask(ProjectRequest::New);
+                self.step = Step::Opening;
+            }
+            FileCommand::Open => self.step = self.choose(Goal::Open, translator),
+            FileCommand::Close => self.step = Step::Settling(Next::Close),
+            FileCommand::Projects => {
+                self.step = Step::Switching(ProjectListDialog::default());
+            }
+            FileCommand::Versions => {
+                self.step = Step::Listing(VersionDialog::of(VersionSubject::Projects));
+            }
+            FileCommand::CollectionVersions => {
+                self.step = Step::Listing(VersionDialog::of(VersionSubject::Collection));
+            }
+            FileCommand::SaveCollection => self.ask_collection(CollectionRequest::Save),
+            FileCommand::Export => {
+                let dialog = ExportDialog::new(&self.components.exporters);
+                self.step = Step::Exporting(Box::new(dialog));
+            }
+            FileCommand::ImportLayout => {
+                self.step = self.choose(Goal::ImportLayout, translator);
+            }
+            FileCommand::ImportVehicles => {
+                self.step = self.choose(Goal::ImportVehicles, translator);
+            }
+            FileCommand::ImportParts => self.step = self.choose_parts(translator),
+            FileCommand::DataSets => {
+                self.step = Step::ShowingDataSets(DataSetDialog::default());
+            }
+            FileCommand::Prices => self.step = Step::ListingPrices(PriceDialog::default()),
             FileCommand::Save if self.state().file.is_some() => self.desk.ask(ProjectRequest::Save),
             FileCommand::Save | FileCommand::SaveAs => {
                 self.step = self.choose(Goal::Save(None), translator);
@@ -149,174 +252,166 @@ impl ProjectFlow {
             return;
         }
         let state = self.desk.state();
-        let is_settled = state.work == Work::Done && state.changes == Changes::None;
-        if is_settled && self.step == Step::Idle {
+        let is_saved = state.changes == Changes::None
+            && state.other_unsaved().is_none()
+            && state.collection.changes == Changes::None;
+        let is_settled = state.work == Work::Done && is_saved;
+        if is_settled && self.is_idle() {
             return;
         }
         context.send_viewport_cmd(ViewportCommand::CancelClose);
-        if self.step == Step::Idle {
+        if self.is_idle() {
             self.step = Step::Settling(Next::Quit);
         }
         context.request_repaint();
     }
 
     /// Goes on as far as possible and shows what the user has to answer or read.
-    pub(crate) fn show(&mut self, ui: &Ui, kit: &Kit, translator: &Translator) {
-        self.step = self.advance(ui, translator);
-        if let Step::Asking(next) = self.step {
-            self.step = self.unsaved_dialog(ui, kit, translator, next);
-        }
-        if self.notice.is_none() {
-            self.notice = self.desk.take_message().map(Notice::Project);
-        }
-        if let Some(notice) = self.notice.take() {
-            self.notice = self.notice_dialog(ui, kit, translator, notice);
-        }
-        let is_waiting = !matches!(self.step, Step::Idle | Step::Asking(_));
-        if is_waiting || self.desk.state().work == Work::Busy {
-            ui.request_repaint_after(POLL);
-        }
-    }
-
-    fn advance(&mut self, context: &Context, translator: &Translator) -> Step {
-        let state = self.desk.state();
-        let (is_busy, is_unsaved) = (state.work == Work::Busy, state.changes == Changes::Unsaved);
-        match mem::take(&mut self.step) {
-            Step::Settling(next) if !is_busy && is_unsaved => Step::Asking(next),
-            Step::Settling(next) if !is_busy => self.go_on(context, next, translator),
-            Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
-            Step::Saving(next) if !is_busy => self.go_on(context, next, translator),
-            Step::Opening if !is_busy => Step::Idle,
-            Step::Choosing(goal) => self.follow_chooser(goal),
-            step @ (Step::Idle
-            | Step::Settling(_)
-            | Step::Asking(_)
-            | Step::Opening
-            | Step::Saving(_)) => step,
-        }
-    }
-
-    /// Puts the open Project away, whose changes are saved or not wanted.
-    fn go_on(&mut self, context: &Context, next: Next, translator: &Translator) -> Step {
-        match next {
-            Next::New => self.desk.ask(ProjectRequest::New),
-            Next::Open => return self.choose(Goal::Open, translator),
-            Next::Quit => {
-                self.is_leaving = true;
-                context.send_viewport_cmd(ViewportCommand::Close);
-            }
-        }
-        context.request_repaint();
-        Step::Idle
-    }
-
-    fn choose(&mut self, goal: Goal, translator: &Translator) -> Step {
-        let state = self.desk.state();
-        let (purpose, title) = match goal {
-            Goal::Open => (FilePurpose::Open, MessageId::new("project-open-title")),
-            Goal::Save(_) => {
-                let suggested_name = project_text::name(state, translator);
-                let purpose = FilePurpose::Save { suggested_name };
-                (purpose, MessageId::new("project-save-title"))
-            }
-        };
-        self.chooser.ask(FileQuestion {
-            purpose,
-            title: translator.text(title).into_owned(),
-            kind: FileKind {
-                name: translator
-                    .text(MessageId::new("project-file-kind"))
-                    .into_owned(),
-                extension: EXTENSION,
-            },
-        });
-        Step::Choosing(goal)
-    }
-
-    fn follow_chooser(&mut self, goal: Goal) -> Step {
-        let file = match self.chooser.answer() {
-            FileAnswer::Waiting => return Step::Choosing(goal),
-            FileAnswer::Cancelled => return Step::Idle,
-            FileAnswer::Failed => {
-                self.notice = Some(Notice::NoChooser);
-                return Step::Idle;
-            }
-            FileAnswer::Chosen(file) => file,
-        };
-        match goal {
-            Goal::Open => {
-                self.desk.ask(ProjectRequest::Open(file));
-                Step::Opening
-            }
-            Goal::Save(next) => {
-                self.desk.ask(ProjectRequest::SaveAs(file));
-                next.map_or(Step::Idle, Step::Saving)
-            }
-        }
-    }
-
-    /// Asks what happens with the changes that `next` would lose.
-    fn unsaved_dialog(&mut self, ui: &Ui, kit: &Kit, translator: &Translator, next: Next) -> Step {
-        let title = translator.text(MessageId::new("project-unsaved-title"));
-        let description = project_text::unsaved(self.desk.state(), translator);
-        let save = translator.text(MessageId::new("project-unsaved-save"));
-        let discard = translator.text(MessageId::new("project-unsaved-discard"));
-        let cancel = translator.text(MessageId::new("dialog-cancel"));
-        let outcome = Dialog::new("unsaved-project", &title, &cancel)
-            .kind(DialogKind::Confirmation)
-            .description(&description)
-            .action(ActionKind::Default, &save, Answer::Save)
-            .action(ActionKind::Destructive, &discard, Answer::Discard)
-            .show(ui, kit, |_| ());
-        match outcome {
-            DialogOutcome::Open => Step::Asking(next),
-            DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(Answer::Discard) => self.go_on(ui, next, translator),
-            DialogOutcome::Chosen(Answer::Save) => {
-                if self.desk.state().file.is_some() {
-                    self.desk.ask(ProjectRequest::Save);
-                    Step::Saving(next)
-                } else {
-                    self.choose(Goal::Save(Some(next)), translator)
-                }
-            }
-        }
-    }
-
-    /// Tells the user what happened; returns the notice as long as its dialog is open.
-    fn notice_dialog(
+    pub(crate) fn show(
         &mut self,
         ui: &Ui,
         kit: &Kit,
         translator: &Translator,
-        notice: Notice,
-    ) -> Option<Notice> {
-        let text = match &notice {
-            Notice::Project(message) => {
-                project_text::message(message, self.desk.state(), translator)
-            }
-            Notice::NoChooser => project_text::no_chooser(translator),
-        };
-        let close = translator.text(MessageId::new("dialog-close"));
-        let copy = translator.text(MessageId::new("project-save-copy"));
-        let mut dialog = Dialog::new("project-notice", &text.title, &close);
-        let is_copy_offered = matches!(&notice, Notice::Project(ProjectMessage::OpenedReadOnly))
-            && self.desk.state().access.allows_copy();
-        if is_copy_offered {
-            dialog = dialog.action(ActionKind::Default, &copy, ());
+        lengths: LengthUnit,
+        languages: &Languages,
+    ) {
+        if self.notice.is_none() {
+            self.notice = self.next_notice();
         }
-        let outcome = dialog.show(ui, kit, |ui| {
-            for (index, paragraph) in text.paragraphs.iter().enumerate() {
-                Paragraph::new(index, paragraph).show(ui, kit);
+        self.step = match self.advance(ui) {
+            Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
+            Step::AskingCollection => self.unsaved_collection_dialog(ui, kit, translator),
+            Step::Choosing(goal) => self.follow_choice(ui, kit, translator, goal),
+            Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
+            Step::Switching(dialog) => self.project_list(ui, kit, translator, dialog),
+            Step::Exporting(dialog) => {
+                self.export_dialog(ui, kit, (translator, lengths, languages), dialog)
             }
-        });
-        match outcome {
-            DialogOutcome::Open => Some(notice),
-            DialogOutcome::Cancelled => None,
-            DialogOutcome::Chosen(()) => {
-                self.step = self.choose(Goal::Save(None), translator);
-                None
+            Step::ShowingDataSets(dialog) => self.data_set_dialog(ui, kit, translator, dialog),
+            Step::Importing(dialog) => self.import_dialog(ui, kit, (translator, lengths), dialog),
+            Step::PreviewingLayout(dialog) => {
+                self.layout_dialog(ui, kit, (translator, lengths), dialog)
             }
+            Step::ChoosingVehicles(dialog) => {
+                self.vehicle_import_dialog(ui, kit, (translator, lengths), dialog)
+            }
+            Step::ListingPrices(dialog) => self.price_dialog(ui, kit, translator, dialog),
+            Step::Pricing(form, list) => self.price_form(ui, kit, translator, (form, list)),
+            Step::ImportingPrices(dialog) => self.price_import_dialog(ui, kit, translator, dialog),
+            Step::ImportingParts(dialog) => self.parts_import_dialog(ui, kit, translator, dialog),
+            Step::ShowingAttachments(dialog) => self.attachment_dialog(ui, kit, translator, dialog),
+            Step::Describing(form) => self.attachment_form(ui, kit, translator, form),
+            step @ (Step::Idle
+            | Step::Settling(_)
+            | Step::Attaching(_)
+            | Step::Opening
+            | Step::Saving(_)
+            | Step::AddingVehicles(_)
+            | Step::SavingCollection) => step,
+        };
+        if let Some(notice) = self.notice.take() {
+            self.notice = self.notice_dialog(ui, kit, translator, notice);
+        }
+        let is_waiting = matches!(
+            self.step,
+            Step::Settling(_)
+                | Step::Choosing(_)
+                | Step::Attaching(_)
+                | Step::Opening
+                | Step::Saving(_)
+                | Step::AddingVehicles(_)
+                | Step::SavingCollection
+        );
+        let state = self.desk.state();
+        if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
+            ui.request_repaint_after(POLL);
+        }
+    }
+
+    fn advance(&mut self, context: &Context) -> Step {
+        let state = self.desk.state();
+        let (is_busy, is_unsaved) = (state.work == Work::Busy, state.changes == Changes::Unsaved);
+        let is_collection_unsaved = self.is_collection_unsaved();
+        match mem::take(&mut self.step) {
+            Step::Settling(next) if !is_busy && is_unsaved => Step::Asking(next),
+            Step::Settling(next) if !is_busy => self.go_on(context, next),
+            Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
+            // Saving a Project saves the Collection too, so its changes are left only by a failure.
+            Step::Saving(Next::Quit) | Step::SavingCollection
+                if !is_busy && is_collection_unsaved =>
+            {
+                Step::Idle
+            }
+            Step::Saving(next) if !is_busy => self.go_on(context, next),
+            Step::SavingCollection if !is_busy => self.go_on(context, Next::Quit),
+            Step::Opening if !is_busy => Step::Idle,
+            Step::AddingVehicles(added) if !is_busy => self.vehicles_added(context, added),
+            Step::Attaching(note) if !is_busy && self.notice.is_none() => {
+                Step::ShowingAttachments(AttachmentDialog::new(note))
+            }
+            step @ (Step::Idle
+            | Step::Settling(_)
+            | Step::Asking(_)
+            | Step::AskingCollection
+            | Step::Choosing(_)
+            | Step::Listing(_)
+            | Step::Switching(_)
+            | Step::Exporting(_)
+            | Step::ShowingDataSets(_)
+            | Step::Importing(_)
+            | Step::PreviewingLayout(_)
+            | Step::ChoosingVehicles(_)
+            | Step::AddingVehicles(_)
+            | Step::ListingPrices(_)
+            | Step::Pricing(..)
+            | Step::ImportingPrices(_)
+            | Step::ImportingParts(_)
+            | Step::ShowingAttachments(_)
+            | Step::Describing(_)
+            | Step::Attaching(_)
+            | Step::Opening
+            | Step::Saving(_)
+            | Step::SavingCollection) => step,
+        }
+    }
+
+    /// Does what puts Projects away, once the changes of the shown one are saved.
+    fn go_on(&mut self, context: &Context, next: Next) -> Step {
+        context.request_repaint();
+        match next {
+            Next::Close => {
+                self.desk.ask(ProjectRequest::Close);
+                Step::Opening
+            }
+            Next::Quit => {
+                if let Some(other) = self.desk.state().other_unsaved() {
+                    self.desk.ask(ProjectRequest::Show(other));
+                    return Step::Settling(next);
+                }
+                if self.is_collection_unsaved() {
+                    return Step::AskingCollection;
+                }
+                self.quit(context)
+            }
+        }
+    }
+
+    /// Closes the window with everything saved or not wanted.
+    fn quit(&mut self, context: &Context) -> Step {
+        // Tells an end that the user wanted from a crash.
+        self.desk.ask(ProjectRequest::CloseAll);
+        self.is_leaving = true;
+        context.send_viewport_cmd(ViewportCommand::Close);
+        Step::Idle
+    }
+
+    /// Puts the shown Project away without its changes.
+    fn discard(&mut self, context: &Context, next: Next) -> Step {
+        context.request_repaint();
+        self.desk.ask(ProjectRequest::Close);
+        match next {
+            Next::Close => Step::Opening,
+            Next::Quit => Step::Settling(next),
         }
     }
 }

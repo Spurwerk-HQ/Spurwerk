@@ -72,9 +72,10 @@ fn load_program(repository: &Repository) -> Result<Vec<LoadedFile>, RepositoryEr
         .flat_map(|file| code::test_files(&file.path, &file.text))
         .collect();
     files.retain(|file| {
-        !tests
+        let is_part_of_tests = tests
             .iter()
-            .any(|module| code::belongs_to(&file.path, module))
+            .any(|module| code::belongs_to(&file.path, module));
+        !is_part_of_tests && !code::is_test_target(&file.path)
     });
     Ok(files)
 }

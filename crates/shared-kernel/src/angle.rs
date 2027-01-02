@@ -3,6 +3,7 @@
 
 //! Angles.
 
+use std::f64::consts::FRAC_PI_2;
 use std::f64::consts::PI;
 use std::f64::consts::TAU;
 use std::ops::Add;
@@ -17,8 +18,12 @@ pub struct Angle(f64);
 impl Angle {
     /// No turn.
     pub const ZERO: Self = Self(0.0);
+    /// A quarter of a turn.
+    pub const QUARTER_TURN: Self = Self(FRAC_PI_2);
     /// Half a turn.
     pub const HALF_TURN: Self = Self(PI);
+    /// A whole turn.
+    pub const FULL_TURN: Self = Self(TAU);
 
     /// An angle of `value` radians.
     #[must_use]

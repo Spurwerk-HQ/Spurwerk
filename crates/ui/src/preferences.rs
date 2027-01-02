@@ -7,7 +7,10 @@ use std::collections::BTreeMap;
 use std::fmt::Debug;
 
 use spwk_ports_platform::api::Shortcut;
+use spwk_shared_kernel::api::LengthUnit;
+use spwk_ui_canvas::api::Wheel;
 
+use crate::autosave::Autosave;
 use crate::docking::arrangement::Arrangements;
 use crate::docking::arrangement::WindowPlace;
 use crate::docking::monitor::ChosenMonitor;
@@ -37,6 +40,12 @@ pub struct Preferences {
     pub floating_notice: FloatingNotice,
     /// How the program reaches the desktop in a Wayland session.
     pub display: DisplayPath,
+    /// What the mouse wheel does on plans.
+    pub wheel: Wheel,
+    /// How the user reads and types lengths.
+    pub lengths: LengthUnit,
+    /// How the program keeps earlier versions of Projects.
+    pub autosave: Autosave,
 }
 
 /// Whether a new floating window comes with the notice that docked panels are the accessible way.

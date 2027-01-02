@@ -26,6 +26,7 @@ use crate::kit::Kit;
 use crate::mark;
 use crate::mark::Mark;
 use crate::menu_list::MenuList;
+use crate::popup;
 use crate::state;
 
 /// A square button with a menu, whose title is the name of the button.
@@ -81,10 +82,7 @@ impl MenuButton<'_> {
     fn paint(&self, ui: &Ui, kit: &Kit, button: &Response, is_open: bool) {
         let name = &self.menu.title;
         button.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), name));
-        ui.accesskit_node_builder(button.id, |node| {
-            node.set_has_popup(HasPopup::Menu);
-            node.set_expanded(is_open);
-        });
+        popup::expose(ui, button, HasPopup::Menu, is_open);
         if is_open || button.hovered() {
             let fill = kit.colour(ColourToken::SurfaceHover);
             ui.painter().rect_filled(button.rect, 0.0, fill);
@@ -100,7 +98,7 @@ impl MenuButton<'_> {
 /// The menu after a click on the button or a key that opens it.
 fn opened(ui: &Ui, button: &Response, menu: Option<OpenMenu>) -> Option<OpenMenu> {
     let first = OpenMenu { item: Some(0) };
-    if button.clicked() {
+    if popup::is_toggled(ui, button, menu.is_some()) {
         let by_key = keys::take_activation(ui);
         button.request_focus();
         let opened = if by_key {

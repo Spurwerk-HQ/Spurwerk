@@ -32,6 +32,9 @@ shortcuts-unknown-key = This key cannot be used in a shortcut. Choose another ke
 # The control key on Windows and Linux.
 key-control = Ctrl
 
+# The command key of a Mac, as written in a sentence.
+key-command = Command
+
 # The shift key.
 key-shift = Shift
 

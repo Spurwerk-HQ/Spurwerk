@@ -7,6 +7,7 @@
 .vscode/
 .claude/settings.local.json
 local-data/
+**/snapshots/**/*.snap.new
 **/tests/snapshots/**/*.diff.png
 **/tests/snapshots/**/*.new.png
 **/tests/snapshots/**/*.old.png

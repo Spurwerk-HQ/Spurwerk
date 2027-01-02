@@ -10,27 +10,19 @@ use serde::Deserialize;
 use serde::Serialize;
 use spwk_catalogue::api::Article;
 use spwk_catalogue::api::ArticleNumber;
-#[cfg(test)]
-use spwk_catalogue::api::GREATEST_GAUGE;
-#[cfg(test)]
-use spwk_catalogue::api::LEAST_GAUGE;
-use spwk_catalogue::api::NumberStatus;
+use spwk_catalogue::api::DataSource;
 use spwk_catalogue::api::Origin;
 use spwk_catalogue::api::ThirdPartySource;
-use spwk_catalogue::api::TrackArticle;
-use spwk_catalogue::api::is_gauge;
+use spwk_format_article::api::ArticleValue;
+use spwk_format_article::api::Invalid;
+use spwk_format_article::api::NumberValue;
+use spwk_format_article::api::SourceValue;
+use spwk_format_article::api::Sources;
+use spwk_format_article::api::Text;
+use spwk_format_article::api::Uuid;
+use spwk_format_article::deserialize_tagged;
 use spwk_project::api::ArticleReference;
 use spwk_project::api::ArticleUse;
-use spwk_shared_kernel::api::Scale;
-
-use crate::parts::Invalid;
-use crate::parts::geometry::GeometryValue;
-use crate::parts::measures::MeasuresValue;
-use crate::parts::tagged::deserialize_tagged;
-use crate::parts::values::Millimetres;
-use crate::parts::values::Number;
-use crate::parts::values::Text;
-use crate::parts::values::Uuid;
 
 /// The articles that the Project uses.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -48,27 +40,13 @@ pub(crate) struct ArticlesPart {
 pub(crate) enum UseValue {
     /// The article itself.
     Embedded {
-        /// The ID of the article, which never changes.
-        id: Uuid,
-        /// Its numbers, the preferred one first.
-        numbers: Vec<NumberValue>,
-        /// Its names, one per language.
-        names: Vec<NameValue>,
         /// The licence of the data as an SPDX expression; without it the user made the entry.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         licence: Option<Text>,
-        /// The number behind the colon of the scale, 87 for 1:87.
-        scale: Number,
-        /// The distance between the rails in millimetres.
-        #[cfg_attr(test, schemars(extend(
-            "minimum" = LEAST_GAUGE.millimetres(),
-            "maximum" = GREATEST_GAUGE.millimetres()
-        )))]
-        gauge: Millimetres,
-        /// The maker's measures.
-        measures: Box<MeasuresValue>,
-        /// The shape that the plan shows.
-        geometry: GeometryValue,
+        /// What the values of the article rest on.
+        sources: Vec<SourceValue>,
+        /// The article.
+        article: Box<ArticleValue>,
     },
     /// Third-party data, of which the Project holds only a reference.
     Referenced {
@@ -96,56 +74,18 @@ pub(crate) enum UseValue {
 
 deserialize_tagged! {
     UseValue by kind {
-        id: Uuid,
-        numbers: Vec<NumberValue>,
-        names: Vec<NameValue>,
         licence: Text,
-        scale: Number,
-        gauge: Millimetres,
-        measures: Box<MeasuresValue>,
-        geometry: GeometryValue,
+        sources: Vec<SourceValue>,
+        article: Box<ArticleValue>,
+        id: Uuid,
         number: NumberValue,
         tool: Text,
         collection: Text,
         version: Text,
     }
-    Embedded { id, numbers, names, scale, gauge, measures, geometry; licence }
+    Embedded { sources, article; licence }
     Referenced { id, tool, collection, version; number, licence }
     Lost { id }
-}
-
-/// A number of an article.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct NumberValue {
-    /// The brand on the packaging.
-    brand: Text,
-    /// The number as the brand writes it.
-    number: Text,
-    /// Whether the article is still sold under it.
-    status: NumberStatusValue,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum NumberStatusValue {
-    /// The article is sold under the number.
-    Current,
-    /// The article was sold under the number.
-    Former,
-}
-
-/// A name in one language.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct NameValue {
-    /// The language tag (BCP 47).
-    language: Text,
-    /// The name.
-    name: Text,
 }
 
 impl ArticlesPart {
@@ -170,9 +110,18 @@ impl ArticlesPart {
 impl From<&ArticleUse> for UseValue {
     fn from(article: &ArticleUse) -> Self {
         match article {
-            ArticleUse::Embedded(article) if article.origin.may_be_embedded() => {
-                Self::from(article.as_ref())
-            }
+            ArticleUse::Embedded(article) if article.origin.may_be_embedded() => Self::Embedded {
+                licence: match &article.origin {
+                    Origin::Bundled { licence } => Some(licence.as_str().into()),
+                    Origin::Own | Origin::ThirdParty(_) => None,
+                },
+                sources: article
+                    .sources
+                    .iter()
+                    .map(|source| source.as_ref().into())
+                    .collect(),
+                article: Box::new(article.as_ref().into()),
+            },
             ArticleUse::Embedded(article) => Self::from(&ArticleUse::of(article)),
             ArticleUse::Referenced(ArticleReference { id, number, source }) => Self::Referenced {
                 id: (*id).into(),
@@ -187,62 +136,16 @@ impl From<&ArticleUse> for UseValue {
     }
 }
 
-impl From<&Article> for UseValue {
-    fn from(article: &Article) -> Self {
-        let names = article.names.iter();
-        let track = &article.track;
-        Self::Embedded {
-            id: article.id.into(),
-            numbers: article.numbers.iter().map(NumberValue::from).collect(),
-            names: names
-                .map(|(language, name)| NameValue {
-                    language: language.as_str().into(),
-                    name: name.as_str().into(),
-                })
-                .collect(),
-            licence: match &article.origin {
-                Origin::Bundled { licence } => Some(licence.as_str().into()),
-                Origin::Own | Origin::ThirdParty(_) => None,
-            },
-            scale: Number(track.scale.ratio()),
-            gauge: track.gauge.into(),
-            measures: Box::new((&track.measures).into()),
-            geometry: (&track.geometry).into(),
-        }
-    }
-}
-
 impl TryFrom<UseValue> for ArticleUse {
     type Error = Invalid;
 
     fn try_from(value: UseValue) -> Result<Self, Invalid> {
         Ok(match value {
             UseValue::Embedded {
-                id,
-                numbers,
-                names,
                 licence,
-                scale,
-                gauge,
-                measures,
-                geometry,
-            } => Self::Embedded(Arc::new(Article {
-                id: id.try_into()?,
-                numbers: numbers.into_iter().map(ArticleNumber::from).collect(),
-                names: by_language(names)?,
-                origin: match licence {
-                    Some(licence) => Origin::Bundled { licence: licence.0 },
-                    None => Origin::Own,
-                },
-                track: TrackArticle {
-                    scale: Scale::new(scale.0).ok_or(Invalid)?,
-                    gauge: Some(gauge.length())
-                        .filter(|gauge| is_gauge(*gauge))
-                        .ok_or(Invalid)?,
-                    measures: (*measures).into(),
-                    geometry: geometry.try_into()?,
-                },
-            })),
+                sources,
+                article,
+            } => Self::Embedded(Arc::new(embedded(licence, sources, *article)?)),
             UseValue::Referenced {
                 id,
                 number,
@@ -265,38 +168,22 @@ impl TryFrom<UseValue> for ArticleUse {
     }
 }
 
-fn by_language(values: Vec<NameValue>) -> Result<BTreeMap<String, String>, Invalid> {
-    let mut names = BTreeMap::new();
-    for NameValue { language, name } in values {
-        if names.insert(language.0, name.0).is_some() {
-            return Err(Invalid);
-        }
-    }
-    Ok(names)
-}
-
-impl From<&ArticleNumber> for NumberValue {
-    fn from(number: &ArticleNumber) -> Self {
-        Self {
-            brand: number.brand.as_str().into(),
-            number: number.number.as_str().into(),
-            status: match number.status {
-                NumberStatus::Current => NumberStatusValue::Current,
-                NumberStatus::Former => NumberStatusValue::Former,
-            },
-        }
-    }
-}
-
-impl From<NumberValue> for ArticleNumber {
-    fn from(value: NumberValue) -> Self {
-        Self {
-            brand: value.brand.0,
-            number: value.number.0,
-            status: match value.status {
-                NumberStatusValue::Current => NumberStatus::Current,
-                NumberStatusValue::Former => NumberStatus::Former,
-            },
-        }
+fn embedded(
+    licence: Option<Text>,
+    sources: Vec<SourceValue>,
+    article: ArticleValue,
+) -> Result<Article, Invalid> {
+    let origin = match licence {
+        Some(licence) => Origin::Bundled { licence: licence.0 },
+        None => Origin::Own,
+    };
+    let sources = sources.into_iter();
+    let sources = sources.map(|source| DataSource::try_from(source).map(Arc::new));
+    let sources: Vec<_> = sources.collect::<Result<_, _>>()?;
+    let article = article.into_article(origin, &Sources::new(&sources))?;
+    if article.knows_its_sources() {
+        Ok(article)
+    } else {
+        Err(Invalid)
     }
 }

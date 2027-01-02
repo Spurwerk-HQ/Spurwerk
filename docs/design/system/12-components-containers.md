@@ -1,6 +1,6 @@
 # Components: containers and feedback
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-25.
 
 Windows, panels, dialogs, tabs, the inspector, tables, trees, the status bar, tooltips, progress
 indicators and toasts, each in the table of [08](08-component-format.md) §1, with the standard
@@ -71,8 +71,8 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | A decision or input the user must give before going on, or a self-contained task such as export settings |
 | Anatomy | Title, content, button row |
-| Variants | Modal; confirmation ([13](13-patterns.md) §6) |
-| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; content higher than the window scrolls between the title and the buttons |
+| Variants | Modal; confirmation ([13](13-patterns.md) §6); with a preview, whose choices stand beside it, or above it where the window is too narrow for both |
+| Sizes | Padding `space.6`; width from its content, at least 320 dip, reflowing at that width; with a table 480 dip and with a preview 960 dip where the window has room; content higher than the window scrolls between the title and the buttons |
 | States | Open; busy while its action runs, with the progress of [13](13-patterns.md) §9 |
 | Component tokens | `component.dialog.fill` → `surface.raised`; `component.dialog.border` → `border.control`, with `stroke.contrast-border` in the high-contrast and System contrast themes |
 | Keyboard | Focus starts on the first field or, in a confirmation, on the safe button; Tab stays inside a modal dialog; Escape cancels; Enter activates a safe default; focus returns to the control that opened it |
@@ -92,7 +92,7 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Shows and edits the exact values of the selection; with the object list, the canvases' accessible alternative (R-UI-25) |
 | Anatomy | Header with the selection's name and kind; sections with a heading; rows of label and field |
-| Variants | One object; several objects, showing shared values and "Mixed" where they differ |
+| Variants | One object; several objects, showing shared values and "Mixed" where they differ. Heights are clearable fields, one for each end, and the grade between two ends is a read-only field in words, "2.5 % up"; what the track lies on and what covers it can be set for several pieces. A drawing object that can stand for something has the section "Meaning" with a drop-down list, and benchwork the fields of its timber under it |
 | Sizes | Rows `size.control`; labels in a column of their own, fields aligned |
 | States | Empty (nothing selected); read-only values for facets the workspace cannot edit |
 | Component tokens | The panel and field tokens |
@@ -113,16 +113,16 @@ window, and the choice stays until the user goes into or leaves full screen.
 |---|---|
 | Purpose | Rows of objects with their properties: the object list, parts lists, address plans, rolling stock, findings |
 | Anatomy | Column headers, rows, cells, selection, sort marks |
-| Variants | Table with columns; single-column list |
+| Variants | Table with columns; single-column list; choice table, in which every row is chosen or not and a column says in words what follows from it |
 | Sizes | Rows `size.control` when cells hold fields, `size.row-dense` when read-mostly; headers in `type.caption-strong` |
 | States | Row rest, hover (`surface.hover`), selected (`selection.fill`, `selection.on-fill` and the indicator bar), focused; column sorted ascending or descending, with the `chevron-down` symbol turned to match |
 | Component tokens | `component.table.row-hover` → `surface.hover`; `component.table.row-selected` → `selection.fill`; `component.table.text-selected` → `selection.on-fill`; `component.table.indicator` → `selection.indicator`; `component.table.header` → `text.secondary` |
-| Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row |
-| Pointer and touch | A click selects; a click on a header sorts |
+| Keyboard | Arrows move; Home and End go to the first and last row; Page Up and Page Down by a page; Space selects; Shift extends; the primary modifier adds or removes a row; typing jumps to a match; Enter opens the row; Delete removes the selected rows where the table allows it; Up from the first row leads to the titles, where Enter or Space sorts |
+| Pointer and touch | A click selects; a click on a header sorts. In a choice table a click, Space and Enter choose the row or leave it out and change no other row, and Shift chooses the rows on the way as well |
 | Accessibility | With selection: `Grid`, `Row`, `GridCell` and `ColumnHeader`, selected on the row and on each of its cells; a list `ListBox` and `ListBoxOption`. Without selection: `Table`, `Row`, `Cell` and `ColumnHeader`; a list `List` and `ListItem`. Rows and cells have a label of their own. The sort direction as property and in words in the header's label. The full row count even when rows are drawn on demand: as row count and row index, and as size of the set and position in it, which is all that Windows and Linux pass on today; on macOS neither reaches VoiceOver. Corrected 2026-12-23: `Table`, `Row` and `Cell` lose the selected state on Windows, and `List` is no selection container (accesskit_windows 0.35.3, accesskit_consumer 0.39.3) |
 | Announcements | None |
 | Platform profile | The modifier for adding to the selection |
-| Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip |
+| Text | Numbers in `type.number`, aligned at the end; long text truncates with an ellipsis and shows in full in the tooltip. A panel whose rows open a form with everything leaves out the last columns while the titles do not fit |
 | Motion | None |
 | egui | A widget of our own in `ui-kit`, chosen by @greluc on 2026-12-23 (04 §10), which shares rows, selection and keyboard code with the tree (§6). Rows and cells take their ids from the object, not from the index, so focus stays with the object after sorting. The table holds one focus and names the current cell or row as active descendant, because egui drops the focus of a widget it does not draw. Checked with NVDA, Narrator and Orca once built (O-37). No crate fits: egui_extras 0.38.1's table has no table, row or cell nodes, and NVDA reads its focused row as an unnamed group ([emilk/egui#8700](https://github.com/emilk/egui/issues/8700)) |
 | Tests | Standard, plus 100 000 rows for speed and the row count |

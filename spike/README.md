@@ -81,6 +81,10 @@ summary.
 Learnt from the project wiki, the manual installed with XTrackCAD and the files, not from its source
 code. Versions 7, 10 and 12 occur in the files; 8, 9 and 11 are accepted but untested.
 
+Corrected 2026-12-25: this describes the spike. The importer of the application also follows the
+source repository of XTrackCAD, which shows that versions 7 and 8 have no heights in the heads of
+their records ([02](../docs/plan/02-tool-survey.md) §1.1).
+
 - **Basics:** lengths in inches, y up; angles in degrees clockwise from north. The angle of an end is
   the direction in which a train leaves the piece. Older files mix UTF-8 with lines in Windows-1252.
 - **End of a record:** an indented `END` up to version 10, `END$SEGS` in version 12, which closes the

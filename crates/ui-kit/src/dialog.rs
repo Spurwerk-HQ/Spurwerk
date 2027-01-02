@@ -3,8 +3,6 @@
 
 //! The modal dialog (design system 12 §3, 13 §3 and §6).
 
-use std::time::Duration;
-
 use eframe::egui::AsIdSalt;
 use eframe::egui::Color32;
 use eframe::egui::FocusDirection;
@@ -18,9 +16,10 @@ use eframe::egui::Ui;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
 use spwk_theme::api::ColourToken;
-use spwk_theme::api::DurationToken;
 use spwk_theme::api::LengthToken;
 use spwk_theme::api::MIN_DIALOG_WIDTH;
+use spwk_theme::api::PREVIEW_DIALOG_WIDTH;
+use spwk_theme::api::TABLE_DIALOG_WIDTH;
 use spwk_theme::api::TextToken;
 
 use crate::button::Button;
@@ -29,6 +28,7 @@ use crate::container::Container;
 use crate::focus;
 use crate::keys;
 use crate::kit::Kit;
+use crate::motion;
 use crate::platform::Platform;
 use crate::state;
 use crate::text;
@@ -39,6 +39,10 @@ pub enum DialogKind {
     /// Input or a decision; the focus starts on the first field.
     #[default]
     Input,
+    /// A choice from a table, which has more width; the focus starts on the table.
+    List,
+    /// Choices beside a preview, which has much more width; the focus starts on the first field.
+    Preview,
     /// Consent to something that undo cannot reverse; the focus starts on Cancel.
     Confirmation,
 }
@@ -164,7 +168,7 @@ impl<'a, A> Dialog<'a, A> {
             .backdrop_color(Color32::TRANSPARENT)
             .frame(Frame::NONE)
             .show(ui, |ui| {
-                ui.set_opacity(opacity(ui, kit, opened.at));
+                ui.set_opacity(motion::entrance(ui, kit, opened.at));
                 self.surface(ui, kit, &mut opened, content)
             });
 
@@ -205,7 +209,7 @@ impl<'a, A> Dialog<'a, A> {
         content: impl FnOnce(&mut Ui),
     ) -> Option<Answer> {
         let role = match self.kind {
-            DialogKind::Input => Role::Dialog,
+            DialogKind::Input | DialogKind::List | DialogKind::Preview => Role::Dialog,
             DialogKind::Confirmation => Role::AlertDialog,
         };
         let place = Container {
@@ -235,13 +239,20 @@ impl<'a, A> Dialog<'a, A> {
         })
     }
 
-    /// The width that shows all buttons in one row, where the window is wide enough.
+    /// The width that shows all buttons in one row, and a table or a preview well, where the
+    /// window is wide enough.
     fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
         let gap = kit.length(LengthToken::Space2);
         let row = self.button_row(kit.platform());
         let widths = row.iter().map(|(_, button)| button.width(ui, kit) + gap);
         let buttons = widths.sum::<f32>() + 2.0 * kit.length(LengthToken::Space6);
+        let content = match self.kind {
+            DialogKind::List => TABLE_DIALOG_WIDTH.get(),
+            DialogKind::Preview => PREVIEW_DIALOG_WIDTH.get(),
+            DialogKind::Input | DialogKind::Confirmation => 0.0,
+        };
         buttons
+            .max(content)
             .min(ui.content_rect().width())
             .max(MIN_DIALOG_WIDTH.get())
     }
@@ -258,7 +269,7 @@ impl<'a, A> Dialog<'a, A> {
         if gives_focus {
             opened.focus = InitialFocus::Given;
         }
-        if gives_focus && self.kind == DialogKind::Input {
+        if gives_focus && self.kind != DialogKind::Confirmation {
             ui.memory_mut(|memory| memory.move_focus(FocusDirection::Next));
         }
 
@@ -343,16 +354,5 @@ impl<'a, A> Dialog<'a, A> {
     }
 }
 
-/// How far the dialog has faded in since `opened_at`, from 0 to 1.
-fn opacity(ui: &Ui, kit: &Kit, opened_at: f64) -> f32 {
-    let duration = kit.theme().duration(DurationToken::MotionNormal);
-    let elapsed = ui.input(|input| input.time) - opened_at;
-    let elapsed = Duration::try_from_secs_f64(elapsed).unwrap_or(duration);
-    if elapsed >= duration {
-        return 1.0;
-    }
-    ui.request_repaint();
-    elapsed.div_duration_f32(duration)
-}
 #[cfg(test)]
 mod tests;

@@ -6,4 +6,3 @@
 pub(crate) mod event;
 mod log_file;
 pub(crate) mod logger;
-mod utc_time;

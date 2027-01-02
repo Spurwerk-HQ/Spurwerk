@@ -59,13 +59,7 @@ impl Kit {
     /// The colour of `token`.
     #[must_use]
     pub fn colour(&self, token: ColourToken) -> Color32 {
-        let Colour {
-            red,
-            green,
-            blue,
-            alpha,
-        } = self.theme.colour(token);
-        Color32::from_rgba_unmultiplied(red, green, blue, alpha)
+        screen_colour(self.theme.colour(token))
     }
 
     /// The length of `token` in points.
@@ -80,7 +74,9 @@ impl Kit {
         font::font_id(self.theme.text_style(token))
     }
 
-    pub(crate) fn stroke(&self, width: LengthToken, colour: ColourToken) -> Stroke {
+    /// A line of this width and colour.
+    #[must_use]
+    pub fn stroke(&self, width: LengthToken, colour: ColourToken) -> Stroke {
         Stroke::new(self.length(width), self.colour(colour))
     }
 
@@ -97,7 +93,21 @@ impl Kit {
         CornerRadius::from(self.length(token))
     }
 
-    pub(crate) fn seconds(&self, token: DurationToken) -> f32 {
+    /// The duration of `token` in seconds.
+    #[must_use]
+    pub fn seconds(&self, token: DurationToken) -> f32 {
         self.theme.duration(token).as_secs_f32()
     }
+}
+
+/// `colour` as egui draws it.
+#[must_use]
+pub fn screen_colour(colour: Colour) -> Color32 {
+    let Colour {
+        red,
+        green,
+        blue,
+        alpha,
+    } = colour;
+    Color32::from_rgba_unmultiplied(red, green, blue, alpha)
 }

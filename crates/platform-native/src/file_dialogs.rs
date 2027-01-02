@@ -58,7 +58,7 @@ impl FileDialogs {
         loop {
             match self.dialog.show(question, &offer) {
                 Err(answer) => return answer,
-                Ok(path) => match settle(question, path) {
+                Ok(path) => match settle(question, &path) {
                     Settled::Chosen(file) => return FileAnswer::Chosen(file),
                     Settled::AskAgain(next) => offer = next,
                 },

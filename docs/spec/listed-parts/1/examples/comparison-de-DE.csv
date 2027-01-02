@@ -1,0 +1,8 @@
+brand,number,name,needed,in file,difference
+Example,F9,Gleis für Lücken,1,3,2
+Example,G1,Gleis für Lücken,2,1,-1
+Example,G230,Gerade,2,2,0
+Example,S5,,1,0,-1
+Example,J1,,2,0,-2
+Example,X7,"Station ""Example""",0,1,1
+Example,X8,,0,,

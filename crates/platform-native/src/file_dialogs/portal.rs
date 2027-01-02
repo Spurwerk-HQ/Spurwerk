@@ -164,12 +164,16 @@ fn options<'a>(
     offer: &'a FileOffer,
     token: &'a str,
 ) -> HashMap<&'static str, Value<'a>> {
-    let pattern = format!("*.{}", question.kind.extension);
-    let filter = (question.kind.name.as_str(), vec![(PATTERN, pattern)]);
-    let mut options = HashMap::from([
-        ("handle_token", Value::from(token)),
-        ("filters", Value::from(vec![filter])),
-    ]);
+    let mut options = HashMap::from([("handle_token", Value::from(token))]);
+    let kind = &question.kind;
+    if !kind.extensions.is_empty() {
+        // The portal tells capital letters from small ones.
+        let both = |extension: &&str| [(*extension).to_owned(), extension.to_uppercase()];
+        let extensions = kind.extensions.iter().flat_map(both);
+        let patterns = extensions.map(|extension| (PATTERN, format!("*.{extension}")));
+        let filter = (kind.name.as_str(), patterns.collect::<Vec<_>>());
+        options.insert("filters", Value::from(vec![filter]));
+    }
     if let Some(name) = &offer.name {
         options.insert("current_name", Value::from(name.as_str()));
     }
@@ -238,7 +242,7 @@ mod tests {
             title: "Save Project".to_owned(),
             kind: FileKind {
                 name: "Projects".to_owned(),
-                extension: "spwk",
+                extensions: vec!["spwk"],
             },
         };
         let offer = FileOffer {
@@ -275,7 +279,7 @@ mod tests {
             title: "A title".to_owned(),
             kind: FileKind {
                 name: "Projects".to_owned(),
-                extension: "spwk",
+                extensions: vec!["spwk"],
             },
         };
         let portal = Portal {
