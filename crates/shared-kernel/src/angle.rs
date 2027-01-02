@@ -50,10 +50,11 @@ impl Angle {
         Self(self.0.abs())
     }
 
-    /// Whether the angle is neither infinite nor undefined.
+    /// Whether the angle is neither infinite nor undefined, in radians and in degrees.
     #[must_use]
     pub const fn is_finite(self) -> bool {
-        self.0.is_finite()
+        // The number of degrees is the greater one.
+        self.degrees().is_finite()
     }
 
     /// The same direction as an angle above -180° and up to 180°.
@@ -111,6 +112,21 @@ mod tests {
         ] {
             let angle = Angle::from_degrees(degrees).normalised();
             assert!((angle.degrees() - normalised).abs() < 1e-9, "{degrees}");
+        }
+    }
+
+    #[test]
+    fn a_finite_angle_is_finite_in_degrees_too() {
+        for (radians, is_finite) in [
+            (-7.0, true),
+            (1e306, true),
+            (-1e307, false),
+            (f64::MAX, false),
+            (f64::INFINITY, false),
+            (f64::NAN, false),
+        ] {
+            let angle = Angle::from_radians(radians);
+            assert_eq!(angle.is_finite(), is_finite, "{radians}");
         }
     }
 }
