@@ -18,8 +18,8 @@ use crate::limit::MAX_MESSAGE_BYTES;
 /// A problem and its place in the text, in bytes.
 type Found = (usize, LanguageProblem);
 
-/// What a reference in a message names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// The name of a pattern.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Name<'a> {
     /// The ID of a message or a term, a term with its `-`.
     pub(crate) entry: &'a str,
@@ -46,10 +46,6 @@ pub(crate) struct Pattern<'a> {
     pub(crate) name: Name<'a>,
     /// Where it begins, in bytes.
     pub(crate) start: usize,
-    /// The bytes it takes in the file, up to the next pattern.
-    pub(crate) length: usize,
-    /// What it refers to, once for every reference.
-    pub(crate) references: Vec<Name<'a>>,
     /// The names of its variables, without the `$`.
     pub(crate) variables: BTreeSet<&'a str>,
 }
@@ -78,9 +74,6 @@ pub(crate) fn read(text: &str) -> Result<Vec<Pattern<'_>>, Found> {
             } else if let Some(name) = outline.attribute(line) {
                 outline.begin(name, line_start);
             }
-        }
-        if let Some(pattern) = outline.patterns.last_mut() {
-            pattern.length += line.len();
         }
         if outline.is_in_text() && line.starts_with('#') {
             continue;
@@ -117,21 +110,6 @@ fn is_identifier(text: &str) -> bool {
 
 const fn is_identifier_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_'
-}
-
-/// What the expression at the start of `text` names: a message, a term or an attribute of one.
-///
-/// A function looks like a message here. The name of an argument is no reference.
-fn reference(text: &str) -> Option<Name<'_>> {
-    let is_in_name = |c: char| c == '.' || u8::try_from(c).is_ok_and(is_identifier_byte);
-    let end = text.find(|c| !is_in_name(c)).unwrap_or(text.len());
-    let (name, after) = text.split_at_checked(end)?;
-    let (entry, attribute) = name
-        .split_once('.')
-        .map_or((name, None), |(entry, attribute)| (entry, Some(attribute)));
-    let is_entry = is_identifier(entry.strip_prefix('-').unwrap_or(entry));
-    let is_argument = after.trim_start_matches([' ', '\r', '\n']).starts_with(':');
-    (is_entry && !is_argument).then_some(Name { entry, attribute })
 }
 
 /// The name of the variable whose `$` stands at `offset`.
@@ -192,8 +170,6 @@ impl<'a> Outline<'a> {
         self.patterns.push(Pattern {
             name,
             start,
-            length: 0,
-            references: Vec::new(),
             variables: BTreeSet::new(),
         });
     }
@@ -238,10 +214,8 @@ impl<'a> Outline<'a> {
                 }
                 (b')' | b'=' | b'#' | b'[' | b']' | b'*' | b'>', _) => return unbalanced,
                 (b'$' | b'-' | b'a'..=b'z' | b'A'..=b'Z', _) => {
-                    let name = text.get(offset..).and_then(reference);
                     let variable = (byte == b'$').then(|| variable(text, offset)).flatten();
                     if let Some(pattern) = self.patterns.last_mut() {
-                        pattern.references.extend(name);
                         pattern.variables.extend(variable);
                     }
                     while bytes
@@ -289,24 +263,6 @@ mod tests {
     fn name(name: Name<'_>) -> String {
         let attribute = name.attribute.map(|attribute| format!(".{attribute}"));
         format!("{}{}", name.entry, attribute.unwrap_or_default())
-    }
-
-    #[test]
-    fn finds_what_a_message_refers_to() {
-        for (text, expected) in [
-            ("a = b { c }", &["c"][..]),
-            (
-                "a = { c.d }{ -e }{ -f(g, h: -i.j, k\n : 1) }",
-                &["c.d", "-e", "-f", "g", "-i.j"],
-            ),
-            ("a = { $b }{ -1 }{ \"{ c }\" }{ N($b.c, 1.5) }", &["N"]),
-            ("a = { -b.c ->\n [d] e\n *[f] { g } h\n }", &["-b.c", "g"]),
-            ("a = {{ b }}\n .c = { d }", &["b"]),
-        ] {
-            let patterns = read(text).unwrap();
-            let references = patterns[0].references.iter().copied();
-            assert_eq!(references.map(name).collect::<Vec<_>>(), expected, "{text}");
-        }
     }
 
     #[test]

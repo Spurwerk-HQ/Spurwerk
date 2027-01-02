@@ -156,7 +156,7 @@ pub fn check(
         .chain(own)
         .collect();
     let is_missing =
-        |id: &str| !pack.has_message(id) && !others.iter().any(|language| language.has_text(id));
+        |id: &str| !pack.has_text(id) && !others.iter().any(|language| language.has_text(id));
     let missing = english.values().filter(|message| is_missing(&message.id));
     findings.extend(missing.map(|message| LanguageFinding::Missing {
         message: message.id.clone(),

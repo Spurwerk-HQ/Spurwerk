@@ -4,7 +4,6 @@
 //! Reading a language pack: its manifest and its message files.
 
 use std::collections::BTreeSet;
-use std::collections::HashSet;
 use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
@@ -23,7 +22,6 @@ use crate::error;
 use crate::error::LanguageError;
 use crate::error::LanguageProblem;
 use crate::error::MessagePlace;
-use crate::expansion;
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGES;
@@ -33,7 +31,6 @@ use crate::manifest::MANIFEST_NAME;
 use crate::manifest::Manifest;
 use crate::number_mark;
 use crate::outline;
-use crate::outline::Pattern;
 
 /// The texts of a language pack.
 #[derive(Clone, Copy, Debug)]
@@ -59,8 +56,6 @@ pub struct Pack {
     catalogue: Catalogue,
     /// The IDs of the messages, without the terms.
     ids: Vec<String>,
-    /// The IDs of the messages and terms that take too much work to format.
-    overgrown: HashSet<String>,
     has_right_to_left_text: bool,
 }
 
@@ -85,13 +80,8 @@ impl Pack {
         &self.ids
     }
 
-    /// Whether the pack has a text for the message `id` that takes little work to format.
+    /// Whether the pack has the message `id`.
     pub(crate) fn has_text(&self, id: &str) -> bool {
-        self.has_message(id) && !self.overgrown.contains(id)
-    }
-
-    /// Whether the pack has the message `id`, whatever it takes to format it.
-    pub(crate) fn has_message(&self, id: &str) -> bool {
         !id.starts_with('-') && self.catalogue.location(id).is_some()
     }
 
@@ -169,8 +159,6 @@ pub(crate) struct Reading {
     pub(crate) right_to_left: Option<MessagePlace>,
     /// The names of the messages and terms so far.
     names: BTreeSet<String>,
-    /// The IDs of the messages and terms that take too much work to format.
-    overgrown: HashSet<String>,
     /// How many messages and terms there were, repeated ones included.
     count: usize,
 }
@@ -199,15 +187,11 @@ impl Reading {
             messages: Vec::new(),
             right_to_left: None,
             names: BTreeSet::new(),
-            overgrown: HashSet::new(),
             count: 0,
         };
-        let mut patterns = Vec::new();
         for file in source.catalogue {
-            patterns.extend(reading.add(file, inspection)?);
+            reading.add(file, inspection)?;
         }
-        let overgrown = expansion::overgrown(&patterns);
-        reading.overgrown = overgrown.map(str::to_owned).collect();
         Ok(reading)
     }
 
@@ -231,28 +215,26 @@ impl Reading {
                 .into_iter()
                 .map(|message| message.id)
                 .collect(),
-            overgrown: self.overgrown,
             has_right_to_left_text,
         })
     }
 
-    /// Adds the messages of `file` and returns what they consist of, or refuses the pack for having
-    /// too many.
-    fn add<'a>(
+    /// Adds the messages of `file`, or refuses the pack for having too many.
+    fn add(
         &mut self,
-        file: &CatalogueFile<'a>,
+        file: &CatalogueFile<'_>,
         inspection: Inspection,
-    ) -> Result<Vec<Pattern<'a>>, LanguageError> {
+    ) -> Result<(), LanguageError> {
         if file.text.len() > MAX_FILE_BYTES {
             let problem = error::at(file, 0, LanguageProblem::FileTooLarge);
             self.problems.push(problem);
-            return Ok(Vec::new());
+            return Ok(());
         }
         let patterns = match outline::read(file.text) {
             Ok(patterns) => patterns,
             Err((offset, problem)) => {
                 self.problems.push(error::at(file, offset, problem));
-                return Ok(Vec::new());
+                return Ok(());
             }
         };
         let names = patterns.iter().map(|pattern| pattern.name);
@@ -296,7 +278,7 @@ impl Reading {
         if self.right_to_left.is_none() {
             self.right_to_left = right_to_left(file);
         }
-        Ok(patterns)
+        Ok(())
     }
 }
 
