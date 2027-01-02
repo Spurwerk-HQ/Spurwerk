@@ -17,7 +17,9 @@ use crate::schema::drawing;
 use crate::test_archive::Edition;
 use crate::test_archive::Put;
 use crate::test_archive::TestObject;
+use crate::test_plan::LINE;
 use crate::test_plan::TestPlan;
+use crate::test_plan::colour;
 use crate::test_plan::curve;
 use crate::test_plan::end;
 use crate::test_plan::flexible;
@@ -26,6 +28,7 @@ use crate::test_plan::joint;
 use crate::test_plan::part;
 use crate::test_plan::step;
 use crate::test_plan::straight;
+use crate::test_plan::text;
 
 /// The farthest place in centimetres.
 const FAR: f64 = 1e6;
@@ -77,6 +80,29 @@ fn track() -> impl Strategy<Value = (TestObject, [TestObject; 2])> {
         ];
         (part("T-1", fields), ends)
     })
+}
+
+#[test]
+fn a_text_and_an_arc_without_a_sensible_direction_are_left_out() {
+    let layout = |direction: f64| {
+        let words = text("Depot").with(Name::Direction, direction);
+        let arc = curve([0.0, 0.0], direction, 10.0, 1.0);
+        let mut line = colour(LINE, [0, 0, 0]);
+        line.extend([(Name::IsVisible, 1.into()), (Name::LineWidth, 0.1.into())]);
+        let arc = line
+            .into_iter()
+            .fold(arc, |arc, (name, put)| arc.with(name, put));
+        let plan = TestPlan {
+            parts: vec![part("B-1", vec![(Name::Arcs, vec![arc].into())])],
+            texts: vec![words],
+            ..TestPlan::default()
+        };
+        AnyrailLayoutImporter
+            .read(&Edition::LAST.file(&plan.object()))
+            .unwrap()
+    };
+    assert_eq!(layout(1e306).drawings.len(), 2);
+    assert_eq!(layout(1e307).drawings.len(), 0);
 }
 
 proptest! {
