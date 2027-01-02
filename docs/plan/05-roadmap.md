@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Doc type:** Living plan — proposed. Last reviewed: 2026-12-29.
+> **Doc type:** Living plan — proposed. Last reviewed: 2027-01-02.
 
 The milestones from the first code to release 1.0. They replace the phases of the
 [initial plan](00-initial-plan.de.md) §5, which were cut by layer ([01](01-review.md) F22): every
@@ -24,6 +24,7 @@ flowchart LR
     M4 ==> M5["M5<br/>real hardware: Z21, JMRI,<br/>Spurwerk Link"]
     M5 --> M6["M6<br/>Collection, decoders,<br/>two-way Depot exchange"]
     M5 ==> M7["M7<br/>automation,<br/>operations"]
+    M1a --> M8d["M8d<br/>track systems of<br/>the starter set"]
     M2 --> M8a["M8a<br/>3D, benchwork, CAD"]
     M5 --> M8b["M8b<br/>boosters,<br/>packages"]
     M7 ==> M8c["M8c<br/>extensions,<br/>user scripts"]
@@ -32,6 +33,7 @@ flowchart LR
     M1b --> M9
     M6 --> M9
     M8a --> M9
+    M8d --> M9
 ```
 
 The thick arrows are the critical path: M0a, M0b, M1a, M2, M3, M4, M5, M7, M8c and M9. It
@@ -46,6 +48,9 @@ its fault-injection suite, throttles, accessories, the feedback list and the pro
 to M4, but are built right after M0b, on a fake backend, and accepted with M4
 ([ADR-0067](../adr/0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md)). Until a
 backend exists, the app connects to no hardware.
+
+**The starter set has a milestone of its own.** Its track systems wait for the track makers, and
+M1a does not ([ADR-0088](../adr/0088-the-starter-set-in-a-milestone-of-its-own.md)).
 
 **Pre-releases.** The build of every milestone before M9 is a pre-release (03 §2): signed, with an
 SBOM and reproducible like a release (R-SEC-6, R-SEC-12), but with provisional data formats; its
@@ -357,20 +362,13 @@ and the warm start meet R-NF-3 on the reference hardware, recorded as the first 
 
 ### M1a — Plan a layout
 
-**Usable result:** a user plans a layout from a manufacturer's track library or their XTrackCAD
+**Usable result:** a user plans a layout with free track or with the articles of their XTrackCAD
 installation, or opens a layout of XTrackCAD, WinTrack or AnyRail or an OMRIF plan as a Project, prints
 it, gets a parts list and exports it as OMRIF.
 
 - Geometry (lines, arcs, clothoids, Béziers); the Catalogue model and its data sets (ADR-0054)
   with their specification, validator and geometry tool, every entry with its origin and licence
-  (R-LIB-1); the satellite repository `Spurwerk-Articles`, created by @greluc before the first
-  capture, whose pinned release the package build takes (ADR-0054 rule 11), with its source register,
-  its deny list, the notices of the ODbL and the DbCL, and the removal of a data set from the history
-  tried on a scratch SHA-256 repository and written into the runbook, all before that capture
-  (ADR-0055 rules 4, 5, 11 and 14); the starter set
-  with the 19 track systems of ADR-0030, each complete or left out under its rule 6, once every manufacturer has
-  answered or left its follow-up unanswered (ADR-0030 rule 8, ADR-0053, R-LIB-2); XTrackCAD parameter-file
-  import.
+  (R-LIB-1); XTrackCAD parameter-file import. The track systems of the starter set come in M8d.
 - XTrackCAD layout import (`.xtc`, `.xtce`, `.xti`, `.bkp`, `.ckp`; R-IO-2) of the format versions 1 to 13: track with
   its connections and the gaps in its rails, layers, drawings, labels and notes. A track piece without a matching article is embedded as free track with all its
   paths (R-IO-17, ADR-0061). The Project keeps the heights
@@ -429,9 +427,8 @@ our licence import with every Track piece connected, with their heights, buildin
 benchwork, the vehicles only into the Collection, the preview names everything not taken over, and
 an opt-in test does the same with the samples of an installed XTrackCAD; synthetic `.tra` files import
 with every joint, layer, height and drawing, a file of an unknown format version is refused with a message that
-names it, and an opt-in test does the same with the user's own plans; every track system of the
-starter set is complete under ADR-0030 rule 4 and ADR-0053 rule 7, every value names its source, and provisional values show as
-such; the format has a published JSON Schema; a saved Project holds no user name, host name or
+names it, and an opt-in test does the same with the user's own plans; the format of the
+Catalogue's data sets has a published JSON Schema; a saved Project holds no user name, host name or
 absolute path (R-SEC-3); a small layout is planned with the keyboard alone, and the
 accessibility-tree tests of its views pass; the exported track plan
 and parts list pass the PDF/A-4, PDF/UA-2 and WTPDF validation (the human checklist of reading
@@ -519,11 +516,11 @@ user's real vehicles, and its 1:1 templates and shopping list are printed.
 - Buildings of an imported layout matched to the articles of the Catalogue of structures (R-IO-17,
   ADR-0069 rule 3).
 - Project templates.
-- The open article database (R-LIB-9): `Spurwerk-Articles`, which holds the starter set since M1a with
-  one data set per manufacturer (ADR-0053 rule 8, ADR-0054), opened to contributions under
-  ADR-0055: the pull request template with its declaration, the form for value reports and the CI
-  checks of its rule 8; with its first release for the community under the ODbL, its contents under
-  the DbCL.
+- The open article database (R-LIB-9): `Spurwerk-Articles`, with one data set
+  per manufacturer (ADR-0053 rule 8, ADR-0054), opened to contributions under ADR-0055: the pull
+  request template with its declaration, the form for value reports and the CI checks of its rule 8.
+  Its first release for the community, under the ODbL with its contents under the DbCL, comes with
+  the first track systems of M8d.
 
 **Acceptance:** a corpus of synthetic layouts with known clearance and grade faults reports every
 fault and no false finding;
@@ -980,6 +977,30 @@ the emergency-stop latch within the latency budget while the extension host is s
 (R-SAFE-11); a version the index revokes is switched off when the index is refreshed; a Project with
 the facets of a removed extension opens and keeps that part unchanged.
 
+### M8d — The track systems of the starter set
+
+**Usable result:** a user plans with the track libraries that come with the program, without an
+import.
+
+- The track makers that have not answered get their follow-up, and for each it is settled which
+  sources its systems may use (ADR-0053).
+- `Spurwerk-Articles` before the first capture: its checks, source register and deny list, the notices
+  of the ODbL and the DbCL, and the removal of a data set from the history tried on a scratch SHA-256
+  repository and written into the runbook (ADR-0055 rules 4, 5, 11 and 14).
+- The 19 track systems of ADR-0030, each complete or left out under its rule 6, once every
+  manufacturer has answered or left its follow-up unanswered (R-LIB-2,
+  [ADR-0088](../adr/0088-the-starter-set-in-a-milestone-of-its-own.md)).
+- The package build takes a pinned release of `Spurwerk-Articles` (ADR-0054 rule 11), which is also
+  its first release for the community (R-LIB-9).
+
+Its work may start after M1a and runs beside the other milestones.
+
+**Acceptance:** every track system of the starter set is complete under ADR-0030 rule 4 and ADR-0053
+rule 7 or its absence is decided and named in the release notes; every value names its source, and
+provisional values show as such; the install, update and leftover checks pass with the starter set on
+every package format; loading the whole starter set is measured on the reference hardware and
+recorded.
+
 ### M9 — Release 1.0
 
 **Usable result:** a released, signed 1.0 with its user guide, in English and, as far as R-L10N-4
@@ -1100,29 +1121,29 @@ OMRIF import and export (R-IO-3) move from M8a to M1a; the heights of imported l
 roadbed, bridges, benchwork and vehicles move from M2 to M1a, and with them the heights and percentages
 of R-TRK-7, the track beds of R-TRK-15 and the Collection store with the basic data of vehicles.
 
-| Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M9 | After 1.0 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R-TRK | | | 1–6, 7 (heights, percentages), 10, 12, 14, 15 (roadbed, bridges, hidden track), 20, 22 | | 7 (target grade, profile), 8, 13, 15 (tunnel portals), 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | 17 |
-| R-LIB | | | 1–3, 6, 9 (data sets) | | 5, 7, 9 (open to contributions), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | | |
-| R-CHK | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | |
-| R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | |
-| R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | 11, 14, 15 |
-| R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | 9–11 |
-| R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | 4–6, 8, 10 |
-| R-COL | | | 10 (basic data of vehicles) | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | 13 (release check) | 7, 9 |
-| R-DEC | | | | | | | | | 1–6 | | | 7, 9 | | | 8 |
-| R-HW | | | | | | | 1, 2, 14 (list of the reported inputs), 20 (panel), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 3, 4, 12, 14, 15, 20 (Z21, JMRI, Spurwerk Link), 22 (backend), 23–25 (real hardware), 26–28 | | | | 13 | | | 5–10, 16–19, 21, 29 |
-| R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | 3, 4, 13–16, 18, 21, 25–27 |
-| R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | 10, 14 |
-| R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | 5, 7 |
-| R-IO | | 14 (Project file) | 1–3, 5, 7, 8a, 8b, 12 (first documents, then each with its milestone), 13, 17 | | 17 (buildings matched to articles) | | | | 4 | | 6 | 11 (documented formats) | | 12 (layout book), 14 (register review) | 8, 9, 10, 11 (undocumented formats), 16 |
-| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
-| R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | 4 | |
-| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, prices, packages, Projects, Collection) | | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
-| R-SEC | | 1, 2, 6, 12 | 3 | | 4 (Depot) | | | 4 (JMRI, Spurwerk Link) | | | | | 7, 9, 10 (extensions) | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
-| R-SAFE | | | | | | | 2, 3, 4 (runtime confirmation by feedback), 5, 6, 8–11, 13 (fake backend, virtual layout) | 3, 6, 8–11, 13 (Z21, JMRI, Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
-| R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 (Z21, JMRI, Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |
-| R-EXT | | 1, 2, 3 (build) | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
+| Area | M0a | M0b | M1a | M1b | M2 | M3 | M4 | M5 | M6 | M7 | M8a | M8b | M8c | M8d | M9 | After 1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| R-TRK | | | 1–6, 7 (heights, percentages), 10, 12, 14, 15 (roadbed, bridges, hidden track), 20, 22 | | 7 (target grade, profile), 8, 13, 15 (tunnel portals), 19, 21, 23–25 | | | | | | 7a, 9, 11, 16, 18 | | | | | 17 |
+| R-LIB | | | 1, 3, 6, 9 (format of the data sets) | | 5, 7, 9 (open to contributions), 10 | 11 (without signal aspects) | 11 (signal aspects) | | | | 4 | 8, 9 (import as package) | | 2, 9 (its data sets) | | |
+| R-CHK | | | 1 (radius), 5 | | 1 (grade), 1a (per gauge), 2–4, 6–13, 15 | | | | | | 1a (dual gauge), 14 | | | | | |
+| R-ELC | | | | | | 1 (two- and three-rail), 2–14 | | | | | 1 (catenary, dual gauge) | | | | | |
+| R-SIM | | | | | 16 (standard trains for the checks) | | 1–3, 5 (2D), 10, 13, 16 (test drive) | 8, 12 | 4 | 6, 7, 9 | 5 (3D) | | | | | 11, 14, 15 |
+| R-BLD | | | 1 (track and joiners) | | 2, 5, 14 | 1 (wiring parts), 6, 7 (accessory and feedback addresses), 13, 15 | 12 (SVG, PDF) | 8 | 1 (decoders), 7 (locomotive addresses) | | 3, 4, 12 (DXF) | | | | | 9–11 |
+| R-SCN | | | | | | | | | | | 1–3, 7, 9 | | | | | 4–6, 8, 10 |
+| R-COL | | | 10 (basic data of vehicles) | | 4, 5, 10, 11 | | | | 1–3, 6, 8, 12, 13 | | | | | | 13 (release check) | 7, 9 |
+| R-DEC | | | | | | | | | 1–6 | | | 7, 9 | | | | 8 |
+| R-HW | | | | | | | 1, 2, 14 (list of the reported inputs), 20 (panel), 22 (specification, protocol crate, device emulator), 23–25 (virtual layout) | 3, 4, 12, 14, 15, 20 (Z21, JMRI, Spurwerk Link), 22 (backend), 23–25 (real hardware), 26–28 | | | | 13 | | | | 5–10, 16–19, 21, 29 |
+| R-CTL | | | | | | | 1, 2, 5–8 | 24 | | 11, 12, 22, 23 | | 9, 10, 17, 19, 20 | | | | 3, 4, 13–16, 18, 21, 25–27 |
+| R-AUT | | | | | | | | | | 1–8, 11–13 | | | 9 | | | 10, 14 |
+| R-OPS | | | | | | | | | | 1–4, 6, 9 | | 8 | | | | 5, 7 |
+| R-IO | | 14 (Project file) | 1–3, 5, 7, 8a, 8b, 12 (first documents, then each with its milestone), 13, 17 | | 17 (buildings matched to articles) | | | | 4 | | 6 | 11 (documented formats) | | | 12 (layout book), 14 (register review) | 8, 9, 10, 11 (undocumented formats), 16 |
+| R-UI | 21–23 | 1–5, 14, 24 (prepared), 27 (automated checks), 30 | 7, 8, 25 (plan canvas) | 10, 15–17, 26 | 11 | | 6, 24 (announcements), 25 (control panel) | | | | 25 (3D view) | 18–20 | | | 9, 24 (conformance review), 27 (screen-reader tests, statement) | 12, 13, 28, 29 |
+| R-L10N | | 1–3, 5 (data root), 6 | | 5 (install), 7, 8 | | | | | | | | 9 | | | 4 | |
+| R-NF | | 3 (first benchmark run), 4, 5, 13 (formats of ADR-0035), 14, 15, 16 (settings), 22, 23 | 1, 2, 6–8 | 17 (settings, Catalogue, prices, packages, Projects, Collection) | | 10 | 20 | 24 | 17 (Collection photos), 18 | 19 | 21 | | | | 3, 13 (release packages of ADR-0035), 15, 16 (release check) | 9, 11, 12 (with R-NF-9) |
+| R-SEC | | 1, 2, 6, 12 | 3 | | 4 (Depot) | | | 4 (JMRI, Spurwerk Link) | | | | | 7, 9, 10 (extensions) | | 11 | 5 (with the first network service), 8, 10 (companion programs, with R-EXT-20) |
+| R-SAFE | | | | | | | 2, 3, 4 (runtime confirmation by feedback), 5, 6, 8–11, 13 (fake backend, virtual layout) | 3, 6, 8–11, 13 (Z21, JMRI, Spurwerk Link, USB stop devices) | | 4 (automation) | | 10 (game-controller stop buttons) | 7 (extensions) | | 10 (real runs of the stop inputs) | 7 (companion programs), 12 |
+| R-DOC | | 1 (the chapters of each milestone from here on) | 3, 9 | 6, 8 | | | | 4 (Z21, JMRI, Spurwerk Link) | | | | 7 (packages) | 7 (developer guide, API reference) | | 1 (complete, with tutorials), 2, 4 (models of the stop inputs), 5, 9 (chapter "Accessibility") | 7 (integration API) |
+| R-EXT | | 1, 2, 3 (build) | | | 1–3 (Depot port and switch) | | | 3 (run time), 4 | | | | 5 | 6a, 7–13, 14a, 16–19, 21 | | | 6, 14, 15, 20 (stages 2 to 4 in 08 §15) |
 
 Requirements met from their milestone onwards stay binding for every later one (for example
 R-UI-3, R-UI-5, R-UI-21 to R-UI-24, R-L10N-1, R-SEC-2, R-EXT-1, R-EXT-2 and R-SAFE-*). The hard
