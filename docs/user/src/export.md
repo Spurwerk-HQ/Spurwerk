@@ -1,4 +1,4 @@
-# Print and export
+# Print and export {#print-and-export}
 
 *File* › *Export…* writes the track plan or the parts list as a file for paper, for other people or for
 other programs. The Project itself stays as it is. A Project that is open as read-only cannot be
@@ -24,6 +24,10 @@ To print, write a PDF and print it from your PDF viewer. Choose there the size *
 that the scale on the paper is right.
 
 ## Paper and scale {#paper}
+
+For PDF, SVG and PNG, *Document colours* sets the colours of the preview and the file. The default is
+*Dark (screen)*. Choose *Light (paper)* for printing. Both have a high contrast option. The track plan
+keeps its white background and scale in every edition.
 
 Choose the size and the orientation of the paper. For the track plan, *Scale* starts with the
 largest scale in which the whole plan fits on one page. The plan shows all visible layers, its
@@ -52,7 +56,8 @@ never too small to read. A PDF gives each note a number on the plan and lists th
 below it, followed by the images that you attached to them. If you do not want the images, switch *Images
 of the notes* off. SVG and PNG hold only one page and leave the notes out.
 
-Switch *Layers in their colours* off for a printer without colour. All track is black then.
+For a black and white proof, choose *Light with high contrast* and switch *Layers in their colours* off.
+All track then appears in black. For a PDF, also switch *Images of the notes* off.
 
 ## The track for other programs {#omrif}
 
@@ -68,6 +73,10 @@ replace it.
 
 A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks
 for it, and the Project keeps it. You can change it later under *File* › *Project settings…*.
+
+If the title above a track plan needs more than one line, enter a *Short sheet title*.
+The preview shows the new title. The file keeps the full Project name in its metadata.
+The short title applies only to this export. The scale stays the same.
 
 ## Images and language {#images}
 

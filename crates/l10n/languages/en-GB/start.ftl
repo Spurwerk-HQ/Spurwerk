@@ -15,6 +15,9 @@ start-data-root-newer = A newer version of Spurwerk wrote the data folder { $fol
 # A file that describes the data folder cannot be read. $folder is the path of the folder.
 start-data-root-damaged = A file in the data folder { $folder } is damaged. Nothing was changed.
 
+# Data of a backup is only partly in place, because another program holds files open. $folder is the path of the data folder.
+start-data-root-unfinished = Spurwerk could not finish restoring your data in { $folder }. Nothing is lost. Close other programs that use files in this folder, then start Spurwerk again.
+
 # The disk of the data folder is full. $folder is the path of the folder.
 start-data-root-no-space = There is no space left for the data folder { $folder }.
 
@@ -71,3 +74,9 @@ start-ended-with-failure = Spurwerk had to end: { $cause }
 
 # More files than one were given on the command line, or one for the program without a window.
 start-too-many-files = Too many files are given. The program with a window opens one Project, the one without a window none.
+
+# First message after the start that put restored data in the place of the former.
+start-restored = Your data is restored. If something is not as you want it, choose “Restore data…” in the File menu to undo that.
+
+# The same when that did not work.
+start-not-restored = Your data could not be restored. Everything is as it was before.

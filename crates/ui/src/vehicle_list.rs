@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The panel with the vehicles of the Collection (R-COL-10, design system 13 §19).
+//! The panel with the vehicles of the Collection (R-COL-10, design system 13 §25).
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use spwk_collection::api::Collection;
 use spwk_l10n::api::Arguments;
@@ -27,6 +28,7 @@ use spwk_ui_kit::api::TableRequest;
 use spwk_ui_kit::api::TableRows;
 
 use crate::collection_desk::CollectionAccess;
+use crate::collection_desk::CollectionFault;
 use crate::collection_text;
 use crate::layout_views::ViewContext;
 use crate::situation::Ability;
@@ -42,6 +44,8 @@ pub(crate) enum VehicleRequest {
     Import,
     /// Takes these vehicles out of the Collection.
     Remove(BTreeSet<ObjectId>),
+    /// Replaces the damaged file of the Collection.
+    Recover,
 }
 
 /// The list as the user sees it, kept from frame to frame.
@@ -78,11 +82,22 @@ impl Default for VehicleList {
 impl VehicleList {
     /// Fills `ui` with the list; returns what the user wants with the vehicles.
     pub(crate) fn show(&mut self, ui: &mut Ui, context: ViewContext<'_>) -> Option<VehicleRequest> {
+        let scrolled = ScrollArea::vertical().show(ui, |ui| self.content(ui, context));
+        scrolled.inner
+    }
+
+    fn content(&mut self, ui: &mut Ui, context: ViewContext<'_>) -> Option<VehicleRequest> {
         let (kit, translator) = (context.kit, context.translator);
         let state = &context.state.collection;
         if let CollectionAccess::ReadOnly(fault) = state.access {
-            let reason = translator.text(collection_text::read_only(fault));
+            let reason = collection_text::read_only(fault, &state.versions, translator);
             Paragraph::new("read-only", &reason).show(ui, kit);
+            if fault == CollectionFault::Damaged {
+                let label = translator.text(collection_text::recover_label(&state.versions));
+                if Button::new("recover", &label).show(ui, kit).clicked() {
+                    return Some(VehicleRequest::Recover);
+                }
+            }
         }
         let rows = self.rows.take();
         let rows = rows.filter(|rows| Arc::ptr_eq(&rows.collection, &state.collection));
@@ -100,7 +115,7 @@ impl VehicleList {
         }
 
         let order = (self.sorted_by, self.direction);
-        let request = self.table(ui, context, &rows);
+        let request = context.table_space(ui, |ui| self.table(ui, context, &rows));
         let followed = request.and_then(|request| self.follow(request, &rows));
         if order == (self.sorted_by, self.direction) {
             self.rows = Some(rows);
@@ -128,7 +143,7 @@ impl VehicleList {
             ui.spacing_mut().item_spacing.x = kit.length(LengthToken::Space2);
             let is_added = Button::new("add", &add).show(ui, kit).clicked();
             let mut asked = is_added.then(new_vehicle);
-            let can_import = context.abilities.vehicle_import == Ability::Given;
+            let can_import = context.surroundings.abilities.vehicle_import == Ability::Given;
             if can_import && Button::new("import", &import).show(ui, kit).clicked() {
                 asked = Some(VehicleRequest::Import);
             }

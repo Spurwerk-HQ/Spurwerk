@@ -13,11 +13,11 @@ use spwk_theme::api::MIN_WINDOW_WIDTH;
 use spwk_ui_kit::api::Platform;
 #[cfg(target_os = "macos")]
 use winit::platform::macos::EventLoopBuilderExtMacOS as _;
-use winit::window::Window;
 
 #[cfg(target_os = "linux")]
 use crate::display::Display;
 use crate::docking::desktop;
+use crate::removal_window::RemovalWindow;
 use crate::workbench::TITLE;
 use crate::workbench::Workbench;
 
@@ -26,6 +26,19 @@ pub use crate::autosave::Autosave;
 pub use crate::autosave::AutosaveInterval;
 pub use crate::autosave::AutosaveSwitch;
 pub use crate::autosave::VersionCount;
+pub use crate::backup_desk::BackupAnswer;
+pub use crate::backup_desk::BackupContents;
+pub use crate::backup_desk::BackupDesk;
+pub use crate::backup_desk::BackupFailure;
+pub use crate::backup_desk::BackupJob;
+pub use crate::backup_desk::BackupRequest;
+pub use crate::backup_desk::DataPart;
+pub use crate::backup_desk::DataRestore;
+pub use crate::backup_desk::ExistingProjects;
+pub use crate::backup_desk::ProjectRestore;
+pub use crate::backup_desk::RestoreJob;
+pub use crate::backup_desk::RestoreState;
+pub use crate::backup_desk::SavedProject;
 pub use crate::browser::Browser;
 pub use crate::browser::GuideTopic;
 pub use crate::browser::Page;
@@ -59,9 +72,24 @@ pub use crate::list_desk::ListPreview;
 pub use crate::list_desk::ListPurpose;
 pub use crate::list_desk::ListRequest;
 pub use crate::list_desk::UnreadPrices;
+pub use crate::look::Following;
+pub use crate::look::LookPreferences;
+pub use crate::look::Motion;
+pub use crate::look::PlatformLooks;
+pub use crate::pack_desk::CheckedPack;
+pub use crate::pack_desk::InstalledPack;
+pub use crate::pack_desk::LanguageFont;
+pub use crate::pack_desk::LoadedPacks;
+pub use crate::pack_desk::PackAnswer;
+pub use crate::pack_desk::PackDesk;
+pub use crate::pack_desk::PackFinding;
+pub use crate::pack_desk::PackKind;
+pub use crate::pack_desk::PackRequest;
+pub use crate::pack_desk::PackState;
 pub use crate::path_dialog::Places;
 pub use crate::preferences::DisplayPath;
 pub use crate::preferences::FloatingNotice;
+pub use crate::preferences::PreReleaseQuestion;
 pub use crate::preferences::PreferenceStore;
 pub use crate::preferences::Preferences;
 pub use crate::preferences::SaveFailure;
@@ -85,10 +113,20 @@ pub use crate::project_desk::ProjectState;
 pub use crate::project_desk::SaveProblem;
 pub use crate::project_desk::VersionKey;
 pub use crate::project_desk::Work;
+pub use crate::recent_projects::RecentProjects;
+pub use crate::removal_desk::RemovableFolder;
+pub use crate::removal_desk::RemovableKind;
+pub use crate::removal_desk::RemovalAnswer;
+pub use crate::removal_desk::RemovalDesk;
+pub use crate::removal_desk::RemovalObstacle;
+pub use crate::removal_desk::RemovalRequest;
+pub use crate::removal_desk::RemovedFolder;
+pub use crate::removal_window::RemovalSetup;
 pub use crate::setup::Setup;
 pub use crate::vehicle_preview::VehiclePreview;
 pub use crate::workspace::Workspace;
 pub use spwk_ui_canvas::api::Wheel;
+pub use winit::window::Window;
 
 /// Why the main window could not run.
 #[derive(Debug, thiserror::Error)]
@@ -102,6 +140,16 @@ pub enum WindowError {
     Language(#[from] LanguageError),
 }
 
+/// What the user wants once the main window is closed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ending {
+    /// Nothing more.
+    #[default]
+    Closed,
+    /// To choose which data of the program is deleted, which needs a program that uses none of it.
+    RemoveData,
+}
+
 /// Opens the main window with what `setup` gives it and runs it until the user closes it.
 ///
 /// `opened` gets the window once, before it shows anything.
@@ -112,9 +160,10 @@ pub enum WindowError {
 ///
 /// Returns [`WindowError`] when the platform gives no window or no graphics device, or when the
 /// source language is not among the languages.
-pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<(), WindowError> {
+pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<Ending, WindowError> {
     let has_x11 = setup.has_x11;
     let mut workbench = Workbench::new(setup, Platform::current())?;
+    let ending = workbench.ending();
     let min_size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
     let mut viewport = ViewportBuilder::default()
         .with_title(TITLE)
@@ -146,6 +195,45 @@ pub fn run(setup: Setup, opened: impl FnOnce(&Window) + 'static) -> Result<(), W
             Ok(Box::new(workbench))
         }),
     )?;
+    Ok(ending.get())
+}
+
+/// Opens a window that only asks which data of the program is deleted, and runs it until that is
+/// decided and done.
+///
+/// `opened` gets the window once, before it shows anything.
+///
+/// Must be called on the main thread.
+///
+/// # Errors
+///
+/// Returns [`WindowError`] as [`run`] does.
+pub fn run_removal(
+    setup: RemovalSetup,
+    opened: impl FnOnce(&Window) + 'static,
+) -> Result<(), WindowError> {
+    let mut window = RemovalWindow::new(setup, Platform::current())?;
+    let size = Vec2::new(MIN_WINDOW_WIDTH.get(), MIN_WINDOW_HEIGHT.get());
+    let options = NativeOptions {
+        viewport: ViewportBuilder::default()
+            .with_title(window.title())
+            .with_inner_size(size)
+            .with_min_inner_size(size),
+        renderer: Renderer::Wgpu,
+        system_font_fallback: false,
+        ..NativeOptions::default()
+    };
+    eframe::run_native(
+        TITLE,
+        options,
+        Box::new(move |creation| {
+            window.install(&creation.egui_ctx);
+            if let Some(main) = creation.winit_window() {
+                opened(main);
+            }
+            Ok(Box::new(window))
+        }),
+    )?;
     Ok(())
 }
 
@@ -170,8 +258,10 @@ fn prepare_event_loop(
     has_x11: fn() -> bool,
 ) {
     let display = Display::for_process(workbench.display_path(), has_x11);
-    if display == Display::NoX11 {
-        workbench.note_missing_x11();
+    match display {
+        Display::Wayland => {}
+        Display::NoX11 => workbench.note_missing_x11(),
+        Display::X11 | Display::X11Session => workbench.take_text_out_of_display(),
     }
     options.event_loop_builder = display.event_loop_builder();
 }

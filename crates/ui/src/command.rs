@@ -15,6 +15,7 @@ use spwk_ui_canvas::api::Tool;
 use spwk_ui_kit::api::Platform;
 
 use crate::arrange_command::ArrangeCommand;
+use crate::backup_flow::BackupCommand;
 use crate::collection_desk::CollectionAccess;
 use crate::docking::full_screen::ScreenState;
 use crate::drawing_command::DrawingCommand;
@@ -59,6 +60,9 @@ pub(crate) enum Command {
     FullScreen,
     /// Opens the settings.
     Settings,
+    /// Lists the themes and languages of the user.
+    Packs,
+    Backup(BackupCommand),
     /// Opens the user guide.
     Guide,
     /// Ends the program.
@@ -111,7 +115,16 @@ impl Command {
             .chain(PlanCommand::EDITS)
             .chain(PlanCommand::VIEWS)
             .chain(PlanCommand::MARKS);
-        let program = [Self::FullScreen, Self::Settings, Self::Guide, Self::Quit];
+        let program = [
+            Self::FullScreen,
+            Self::Settings,
+            Self::Packs,
+            Self::Backup(BackupCommand::Save),
+            Self::Backup(BackupCommand::Restore),
+            Self::File(FileCommand::RemoveData),
+            Self::Guide,
+            Self::Quit,
+        ];
         let tools = Tool::TRACK.into_iter().chain(DRAWING_TOOLS);
         let tools = tools.chain(MEASURING_TOOLS);
         let track = TrackCommand::ADDITIONS
@@ -144,6 +157,7 @@ impl Command {
             Self::File(FileCommand::CollectionVersions) => "collection-versions",
             Self::File(FileCommand::Projects) => "projects",
             Self::File(FileCommand::Close) => "close",
+            Self::File(FileCommand::RemoveData) => "remove-data",
             Self::UpdateArticles => "update-articles",
             Self::ProjectSettings => "project-settings",
             Self::Undo => "undo",
@@ -160,6 +174,9 @@ impl Command {
             Self::Show(Workspace::Operate) => "workspace-operate",
             Self::FullScreen => "full-screen",
             Self::Settings => "settings",
+            Self::Packs => "packs",
+            Self::Backup(BackupCommand::Save) => "back-up",
+            Self::Backup(BackupCommand::Restore) => "restore",
             Self::Guide => "guide",
             Self::Quit => "quit",
         })
@@ -185,6 +202,7 @@ impl Command {
             }
             Self::File(FileCommand::Projects) => MessageId::new("command-projects"),
             Self::File(FileCommand::Close) => MessageId::new("command-close"),
+            Self::File(FileCommand::RemoveData) => MessageId::new("command-remove-data"),
             Self::UpdateArticles => MessageId::new("command-update-articles"),
             Self::ProjectSettings => MessageId::new("command-project-settings"),
             Self::Undo => return project_text::undo_label(None, translator),
@@ -200,6 +218,9 @@ impl Command {
                 let platform = Arguments::new().text("platform", platform_name(platform));
                 return translator.text_with(MessageId::new("command-settings"), &platform);
             }
+            Self::Packs => MessageId::new("command-packs"),
+            Self::Backup(BackupCommand::Save) => MessageId::new("command-back-up"),
+            Self::Backup(BackupCommand::Restore) => MessageId::new("command-restore"),
             Self::Guide => MessageId::new("command-guide"),
             Self::Quit => MessageId::new("command-quit"),
         };
@@ -247,12 +268,15 @@ impl Command {
                 | FileCommand::Versions
                 | FileCommand::DataSets
                 | FileCommand::Prices
-                | FileCommand::Close,
+                | FileCommand::Close
+                | FileCommand::RemoveData,
             )
             | Self::ProjectSettings
             | Self::Show(_)
             | Self::FullScreen
             | Self::Settings
+            | Self::Packs
+            | Self::Backup(_)
             | Self::Guide
             | Self::Quit => true,
         }
@@ -290,12 +314,15 @@ impl Command {
                     | FileCommand::ImportVehicles
                     | FileCommand::DataSets
                     | FileCommand::ImportParts
+                    | FileCommand::RemoveData
                     | FileCommand::Prices
                     | FileCommand::SaveCollection
                     | FileCommand::CollectionVersions,
                 )
                 | Self::UpdateArticles
-                | Self::ProjectSettings,
+                | Self::ProjectSettings
+                | Self::Packs
+                | Self::Backup(_),
                 _,
             )
             | (Self::FullScreen | Self::Guide, Platform::MacOs)

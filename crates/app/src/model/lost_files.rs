@@ -9,7 +9,7 @@ use spwk_ui::api::ProjectNotice;
 use super::Model;
 use super::Reaction;
 use crate::collection_keeper::CollectionJob;
-use crate::project_files::FileJob;
+use crate::file_job::FileJob;
 
 impl Model {
     /// Waits for no file any more; returns what the user has to know.

@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+schema = 2
+id = "high-contrast-dark"
+name = "High contrast dark"
+accent = "#58279C"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+required = false
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "high-contrast"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[extensions."org.spurwerk.spurwerk".data.names]
+de-DE = "Hoher Kontrast, dunkel"
+
+# The comments of the theme Dark say what each token is for.
+
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
+window = "#000000"
+panel = "#000000"
+raised = "#000000"
+sunken = "#000000"
+hover = "#101418"
+pressed = "#000000"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.border]
+hairline = "#FFFFFF"
+control = "#FFFFFF"
+hover = "#C383FF"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.text]
+primary = "#FFFFFF"
+secondary = "#FFFFFF"
+disabled = "#FFFFFF"
+link = "#C383FF"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.accent]
+fill = "#3C1F66"
+on-fill = "#FFFFFF"
+edge = "#FFFFFF"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.selection]
+fill = "#101418"
+on-fill = "#FFFFFF"
+indicator = "#C383FF"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.focus]
+ring = "#C383FF"
+inner = "#000000"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.status]
+error = "#FF7A6B"
+error-text = "#FF7A6B"
+warning = "#FFBA00"
+warning-text = "#FFBA00"
+success = "#00FF81"
+success-text = "#00FF81"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.safety]
+stop-fill = "#FF7070"
+stop-on-fill = "#000000"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.canvas]
+background = "#000000"
+grid-minor = "#FFFFFF"
+grid-major = "#FFFFFF"
+polarity-a = "#FF9F55"
+polarity-b = "#4FE3F0"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.control-panel]
+track-free = "#909090"
+route = "#FFFFFF"
+occupied = "#FFFFFF"
+unknown = "#FFD24D"
+short-circuit = "#FF6B6B"
+signal-stop = "#FF6B6B"
+signal-proceed = "#5BE38A"
+signal-caution = "#FFD24D"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.scene]
+background = "#000000"
+ground = "#000000"
+grid = "#6E6E6E"

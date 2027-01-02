@@ -33,6 +33,9 @@ pub(crate) enum StartError {
     /// The data root or its list of overrides cannot be used.
     #[error(transparent)]
     DataRoot(#[from] DataRootError),
+    /// A restore that was due could not be carried out.
+    #[error("the restore failed and was taken back")]
+    NotRestored,
     /// Not all settings can be used.
     #[error(transparent)]
     Settings(#[from] SettingsProblem),
@@ -101,6 +104,9 @@ pub(crate) fn text(error: &StartError, translator: &Translator) -> String {
             let arguments = Arguments::new().text("folder", &folder);
             translator.text_with(data_root_id(error.problem), &arguments)
         }
+        StartError::NotRestored => translator
+            .text(MessageId::new("start-not-restored"))
+            .into_owned(),
         StartError::Settings(problem) => settings_text(*problem, translator),
         StartError::LanguagePack { name, refusal } => {
             let id = MessageId::new("start-language-pack-refused");
@@ -137,6 +143,7 @@ fn data_root_id(problem: Problem) -> MessageId {
         Problem::InUse => MessageId::new("start-data-root-in-use"),
         Problem::Newer => MessageId::new("start-data-root-newer"),
         Problem::Damaged => MessageId::new("start-data-root-damaged"),
+        Problem::Unfinished => MessageId::new("start-data-root-unfinished"),
         Problem::File(FileError::NoSpace) => MessageId::new("start-data-root-no-space"),
         Problem::File(_) | _ => MessageId::new("start-data-root-inaccessible"),
     }

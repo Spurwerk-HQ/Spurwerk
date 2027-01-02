@@ -1,12 +1,17 @@
 # Design system
 
-> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1c. Last reviewed: 2026-12-29.
 
 The design system of Spurwerk (R-UI-23, ADR-0012 rule 4): the one set of principles, design
 tokens, components, patterns and writing rules that every part of the UI follows. It is built from
 the [research](../research/README.md) and its [synthesis](../research/05-synthesis.md); each rule
 names the section of the research it rests on. The `theme` crate holds the values, `ui-kit`
-implements the components, and the gallery shows them (R-UI-17).
+implements the components by composing Flieder UI widgets, and the gallery shows them (R-UI-17).
+
+The [Flieder UI integration rules](../shared-components.md) apply even to a component
+used only by Spurwerk (ADR-0071). Specify it here, implement and test its behaviour in
+Flieder UI, then integrate the reviewed release. Dimmed, System contrast and safety
+controls retain their own rules alongside the four common modes.
 
 ## Versions
 
@@ -37,9 +42,10 @@ reviewed in their pull requests.
 | O-81 | A neutral set of control-panel states of our own: grey steps for normal states, colour only for a deviation; the accent marks interaction only | [03](03-colour-and-themes.md) §5, §8 |
 | O-82 | Noto Sans for text and Noto Sans Mono for numbers, both under the SIL Open Font Licence 1.1, under rule 2 of ADR-0022 | [04](04-typography.md) §1 |
 
-Further choices of the same review: the deep violet `#3C1F66` as the accent in every theme, Tabler
-Icons with our own railway symbols as the icon set, small radii, compact density, one primary
-action per context, and tests over the real token files.
+[ADR-0072](../../adr/0072-flieder-brand-and-media.md) sets the current Flieder palettes,
+precise and touch sizes, proportional Tabler outlines, motion and document editions. Keep
+one primary action per context and test the actual theme profiles. The tables record the
+original design reviews. Apply ADR-0072 wherever it supersedes a review choice.
 
 Version 1b rests on these choices of @greluc on 2026-12-09:
 
@@ -58,7 +64,7 @@ Version 1b rests on these choices of @greluc on 2026-12-09:
 | Toolbars | Icons only, with name and shortcut in the tooltip | [10](10-components-actions.md) §3 |
 | Destructive actions | A standard button with error-coloured label and border; a red fill is the emergency stop's alone | [13](13-patterns.md) §7 |
 | Decoder writes | One confirmation per batch, after an automatic backup | [13](13-patterns.md) §8 |
-| Print | Black and grey on white, colour as an addition that can be switched off, no violet | [17](17-print-style.md) §1 |
+| Print | Four document editions, Light on paper and Dark on screen, with a monochrome proof | [17](17-print-style.md) §1 |
 
 Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand.md) §1.
 
@@ -76,7 +82,7 @@ Version 1c rests on the choices of @greluc on 2026-12-09 listed in [18](18-brand
 | [`08-component-format.md`](08-component-format.md) | The table every component gets, and the register of deviations that egui forces |
 | [`09-iconography.md`](09-iconography.md) | The icon set, sizes, colour, the register of meanings and our own railway symbols |
 | [`10-components-actions.md`](10-components-actions.md) | Button, toggle button, toolbar, menu bar and menus, context menu |
-| [`11-components-input.md`](11-components-input.md) | Text field, number field, check box, radio group, drop-down list, slider, search field |
+| [`11-components-input.md`](11-components-input.md) | Text field, number field, check box, radio group, drop-down list, slider, search field, shortcut field, switch |
 | [`12-components-containers.md`](12-components-containers.md) | Window and docked panel, tabs, dialog, inspector, table and list, tree, status bar, tooltip, progress indicator, toast |
 | [`13-patterns.md`](13-patterns.md) | Platform profile, Escape and Enter, keyboard, selection, undo and confirmation, destructive actions, decoder writes, feedback and messages |
 | [`14-plan-canvas.md`](14-plan-canvas.md) | Layers, navigation, tools, selection and snapping, overlays, the accessible alternative with its role table, the 3D view |

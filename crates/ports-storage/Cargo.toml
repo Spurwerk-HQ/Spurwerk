@@ -16,4 +16,5 @@ kind = "port"
 workspace = true
 
 [dependencies]
+spwk-ports-platform.workspace = true
 thiserror.workspace = true

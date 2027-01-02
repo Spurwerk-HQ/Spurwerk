@@ -32,6 +32,10 @@ workspace-operate-description = Control trains, turnouts, routes and signals
 
 # Name of the menu bar for screen readers.
 menu-bar = Menu bar
+# Name of the help button when the reason for an unavailable command cannot fit in a tooltip.
+menu-explain = Show explanation
+# Name of the button that returns to the unavailable command in the open menu.
+menu-dismiss-explanation = Close explanation
 
 # Title of the first menu, with the commands for files and for the program itself.
 menu-file = File
@@ -75,6 +79,8 @@ command-full-screen = { $state ->
 
 # Title of the last menu, with the command that opens the user guide.
 menu-help = Help
+# Name of the menu that a secondary click on the plan or on the list of objects opens, for screen readers. What it holds depends on the selection and the tool.
+context-menu = Commands for this place
 
 # Command that opens the user guide in the web browser, and title of the dialog that says why it does not open.
 command-guide = User guide

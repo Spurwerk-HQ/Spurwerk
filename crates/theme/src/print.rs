@@ -1,13 +1,69 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! The print style: one value per token, which no theme changes (design system 17).
+//! Fixed document palettes and technical inks, independent of user themes (design system 17).
+
+use flieder_design::Mode;
+use flieder_design::Palette;
+use flieder_design::Rgb;
 
 use crate::colour::Colour;
 use crate::value::Typeface;
 use crate::value::Weight;
 
-/// The colours on paper (design system 17 §2).
+/// Inks for the words and furniture surrounding a technical plate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PrintPalette {
+    /// The full page background.
+    pub paper: Colour,
+    /// The title and section headings on the page.
+    pub heading: Colour,
+    /// Running text, labels and table cells.
+    pub ink: Colour,
+    /// Ink on a table header.
+    pub table_heading: Colour,
+    /// Surface behind the column headings.
+    pub table_header: Colour,
+    /// Horizontal divider between data rows.
+    pub divider: Colour,
+    mode: Mode,
+    /// Supporting text and pagination.
+    pub secondary: Colour,
+}
+
+impl PrintPalette {
+    /// Returns the background of a zero-based data row across all pages.
+    #[must_use]
+    pub fn row(self, index: usize) -> Colour {
+        let rgb = self.mode.document_table().row(index);
+        Colour::opaque(rgb.red, rgb.green, rgb.blue)
+    }
+
+    /// Resolves the edition without personal accents or platform overrides.
+    #[must_use]
+    pub fn new(mode: Mode) -> Self {
+        let palette = Palette::brand(mode);
+        let table = mode.document_table();
+        let colour = |rgb: Rgb| Colour::opaque(rgb.red, rgb.green, rgb.blue);
+        Self {
+            paper: if mode.is_dark() {
+                colour(palette.canvas)
+            } else {
+                PrintColour::Paper.colour()
+            },
+            heading: colour(mode.document_heading()),
+            table_heading: colour(table.heading),
+            table_header: colour(table.header),
+            divider: colour(table.divider),
+            mode,
+            ink: colour(palette.text),
+            secondary: colour(palette.secondary),
+        }
+    }
+}
+
+/// The technical inks on white (design system 17 §2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PrintColour {
     /// `print.paper`: the page.
@@ -65,9 +121,9 @@ impl PrintText {
     #[must_use]
     pub const fn points(self) -> f64 {
         match self {
-            Self::Title => 14.0,
-            Self::Heading => 12.0,
-            Self::Body | Self::TableHeading | Self::Number => 10.0,
+            Self::Title => 20.0,
+            Self::Heading => 16.0,
+            Self::Body | Self::TableHeading | Self::Number => 12.0,
             Self::Label => 8.0,
         }
     }
@@ -75,7 +131,10 @@ impl PrintText {
     /// The distance between two baselines as a multiple of the size.
     #[must_use]
     pub const fn line_height(self) -> f64 {
-        1.4
+        match self {
+            Self::Label => 1.4,
+            Self::Body | Self::TableHeading | Self::Number | Self::Heading | Self::Title => 1.5,
+        }
     }
 }
 
@@ -102,6 +161,27 @@ impl PrintLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_editions_meet_their_text_floor() {
+        for mode in Mode::ALL {
+            let palette = PrintPalette::new(mode);
+            for ink in [palette.heading, palette.ink, palette.secondary] {
+                assert!(
+                    ink.contrast_on(palette.paper) >= mode.text_minimum(),
+                    "{mode:?}"
+                );
+            }
+            assert!(palette.table_heading.contrast_on(palette.table_header) >= mode.text_minimum());
+            assert!(palette.ink.contrast_on(palette.row(1)) >= mode.text_minimum());
+            if !mode.is_dark() {
+                assert_eq!(palette.paper, PrintColour::Paper.colour());
+            }
+        }
+        let body = PrintText::Body;
+        assert!((body.points() - 12.0).abs() < f64::EPSILON);
+        assert!((body.points() * body.line_height() - 18.0).abs() < f64::EPSILON);
+    }
 
     #[test]
     fn text_is_readable_on_paper() {

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use spwk_document::api::Argument;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::PageFormat;
 use spwk_document::api::PixelDensity;
 use spwk_document::api::Text;
@@ -21,6 +22,7 @@ use spwk_document_builder::api::parts_list;
 use spwk_document_builder::api::plan_scales;
 use spwk_document_builder::api::track_plan;
 use spwk_document_layout::api::Layout;
+use spwk_document_layout::api::LayoutError;
 use spwk_document_layout::api::Wording;
 use spwk_document_layout::api::lay_out_in_own_language;
 use spwk_ports_interchange::api::ExportedContent;
@@ -45,6 +47,7 @@ pub(super) struct PrintJob {
     /// The tag of the language of the document.
     pub(super) language: String,
     pub(super) page: PageFormat,
+    pub(super) edition: Edition,
     pub(super) density: PixelDensity,
     pub(super) scale: Option<Scale>,
     /// How many pages the file can hold.
@@ -52,6 +55,7 @@ pub(super) struct PrintJob {
     pub(super) style: PlanStyle,
     /// Stands on the document in place of the title of the Project.
     pub(super) title: Option<String>,
+    pub(super) sheet_title: Option<String>,
     /// What stands for images that the Project does not describe.
     pub(super) descriptions: Descriptions,
 }
@@ -59,12 +63,16 @@ pub(super) struct PrintJob {
 impl PrintJob {
     /// `document` with what the user chose for every kind of content.
     fn finish(&self, mut document: Document) -> Document {
+        document.edition = self.edition;
         document.density = self.density;
         if let Some(title) = &self.title {
             document.title.clone_from(title);
         }
         if self.style.notes == PlanNotes::WithPictures {
             self.descriptions.describe(&mut document, &self.project);
+        }
+        if document.has_drawing_title() {
+            document.sheet_title.clone_from(&self.sheet_title);
         }
         document
     }
@@ -74,7 +82,7 @@ impl PartialEq for PrintJob {
     /// The same state of the Project, of the prices and of the opened list is the same object.
     fn eq(&self, other: &Self) -> bool {
         let choices = |one: &Self| {
-            let paper = (one.page, one.density, one.pages);
+            let paper = (one.page, one.edition, one.density, one.pages);
             (one.content, paper, one.scale, one.style)
         };
         let list = |one: &Self| one.listed.as_ref().map(Arc::as_ptr);
@@ -83,6 +91,7 @@ impl PartialEq for PrintJob {
             && Arc::ptr_eq(&self.prices, &other.prices)
             && choices(self) == choices(other)
             && self.title == other.title
+            && self.sheet_title == other.sheet_title
             && self.language == other.language
             && self.descriptions == other.descriptions
     }
@@ -96,8 +105,8 @@ pub(super) struct Printed {
     pub(super) document: Option<Arc<Document>>,
     /// The scales in which the plan can be drawn on its paper.
     pub(super) scales: Vec<PlanScale>,
-    /// The pages, or `None` if the plan is larger than its paper.
-    pub(super) layout: Option<Layout>,
+    /// The pages or the reason why the document cannot be laid out.
+    pub(super) layout: Result<Layout, LayoutError>,
 }
 
 impl Printed {
@@ -134,9 +143,8 @@ impl Printed {
             }
         };
         let document = document.map(|document| job.finish(document));
-        let layout = document.as_ref();
-        let layout = layout.map(|one| lay_out_in_own_language(one, context.languages));
-        let layout = layout.and_then(Result::ok);
+        let layout = document.as_ref().ok_or(LayoutError::FigureTooLarge);
+        let layout = layout.and_then(|one| lay_out_in_own_language(one, context.languages));
         Self {
             job,
             document: document.map(Arc::new),

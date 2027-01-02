@@ -106,8 +106,7 @@ fn the_keyboard_alone_attaches_and_describes_a_photo() {
     window.enter_on("attachments-attach");
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        assert_eq!(question.purpose, FilePurpose::Open);
-        assert_eq!(question.kind.extensions, Vec::<&str>::new());
+        assert!(matches!(&question.purpose, FilePurpose::Open(kind) if kind.extensions.is_empty()));
     });
     window.harness.run();
     let asked = window.files.requests().pop().unwrap();
@@ -163,9 +162,9 @@ fn a_file_is_exported_with_its_title_and_removed() {
     window.enter_on("attachments-export");
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        let suggested_name = "Wiring".to_owned();
-        assert_eq!(question.purpose, FilePurpose::Save { suggested_name });
-        assert_eq!(question.kind.extensions, ["txt"]);
+        let is_text = matches!(&question.purpose, FilePurpose::Save { kind, suggested_name }
+            if kind.extensions == ["txt"] && suggested_name == "Wiring");
+        assert!(is_text, "{question:?}");
     });
     window.harness.run();
     let asked = window.files.requests().pop().unwrap();

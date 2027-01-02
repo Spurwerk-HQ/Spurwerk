@@ -59,7 +59,7 @@ impl Player {
         spwk_ui_canvas::api::install(state);
         let info = state.adapter.get_info();
         let kit = Kit::new(spwk_theme::api::dark()?, Platform::Windows);
-        kit.install(&creation.egui_ctx);
+        kit.install(&creation.egui_ctx, &[]);
         let project = layout::large().map_err(|error| error.to_string())?;
         Ok(Self {
             kit,

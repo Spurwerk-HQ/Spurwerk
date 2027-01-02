@@ -70,8 +70,19 @@ const fn range_of(token: LengthToken) -> Option<Range> {
         | L::SizePanelCell
         | L::SizeHandle
         | L::SizeIconSmall
+        | L::StrokeHover
         | L::StrokeContrastBorder => Some(Range::OTHER),
         L::RadiusControl | L::RadiusNone => None,
+    }
+}
+
+/// The token whose default the limits of `token` are multiples of: that of a similar line for one that
+/// the default theme does not draw.
+fn yardstick(token: LengthToken) -> LengthToken {
+    if token == L::StrokeHover {
+        L::StrokeContrastBorder
+    } else {
+        token
     }
 }
 
@@ -79,7 +90,8 @@ const fn range_of(token: LengthToken) -> Option<Range> {
 pub(crate) fn unfit_length(theme: &Theme, default: &Theme) -> Option<LengthToken> {
     let is_unfit = |token: &LengthToken| {
         let range = range_of(*token);
-        range.is_some_and(|range| !range.holds(theme.length(*token), default.length(*token)))
+        let default = default.length(yardstick(*token));
+        range.is_some_and(|range| !range.holds(theme.length(*token), default))
     };
     LengthToken::ALL.iter().copied().find(is_unfit)
 }

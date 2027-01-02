@@ -12,6 +12,8 @@ use eframe::egui::Vec2;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::HasPopup;
 use eframe::egui::accesskit::Role;
+use flieder_egui::ControlLayout;
+use flieder_egui::design::ControlRole;
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 use spwk_theme::api::ColourToken;
@@ -21,6 +23,7 @@ use crate::container::Container;
 use crate::floating_list;
 use crate::floating_list::PressedOutside;
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::mark;
@@ -45,7 +48,7 @@ struct OpenMenu {
 impl MenuButton<'_> {
     /// Adds the button to `ui` and returns the command that the user chose.
     pub(crate) fn show(self, ui: &mut Ui, kit: &Kit) -> Option<CommandId> {
-        let size = Vec2::splat(kit.length(LengthToken::SizeControl));
+        let size = Vec2::splat(kit.length(LengthToken::SizeTargetMin));
         let (_, rect) = ui.allocate_space(size);
         let button = ui.interact(rect, self.id, Sense::click());
         let open = opened(ui, &button, state::take(ui, self.id));
@@ -83,13 +86,16 @@ impl MenuButton<'_> {
         let name = &self.menu.title;
         button.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), name));
         popup::expose(ui, button, HasPopup::Menu, is_open);
-        if is_open || button.hovered() {
+        let layout = ControlLayout::new(ui, ControlRole::Toolbar);
+        let surface = layout.surface(button.rect);
+        if is_open || kit.shows_hover(button) {
             let fill = kit.colour(ColourToken::SurfaceHover);
-            ui.painter().rect_filled(button.rect, 0.0, fill);
+            ui.painter().rect_filled(surface, 0.0, fill);
+            hover::paint_outline(ui, kit, surface);
         }
         let colour = kit.colour(ColourToken::TextPrimary);
         mark::paint(ui.painter(), kit, button.rect, Mark::More, colour);
-        if button.has_focus() && focus::is_visible(ui) {
+        if kit.shows_focus(ui, button) {
             focus::paint_ring(ui, kit, button.rect);
         }
     }

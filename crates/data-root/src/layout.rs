@@ -18,7 +18,7 @@ use crate::toml_file;
 
 /// The version of the layout that this program writes.
 const SCHEMA: u32 = 1;
-const VERSION_FILE: &str = "data-root.toml";
+pub(crate) const VERSION_FILE: &str = "data-root.toml";
 /// How the temporary files begin that a save of the version file can leave after a crash.
 const VERSION_FILE_REMAINS: &str = "data-root.toml.";
 const VERSION_FILE_LIMIT: ByteLimit = ByteLimit::new(4096);
@@ -51,7 +51,9 @@ pub enum Section {
 }
 
 impl Section {
-    pub(crate) const fn folder_name(self) -> &'static str {
+    /// The name of the part, which never changes and is also that of its folder.
+    #[must_use]
+    pub const fn folder_name(self) -> &'static str {
         match self {
             Self::Settings => "settings",
             Self::Logs => "logs",
@@ -91,6 +93,14 @@ enum Level {
 /// Finds out what `root` is, without changing it.
 pub(crate) fn inspect(root: &FileLocation) -> Result<Content, DataRootError> {
     inspect_level(root, Level::Root)
+}
+
+/// Finds out what `folder` is, which lies where a pre-release has its data; a link is foreign.
+pub(crate) fn inspect_pre_release(folder: &FileLocation) -> Result<Content, DataRootError> {
+    if folder.as_path().is_symlink() {
+        return Ok(Content::Foreign);
+    }
+    inspect_level(folder, Level::PreRelease)
 }
 
 fn inspect_level(folder: &FileLocation, level: Level) -> Result<Content, DataRootError> {
@@ -176,6 +186,14 @@ fn check_version(content: &[u8]) -> Result<(), Problem> {
         Err(Problem::Newer)
     } else {
         Ok(())
+    }
+}
+
+/// Takes the mark of a data root from `folder`, if it has one.
+pub(crate) fn remove_version_file(folder: &FileLocation) -> Result<(), DataRootError> {
+    match fs::remove_file(folder.join(VERSION_FILE).as_path()) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(DataRootError::new(folder, error)),
+        _ => Ok(()),
     }
 }
 

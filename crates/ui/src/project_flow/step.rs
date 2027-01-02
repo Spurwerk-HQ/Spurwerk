@@ -11,6 +11,7 @@ use spwk_shared_kernel::api::ObjectId;
 
 use super::ArticleObstacle;
 use super::attachments::AttachmentCopy;
+use crate::api::Ending;
 use crate::attachment_dialog::AttachmentDialog;
 use crate::attachment_form::AttachmentForm;
 use crate::data_set_dialog::DataSetDialog;
@@ -34,8 +35,8 @@ use crate::version_dialog::VersionSubject;
 pub(super) enum Next {
     /// Closes the shown one.
     Close,
-    /// Closes all of them with the window.
-    Quit,
+    /// Closes all of them with the window, for what comes after it.
+    Quit(Ending),
 }
 
 /// What a file is chosen for.
@@ -69,7 +70,7 @@ pub(super) enum Step {
     /// Asks what happens with unsaved changes.
     Asking(Next),
     /// Asks what happens with unsaved changes of the Collection before the program ends.
-    AskingCollection,
+    AskingCollection(Ending),
     Choosing(Goal),
     /// Lets the user choose an earlier version.
     Listing(VersionDialog),
@@ -104,7 +105,7 @@ pub(super) enum Step {
     Opening,
     Saving(Next),
     /// Waits for the Collection to be written before the program ends.
-    SavingCollection,
+    SavingCollection(Ending),
 }
 
 /// Vehicles on their way into the Collection.

@@ -29,7 +29,16 @@ collection-versions-hint = Eine Version tritt an die Stelle des ganzen Bestands.
 
 collection-read-only-title = Bestand kann nicht geändert werden
 collection-unreachable = Spurwerk kann die Datei des Bestands nicht lesen und ersetzt sie nicht. Prüfe deinen Zugriff auf den Ordner deiner Daten und starte Spurwerk neu.
-collection-damaged = Die Datei des Bestands ist beschädigt. Spurwerk ersetzt sie nicht. Verschiebe collection.zip aus dem Ordner deiner Daten und starte Spurwerk neu. Dann kannst du eine frühere Version wiederherstellen.
+collection-damaged-with-versions = Die Datei des Bestands ist beschädigt. Spurwerk kann die neueste lesbare Version wiederherstellen; die letzte wurde { $age } gesichert. Die beschädigte Datei wird nicht gelöscht, sie bleibt unter anderem Namen im Ordner deiner Daten.
+collection-damaged-without-versions = Die Datei des Bestands ist beschädigt, und Spurwerk hat keine frühere Version davon. Du kannst mit einem leeren Bestand beginnen. Die beschädigte Datei wird nicht gelöscht, sie bleibt unter anderem Namen im Ordner deiner Daten.
+collection-recover = Neueste Version wiederherstellen
+collection-recover-empty = Mit leerem Bestand beginnen
+collection-recovered = Der Bestand ist wieder so, wie er { $age } gesichert wurde.
+collection-recovered-empty = Der Bestand ist jetzt leer. Die beschädigte Datei liegt noch im Ordner deiner Daten.
+collection-not-recovered-title = Bestand nicht wiederhergestellt
+collection-recover-no-space = Der Platz reicht nicht, um die beschädigte Datei neben einer neuen zu behalten. Schaffe Platz und versuche es noch einmal.
+collection-recover-denied = Die Datei des Bestands oder ihr Ordner ist geschützt. Erlaube Spurwerk, dort zu schreiben, und versuche es noch einmal.
+collection-recover-not-written = Die Datei des Bestands kann nicht ersetzt werden. Prüfe, ob der Ordner deiner Daten erreichbar ist, und versuche es noch einmal.
 collection-other-version = Eine andere Version von Spurwerk hat den Bestand gespeichert, und diese ersetzt ihn nicht. Nutze die neueste Version von Spurwerk, um ihn zu ändern.
 
 collection-not-saved-title = Bestand nicht gespeichert

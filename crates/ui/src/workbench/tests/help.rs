@@ -154,6 +154,7 @@ fn f1_opens_the_place_for_the_dialog() {
         ("command-data-sets", GuideTopic::Imports),
         ("command-versions", GuideTopic::Versions),
         ("command-project-settings", GuideTopic::ProjectSettings),
+        ("command-packs", GuideTopic::Packs),
     ] {
         let mut window = Start::default().open();
         let (menu, command) = (window.text("menu-file"), window.text(command));
@@ -163,4 +164,44 @@ fn f1_opens_the_place_for_the_dialog() {
         window.press(Modifiers::NONE, Key::F1);
         assert_eq!(opened(&window), [guide(topic, "en-GB")], "{command}");
     }
+}
+
+#[test]
+fn the_menu_explanation_takes_f1_before_the_guide() {
+    let mut window = Start {
+        project: plan::two_straights(),
+        look: Some(PlatformLook {
+            text_scale: spwk_ports_platform::api::TextScale::new(3.0),
+            ..PlatformLook::default()
+        }),
+        size: smallest(2.0),
+        ..Start::default()
+    }
+    .open();
+    window.press(Modifiers::COMMAND, Key::A);
+    window.go_to_item("Track", "Easement…");
+    let item = window
+        .harness
+        .get_by_role_and_label(Role::MenuItem, "Easement…");
+    assert!(item.accesskit_node().is_disabled());
+    let explanation = item.accesskit_node().description();
+    let helps = window
+        .harness
+        .query_all_by_role_and_label(Role::Button, "Show explanation");
+    assert!(
+        helps
+            .into_iter()
+            .any(|button| button.accesskit_node().description().as_deref() == Some("Easement…")),
+        "{explanation:?}"
+    );
+    window.press(Modifiers::NONE, Key::F1);
+    assert_eq!(opened(&window), []);
+    assert!(
+        window
+            .harness
+            .get_by_role_and_label(Role::ScrollView, "Easement…")
+            .is_focused()
+    );
+    window.press(Modifiers::NONE, Key::Escape);
+    assert_eq!(window.focused().as_deref(), Some("Easement…"));
 }

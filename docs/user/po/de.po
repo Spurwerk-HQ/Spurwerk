@@ -59,6 +59,14 @@ msgstr "Deine Fahrzeuge"
 msgid "Languages"
 msgstr "Sprachen"
 
+#: src/SUMMARY.md src/themes.md
+msgid "Create a theme"
+msgstr "Ein Theme erstellen"
+
+#: src/SUMMARY.md src/translations.md
+msgid "Add a language"
+msgstr "Eine Sprache hinzufügen"
+
 #: src/SUMMARY.md src/accessibility.md
 msgid "Accessibility"
 msgstr "Barrierefreiheit"
@@ -78,6 +86,18 @@ msgstr "Dies ist eine frühe Version. Du kannst die Gleise einer Anlage planen, 
 #: src/index.md
 msgid "This guide comes with the program and works without an internet connection. Spurwerk sends nothing over the network, and neither does the guide."
 msgstr "Dieses Handbuch wird mit dem Programm geliefert und funktioniert ohne Internetverbindung. Spurwerk sendet nichts über das Netz, und das Handbuch auch nicht."
+
+#: src/index.md
+msgid "Open _Appearance_ to choose colours for this page. _System_ follows your browser on screen. Under _Print colours_, _Light_ starts each page on white paper. You can also choose _Dark_, _Dark high contrast_ or _Light high contrast_. The screen colours stay the same. For a dark PDF, choose _Dark_ before saving."
+msgstr "Öffne *Darstellung*, um die Farben für diese Seite zu wählen. *System* folgt am Bildschirm deinem Browser. Unter *Druckfarben* ist *Hell* für weißes Papier voreingestellt. Du kannst auch *Dunkel*, *Dunkel mit hohem Kontrast* oder *Hell mit hohem Kontrast* wählen. Die Bildschirmfarben bleiben dabei gleich. Wähle für eine dunkle PDF vor dem Speichern *Dunkel*."
+
+#: src/index.md
+msgid "Use Tab to move between groups and the arrow keys to change a choice. Without confirmed touch, _Automatic_ uses _Comfortable_. With touch it uses _Touch_. On mixed devices you can choose _Compact_ or _Comfortable_ under _Control size_. Under _Page layout_, _A4 portrait_ is selected by default. Choose _A4 landscape_ for wide tables. These settings work without JavaScript. Check the orientation in print preview."
+msgstr "Wechsle mit der Tabulatortaste zwischen den Gruppen und ändere die Auswahl mit den Pfeiltasten. Ohne erkannte Touch-Eingabe gilt *Automatisch · Komfortabel*, bei Touch *Automatisch · Touch*. Bei gemischter Eingabe kannst du unter *Bediengröße* auch *Kompakt* oder *Komfortabel* wählen. Unter *Seitenformat* ist *A4 Hochformat* voreingestellt. Wähle für breite Tabellen *A4 Querformat*. Diese Einstellungen funktionieren ohne JavaScript. Prüfe die Ausrichtung in der Druckvorschau."
+
+#: src/index.md
+msgid "The choices above apply only to the open page. You can also [set the control size in Spurwerk](languages.md#control-size)."
+msgstr "Die Auswahl oben gilt nur für die geöffnete Seite. Du kannst auch [die Größe der Bedienelemente in Spurwerk ändern](languages.md#control-size)."
 
 #: src/index.md
 msgid "You want to"
@@ -232,8 +252,8 @@ msgid "To update Spurwerk, open the installer of the newer version. Your data st
 msgstr "Zum Aktualisieren öffnest du das Installationsprogramm der neueren Version. Deine Daten bleiben, wie sie sind. Eine ältere Version ersetzt keine neuere."
 
 #: src/install.md
-msgid "To remove Spurwerk, use Windows' list of installed apps. Your data stays in the [data folder](data.md#where)."
-msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Deine Daten bleiben im [Datenordner](data.md#where)."
+msgid "To remove Spurwerk, use Windows' list of installed apps. Spurwerk then asks which data it deletes and offers a backup first, as [Delete your data](data.md#remove) describes. If you choose _Cancel_ there, Spurwerk is removed and your data stays."
+msgstr "Zum Entfernen verwendest du die Liste der installierten Apps von Windows. Spurwerk fragt dann, welche Daten es löscht, und bietet vorher eine Sicherung an, wie [Deine Daten löschen](data.md#remove) beschreibt. Wählst du dort _Abbrechen_, wird Spurwerk entfernt, und deine Daten bleiben."
 
 #: src/install.md
 msgid "A pre-release installs beside a release, with a folder and an entry in the Start menu of its own. If both are installed, `spurwerk` in a terminal starts the one you installed last."
@@ -256,8 +276,8 @@ msgid "In a terminal in the folder with the installer:"
 msgstr "In einem Terminal im Ordner mit dem Installationsprogramm:"
 
 #: src/install.md
-msgid "With `/x` instead of `/i`, the same command removes Spurwerk."
-msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk."
+msgid "With `/x` instead of `/i`, the same command removes Spurwerk **and deletes your data** without a question. To keep the data, add `SPURWERK_KEEP_DATA=1`. Data folders that you chose with `--data-root` or `SPWK_DATA_ROOT` always stay. If Spurwerk cannot delete the data, for example because a program uses it, nothing is removed and the command ends with an error."
+msgstr "Mit `/x` statt `/i` entfernt derselbe Befehl Spurwerk **und löscht deine Daten** ohne Rückfrage. Sollen die Daten bleiben, ergänze `SPURWERK_KEEP_DATA=1`. Datenordner, die du mit `--data-root` oder `SPWK_DATA_ROOT` gewählt hast, bleiben immer. Kann Spurwerk die Daten nicht löschen, etwa weil ein Programm sie benutzt, wird nichts entfernt, und der Befehl endet mit einem Fehler."
 
 #: src/install.md
 msgid "Use the portable version on Windows"
@@ -688,6 +708,14 @@ msgid "The main window has a menu bar at the top, a tab for each workspace below
 msgstr "Das Hauptfenster hat oben eine Menüleiste, darunter für jeden Arbeitsbereich einen Tab und im übrigen Fenster die Panels des aktuellen Arbeitsbereichs. Unter macOS stehen die Menüs in der Menüleiste des Bildschirms."
 
 #: src/workbench.md
+msgid "On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Open a context menu with a secondary click or Shift+F10. Scroll with the wheel or press End to reach the last command. To find out why a command is grey, use the arrow keys to reach it or rest the pointer on it. If the explanation does not fit in the tooltip, press F1 or use the help button. Scroll through the explanation and press Escape to return to the same command."
+msgstr "Unter Windows und Linux erreichst du die Menüleiste mit Tab, F10 oder der linken Alt-Taste. Ein Kontextmenü öffnest du mit einem Rechtsklick oder mit Umschalt+F10. Mit dem Mausrad oder der Ende-Taste erreichst du den letzten Befehl. Um zu erfahren, warum ein Befehl grau ist, gehe mit den Pfeiltasten zu ihm oder lass den Zeiger darauf ruhen. Passt die Erklärung nicht in den Hinweis, drücke F1 oder nutze die Hilfeschaltfläche. Scrolle durch die Erklärung und drücke Esc, um zum selben Befehl zurückzukehren."
+
+#: src/workbench.md
+msgid "In standard drop-down lists, press Down on the last option to reach the first. Press Up on the first option to reach the last. To dismiss the list without choosing an option, press Escape or click and release outside it."
+msgstr "In normalen Auswahllisten springst du mit der Pfeiltaste nach unten vom letzten zum ersten Eintrag. Mit der Pfeiltaste nach oben kommst du vom ersten zum letzten Eintrag. Mit Esc oder einem vollständigen Klick außerhalb der Liste schließt du sie ohne Auswahl."
+
+#: src/workbench.md
 msgid "Workspaces"
 msgstr "Arbeitsbereiche"
 
@@ -776,8 +804,8 @@ msgid "Arrange the panels"
 msgstr "Die Panels anordnen"
 
 #: src/workbench.md
-msgid "Every panel has a header with its title and a button for its menu."
-msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü."
+msgid "Every panel has a header with its title and a button for its menu. If a workspace or panel tab shows a short title or just its icon, rest the pointer on it to read the full title."
+msgstr "Jedes Panel hat einen Kopf mit seinem Titel und einer Schaltfläche für sein Menü. Zeigt ein Reiter eines Arbeitsbereichs oder Panels nur einen kurzen Titel oder sein Symbol, halte den Mauszeiger darauf, um den vollständigen Titel zu lesen."
 
 #: src/workbench.md
 msgid "**Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go."
@@ -832,12 +860,16 @@ msgid "Open the settings with _File > Settings_. On Linux, they are called _Pref
 msgstr "Öffne die Einstellungen mit _Datei > Einstellungen_."
 
 #: src/workbench.md
-msgid "Choose the tab _Shortcuts_."
-msgstr "Wähle den Tab _Tastenkürzel_."
+msgid "Choose the page _Shortcuts_. The commands stand there as in the menus."
+msgstr "Wähle die Seite *Tastenkürzel*. Die Befehle stehen dort wie in den Menüs."
 
 #: src/workbench.md
-msgid "Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it."
-msgstr "Wähle einen Befehl und drücke seine neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
+msgid "Search for a command by its name, or for keys to see what they do."
+msgstr "Suche einen Befehl nach seinem Namen oder nach Tasten, um zu sehen, was sie tun."
+
+#: src/workbench.md
+msgid "Choose the command and press its new keys. Delete removes a shortcut, Esc keeps it."
+msgstr "Wähle den Befehl und drücke die neuen Tasten. Entf entfernt ein Tastenkürzel, Esc behält es."
 
 #: src/workbench.md
 msgid "Spurwerk refuses keys that another command, the system or the emergency stop needs. _Restore all shortcuts_ brings the original ones back."
@@ -1226,6 +1258,10 @@ msgstr "**Eine Testversion hat die Datei gespeichert:** Solche Versionen, deren 
 #: src/plan.md
 msgid "The panel _Track plan_ in the workspace _Plan_ shows your layout from above. You can lay track of the makers from the Catalogue, and draw track that belongs to no maker."
 msgstr "Das Panel _Gleisplan_ im Arbeitsbereich _Planen_ zeigt deine Anlage von oben. Du kannst Gleise der Hersteller aus dem Katalog verlegen und Gleise zeichnen, die zu keinem Hersteller gehören."
+
+#: src/plan.md
+msgid "The line below the plan names the tool that you use and says what the mouse does with it. _Done_ puts the tool away and takes you back to selecting."
+msgstr "Die Zeile unter dem Plan nennt das Werkzeug, das du benutzt, und sagt, was die Maus damit tut. _Fertig_ legt das Werkzeug weg und bringt dich zurück zum Auswählen."
 
 #: src/plan.md
 msgid "Move around"
@@ -1712,6 +1748,10 @@ msgid "A coloured outline shows what is selected."
 msgstr "Ein farbiger Umriss zeigt, was ausgewählt ist."
 
 #: src/plan.md
+msgid "A right click on the plan or in the panel _Objects_ opens a menu with the commands for what lies under the pointer. On a touchscreen, press and hold. With the keyboard, press the Menu key or Shift+F10. While you draw, measure or place a piece, the menu holds other tools and the way back to _Select and move_."
+msgstr "Ein Rechtsklick auf den Plan oder im Panel _Objekte_ öffnet ein Menü mit den Befehlen für das, was unter dem Zeiger liegt. Auf einem Touchscreen tippst und hältst du. Mit der Tastatur drückst du die Menütaste oder Umschalt+F10. Während du zeichnest, misst oder ein Stück setzt, enthält das Menü andere Werkzeuge und den Weg zurück zu _Auswählen und verschieben_."
+
+#: src/plan.md
 msgid "The panel _Objects_ lists every piece of track and every drawing object in a table and shares the selection with the plan. Where rails are insulated, the column _Insulation_ says which. Click the title of a column to sort by it, and click it again to turn the order round. To jump to an object, type the beginning of its name. If the plan has several layers, choose one at _Layer_ to list only its objects, even while the layer is hidden."
 msgstr "Das Panel _Objekte_ führt jedes Gleisstück und jedes Zeichenobjekt in einer Tabelle auf und teilt sich die Auswahl mit dem Plan. Wo Schienen isoliert sind, sagt die Spalte _Isolierung_, welche. Klicke auf den Titel einer Spalte, um nach ihr zu sortieren, und noch einmal, um die Reihenfolge umzudrehen. Um zu einem Objekt zu springen, tippe den Anfang seines Namens. Hat der Plan mehrere Ebenen, wählst du bei _Ebene_ eine aus, um nur ihre Objekte aufzulisten, auch wenn die Ebene ausgeblendet ist."
 
@@ -1950,6 +1990,14 @@ msgstr "Die Auswahl löschen"
 #: src/plan.md
 msgid "Go to the panel _Inspector_"
 msgstr "Zum Panel _Eigenschaften_ gehen"
+
+#: src/plan.md
+msgid "Menu key or Shift+F10"
+msgstr "Menütaste oder Umschalt+F10"
+
+#: src/plan.md
+msgid "Open the menu for the selection"
+msgstr "Das Menü für die Auswahl öffnen"
 
 #: src/plan.md
 msgid "Select nothing"
@@ -2384,6 +2432,10 @@ msgid "Paper and scale"
 msgstr "Papier und Maßstab"
 
 #: src/export.md
+msgid "For PDF, SVG and PNG, _Document colours_ sets the colours of the preview and the file. The default is _Dark (screen)_. Choose _Light (paper)_ for printing. Both have a high contrast option. The track plan keeps its white background and scale in every edition."
+msgstr "Bei PDF, SVG und PNG legst du unter _Dokumentfarben_ die Farben der Vorschau und der Datei fest. Voreingestellt ist _Dunkel (Bildschirm)_. Wähle zum Drucken _Hell (Papier)_. Beide Varianten gibt es auch mit hohem Kontrast. Der Gleisplan behält in jeder Ausgabe seinen weißen Hintergrund und seinen Maßstab."
+
+#: src/export.md
 msgid "Choose the size and the orientation of the paper. For the track plan, _Scale_ starts with the largest scale in which the whole plan fits on one page. The plan shows all visible layers, its dimensions, the grid and a legend. If several layers are visible, each has a number, on the plan and in the legend, so that you can tell them apart without colour."
 msgstr "Wähle Größe und Ausrichtung des Papiers. Beim Gleisplan steht unter _Maßstab_ zuerst der größte, in dem der ganze Plan auf eine Seite passt. Der Plan zeigt alle sichtbaren Ebenen, seine Maße, das Raster und eine Legende. Sind mehrere Ebenen sichtbar, hat jede eine Nummer, im Plan und in der Legende, damit du sie auch ohne Farbe unterscheiden kannst."
 
@@ -2420,8 +2472,8 @@ msgid "Lines, shapes and texts that you drew on the plan are part of it. Texts k
 msgstr "Linien, Formen und Texte, die du im Plan gezeichnet hast, gehören dazu. Texte behalten ihre maßstäbliche Größe, werden aber nie zu klein zum Lesen. Ein PDF gibt jeder Notiz eine Nummer im Plan und nennt darunter die Texte der Notizen, gefolgt von den Bildern, die du angehängt hast. Wenn du die Bilder nicht willst, schalte _Bilder der Notizen_ aus. SVG und PNG haben nur eine Seite und lassen die Notizen weg."
 
 #: src/export.md
-msgid "Switch _Layers in their colours_ off for a printer without colour. All track is black then."
-msgstr "Schalte _Ebenen in ihren Farben_ für einen Drucker ohne Farbe aus. Dann ist alles Gleis schwarz."
+msgid "For a black and white proof, choose _Light with high contrast_ and switch _Layers in their colours_ off. All track then appears in black. For a PDF, also switch _Images of the notes_ off."
+msgstr "Wähle für einen Schwarz-Weiß-Probedruck _Hell mit hohem Kontrast_ und schalte _Ebenen in ihren Farben_ aus. Dann erscheinen alle Gleise in Schwarz. Schalte bei einer PDF auch _Bilder der Notizen_ aus."
 
 #: src/export.md
 msgid "The track for other programs"
@@ -2442,6 +2494,10 @@ msgstr "Der Titel"
 #: src/export.md
 msgid "A PDF needs a title, because screen readers read it first. If your Project has none yet, the dialog asks for it, and the Project keeps it. You can change it later under _File_ › _Project settings…_."
 msgstr "Ein PDF braucht einen Titel, weil Screenreader ihn zuerst vorlesen. Hat dein Projekt noch keinen, fragt der Dialog danach, und das Projekt behält ihn. Du kannst ihn später unter _Datei_ › _Projekteinstellungen …_ ändern."
+
+#: src/export.md
+msgid "If the title above a track plan needs more than one line, enter a _Short sheet title_. The preview shows the new title. The file keeps the full Project name in its metadata. The short title applies only to this export. The scale stays the same."
+msgstr "Passt der Titel über einem Gleisplan nicht in eine Zeile, gib unter _Kurzer Blatttitel_ einen kürzeren Namen ein. Die Vorschau zeigt den neuen Titel. In den Metadaten der Datei steht weiterhin der vollständige Projektname. Der kurze Titel gilt nur für diesen Export. Der Maßstab bleibt gleich."
 
 #: src/export.md
 msgid "Images and language"
@@ -2580,12 +2636,12 @@ msgid "If the Collection cannot be changed"
 msgstr "Wenn sich der Bestand nicht ändern lässt"
 
 #: src/collection.md
-msgid "Spurwerk never replaces a file of the Collection that it cannot read. It says so after the start, and you cannot change the Collection until the cause is gone."
-msgstr "Spurwerk ersetzt nie eine Datei des Bestands, die es nicht lesen kann. Es sagt dir das nach dem Start, und du kannst den Bestand nicht ändern, bis die Ursache behoben ist."
+msgid "Spurwerk never replaces a file of the Collection on its own if it cannot read it. It says so after the start, and you cannot change the Collection until the cause is gone."
+msgstr "Spurwerk ersetzt eine Datei des Bestands nie von sich aus, wenn es sie nicht lesen kann. Es sagt das nach dem Start, und du kannst den Bestand nicht ändern, bis die Ursache behoben ist."
 
 #: src/collection.md
-msgid "**The file is damaged:** quit Spurwerk and move the file `collection.zip` out of the folder `collection` in your [data folder](data.md#where). After the next start the Collection is empty, and you can restore an earlier version."
-msgstr "**Die Datei ist beschädigt:** Beende Spurwerk und verschiebe die Datei `collection.zip` aus dem Ordner `collection` in deinem [Datenordner](data.md#where). Nach dem nächsten Start ist der Bestand leer, und du kannst eine frühere Version wiederherstellen."
+msgid "**The file is damaged:** choose _Restore newest version_ in the message or in the panel _Rolling stock_. If Spurwerk has no earlier version, the button is _Begin with an empty Collection_. The damaged file is not deleted: it stays as `collection.unused.zip` in the folder `collection` of your [data folder](data.md#where), and another one later gets a number."
+msgstr "**Die Datei ist beschädigt:** Wähle _Neueste Version wiederherstellen_ in der Meldung oder im Panel _Fahrzeuge_. Hat Spurwerk keine frühere Version, heißt der Knopf _Mit leerem Bestand beginnen_. Die beschädigte Datei wird nicht gelöscht: Sie bleibt als `collection.unused.zip` im Ordner `collection` deines [Datenordners](data.md#where), und eine weitere bekommt später eine Nummer."
 
 #: src/collection.md
 msgid "**Another version of Spurwerk saved the file:** use the newest version of Spurwerk."
@@ -2596,12 +2652,12 @@ msgid "**The file cannot be reached:** check that you may read and write in the 
 msgstr "**Die Datei ist nicht erreichbar:** Prüfe, ob du im Datenordner lesen und schreiben darfst, und starte Spurwerk neu."
 
 #: src/languages.md
-msgid "Choose language, theme and scale"
-msgstr "Sprache, Theme und Skalierung wählen"
+msgid "Choose language, theme, scale and control size"
+msgstr "Sprache, Theme, Skalierung und Größe der Bedienelemente wählen"
 
 #: src/languages.md
-msgid "On the tab _General_, choose the language, the theme or the scale."
-msgstr "Wähle auf dem Tab _Allgemein_ die Sprache, das Theme oder die Skalierung."
+msgid "Choose the language on the page _General_. On the page _Appearance_, choose the theme, scale or control size."
+msgstr "Wähle die Sprache auf der Seite *Allgemein*. Auf der Seite *Aussehen* wählst du das Theme, die Skalierung oder die Größe der Bedienelemente."
 
 #: src/languages.md
 msgid "A change takes effect at once and is kept for the next start."
@@ -2612,36 +2668,284 @@ msgid "**Language:** English and German come with the program. Every language is
 msgstr "**Sprache:** Englisch und Deutsch werden mit dem Programm geliefert. Jede Sprache steht in ihrer eigenen Schreibweise in der Liste, mit dem Anteil der Texte, die sie enthält. Ein fehlender Text erscheint auf Englisch."
 
 #: src/languages.md
-msgid "**Theme:** the colours of the program."
-msgstr "**Theme:** die Farben des Programms."
+msgid "**Follow the look of the system** is on by default. When your system reports a preference for light or dark, you can choose a _Light theme_ and a _Dark theme_. With no preference, Spurwerk uses the setting under _Theme_, initially _Dark_. A system request for high contrast takes priority. On Windows, Spurwerk also uses the colours of the system contrast theme. If a safety symbol is hard to see even with the alternative colour, Spurwerk adds a contrasting background just behind it."
+msgstr "**Dem Aussehen des Systems folgen** ist zunächst eingeschaltet. Meldet dein System eine Vorliebe für Hell oder Dunkel, kannst du ein *Helles Theme* und ein *Dunkles Theme* wählen. Ohne diese Angabe gilt die Auswahl unter *Theme*, zunächst *Dunkel*. Fordert das System hohen Kontrast an, hat das Vorrang. Unter Windows übernimmt Spurwerk auch die Farben des Kontrastdesigns. Ist ein Sicherheitssymbol auch mit der Ersatzfarbe schwer zu erkennen, hinterlegt Spurwerk nur dieses Symbol mit einer kontrastreichen Fläche."
 
 #: src/languages.md
-msgid "**Scale:** the size of everything in the window, from 80 % to 200 %."
-msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %."
+msgid "**Theme** sets a fixed palette when you switch off _Follow the look of the system_. Choose _Dark_, _Light_, _Dimmed_, _High contrast dark_ or _High contrast light_. Spurwerk keeps your choice even if the system changes its contrast setting. The primary button is lime in Dark and violet in Light and both high contrast themes. Moving focus keeps the button width steady. Dimmed and personal themes keep their own colours. With system contrast enabled, the pointer highlights the whole check box including its label."
+msgstr "**Theme** legt die Farben fest, wenn du *Dem Aussehen des Systems folgen* ausschaltest. Wähle *Dunkel*, *Hell*, *Gedimmt*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell*. Spurwerk behält deine Auswahl auch dann bei, wenn sich die Kontrasteinstellung des Systems ändert. Die Schaltfläche für die Hauptaktion ist in Dunkel limettengrün und in Hell sowie in beiden Kontrastdesigns violett. Beim Fokuswechsel bleibt die Breite der Schaltfläche gleich. Gedimmt und persönliche Themes behalten ihre eigenen Farben. Bei aktivem Systemkontrast hebt der Mauszeiger das gesamte Kontrollkästchen samt Beschriftung hervor."
 
 #: src/languages.md
-msgid "Add a language"
-msgstr "Eine Sprache hinzufügen"
+msgid "**Profile mode** appears below _Theme_ when you choose a personal profile. _Profile default_ uses the profile's own settings. The other choices use its _Dark_, _Light_, _High contrast dark_ or _High contrast light_ palette. Press Tab to reach the list, Space to open it and the arrows to move. Enter applies the mode. Escape keeps the previous choice. Spurwerk remembers _Light theme mode_ and _Dark theme mode_ separately, even if you choose the same profile for both. Choosing a different profile in a field resets its mode to _Profile default_."
+msgstr "**Profilmodus** erscheint unter *Theme*, wenn du ein persönliches Profil wählst. *Profilvorgabe* übernimmt die Einstellungen des Profils. Du kannst auch seine Farbpalette *Dunkel*, *Hell*, *Hoher Kontrast, dunkel* oder *Hoher Kontrast, hell* wählen. Mit Tab erreichst du die Liste, mit der Leertaste öffnest du sie und mit den Pfeiltasten bewegst du dich darin. Die Eingabetaste übernimmt den Modus. Escape behält die bisherige Auswahl bei. Spurwerk speichert *Modus für das helle Theme* und *Modus für das dunkle Theme* getrennt, auch wenn du für beide dasselbe Profil wählst. Wählst du in einem Feld ein anderes Profil, wechselt sein Modus zur *Profilvorgabe*."
 
 #: src/languages.md
-msgid "A language pack is a folder with text files. Put it into the folder `languages` of your [data folder](data.md#content) and start Spurwerk again. The language is then in the list."
-msgstr "Ein Sprachpaket ist ein Ordner mit Textdateien. Lege ihn in den Ordner `languages` deines [Datenordners](data.md#content) und starte Spurwerk neu. Danach steht die Sprache in der Liste."
+msgid "**Reduce motion:** nothing in the program moves. Spurwerk does this by itself when the system asks for it."
+msgstr "**Bewegung reduzieren:** Nichts im Programm bewegt sich. Spurwerk macht das von selbst, wenn das System es verlangt."
 
 #: src/languages.md
-msgid "If a pack has an error, Spurwerk names it at the start and runs without it. Languages that are written from right to left are not shown in the right order yet."
-msgstr "Hat ein Paket einen Fehler, nennt Spurwerk ihn beim Start und läuft ohne das Paket. Sprachen, die von rechts nach links geschrieben werden, erscheinen noch nicht in der richtigen Reihenfolge."
+msgid "**Scale:** the size of everything in the window, from 80 % to 200 %. If you have set larger text in the system, the text in Spurwerk grows with it."
+msgstr "**Skalierung:** die Größe von allem im Fenster, von 80 % bis 200 %. Hast du im System größeren Text eingestellt, wächst der Text in Spurwerk mit."
 
 #: src/languages.md
-msgid "Add a theme"
-msgstr "Ein Theme hinzufügen"
+msgid "If personal colours make a safety symbol hard to see, Spurwerk uses colours from the base theme. The same notice lists the affected colours and tells you how many other colour pairs have too little contrast."
+msgstr "Sind Sicherheitssymbole mit deinen eigenen Farben schwer zu erkennen, verwendet Spurwerk Farben aus dem Basis-Theme. Derselbe Hinweis nennt die ersetzten Farben und die Anzahl weiterer Farbpaare mit zu geringem Kontrast."
 
 #: src/languages.md
-msgid "Put the folder of the theme into the folder `themes` of your data folder and start Spurwerk again."
-msgstr "Lege den Ordner des Themes in den Ordner `themes` deines Datenordners und starte Spurwerk neu."
+msgid "Control size"
+msgstr "Größe der Bedienelemente"
 
 #: src/languages.md
-msgid "A theme cannot hide what keeps a layout safe. If the emergency stop, track power, errors, occupied track or signals would be hard to see or to tell apart with its colours and sizes, Spurwerk uses those of the theme it is based on and says so in the settings."
-msgstr "Ein Theme kann nicht verbergen, was eine Anlage sicher hält. Wären Nothalt, Gleisspannung, Fehler, besetzte Gleise oder Signale mit seinen Farben und Größen schlecht zu sehen oder zu unterscheiden, verwendet Spurwerk die des Themes, auf dem es beruht, und sagt das in den Einstellungen."
+msgid "Find _Control size_ just after _Scale_. Press Tab to reach the selected size. The arrow keys move the focus. Press Enter to apply the new size. Spurwerk keeps your choice for the next start. If it cannot read the saved size, it uses _Automatic_."
+msgstr "Du findest *Größe der Bedienelemente* direkt nach *Skalierung*. Mit der Tabulatortaste erreichst du die gewählte Größe. Die Pfeiltasten bewegen den Fokus. Mit der Eingabetaste übernimmst du die neue Größe. Spurwerk speichert deine Wahl für den nächsten Start. Kann es die gespeicherte Größe nicht lesen, verwendet es *Automatisch*."
+
+#: src/languages.md
+msgid "_Automatic_ shows which size applies. On Windows, Spurwerk checks which pointing devices the system reports. If it reports only a mouse, a pen or both, you see _Automatic · Comfortable_. You can also choose _Compact_, _Comfortable_ or _Touch_. Narrowing the window never selects _Compact_ for you."
+msgstr "*Automatisch* zeigt die jeweils gültige Größe an. Unter Windows prüft Spurwerk, welche Zeigegeräte das System meldet. Meldet es ausschließlich eine Maus, einen Stift oder beides, siehst du *Automatisch · Komfortabel*. Du kannst auch *Kompakt*, *Komfortabel* oder *Touch* wählen. Ein schmaleres Fenster schaltet nie von selbst auf *Kompakt* um."
+
+#: src/languages.md
+msgid "Without confirmed touch, _Automatic_ uses _Comfortable_. With a touchscreen you see _Automatic · Touch_. If you also use a mouse or pen, you can choose _Compact_ or _Comfortable_. With touch alone, Spurwerk keeps your choice and uses _Touch_ until a precise device is available again."
+msgstr "Ohne erkannte Touch-Eingabe gilt *Automatisch · Komfortabel*. Mit Touchscreen siehst du *Automatisch · Touch*. Wenn du auch eine Maus oder einen Stift benutzt, kannst du *Kompakt* oder *Komfortabel* wählen. Bei reiner Touch-Eingabe merkt sich Spurwerk deine Wahl und verwendet *Touch*, bis wieder ein präzises Zeigegerät verfügbar ist."
+
+#: src/languages.md
+msgid "The minimum target sizes and gaps below are in logical pixels. Scaling can make them larger on screen."
+msgstr "Die folgenden Mindestgrößen der Bedienflächen und die Abstände sind in logischen Pixeln angegeben. Durch die Skalierung können sie auf dem Bildschirm größer erscheinen."
+
+#: src/languages.md
+msgid "_Comfortable_ gives you targets of 36 with a gap of 8."
+msgstr "*Komfortabel* bietet Bedienflächen von 36 mit einem Abstand von 8."
+
+#: src/languages.md
+msgid "_Compact_ uses 32 for standard action buttons, switches and search fields, and 28 for other controls, with a gap of 6."
+msgstr "*Kompakt* verwendet 32 für normale Aktionsschaltflächen, Schalter und Suchfelder sowie 28 für andere Bedienelemente. Der Abstand beträgt 6."
+
+#: src/languages.md
+msgid "_Touch_ gives you targets of 48 with a gap of 12."
+msgstr "*Touch* bietet Bedienflächen von 48 mit einem Abstand von 12."
+
+#: src/languages.md
+msgid "A line along the bottom of a toggle button shows that it is on. Press Space or Enter to switch it on or off."
+msgstr "Eine Linie am unteren Rand zeigt an, dass ein Umschaltknopf eingeschaltet ist. Mit der Leertaste oder der Eingabetaste schaltest du ihn ein oder aus."
+
+#: src/languages.md
+msgid "Context menus keep the target height for your chosen size. The gap between entries is always 4."
+msgstr "In Kontextmenüs bleiben die Bedienflächen so hoch wie bei der gewählten Größe. Der Abstand zwischen den Einträgen beträgt immer 4."
+
+#: src/languages.md
+msgid "Install a theme or a language"
+msgstr "Ein Theme oder eine Sprache installieren"
+
+#: src/languages.md
+msgid "Choose _File > Themes and languages_, then _Install_."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_."
+
+#: src/languages.md
+msgid "Choose the ZIP file. If you have a folder instead, choose the file `profile.theme.toml` or `language.toml` in it."
+msgstr "Wähle die ZIP-Datei. Hast du stattdessen einen Ordner, wähle darin die Datei `profile.theme.toml` oder `language.toml`."
+
+#: src/languages.md
+msgid "Read what Spurwerk found. Errors keep it from being installed, warnings do not."
+msgstr "Lies, was Spurwerk gefunden hat. Fehler verhindern die Installation, Warnungen nicht."
+
+#: src/languages.md
+msgid "Choose _Install_, or _Replace_ if you have another version of it."
+msgstr "Wähle _Installieren_, oder _Ersetzen_, wenn du schon eine andere Version davon hast."
+
+#: src/languages.md
+msgid "Choose the theme or the language in the settings."
+msgstr "Wähle das Theme oder die Sprache in den Einstellungen."
+
+#: src/languages.md
+msgid "Choose a unique theme ID. Spurwerk refuses IDs reserved for bundled themes or differing from an installed ID only in letter case. If the destination profile is unreadable or has changed since the check, Spurwerk leaves it untouched. Check the files before trying again."
+msgstr "Wähle eine eindeutige Theme-ID. Spurwerk lehnt reservierte IDs und IDs ab, die sich nur durch Groß- und Kleinschreibung von einer installierten ID unterscheiden. Ist das Profil im Zielordner unlesbar oder hat es sich seit der Prüfung geändert, bleibt es unverändert. Prüfe die Dateien, bevor du es erneut versuchst."
+
+#: src/languages.md
+msgid "Themes and languages contain data only. A theme cannot hide what keeps a layout safe. If the emergency stop, track power, errors, occupied track or signals would be hard to see or to tell apart with its colours and sizes, Spurwerk uses those of the theme it is based on and says so."
+msgstr "Themes und Sprachen enthalten nur Daten. Ein Theme kann nicht verbergen, was die Anlage sicher hält. Wären Nothalt, Gleisspannung, Fehler, besetzte Gleise oder Signale mit seinen Farben und Größen schlecht zu sehen oder zu unterscheiden, nimmt Spurwerk die des Themes, auf dem es beruht, und sagt es."
+
+#: src/languages.md
+msgid "Languages that are written from right to left are not shown in the right order yet."
+msgstr "Sprachen, die von rechts nach links geschrieben werden, erscheinen noch nicht in der richtigen Reihenfolge."
+
+#: src/languages.md
+msgid "Remove a theme or a language"
+msgstr "Ein Theme oder eine Sprache entfernen"
+
+#: src/languages.md
+msgid "Choose _File > Themes and languages_, the row and _Remove_. If you use it at that moment, Spurwerk goes on with one of its own."
+msgstr "Wähle _Datei > Themes und Sprachen_, die Zeile und _Entfernen_. Benutzt du es gerade, macht Spurwerk mit einem eigenen weiter."
+
+#: src/languages.md
+msgid "If you cannot find your way with a theme, close Spurwerk and start it with the option `--default-theme`:"
+msgstr "Wenn du mit einem Theme nicht mehr zurechtkommst, schließe Spurwerk und starte es mit der Option `--default-theme`:"
+
+#: src/languages.md
+msgid "It then uses its own themes in place of those you chose, and keeps your other settings."
+msgstr "Es verwendet dann seine eigenen Themes statt der von dir gewählten und behält deine übrigen Einstellungen."
+
+#: src/languages.md
+msgid "You can also make a theme or a language yourself: [Create a theme](themes.md), [Add a language](translations.md)."
+msgstr "Du kannst ein Theme oder eine Sprache auch selbst machen: [Ein Theme erstellen](themes.md), [Eine Sprache hinzufügen](translations.md)."
+
+#: src/themes.md
+msgid "A theme uses one Flieder profile called `profile.theme.toml`. It contains four palettes and can include settings just for Spurwerk. Keep the file within 512 KiB."
+msgstr "Ein Theme besteht aus einem Flieder-Profil namens `profile.theme.toml`. Es enthält vier Farbpaletten und kann eigene Einstellungen für Spurwerk enthalten. Die Datei darf höchstens 512 KiB groß sein."
+
+#: src/themes.md src/translations.md
+msgid "Begin with the template"
+msgstr "Mit der Vorlage beginnen"
+
+#: src/themes.md
+msgid "Choose _File > Themes and languages_, then _Theme template_, and a folder. Spurwerk makes the folder `my-theme` in it, which you can rename."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Vorlage für ein Theme_ und einen Ordner. Spurwerk legt darin den Ordner `mein-theme` an, den du umbenennen kannst."
+
+#: src/themes.md
+msgid "Open `profile.theme.toml` in a text editor. Enter a unique ID and a name. Give the folder the same name as the ID. Set `accent` to the colour you want for the four palettes."
+msgstr "Öffne `profile.theme.toml` in einem Texteditor. Gib eine eindeutige ID und einen Namen ein. Benenne den Ordner nach der ID. Lege unter `accent` die gewünschte Akzentfarbe für alle vier Paletten fest."
+
+#: src/themes.md
+msgid "In the Spurwerk section, enter your name under `author`. Choose a base such as `dark` or `light`. To change a value, remove the leading `#` and enter the value after `=`."
+msgstr "Trage im Spurwerk-Abschnitt unter `author` deinen Namen ein. Wähle eine Basis wie `dark` oder `light`. Um einen Wert zu ändern, entferne das `#` am Zeilenanfang und trage den Wert hinter dem `=` ein."
+
+#: src/themes.md
+msgid "For a black window background, set `window` in the existing surface table."
+msgstr "Für einen schwarzen Fensterhintergrund setze `window` in der vorhandenen Tabelle für die Flächen."
+
+#: src/themes.md
+msgid "```toml\n[extensions.\"org.spurwerk.spurwerk\".data.tokens.surface]\nwindow = \"#000000\"\n```"
+msgstr "```toml\n[extensions.\"org.spurwerk.spurwerk\".data.tokens.surface]\nwindow = \"#000000\"\n```"
+
+#: src/themes.md
+msgid "Choose _Profile default_ in the settings to use your Spurwerk values. You can also select any of the four palettes there."
+msgstr "Wähle in den Einstellungen _Profilvorgabe_, um deine Spurwerk-Werte zu verwenden. Du kannst dort auch eine der vier Farbpaletten auswählen."
+
+#: src/themes.md src/translations.md
+msgid "Check and install it"
+msgstr "Prüfen und installieren"
+
+#: src/themes.md
+msgid "Choose _File > Themes and languages_, then _Install_, and choose your `profile.theme.toml`."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_, und wähle deine `profile.theme.toml`."
+
+#: src/themes.md
+msgid "Read the findings for each mode. Spurwerk shows the file and line when it can identify the source. If the profile default uses Dark directly, both names share one warning. Correct any errors and try again."
+msgstr "Lies die Hinweise für jeden Modus. Spurwerk nennt Datei und Zeile, wenn sich der Ursprung bestimmen lässt. Verwendet die Profilvorgabe direkt die Palette Dunkel, stehen beide Namen in derselben Warnung. Behebe die Fehler und versuche es erneut."
+
+#: src/themes.md
+msgid "Choose _Install_, then the theme in the settings."
+msgstr "Wähle _Installieren_, danach das Theme in den Einstellungen."
+
+#: src/themes.md
+msgid "A warning about contrast means that some people cannot read a text or see a line. At least 4.5 to 1 is needed for text and 3 to 1 for symbols."
+msgstr "Eine Warnung zum Kontrast heißt, dass manche Menschen einen Text nicht lesen oder eine Linie nicht sehen können. Text braucht mindestens 4,5 zu 1, Symbole brauchen 3 zu 1."
+
+#: src/themes.md
+msgid "Change it while you see it"
+msgstr "Ändern und gleich ansehen"
+
+#: src/themes.md
+msgid "Find your theme under `themes` in your [data folder](data.md#content). Edit `profile.theme.toml` there and choose _Read again_ in _File > Themes and languages_. If Spurwerk finds an error, it keeps the current look and shows the reason."
+msgstr "Du findest dein Theme unter `themes` in deinem [Datenordner](data.md#content). Bearbeite dort `profile.theme.toml` und wähle unter _Datei > Themes und Sprachen_ den Eintrag _Neu einlesen_. Bei einem Fehler behält Spurwerk das aktuelle Aussehen bei und zeigt den Grund an."
+
+#: src/themes.md
+msgid "See it everywhere"
+msgstr "Überall ansehen"
+
+#: src/themes.md
+msgid "Choose _File > Themes and languages_, then _Gallery_. It shows every control, the marks on the plan, throttles and all values of a theme side by side. Choose another theme or scale at the top to compare. Both change back when you close the gallery. The safety controls there do nothing."
+msgstr "Wähle *Datei > Themes und Sprachen*, dann *Galerie*. Sie zeigt jedes Bedienelement, die Zeichen auf dem Plan, Fahrregler und alle Werte eines Themes nebeneinander. Wähle oben ein anderes Theme oder eine andere Skalierung zum Vergleichen. Beides wechselt zurück, wenn du die Galerie schließt. Die Sicherheitselemente dort bewirken nichts."
+
+#: src/themes.md src/translations.md
+msgid "Share it"
+msgstr "Weitergeben"
+
+#: src/themes.md
+msgid "Name your licence in `profile.theme.toml`. The template includes the MIT and Apache 2.0 licences. Pack the folder into a ZIP file. Others can open it with _File > Themes and languages_ and _Install_."
+msgstr "Gib deine Lizenz in `profile.theme.toml` an. Die Vorlage enthält die MIT- und die Apache-2.0-Lizenz. Packe den Ordner in eine ZIP-Datei. Andere können sie unter _Datei > Themes und Sprachen_ mit _Installieren_ öffnen."
+
+#: src/themes.md src/translations.md
+msgid "Bring it into Spurwerk"
+msgstr "In Spurwerk aufnehmen lassen"
+
+#: src/themes.md
+msgid "Spurwerk itself has only a few themes, because each one has to follow every change of the program. Write an issue in the [project on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues) before you prepare a theme for it. The steps after that, with the contributor agreement, are described in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#themes)."
+msgstr "Spurwerk selbst hat nur wenige Themes, weil jedes davon jeder Änderung des Programms folgen muss. Schreibe ein Issue im [Projekt auf GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues), bevor du ein Theme dafür vorbereitest. Die Schritte danach, auch die Vereinbarung für Mitwirkende, beschreibt [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#themes) (auf Englisch)."
+
+#: src/translations.md
+msgid "A language is a folder with text files, which you can translate with any text editor. A text that you leave out appears in another language, so you can begin small."
+msgstr "Eine Sprache ist ein Ordner mit Textdateien, die du mit jedem Texteditor übersetzen kannst. Ein Text, den du weglässt, erscheint in einer anderen Sprache. Du kannst also klein anfangen."
+
+#: src/translations.md
+msgid "Choose _File > Themes and languages_, then _Language template_, and a folder. Spurwerk makes the folder `my-language` in it, which you can rename."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Vorlage für eine Sprache_ und einen Ordner. Spurwerk legt darin den Ordner `meine-sprache` an, den du umbenennen kannst."
+
+#: src/translations.md
+msgid "Open `language.toml`. Enter the tag of the language, such as `fr-FR`, its names and how it writes numbers and dates."
+msgstr "Öffne `language.toml`. Trage das Kürzel der Sprache ein, zum Beispiel `fr-FR`, ihre Namen und wie sie Zahlen und Daten schreibt."
+
+#: src/translations.md
+msgid "Translate the files that end with `.ftl`. The comment above each text says where it appears."
+msgstr "Übersetze die Dateien, die auf `.ftl` enden. Der Kommentar über jedem Text sagt, wo er erscheint."
+
+#: src/translations.md
+msgid "Leave the name before the `=` as it is, and keep what stands in braces, such as `{ $count }`: Spurwerk puts a value there. If the form of a word depends on a number, write one text for each form:"
+msgstr "Lass den Namen vor dem `=`, wie er ist, und behalte, was in geschweiften Klammern steht, zum Beispiel `{ $count }`: Dort setzt Spurwerk einen Wert ein. Hängt die Form eines Wortes von einer Zahl ab, schreibe für jede Form einen Text:"
+
+#: src/translations.md
+msgid "Change only a few texts"
+msgstr "Nur einzelne Texte ändern"
+
+#: src/translations.md
+msgid "To change single words of a language that is there, give your folder the same tag and keep only the texts you change. For a regional language, such as Austrian German with the tag `de-AT`, name `de-DE` under `fallback` and translate only what differs."
+msgstr "Um einzelne Wörter einer vorhandenen Sprache zu ändern, gib deinem Ordner dasselbe Kürzel und behalte nur die Texte, die du änderst. Bei einer regionalen Sprache, zum Beispiel österreichischem Deutsch mit dem Kürzel `de-AT`, nenne unter `fallback` die Sprache `de-DE` und übersetze nur, was abweicht."
+
+#: src/translations.md
+msgid "Use another script"
+msgstr "Eine andere Schrift benutzen"
+
+#: src/translations.md
+msgid "The fonts of Spurwerk have the Latin, Greek and Cyrillic scripts. For another one, name a font in `language.toml`: one that the computer has, or a file that you put into the folder together with its licence. The licence has to allow you to pass the font on."
+msgstr "Die Schriftarten von Spurwerk enthalten die lateinische, griechische und kyrillische Schrift. Für eine andere nenne in `language.toml` eine Schriftart: eine, die der Computer hat, oder eine Datei, die du mit ihrer Lizenz in den Ordner legst. Die Lizenz muss dir erlauben, die Schriftart weiterzugeben."
+
+#: src/translations.md
+msgid "Choose _File > Themes and languages_, then _Install_, and choose your `language.toml`."
+msgstr "Wähle _Datei > Themes und Sprachen_, dann _Installieren_, und wähle deine `language.toml`."
+
+#: src/translations.md
+msgid "Spurwerk lists what it found, with file and line: errors, texts that are missing and values in braces that differ from the English text."
+msgstr "Spurwerk listet auf, was es gefunden hat, mit Datei und Zeile: Fehler, fehlende Texte und Werte in Klammern, die vom englischen Text abweichen."
+
+#: src/translations.md
+msgid "Choose _Install_, then the language in the settings."
+msgstr "Wähle _Installieren_, danach die Sprache in den Einstellungen."
+
+#: src/translations.md
+msgid "After that, change the files in the folder `languages` of your [data folder](data.md#content) and choose _Read again_ in _File > Themes and languages_. If a file has an error, Spurwerk keeps the texts from before and shows the reason in the list."
+msgstr "Danach ändere die Dateien im Ordner `languages` deines [Datenordners](data.md#content) und wähle unter _Datei > Themes und Sprachen_ die Schaltfläche _Neu einlesen_. Hat eine Datei einen Fehler, behält Spurwerk die Texte von vorher und zeigt den Grund in der Liste."
+
+#: src/translations.md
+msgid "Pack the folder into a ZIP file and give that to others. They choose it under _File > Themes and languages_, then _Install_. A translation of the texts of Spurwerk that you share stays under their licence, the GPL 3.0 or later: keep `licence = \"GPL-3.0-or-later\"` in `language.toml`."
+msgstr "Packe den Ordner in eine ZIP-Datei und gib sie weiter. Andere wählen sie unter _Datei > Themes und Sprachen_ und dann _Installieren_. Eine Übersetzung der Texte von Spurwerk, die du weitergibst, bleibt unter deren Lizenz, der GPL 3.0 oder neuer: Lass `licence = \"GPL-3.0-or-later\"` in `language.toml` stehen."
+
+#: src/translations.md
+msgid "A language can become a part of Spurwerk, so that everyone has it without installing it."
+msgstr "Eine Sprache kann ein Teil von Spurwerk werden, sodass alle sie haben, ohne sie zu installieren."
+
+#: src/translations.md
+msgid "Write an issue in the [project on GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues) that names the language. Someone may be working on it already."
+msgstr "Schreibe ein Issue im [Projekt auf GitHub](https://github.com/Spurwerk-HQ/Spurwerk/issues), das die Sprache nennt. Vielleicht arbeitet schon jemand daran."
+
+#: src/translations.md
+msgid "Sign the contributor agreement once. It lets the project use your translation, which stays yours."
+msgstr "Unterschreibe einmal die Vereinbarung für Mitwirkende. Sie erlaubt dem Projekt, deine Übersetzung zu nutzen; sie bleibt deine."
+
+#: src/translations.md
+msgid "Send the folder as a pull request."
+msgstr "Schicke den Ordner als Pull Request."
+
+#: src/translations.md
+msgid "Each step is described in [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations)."
+msgstr "Jeden Schritt beschreibt [Contributing](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md#translations) (auf Englisch)."
 
 #: src/accessibility.md
 msgid "Spurwerk is made to be used without a mouse, with a screen reader and with little or no sight for colours."
@@ -2656,8 +2960,12 @@ msgid "**Scale** enlarges everything in the window up to 200 %. It adds to the s
 msgstr "**Skalierung** vergrößert alles im Fenster auf bis zu 200 %. Sie kommt zur Skalierung des Systems hinzu."
 
 #: src/accessibility.md
-msgid "**Theme** changes the colours."
-msgstr "**Theme** ändert die Farben."
+msgid "**Control size** on the _Appearance_ page lets you choose larger targets and wider gaps. See [Control size](languages.md#control-size) for how Spurwerk adapts to your input devices."
+msgstr "Unter **Größe der Bedienelemente** auf der Seite *Aussehen* kannst du größere Bedienflächen und Abstände wählen. Wie Spurwerk die Eingabegeräte berücksichtigt, liest du unter [Größe der Bedienelemente](languages.md#control-size)."
+
+#: src/accessibility.md
+msgid "**Follow the look of the system** is on by default. Switch it off to choose a fixed _Theme_, such as _Dimmed_ for a dark room."
+msgstr "**Dem Aussehen des Systems folgen** ist zunächst eingeschaltet. Schalte es aus, um ein festes *Theme* zu wählen, etwa *Gedimmt* für einen dunklen Raum."
 
 #: src/accessibility.md
 msgid "**Mouse wheel zooms** lets you zoom without holding a key."
@@ -2694,6 +3002,10 @@ msgstr "Jeder Teil des Fensters nennt seinen Namen, seine Art und seinen Zustand
 #: src/accessibility.md
 msgid "The panel _Objects_ lists everything on the plan as a table, and the panel _Findings_ lists what the checks found. You do not need the drawing for either."
 msgstr "Das Panel _Objekte_ listet alles auf dem Plan als Tabelle auf, und das Panel _Befunde_ das, was die Prüfungen gefunden haben. Für beides brauchst du die Zeichnung nicht."
+
+#: src/accessibility.md
+msgid "Use the arrow keys to move between table cells. Whether you hear the row number and total depends on your system and screen reader."
+msgstr "Mit den Pfeiltasten wechselst du zwischen Tabellenzellen. Ob du die Zeilennummer und die Gesamtzahl der Zeilen hörst, hängt von deinem System und deinem Screenreader ab."
 
 #: src/accessibility.md
 msgid "Messages that appear by themselves are read out."
@@ -2876,16 +3188,192 @@ msgid "The Flatpak reaches such a folder only after you allow it, with `flatpak 
 msgstr "Das Flatpak erreicht einen solchen Ordner erst, wenn du es erlaubst, mit `flatpak override --user --filesystem=<folder> org.spurwerk.spurwerk`."
 
 #: src/data.md
-msgid "Move or save your data"
-msgstr "Deine Daten verschieben oder sichern"
+msgid "Back up your data"
+msgstr "Deine Daten sichern"
 
 #: src/data.md
-msgid "Quit Spurwerk before you copy or move the data folder. Only one running program can use it at a time."
-msgstr "Beende Spurwerk, bevor du den Datenordner kopierst oder verschiebst. Nur ein laufendes Programm kann ihn zur selben Zeit verwenden."
+msgid "A backup is one file with your data. You can restore it on any computer, whatever its system, and between the installed and the portable version."
+msgstr "Eine Sicherung ist eine Datei mit deinen Daten. Du kannst sie auf jedem Computer wiederherstellen, egal mit welchem System, und zwischen der installierten und der portablen Version."
+
+#: src/data.md
+msgid "Choose _File > Back up data…_."
+msgstr "Wähle _Datei > Daten sichern …_."
+
+#: src/data.md
+msgid "Choose the parts of your data. Below them are the Projects that you used last; _Add the Projects of a folder…_ adds those of another folder, without its subfolders."
+msgstr "Wähle die Teile deiner Daten. Darunter stehen die Projekte, die du zuletzt benutzt hast; _Projekte eines Ordners hinzufügen …_ fügt die eines anderen Ordners hinzu, ohne seine Unterordner."
+
+#: src/data.md
+msgid "Choose _Choose file and save…_ and a place for the file. Take another disk if you can, so that you still have the backup if this one fails."
+msgstr "Wähle _Datei wählen und sichern …_ und einen Ort für die Datei. Nimm möglichst einen anderen Datenträger, damit du die Sicherung noch hast, wenn dieser ausfällt."
+
+#: src/data.md
+msgid "Projects and the Collection go into the backup as you last saved them. The place cannot be in the data folder."
+msgstr "Projekte und der Bestand kommen so in die Sicherung, wie du sie zuletzt gespeichert hast. Der Ort kann nicht im Datenordner liegen."
+
+#: src/data.md
+msgid "A backup leaves out:"
+msgstr "Eine Sicherung lässt weg:"
+
+#: src/data.md
+msgid "passwords and keys,"
+msgstr "Passwörter und Schlüssel,"
+
+#: src/data.md
+msgid "the folders that you chose with `--data-root`,"
+msgstr "die Ordner, die du mit `--data-root` gewählt hast,"
+
+#: src/data.md
+msgid "the earlier versions of your Projects and of the Collection, the logs and other files that Spurwerk makes by itself,"
+msgstr "die früheren Versionen deiner Projekte und des Bestands, die Protokolle und andere Dateien, die Spurwerk selbst anlegt,"
+
+#: src/data.md
+msgid "files whose names other systems do not allow; Spurwerk names them."
+msgstr "Dateien, deren Namen andere Systeme nicht erlauben; Spurwerk nennt sie."
+
+#: src/data.md
+msgid "It does hold the paths of your Projects and the names of computers in your settings. Think of that before you give a backup to someone."
+msgstr "Sie enthält aber die Pfade deiner Projekte und die Namen von Computern aus deinen Einstellungen. Denk daran, bevor du eine Sicherung weitergibst."
+
+#: src/data.md
+msgid "A backup holds at most 10,000 files and 4 GB, and no file larger than 256 MB."
+msgstr "Eine Sicherung fasst höchstens 10.000 Dateien und 4 GB und keine Datei über 256 MB."
+
+#: src/data.md
+msgid "Restore your data"
+msgstr "Deine Daten wiederherstellen"
+
+#: src/data.md
+msgid "Choose _File > Restore data…_ and then _Choose a backup…_."
+msgstr "Wähle _Datei > Daten wiederherstellen …_ und dann _Sicherung wählen …_."
+
+#: src/data.md
+msgid "Spurwerk checks every file in the backup and shows what it holds. If something is damaged, Spurwerk says what, and changes nothing."
+msgstr "Spurwerk prüft jede Datei in der Sicherung und zeigt, was sie enthält. Ist etwas beschädigt, sagt Spurwerk, was, und ändert nichts."
+
+#: src/data.md
+msgid "Choose what you want back, and _Restore_. For Projects you then choose a folder. If it has a Project with the same name, you can keep that one, or restore the other and give yours a number after its name."
+msgstr "Wähle, was du zurückhaben willst, und _Wiederherstellen_. Für Projekte wählst du danach einen Ordner. Gibt es dort schon ein Projekt mit demselben Namen, kannst du dieses behalten oder das andere wiederherstellen und deinem eine Nummer hinter den Namen geben."
+
+#: src/data.md
+msgid "Your settings, Collection, articles, prices, languages and themes are replaced when Spurwerk starts next. Choose _Quit now_ and start it again."
+msgstr "Deine Einstellungen, dein Bestand und deine Artikel, Preise, Sprachen und Themes werden ersetzt, wenn Spurwerk das nächste Mal startet. Wähle _Jetzt beenden_ und starte es wieder."
+
+#: src/data.md
+msgid "If the restored data is not what you wanted, choose _File > Restore data…_ again and _Undo the last restore_. Spurwerk keeps the data that the last restore replaced until you restore something else. Projects are not part of that: delete the restored files yourself."
+msgstr "Sind die wiederhergestellten Daten nicht die, die du wolltest, wähle noch einmal _Datei > Daten wiederherstellen …_ und _Letztes Wiederherstellen rückgängig machen_. Spurwerk behält die ersetzten Daten, bis du etwas anderes wiederherstellst. Projekte gehören nicht dazu: Lösche die wiederhergestellten Dateien selbst."
+
+#: src/data.md
+msgid "If Spurwerk says at the start that it could not finish restoring your data, another program still uses a file in the data folder, such as a virus scanner or a sync program. Close it and start Spurwerk again. Your data is safe until then."
+msgstr "Wenn Spurwerk beim Start sagt, dass es die Wiederherstellung deiner Daten nicht abschließen konnte, verwendet noch ein anderes Programm eine Datei im Datenordner, etwa ein Virenscanner oder ein Programm zum Abgleichen von Ordnern. Schließe es und starte Spurwerk neu. Deine Daten sind bis dahin sicher."
+
+#: src/data.md
+msgid "Update Spurwerk first if it says that a newer version made the backup."
+msgstr "Aktualisiere Spurwerk zuerst, wenn es sagt, dass die Sicherung von einer neueren Version stammt."
+
+#: src/data.md
+msgid "Move to another computer"
+msgstr "Auf einen anderen Computer umziehen"
+
+#: src/data.md
+msgid "Back up all your data and Projects on the old computer."
+msgstr "Sichere auf dem alten Computer alle deine Daten und Projekte."
+
+#: src/data.md
+msgid "Install Spurwerk on the new one and start it."
+msgstr "Installiere Spurwerk auf dem neuen und starte es."
+
+#: src/data.md
+msgid "Restore the backup there."
+msgstr "Stelle dort die Sicherung wieder her."
+
+#: src/data.md
+msgid "Enter passwords again where Spurwerk asks for them."
+msgstr "Gib Passwörter neu ein, wo Spurwerk danach fragt."
+
+#: src/data.md
+msgid "You can also copy the data folder. Quit Spurwerk before you do; only one running program can use the folder at a time."
+msgstr "Du kannst auch den Datenordner kopieren. Beende Spurwerk vorher; nur ein laufendes Programm kann den Ordner gleichzeitig benutzen."
 
 #: src/data.md
 msgid "A newer version takes over the data of an older one. An older version does not change data that a newer one wrote."
 msgstr "Eine neuere Version übernimmt die Daten einer älteren. Eine ältere Version ändert keine Daten, die eine neuere geschrieben hat."
+
+#: src/data.md
+msgid "Delete your data"
+msgstr "Deine Daten löschen"
+
+#: src/data.md
+msgid "If you remove an installed Spurwerk from Windows, it asks about your data itself, in the window that step 2 describes. With every other version, delete your data before you remove the program:"
+msgstr "Entfernst du ein installiertes Spurwerk aus Windows, fragt es selbst nach deinen Daten, in dem Fenster, das Schritt 2 beschreibt. Bei jeder anderen Version löschst du deine Daten, bevor du das Programm entfernst:"
+
+#: src/data.md
+msgid "Choose _File > Remove all Spurwerk data…_. Spurwerk closes and opens a small window."
+msgstr "Wähle _Datei > Alle Spurwerk-Daten entfernen …_. Spurwerk schließt sich und öffnet ein kleines Fenster."
+
+#: src/data.md
+msgid "Choose what is deleted. The data of this version is ticked. Data folders that you chose with `--data-root` or `SPWK_DATA_ROOT` are listed too, but not ticked, because another computer may use them."
+msgstr "Wähle aus, was gelöscht wird. Die Daten dieser Version sind angekreuzt. Datenordner, die du mit `--data-root` oder `SPWK_DATA_ROOT` gewählt hast, stehen auch in der Liste, sind aber nicht angekreuzt, weil ein anderer Computer sie benutzen könnte."
+
+#: src/data.md
+msgid "Choose _Back up the chosen data first…_ if you may need it again. Each folder becomes a file of its own. If a backup fails, nothing is deleted."
+msgstr "Wähle _Ausgewählte Daten vorher sichern …_, wenn du sie vielleicht noch brauchst. Jeder Ordner wird eine eigene Datei. Wenn eine Sicherung misslingt, wird nichts gelöscht."
+
+#: src/data.md
+msgid "Choose _Delete_. Spurwerk then says what it deleted, and what it left and why."
+msgstr "Wähle _Löschen_. Spurwerk sagt dann, was es gelöscht hat und was aus welchem Grund geblieben ist."
+
+#: src/data.md
+msgid "Files that you put into a data folder yourself are deleted with it. Project files outside these folders stay. Your Collection and all earlier versions are deleted."
+msgstr "Dateien, die du selbst in einen Datenordner gelegt hast, werden mit ihm gelöscht. Projektdateien außerhalb dieser Ordner bleiben. Dein Bestand und alle früheren Versionen werden gelöscht."
+
+#: src/data.md
+msgid "What remains is the program itself:"
+msgstr "Übrig bleibt das Programm selbst:"
+
+#: src/data.md
+msgid "Last step"
+msgstr "Letzter Schritt"
+
+#: src/data.md
+msgid "Delete the folder with the program"
+msgstr "Den Ordner mit dem Programm löschen"
+
+#: src/data.md
+msgid "`flatpak uninstall --delete-data` with the name of the app"
+msgstr "`flatpak uninstall --delete-data` mit dem Namen der App"
+
+#: src/data.md
+msgid "AppImage"
+msgstr "AppImage"
+
+#: src/data.md
+msgid "Delete the file"
+msgstr "Die Datei löschen"
+
+#: src/data.md
+msgid "DEB or RPM package"
+msgstr "DEB- oder RPM-Paket"
+
+#: src/data.md
+msgid "Remove the package; every user of the computer deletes their data first"
+msgstr "Das Paket entfernen; vorher löscht jeder Benutzer des Computers seine Daten"
+
+#: src/data.md
+msgid "In a script, `spurwerk --remove-data-unattended` deletes the data of this version without a question. It leaves the data folders that you chose and names them. It ends with an error if a folder is in use."
+msgstr "In einem Skript löscht `spurwerk --remove-data-unattended` die Daten dieser Version ohne Nachfrage. Von dir gewählte Datenordner bleiben und werden genannt. Wenn ein Ordner benutzt wird, endet der Befehl mit einem Fehler."
+
+#: src/data.md
+msgid "Data of other pre-releases"
+msgstr "Daten anderer Vorabversionen"
+
+#: src/data.md
+msgid "Until version 1.0, each version of Spurwerk keeps its data in a folder of its own and does not take over that of another. If Spurwerk finds data of other versions when it starts, it offers to delete it. Nothing is ticked, and you can back the data up first."
+msgstr "Bis Version 1.0 hat jede Version von Spurwerk ihre Daten in einem eigenen Ordner und übernimmt keine Daten einer anderen. Findet Spurwerk beim Start Daten anderer Versionen, bietet es an, sie zu löschen. Nichts ist angekreuzt, und du kannst die Daten vorher sichern."
+
+#: src/data.md
+msgid "If you do not want to be asked, clear _Ask again at the next start_. You can turn the question on again in the settings, on the page _General_."
+msgstr "Wenn du nicht gefragt werden willst, entferne das Häkchen bei _Beim nächsten Start wieder fragen_. In den Einstellungen kannst du die Frage auf der Seite _Allgemein_ wieder einschalten."
 
 #: src/data.md
 msgid "If something cannot be read"
@@ -2894,3 +3382,7 @@ msgstr "Wenn sich etwas nicht lesen lässt"
 #: src/data.md
 msgid "If the settings or a pack cannot be read, Spurwerk starts anyway and lists the problems in a dialog. It keeps the damaged file, so nothing is lost. The folder `logs` holds the details."
 msgstr "Lassen sich die Einstellungen oder ein Paket nicht lesen, startet Spurwerk trotzdem und nennt die Probleme in einem Dialog. Die beschädigte Datei bleibt erhalten, es geht also nichts verloren. Die Einzelheiten stehen im Ordner `logs`."
+
+#: src/languages.md
+msgid "Spurwerk rejects a language pack if a text refers back to itself or grows beyond 16 KiB when its references are expanded. Check the file and line in the error report. Your current language stays available."
+msgstr "Spurwerk lehnt ein Sprachpaket ab, wenn ein Text auf sich selbst verweist oder nach dem Auflösen der Verweise größer als 16 KiB ist. Prüfe die Datei und die Zeile in der Fehlermeldung. Deine aktuelle Sprache bleibt verfügbar."

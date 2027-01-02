@@ -13,6 +13,7 @@ publish = false
 
 [workspace.dependencies]
 spwk-attachment = { path = "crates/attachment" }
+spwk-backup = { path = "crates/backup" }
 spwk-catalogue = { path = "crates/catalogue" }
 spwk-collection = { path = "crates/collection" }
 spwk-data-root = { path = "crates/data-root" }
@@ -54,8 +55,10 @@ spwk-store-settings = { path = "crates/store-settings" }
 spwk-testkit = { path = "crates/testkit" }
 spwk-theme = { path = "crates/theme" }
 spwk-track = { path = "crates/track" }
+spwk-user-packs = { path = "crates/user-packs" }
 spwk-ui-canvas = { path = "crates/ui-canvas" }
 spwk-ui-kit = { path = "crates/ui-kit" }
+spwk-ui-theme-tools = { path = "crates/ui-theme-tools" }
 spwk-ui = { path = "crates/ui" }
 spwk-zip-reader = { path = "crates/zip-reader" }
 
@@ -72,6 +75,9 @@ egui_kittest = { version = "0.38.1", default-features = false, features = [
     "wgpu",
 ] }
 egui_tiles = { version = "0.19.0", default-features = false }
+flieder-design = "=0.12.0"
+flieder-egui = "=0.12.0"
+flieder-i18n = "=0.12.0"
 fluent-bundle = "0.16.0"
 futures-core = { version = "0.3.34", default-features = false }
 glam = { version = "0.34.3", default-features = false, features = ["f64", "std"] }
@@ -96,12 +102,19 @@ skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
 subsetter = { version = "0.2.6", default-features = false }
 thiserror = "2.0.21"
 toml = "1.2.3"
+unic-langid = "=0.9.6"
 windows = { version = "0.62.2", features = [
+    "Devices_Input",
+    "Foundation",
     "Storage",
     "Storage_Streams",
     "System",
+    "UI_ViewManagement",
 ] }
-zbus = { version = "5.19.3", default-features = false, features = ["async-io"] }
+zbus = { version = "5.19.3", default-features = false, features = [
+    "async-io",
+    "blocking-api",
+] }
 zip = { version = "9.10.1", default-features = false, features = [
     "deflate-flate2-zlib-rs",
 ] }

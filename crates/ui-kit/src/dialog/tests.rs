@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+mod shared;
+
 use eframe::egui::Event;
 use eframe::egui::Modifiers;
 use eframe::egui::Shape;
@@ -15,6 +17,7 @@ use crate::tabs::Tabs;
 use crate::test_kit::PLATFORMS;
 use crate::test_kit::focused;
 use crate::test_kit::harness;
+use crate::test_kit::harness_with;
 use crate::test_kit::kit;
 use crate::text_field::TextField;
 
@@ -130,6 +133,22 @@ fn is_no_wider_than_it_needs_to_be() {
     assert_eq!(dialog.width(), MIN_DIALOG_WIDTH.get());
 }
 
+#[test]
+fn grows_with_the_text_as_far_as_the_window_allows() {
+    for (factor, expected) in [
+        (0.5, MIN_DIALOG_WIDTH.get()),
+        (1.25, 1.25 * MIN_DIALOG_WIDTH.get()),
+        (3.0, 480.0),
+    ] {
+        let kit = kit(Platform::Windows).with_text_scale(factor);
+        let harness = harness_with(kit, (), |ui, kit, ()| {
+            let _open = Dialog::<()>::new("small", "Note", "OK").show(ui, kit, |_ui| {});
+        });
+        let width = harness.get_by_role(Role::Dialog).rect().width();
+        assert!((width - expected).abs() < 1.0, "{width} at {factor}");
+    }
+}
+
 fn is_focused(node: &AccessKitNode<'_>) -> bool {
     node.is_focused()
 }
@@ -175,6 +194,35 @@ fn the_focus_ring_of_the_first_field_is_not_cut() {
         rect.stroke.color == ring && clipped.clip_rect.contains_rect(outline)
     });
     assert!(is_whole);
+}
+
+#[test]
+fn an_error_at_the_focused_field_scrolls_into_view() {
+    const ERROR: &str = "This value cannot be used because it is far too long for the field, so \
+                         choose one that is shorter and try it again";
+    let mut harness = harness(
+        Platform::Windows,
+        None,
+        |ui, kit, error: &mut Option<&str>| {
+            Dialog::<()>::new("long", "Long", "Close").show(ui, kit, |ui| {
+                for number in 0..FIELDS {
+                    let label = format!("Field {number}");
+                    let field = TextField::new(number, &label);
+                    let error = error.filter(|_| number + 1 == FIELDS);
+                    field.error(error).show(ui, kit, "");
+                }
+            });
+        },
+    );
+    for _ in 1..FIELDS {
+        harness.key_press(Key::Tab);
+        harness.run();
+    }
+    *harness.state_mut() = Some(ERROR);
+    harness.run();
+    let error = harness.get_by_value(ERROR).rect();
+    let close = harness.get_by_label("Close").rect();
+    assert!(error.bottom() <= close.top(), "{error} above {close}");
 }
 
 #[test]
@@ -249,6 +297,23 @@ fn the_emergency_stop_does_not_cancel() {
     harness.key_press_modifiers(Modifiers::SHIFT, Key::Escape);
     harness.run();
     assert!(harness.state().is_open);
+}
+
+#[test]
+fn confirming_a_list_choice_leaves_the_dialog_open() {
+    let mut harness = window(Platform::Windows, export);
+    press(&mut harness, Key::Tab);
+    for change in [false, true] {
+        press(&mut harness, Key::Enter);
+        assert!(harness.query_by_role(Role::ListBox).is_some());
+        if change {
+            press(&mut harness, Key::ArrowDown);
+        }
+        press(&mut harness, Key::Enter);
+        assert!(harness.query_by_role(Role::ListBox).is_none());
+        assert!(harness.state().is_open);
+        assert_eq!(harness.state().outcomes, []);
+    }
 }
 
 #[test]

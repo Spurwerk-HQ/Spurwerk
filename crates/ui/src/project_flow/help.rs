@@ -54,8 +54,8 @@ impl Step {
             Self::Idle => return None,
             Self::Choosing(goal) => goal.topic(),
             Self::Listing(_) => GuideTopic::Versions,
-            Self::AskingCollection
-            | Self::SavingCollection
+            Self::AskingCollection(_)
+            | Self::SavingCollection(_)
             | Self::ChoosingVehicles(_)
             | Self::AddingVehicles(_) => GuideTopic::Collection,
             Self::Exporting(_) => GuideTopic::Export,

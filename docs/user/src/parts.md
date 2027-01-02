@@ -1,4 +1,4 @@
-# Parts for the layout
+# Parts for the layout {#parts-for-the-layout}
 
 The panel *Parts* in the workspace *Build* lists what the track plan needs. It always matches
 the plan. *Parts for* limits the list to one layer or to the track that is selected in the plan; joints
@@ -32,7 +32,7 @@ quantity is not known.
 The prices are yours. They stay in your [data folder](data.md) and serve every Project. A Project that you
 give away holds no prices, but a parts list that you print or export shows them.
 
-### Enter a price
+### Enter a price {#enter-a-price}
 
 Select a part in the panel *Parts* and press Enter, or double-click it. Enter the price of one piece and the
 three letters of the currency, such as EUR. *Remove price* takes the price away again.
@@ -40,7 +40,7 @@ three letters of the currency, such as EUR. *Remove price* takes the price away 
 *File > Prices…* lists all your prices. There you can change and remove them, and undo your last changes
 until you quit Spurwerk.
 
-### Import a price list
+### Import a price list {#import-a-price-list}
 
 Spurwerk reads price lists as CSV files. Many shops offer them, and every spreadsheet program can write them.
 

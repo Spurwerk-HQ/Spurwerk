@@ -1,6 +1,6 @@
 # Component format and egui deviations
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-28.
 
 The table that specifies every component of the design system, and the register of the places
 where egui forces the UI to deviate from it. The components of version 1b use this table in
@@ -11,8 +11,16 @@ avoid. Sources: the [synthesis](../research/05-synthesis.md) §2.8 and §2.9.
 
 ## 1. The component table
 
-Every component gets one table in the design system before `ui-kit` implements it (ADR-0012
-rule 4). Components of one kind share a file, such as `components-input.md`.
+Every component gets one table before implementation (ADR-0012 rule 4). Components of one
+kind share a file, such as [input](11-components-input.md). The egui rows specify the required
+behaviour. They make no claim that a released version already supports it.
+
+Follow the [Flieder UI integration rules](../shared-components.md) for all components and
+variants, including custom controls for a single view. Check the public API, implement and
+test missing behaviour in Flieder UI and document the extension there. In Spurwerk,
+`ui-kit` implements the component by composing the reviewed API with product data,
+messages and platform settings. Record missing capabilities before preparing the
+integration. A local override cannot substitute for a reviewed release.
 
 | Field | Content |
 |---|---|
@@ -29,16 +37,15 @@ rule 4). Components of one kind share a file, such as `components-input.md`.
 | Platform profile | What differs per platform, read from the profile, never from the operating system in view code |
 | Text | Its Fluent messages, how a long text wraps or is cut |
 | Motion | Its motion tokens, and its still form under reduced motion ([06](06-motion.md) §4) |
-| egui | A styled egui widget or a widget of our own in `ui-kit`; the deviations of §2 it relies on |
+| egui | The required Flieder UI widget or variant, the data supplied by `ui-kit` and any deviations under §2 |
 | Tests | Accessibility-tree test, gallery entry, smallest-window test ([05](05-layout-and-density.md) §7) |
 | Sources | The sections of the research and of this design system it rests on |
 
 ## 2. Register of egui deviations
 
-A rule of the design system that egui cannot meet, and that a widget of our own in `ui-kit`
-cannot meet with reasonable effort either, is recorded here before the UI ships with the
-deviation. A deviation never touches a safety control, a declared contrast pair or a second cue
-of a state.
+If neither egui nor a custom Flieder UI widget can meet a design rule with reasonable
+effort, record the deviation here before the UI ships with it. A deviation never touches a
+safety control, a declared contrast pair or a second cue of a state.
 
 | Component | Rule of the design system | What egui forces | How the UI handles it | Until | Approved |
 |---|---|---|---|---|---|

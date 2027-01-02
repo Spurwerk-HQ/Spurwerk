@@ -6,8 +6,38 @@
 use glam::DVec2;
 use spwk_shared_kernel::api::Length;
 
-/// The free edge on every side, which every common printer can leave.
+/// The free edge on every side of a technical sheet.
 const MARGIN: Length = Length::from_millimetres(15.0);
+
+/// The free edge around prose and tables.
+pub(crate) const PROSE_MARGIN: Length = Length::from_millimetres(20.0);
+
+/// A fixed document edition, independent of the application appearance.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Edition {
+    /// The screen default.
+    #[default]
+    Dark,
+    /// The paper default.
+    Light,
+    /// The dark edition with increased contrast.
+    DarkContrast,
+    /// The light edition with increased contrast.
+    LightContrast,
+}
+
+impl Edition {
+    /// The initial choice when preparing a document for paper.
+    pub const PAPER: Self = Self::Light;
+
+    /// All fixed editions in display order.
+    pub const ALL: [Self; 4] = [
+        Self::Dark,
+        Self::PAPER,
+        Self::DarkContrast,
+        Self::LightContrast,
+    ];
+}
 
 /// What the title block takes at the lower margin.
 const TITLE_BLOCK: Length = Length::from_millimetres(12.0);
@@ -105,7 +135,7 @@ impl PageFormat {
         }
     }
 
-    /// The free edge on every side.
+    /// The free edge reserved for technical drawings.
     #[must_use]
     pub const fn margin(self) -> Length {
         MARGIN
@@ -114,7 +144,11 @@ impl PageFormat {
     /// Width and height in millimetres between the margins and above the title block.
     #[must_use]
     pub fn content_size(self) -> DVec2 {
-        let margins = 2.0 * DVec2::splat(MARGIN.millimetres());
+        self.within(MARGIN)
+    }
+
+    pub(crate) fn within(self, margin: Length) -> DVec2 {
+        let margins = 2.0 * DVec2::splat(margin.millimetres());
         self.size() - margins - DVec2::Y * TITLE_BLOCK.millimetres()
     }
 

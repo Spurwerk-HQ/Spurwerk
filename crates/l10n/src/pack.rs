@@ -3,23 +3,31 @@
 
 //! Reading a language pack: its manifest and its message files.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::fmt;
 use std::fmt::Debug;
 use std::fmt::Formatter;
 
+use flieder_i18n::Builtins;
+use flieder_i18n::Catalogue;
+use flieder_i18n::Error;
+use flieder_i18n::Options;
+use flieder_i18n::SharedLabels;
 use fluent_bundle::FluentResource;
-use fluent_bundle::concurrent::FluentBundle;
+use spwk_shared_kernel::api::BoundedList;
+use spwk_shared_kernel::api::LineStarts;
 
 use crate::direction;
 use crate::error;
 use crate::error::LanguageError;
 use crate::error::LanguageProblem;
-use crate::expansion;
+use crate::error::MessagePlace;
 use crate::limit::MAX_CATALOGUE_FILES;
 use crate::limit::MAX_FILE_BYTES;
 use crate::limit::MAX_MESSAGES;
+use crate::limit::MAX_PROBLEMS;
 use crate::manifest;
+use crate::manifest::MANIFEST_NAME;
 use crate::manifest::Manifest;
 use crate::number_mark;
 use crate::outline;
@@ -45,11 +53,9 @@ pub struct CatalogueFile<'a> {
 /// A language pack that was read.
 pub struct Pack {
     manifest: Manifest,
-    bundle: FluentBundle<FluentResource>,
+    catalogue: Catalogue,
     /// The IDs of the messages, without the terms.
     ids: Vec<String>,
-    /// The IDs of the messages and terms that take too much work to format.
-    overgrown: HashSet<String>,
     has_right_to_left_text: bool,
 }
 
@@ -60,67 +66,7 @@ impl Pack {
     ///
     /// Returns [`LanguageError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, LanguageError> {
-        let manifest = manifest::parse(source.manifest)?;
-        if source.catalogue.len() > MAX_CATALOGUE_FILES {
-            return Err(LanguageError::TooManyFiles);
-        }
-        let mut bundle = match manifest.tag.parse() {
-            Ok(tag) => FluentBundle::new_concurrent(vec![tag]),
-            Err(_) => return Err(manifest::wrong_tag(source.manifest)),
-        };
-        let mut tags = bundle.locales.iter().map(ToString::to_string);
-        if !tags.any(|tag| tag == manifest.tag) {
-            return Err(manifest::wrong_tag(source.manifest));
-        }
-        // egui has no bidirectional algorithm and would draw the isolation characters as boxes.
-        bundle.set_use_isolating(false);
-        bundle.set_formatter(Some(number_mark::mark));
-        let mut pack = Self {
-            has_right_to_left_text: direction::has_right_to_left(&manifest.native_name),
-            manifest,
-            bundle,
-            ids: Vec::new(),
-            overgrown: HashSet::new(),
-        };
-        let mut count = 0;
-        let mut patterns = Vec::new();
-        for file in source.catalogue {
-            if file.text.len() > MAX_FILE_BYTES {
-                return Err(error::at(file, 0, LanguageProblem::FileTooLarge));
-            }
-            let found = outline::read(file.text)
-                .map_err(|(offset, problem)| error::at(file, offset, problem))?;
-            let names = found.iter().map(|pattern| pattern.name);
-            let entries = names.filter(|name| name.is_value()).map(|name| name.entry);
-            count += entries.clone().count();
-            if count > MAX_MESSAGES {
-                return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
-            }
-            let messages = entries.filter(|id| !id.starts_with('-'));
-            pack.ids.extend(messages.map(str::to_owned));
-            pack.add(file)?;
-            patterns.extend(found);
-        }
-        let overgrown = expansion::overgrown(&patterns);
-        pack.overgrown = overgrown.map(str::to_owned).collect();
-        Ok(pack)
-    }
-
-    /// Adds the messages of `file`.
-    fn add(&mut self, file: &CatalogueFile<'_>) -> Result<(), LanguageError> {
-        let resource = FluentResource::try_new(file.text.to_owned()).map_err(|(_, errors)| {
-            let first = errors.first();
-            let offset = first.map_or(0, |error| error.pos.start);
-            let problem = first.map_or_else(String::new, ToString::to_string);
-            error::at(file, offset, error::syntax(&problem))
-        })?;
-        self.bundle.add_resource(resource).map_err(|errors| {
-            let problem = errors.first().map_or_else(String::new, ToString::to_string);
-            error::at(file, 0, error::syntax(&problem))
-        })?;
-        let mut lines = file.text.lines().filter(|line| !line.starts_with('#'));
-        self.has_right_to_left_text |= lines.any(direction::has_right_to_left);
-        Ok(())
+        Reading::of(source)?.into_pack(source)
     }
 
     /// Whether a text runs from right to left, which the program cannot show in the right order.
@@ -134,10 +80,9 @@ impl Pack {
         &self.ids
     }
 
-    /// Whether the pack has a text for the message `id` that takes little work to format.
+    /// Whether the pack has the message `id`.
     pub(crate) fn has_text(&self, id: &str) -> bool {
-        let message = self.bundle.get_message(id);
-        message.is_some_and(|message| message.value().is_some()) && !self.overgrown.contains(id)
+        !id.starts_with('-') && self.catalogue.location(id).is_some()
     }
 
     /// What the pack says about itself.
@@ -146,9 +91,45 @@ impl Pack {
         &self.manifest
     }
 
-    pub(crate) fn bundle(&self) -> &FluentBundle<FluentResource> {
-        &self.bundle
+    pub(crate) fn catalogue(&self) -> &Catalogue {
+        &self.catalogue
     }
+}
+
+/// Builds the product namespace from preflighted in-memory resources.
+fn catalogue(source: &PackSource<'_>, tag: &str) -> Result<Catalogue, LanguageError> {
+    // egui would display directional isolates as missing glyphs.
+    let options = Options {
+        isolate: false,
+        formatter: Some(number_mark::mark),
+        fallback: None,
+    };
+    let mut loader = Catalogue::loader(tag, options)
+        .map_err(|_invalid_locale| manifest::wrong_tag(source.manifest))?
+        .builtins(Builtins::None)
+        .shared_labels(SharedLabels::Separate);
+    for file in source.catalogue {
+        loader = loader
+            .source(file.name, file.text)
+            .map_err(|problem| catalogue_error(file.name, problem))?;
+    }
+    loader
+        .finish()
+        .map_err(|problem| catalogue_error(MANIFEST_NAME, problem))
+}
+
+fn catalogue_error(default_file: &str, problem: Error) -> LanguageError {
+    let Error::Source { path, line, cause } = problem else {
+        return error::at_line(default_file, 1, error::syntax(&problem.to_string()));
+    };
+    let problem = if let Error::ExpansionLimit { id, bytes } = *cause {
+        LanguageProblem::ExpansionLimit { id, bytes }
+    } else if let Error::ReferenceCycle { id } = *cause {
+        LanguageProblem::ReferenceCycle(id)
+    } else {
+        error::syntax(&cause.to_string())
+    };
+    error::at_line(&path.to_string_lossy(), line, problem)
 }
 
 impl Debug for Pack {
@@ -158,6 +139,166 @@ impl Debug for Pack {
             .field("manifest", &self.manifest)
             .finish_non_exhaustive()
     }
+}
+
+/// A message with its place, as the check compares it with that of the source language.
+pub(crate) struct PlacedMessage {
+    pub(crate) id: String,
+    pub(crate) place: MessagePlace,
+    pub(crate) variables: BTreeSet<String>,
+}
+
+/// A pack as far as it can be read.
+pub(crate) struct Reading {
+    manifest: Manifest,
+    /// What is wrong with it, by file and line.
+    pub(crate) problems: BoundedList<LanguageError>,
+    /// The messages without the terms.
+    pub(crate) messages: Vec<PlacedMessage>,
+    /// The first line whose text runs from right to left.
+    pub(crate) right_to_left: Option<MessagePlace>,
+    /// The names of the messages and terms so far.
+    names: BTreeSet<String>,
+    /// How many messages and terms there were, repeated ones included.
+    count: usize,
+}
+
+impl Reading {
+    /// Reads as much of a pack as its problems allow.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LanguageError`] for a wrong manifest and for more files or messages than allowed.
+    pub(crate) fn of(source: &PackSource<'_>) -> Result<Self, LanguageError> {
+        Self::inspect(source, Inspection::Outline)
+    }
+
+    pub(crate) fn inspect(
+        source: &PackSource<'_>,
+        inspection: Inspection,
+    ) -> Result<Self, LanguageError> {
+        let manifest = manifest::parse(source.manifest)?;
+        if source.catalogue.len() > MAX_CATALOGUE_FILES {
+            return Err(LanguageError::TooManyFiles);
+        }
+        let mut reading = Self {
+            manifest,
+            problems: BoundedList::new(MAX_PROBLEMS),
+            messages: Vec::new(),
+            right_to_left: None,
+            names: BTreeSet::new(),
+            count: 0,
+        };
+        for file in source.catalogue {
+            reading.add(file, inspection)?;
+        }
+        Ok(reading)
+    }
+
+    /// The pack, or the first problem of it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LanguageError`] with file and line of that problem.
+    pub(crate) fn into_pack(self, source: &PackSource<'_>) -> Result<Pack, LanguageError> {
+        if let Some(problem) = self.problems.into_items().into_iter().next() {
+            return Err(problem);
+        }
+        let catalogue = catalogue(source, &self.manifest.tag)?;
+        let has_right_to_left_text = self.right_to_left.is_some()
+            || direction::has_right_to_left(&self.manifest.native_name);
+        Ok(Pack {
+            manifest: self.manifest,
+            catalogue,
+            ids: self
+                .messages
+                .into_iter()
+                .map(|message| message.id)
+                .collect(),
+            has_right_to_left_text,
+        })
+    }
+
+    /// Adds the messages of `file`, or refuses the pack for having too many.
+    fn add(
+        &mut self,
+        file: &CatalogueFile<'_>,
+        inspection: Inspection,
+    ) -> Result<(), LanguageError> {
+        if file.text.len() > MAX_FILE_BYTES {
+            let problem = error::at(file, 0, LanguageProblem::FileTooLarge);
+            self.problems.push(problem);
+            return Ok(());
+        }
+        let patterns = match outline::read(file.text) {
+            Ok(patterns) => patterns,
+            Err((offset, problem)) => {
+                self.problems.push(error::at(file, offset, problem));
+                return Ok(());
+            }
+        };
+        let names = patterns.iter().map(|pattern| pattern.name);
+        self.count += names.filter(|name| name.is_value()).count();
+        if self.count > MAX_MESSAGES {
+            return Err(error::at(file, 0, LanguageProblem::TooManyMessages));
+        }
+        let lines = LineStarts::of(file.text);
+        // The value of a message comes before its attributes.
+        for entry in patterns.chunk_by(|_, next| !next.name.is_value()) {
+            let Some(value) = entry.first() else {
+                continue;
+            };
+            let id = value.name.entry;
+            // The bundle keeps messages and terms under one name.
+            let name = id.strip_prefix('-').unwrap_or(id);
+            if !self.names.insert(name.to_owned()) {
+                let problem = LanguageProblem::Duplicate(id.to_owned());
+                let line = lines.line_at(value.start);
+                self.problems.push(error::at_line(file.name, line, problem));
+            } else if !id.starts_with('-') {
+                let variables = entry.iter().flat_map(|pattern| &pattern.variables);
+                self.messages.push(PlacedMessage {
+                    id: id.to_owned(),
+                    place: MessagePlace {
+                        file: file.name.to_owned(),
+                        line: lines.line_at(value.start),
+                    },
+                    variables: variables.map(|name| (*name).to_owned()).collect(),
+                });
+            }
+        }
+        if matches!(inspection, Inspection::Diagnostics)
+            && let Err((_, errors)) = FluentResource::try_new(file.text.to_owned())
+        {
+            self.problems.extend(errors.into_iter().map(|one| {
+                let line = lines.line_at(one.pos.start);
+                error::at_line(file.name, line, error::syntax(&one.to_string()))
+            }));
+        }
+        if self.right_to_left.is_none() {
+            self.right_to_left = right_to_left(file);
+        }
+        Ok(())
+    }
+}
+
+/// How closely the message files are read.
+#[derive(Clone, Copy)]
+pub(crate) enum Inspection {
+    /// The messages with their places; the catalogue finds the first wrong one.
+    Outline,
+    /// Every wrong message as well.
+    Diagnostics,
+}
+
+/// The first line of `file` whose text runs from right to left.
+fn right_to_left(file: &CatalogueFile<'_>) -> Option<MessagePlace> {
+    let runs_left = |line: &str| !line.starts_with('#') && direction::has_right_to_left(line);
+    let line = file.text.lines().position(runs_left)?;
+    Some(MessagePlace {
+        file: file.name.to_owned(),
+        line: line + 1,
+    })
 }
 
 #[cfg(test)]
@@ -205,7 +346,14 @@ mod tests {
         for (texts, expected) in [
             (&["a = b\nc = { $x"][..], "a.ftl:2: a brace"),
             (&["a = b\nc d\n"], "a.ftl:2: "),
-            (&["a = b\n", "a = c\n"], "a.ftl:1: "),
+            (
+                &["a = b\n", "\na = c\n"],
+                "a.ftl:2: `a` stands in the pack twice",
+            ),
+            (
+                &["-a = b\na = c\n"],
+                "a.ftl:2: `a` stands in the pack twice",
+            ),
             (&[large.as_str()], "a.ftl:1: the file is larger"),
             (&[""; MAX_CATALOGUE_FILES + 1], "the pack has more than 64"),
         ] {

@@ -3,7 +3,10 @@
 
 //! The button (design system 10 §1).
 
+use std::sync::Arc;
+
 use eframe::egui::AsIdSalt;
+use eframe::egui::Galley;
 use eframe::egui::Id;
 use eframe::egui::IdSalt;
 use eframe::egui::Response;
@@ -13,11 +16,15 @@ use eframe::egui::Ui;
 use eframe::egui::WidgetInfo;
 use eframe::egui::accesskit::Role;
 use eframe::egui::vec2;
+use flieder_egui::Action;
+use flieder_egui::ControlLayout;
+use flieder_egui::ViewTheme;
+use flieder_egui::design::ControlRole;
 use spwk_theme::api::ColourToken;
 use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
 use crate::focus;
+use crate::hover;
 use crate::keys;
 use crate::kit::Kit;
 use crate::text;
@@ -47,7 +54,7 @@ pub struct Button<'a> {
 
 /// How the pointer and the program's state change the look of a button.
 #[derive(Clone, Copy)]
-enum Condition {
+pub(crate) enum Condition {
     Rest,
     Hover,
     Pressed,
@@ -85,49 +92,57 @@ impl<'a> Button<'a> {
         self
     }
 
-    /// The id of the button when it is shown in `ui`.
+    /// Stable identity for the action scope or the fixed caption.
     pub(crate) fn id(&self, ui: &Ui) -> Id {
         ui.make_persistent_id(self.key)
     }
 
-    /// The width of the button when it is shown.
+    /// Measures the action with the same profile used to draw it.
+    pub(crate) fn action_width(&self, ui: &Ui, kit: &Kit) -> f32 {
+        self.action(ui, kit)
+            .map_or_else(|| self.width(ui, kit), |action| action.width(ui))
+    }
+
+    /// Measures a fixed caption.
     pub(crate) fn width(&self, ui: &Ui, kit: &Kit) -> f32 {
-        let font = kit.font(TextToken::Body);
+        let font = ControlLayout::new(ui, ControlRole::Action).font;
         let label = text::line(ui, self.label, font, f32::INFINITY);
-        label.size().x + 2.0 * kit.length(LengthToken::Space3)
+        (label.size().x + 2.0 * kit.length(LengthToken::Space3))
+            .max(kit.length(LengthToken::SizeTargetMin))
+    }
+
+    fn action(&self, ui: &Ui, kit: &Kit) -> Option<Action<'a>> {
+        let view = action_view(kit)?;
+        let id = self.id(ui);
+        let action = match self.variant {
+            ButtonVariant::Standard => Action::new(id, self.label),
+            ButtonVariant::Primary => Action::primary(id, self.label, &view.palette),
+            ButtonVariant::Destructive => Action::destructive(id, self.label),
+        };
+        let action = if self.role == Role::DefaultButton {
+            action.default_button()
+        } else {
+            action
+        };
+        Some(match self.shortcut {
+            Some(caption) => action.shortcut(caption),
+            None => action,
+        })
     }
 
     /// Adds the button to `ui`; the response tells when it was activated.
     pub fn show(self, ui: &mut Ui, kit: &Kit) -> Response {
+        if let Some(action) = self.action(ui, kit) {
+            let response = ui.add(action);
+            activate(ui, &response);
+            focus::reveal_input(ui, &response);
+            return response;
+        }
         let id = self.id(ui);
-        let label = text::line(ui, self.label, kit.font(TextToken::Body), f32::INFINITY);
-        let padding = kit.length(LengthToken::Space3);
-        let height = kit.length(LengthToken::SizeControl);
-        let (_, rect) = ui.allocate_space(vec2(label.size().x + 2.0 * padding, height));
-        let response = ui.interact(rect, id, Sense::click());
-        if response.clicked() {
-            response.request_focus();
-            keys::take_activation(ui);
-        }
+        let (response, label) = place(ui, kit, id, self.label);
         self.expose(ui, &response);
-
-        let (fill, border, content) = self.colours(Condition::of(&response));
-        ui.painter().rect(
-            rect,
-            kit.radius(LengthToken::RadiusControl),
-            kit.colour(fill),
-            kit.stroke(LengthToken::StrokeControl, border),
-            StrokeKind::Inside,
-        );
-        text::paint_line(
-            ui,
-            rect.shrink2(vec2(padding, 0.0)),
-            label,
-            kit.colour(content),
-        );
-        if response.has_focus() && focus::is_visible(ui) {
-            focus::paint_ring(ui, kit, rect);
-        }
+        let condition = Condition::of(kit, &response);
+        paint(ui, kit, &response, label, self.face(condition));
         response
     }
 
@@ -138,8 +153,8 @@ impl<'a> Button<'a> {
         }
     }
 
-    /// Fill, border and label.
-    fn colours(&self, condition: Condition) -> (ColourToken, ColourToken, ColourToken) {
+    /// The colours in this condition.
+    pub(crate) fn face(&self, condition: Condition) -> Face {
         use ColourToken as Token;
         let (border, content) = match self.variant {
             ButtonVariant::Standard => (Token::ButtonBorderRest, Token::ButtonLabelRest),
@@ -152,7 +167,7 @@ impl<'a> Button<'a> {
                 Token::ButtonDestructiveLabelRest,
             ),
         };
-        match (condition, self.variant) {
+        let (fill, border, content) = match (condition, self.variant) {
             (Condition::Disabled, _) => (
                 Token::ButtonFillRest,
                 Token::ButtonBorderDisabled,
@@ -169,17 +184,80 @@ impl<'a> Button<'a> {
             (Condition::Rest, _) => (Token::ButtonFillRest, border, content),
             (Condition::Hover, _) => (Token::ButtonFillHover, border, content),
             (Condition::Pressed, _) => (Token::ButtonFillPressed, border, content),
+        };
+        Face {
+            fill,
+            border,
+            content,
         }
     }
 }
 
+/// The colours of a button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Face {
+    pub(crate) fill: ColourToken,
+    pub(crate) border: ColourToken,
+    /// The label.
+    pub(crate) content: ColourToken,
+}
+
+/// Takes the room of the button `id` and follows what the user does with it.
+pub(crate) fn place(ui: &mut Ui, kit: &Kit, id: Id, label: &str) -> (Response, Arc<Galley>) {
+    let layout = ControlLayout::new(ui, ControlRole::Action);
+    let label = text::line(ui, label, layout.font, f32::INFINITY);
+    let padding = kit.length(LengthToken::Space3);
+    let height = kit.length(LengthToken::SizeControl).max(layout.minimum.y);
+    let (_, rect) = ui.allocate_space(vec2(
+        (label.size().x + 2.0 * padding).max(kit.length(LengthToken::SizeTargetMin)),
+        height,
+    ));
+    let response = ui.interact(rect, id, Sense::click());
+    activate(ui, &response);
+    (response, label)
+}
+
+pub(crate) fn action_view(kit: &Kit) -> Option<ViewTheme> {
+    if kit.pose().is_some() {
+        return None;
+    }
+    crate::style::view(kit)
+}
+
+pub(crate) fn activate(ui: &Ui, response: &Response) {
+    if response.clicked() {
+        response.request_focus();
+        keys::take_activation(ui);
+    }
+}
+
+/// Draws a button and what the pointer and the focus add to it.
+pub(crate) fn paint(ui: &Ui, kit: &Kit, response: &Response, label: Arc<Galley>, face: Face) {
+    let rect = response.rect;
+    ui.painter().rect(
+        rect,
+        kit.radius(LengthToken::RadiusControl),
+        kit.colour(face.fill),
+        kit.stroke(LengthToken::StrokeControl, face.border),
+        StrokeKind::Inside,
+    );
+    if kit.shows_hover(response) || kit.shows_press(response) {
+        hover::paint_outline(ui, kit, rect);
+    }
+    let place = rect.shrink2(vec2(kit.length(LengthToken::Space3), 0.0));
+    text::paint_line(ui, place, label, kit.colour(face.content));
+    if kit.shows_focus(ui, response) {
+        focus::paint_ring(ui, kit, rect);
+    }
+}
+
 impl Condition {
-    fn of(response: &Response) -> Self {
+    pub(crate) fn of(kit: &Kit, response: &Response) -> Self {
         if !response.enabled() {
             Self::Disabled
-        } else if response.is_pointer_button_down_on() && response.contains_pointer() {
+        } else if kit.shows_press(response) {
             Self::Pressed
-        } else if response.hovered() {
+        } else if kit.shows_hover(response) {
             Self::Hover
         } else {
             Self::Rest

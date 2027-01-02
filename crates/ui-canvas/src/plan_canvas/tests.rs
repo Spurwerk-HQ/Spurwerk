@@ -34,6 +34,7 @@ mod drawing;
 mod flex;
 mod hand;
 mod measuring;
+mod menu;
 mod names;
 mod navigating;
 mod placeholders;
@@ -107,7 +108,7 @@ fn shown_in(language: &str, editor: Editor) -> Harness<'static, Desk> {
     let mut project = Arc::new(editor.project().clone());
     let mut harness = Harness::builder()
         .with_size(SIZE)
-        .with_context_setup(move |context| installed.install(context))
+        .with_context_setup(move |context| installed.install(context, &[]))
         .build_ui_state(
             move |ui, desk: &mut Desk| {
                 if *project != *desk.editor.project() {
@@ -198,6 +199,22 @@ fn a_click_selects_a_piece_and_ctrl_adds_another() {
     let beside = first + Vec2::new(0.0, -100.0);
     click(&mut harness, beside, Modifiers::NONE);
     assert_eq!(selected(&harness), Vec::<usize>::new());
+}
+
+#[test]
+fn selection_and_focus_show_by_marks_of_their_own() {
+    let mut harness = shown(three());
+    let marks = |harness: &Harness<'_, Desk>| harness.output().shapes.len();
+    let plain = marks(&harness);
+    let id = harness.state().id(0);
+    harness.state_mut().selection.replace([id], id);
+    harness.run();
+    let selected = marks(&harness);
+    assert!(selected > plain, "{selected} shapes after {plain}");
+    harness.key_press(Key::Tab);
+    harness.run();
+    let focused = marks(&harness);
+    assert!(focused > selected, "{focused} shapes after {selected}");
 }
 
 #[test]

@@ -15,6 +15,7 @@ use png::Info;
 use spwk_catalogue::api::Catalogue;
 use spwk_document::api::Date;
 use spwk_document::api::Document;
+use spwk_document::api::Edition;
 use spwk_document::api::Orientation;
 use spwk_document::api::PageFormat;
 use spwk_document::api::Paper;
@@ -108,7 +109,9 @@ fn a_plan_becomes_a_png_with_title_and_alternative_in_its_language() {
 
 #[test]
 fn a_picture_has_the_size_of_its_paper() {
-    let (info, pixels) = read(&plan(&request("en-GB", Paper::A4)));
+    let mut document = plan(&request("en-GB", Paper::A4));
+    document.edition = Edition::PAPER;
+    let (info, pixels) = read(&document);
     assert_eq!((info.width, info.height), (3_508, 2_480));
     let density = info.pixel_dims.unwrap();
     assert_eq!((density.xppu, density.yppu), (11_811, 11_811));
@@ -127,6 +130,28 @@ fn an_area_is_filled_with_a_tint_below_the_track() {
     assert!(area > 100_000, "{area} pixels");
     let words = count([0x00, 0x40, 0xC8]);
     assert!(words > 100, "{words} pixels");
+}
+
+#[test]
+fn the_png_has_the_selected_background_and_a_white_technical_plate() {
+    use spwk_theme::api::PrintMode;
+    use spwk_theme::api::PrintPalette;
+
+    let mut document = plan(&request("en-GB", Paper::A4));
+    document.density = PixelDensity::Screen;
+    for (edition, mode) in Edition::ALL.into_iter().zip(PrintMode::ALL) {
+        document.edition = edition;
+        let (_, pixels) = read(&document);
+        let paper = PrintPalette::new(mode).paper;
+        let (colours, remainder) = pixels.as_chunks::<3>();
+        assert_eq!(remainder, [0_u8; 0]);
+        assert_eq!(
+            colours.first(),
+            Some(&[paper.red, paper.green, paper.blue]),
+            "{edition:?}"
+        );
+        assert!(colours.contains(&[255; 3]), "{edition:?}");
+    }
 }
 
 #[test]

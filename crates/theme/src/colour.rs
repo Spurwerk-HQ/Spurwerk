@@ -7,16 +7,14 @@ use std::fmt;
 use std::fmt::Display;
 use std::fmt::Formatter;
 
-/// Relative luminance above which the sRGB transfer curve is a power function (WCAG 2.2).
-const LINEAR_SEGMENT_END: f64 = 0.040_45;
-
-/// Light that a screen reflects even where it shows black (WCAG 2.2).
-const FLARE: f64 = 0.05;
+use flieder_design::Rgb;
 
 /// The contrast of words that can be read (WCAG 2.2, 1.4.3).
 const LEGIBLE: f64 = 4.5;
 /// In how many steps ink is mixed into a colour that cannot.
 const MIXING_STEPS: u16 = 10;
+/// The largest value of a channel on the linear part of the sRGB transfer function (IEC 61966-2-1).
+const LINEAR_SEGMENT_END: f64 = 0.040_45;
 /// The share of its colour in a filled area, as parts of a whole.
 const TINT: [u16; 2] = [3, 10];
 
@@ -34,6 +32,16 @@ pub struct Colour {
 }
 
 impl Colour {
+    /// The Flieder colour if the appearance is independent of the backdrop.
+    #[must_use]
+    pub const fn opaque_rgb(self) -> Option<Rgb> {
+        if self.alpha == u8::MAX {
+            Some(Rgb::new(self.red, self.green, self.blue))
+        } else {
+            None
+        }
+    }
+
     /// An opaque colour.
     #[must_use]
     pub const fn opaque(red: u8, green: u8, blue: u8) -> Self {
@@ -75,8 +83,8 @@ impl Colour {
         if ground.alpha != u8::MAX {
             return 1.0;
         }
-        let (first, second) = (self.over(ground).luminance(), ground.luminance());
-        (first.max(second) + FLARE) / (first.min(second) + FLARE)
+        let rgb = |c: Self| Rgb::new(c.red, c.green, c.blue);
+        rgb(self.over(ground)).contrast(rgb(ground))
     }
 
     /// The colour that comes closest to this one, which the user chose, and can be read on `ground`:
@@ -154,9 +162,9 @@ impl Colour {
         )
     }
 
-    /// The relative luminance after WCAG 2.2, from 0 to 1, without regard to alpha.
-    fn luminance(self) -> f64 {
-        0.2126 * linear(self.red) + 0.7152 * linear(self.green) + 0.0722 * linear(self.blue)
+    /// A monotone measure of luminance for ordering opaque colours.
+    pub(crate) fn contrast_with_black(self) -> f64 {
+        Rgb::new(self.red, self.green, self.blue).contrast(Rgb::BLACK)
     }
 }
 
@@ -174,6 +182,7 @@ impl Display for Colour {
     }
 }
 
+/// The linear light of a channel in sRGB, from 0 to 1.
 fn linear(channel: u8) -> f64 {
     let value = f64::from(channel) / f64::from(u8::MAX);
     if value <= LINEAR_SEGMENT_END {

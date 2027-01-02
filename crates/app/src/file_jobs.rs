@@ -9,7 +9,7 @@ use std::sync::mpsc::TryRecvError;
 
 use spwk_attachment::api::Attachment;
 
-use crate::project_files::FileJob;
+use crate::file_job::FileJob;
 
 /// The jobs of the file thread, in the order in which they came; only images for the screen wait
 /// until nothing else does, as a preview may need many of them.
@@ -58,7 +58,7 @@ mod tests {
     use spwk_testkit::api::sample_photo;
 
     use super::*;
-    use crate::project_files::VersionNote;
+    use crate::file_job::VersionNote;
 
     #[test]
     fn images_wait_for_every_other_job() {

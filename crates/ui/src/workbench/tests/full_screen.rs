@@ -141,6 +141,8 @@ fn the_view_menu_names_what_the_command_does() {
         let view = window.harness.get_by_label("View");
         view.click();
         window.harness.run();
+        window.harness.get_by_label_contains(label).scroll_to_me();
+        window.harness.run();
         window.harness.get_by_label_contains(label).click();
         window.harness.run();
     }

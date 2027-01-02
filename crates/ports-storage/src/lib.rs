@@ -10,3 +10,4 @@ mod error;
 mod opened;
 mod portable_name;
 mod storage;
+mod stored_part;

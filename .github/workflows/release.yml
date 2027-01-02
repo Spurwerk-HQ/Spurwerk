@@ -252,18 +252,27 @@ jobs:
           $click = 0x00F5 # BM_CLICK
           # PowerShell 7 sees the buttons of Windows Installer without a pattern to press them.
           function Press-Button([string] $name) {
+            # The buttons of Windows Installer have a class, those of our own window a type.
             $button = [Windows.Automation.AndCondition]::new(
               [Windows.Automation.PropertyCondition]::new($element::NameProperty, $name),
-              [Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Button'))
+              [Windows.Automation.OrCondition]::new(
+                [Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Button'),
+                [Windows.Automation.PropertyCondition]::new(
+                  $element::ControlTypeProperty, [Windows.Automation.ControlType]::Button)))
             $end = (Get-Date).AddMinutes(2)
             while ((Get-Date) -lt $end) {
               $windows = $element::RootElement.FindAll($scope::Children, $anything)
               foreach ($window in $windows) {
-                if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+                if ($window.Current.Name -notlike '*Spurwerk*') { continue }
                 $found = $window.FindFirst($scope::Descendants, $button)
                 if ($found -and $found.Current.IsEnabled) {
                   $handle = [IntPtr] $found.Current.NativeWindowHandle
-                  $null = [Win32.Message]::PostMessageW($handle, $click, 0, 0)
+                  if ($handle -ne [IntPtr]::Zero) {
+                    $null = [Win32.Message]::PostMessageW($handle, $click, 0, 0)
+                  } else {
+                    $press = [Windows.Automation.InvokePattern]::Pattern
+                    $found.GetCurrentPattern($press).Invoke()
+                  }
                   Start-Sleep -Seconds 2
                   return
                 }
@@ -271,7 +280,7 @@ jobs:
               Start-Sleep -Milliseconds 500
             }
             foreach ($window in $element::RootElement.FindAll($scope::Children, $anything)) {
-              if ($window.Current.Name -notlike 'Spurwerk*') { continue }
+              if ($window.Current.Name -notlike '*Spurwerk*') { continue }
               foreach ($part in $window.FindAll($scope::Descendants, $anything)) {
                 Write-Host $part.Current.ClassName "'$($part.Current.Name)'"
               }
@@ -288,8 +297,12 @@ jobs:
           $program = "$env:LOCALAPPDATA\Programs\Spurwerk\spurwerk.exe"
           Complete-Dialogs Next, Install, Finish
           if (-not (Test-Path $program)) { throw 'The dialogs installed nothing.' }
-          Complete-Dialogs Next, Remove, Remove, Finish
+          & "$env:LOCALAPPDATA\Programs\Spurwerk\spurwerk-headless.exe"
+          if (-not (Test-Path "$env:LOCALAPPDATA\Spurwerk")) { throw 'There are no data.' }
+          # The program asks about the data with "Delete" and tells the result with "Close".
+          Complete-Dialogs Next, Remove, Remove, Delete, Close, Finish
           if (Test-Path $program) { throw 'The dialogs removed nothing.' }
+          if (Test-Path "$env:LOCALAPPDATA\Spurwerk") { throw 'The data are still there.' }
       - name: Keep the logs of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -870,11 +883,26 @@ jobs:
           path: package
       - name: Install it without a desktop and start the program without a window
         run: |
-          dnf --assumeyes --setopt=install_weak_deps=False install ./package/*.rpm
+          dnf --assumeyes --setopt=install_weak_deps=False --setopt=tsflags=nodocs install ./package/*.rpm
+          test ! -e /usr/share/doc/spurwerk/guide
+          test -s /usr/share/licenses/spurwerk/noto-fonts.txt
+          test -s /usr/share/licenses/spurwerk/tabler-icons.txt
           spurwerk-headless
           dnf --assumeyes remove spurwerk
-      - name: Install it with its recommended packages
-        run: dnf --assumeyes install ./package/*.rpm
+      - name: Install it with its recommended packages and documentation
+        run: dnf --assumeyes --setopt=tsflags= install ./package/*.rpm
+      - name: Check that the guide uses the installed RPM licences
+        run: |
+          licences=/usr/share/licenses/spurwerk
+          assets=/usr/share/doc/spurwerk/guide/assets
+          rpm --query --licensefiles spurwerk > licence-files.txt
+          check_licence() {
+            grep --fixed-strings --line-regexp "$licences/$1" licence-files.txt
+            test -s "$licences/$1"
+            test "$assets/$2" -ef "$licences/$1"
+          }
+          check_licence noto-fonts.txt OFL.txt
+          check_licence tabler-icons.txt tabler-icons.txt
       - name: Fetch the content of the DEB package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

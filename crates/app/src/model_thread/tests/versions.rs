@@ -14,9 +14,9 @@ use spwk_ui::api::KeptVersion;
 use spwk_ui::api::VersionCount;
 
 use super::*;
+use crate::file_job::FileResult;
+use crate::file_job::VersionNote;
 use crate::file_problem::FileProblem;
-use crate::project_files::FileResult;
-use crate::project_files::VersionNote;
 use crate::version_keeper::KeptVersions;
 
 const OFF: Autosave = Autosave {

@@ -3,6 +3,9 @@
 
 //! The themes that can be chosen.
 
+use flieder_design::Mode as ProfileMode;
+
+use crate::bundled;
 use crate::contrast;
 use crate::contrast::ContrastProblem;
 use crate::dark;
@@ -12,6 +15,8 @@ use crate::fallback::GuardedToken;
 use crate::limit::MAX_BASES;
 use crate::manifest::Manifest;
 use crate::pack::Pack;
+use crate::profile::Modes;
+use crate::profile::Resolved;
 use crate::theme::Theme;
 use crate::token_settings::TokenSettings;
 
@@ -25,6 +30,7 @@ pub struct InstalledTheme {
     /// The themes that this one inherits from, the nearest first.
     bases: Vec<Theme>,
     replaced: Vec<GuardedToken>,
+    modes: Option<Box<Modes<Resolved>>>,
 }
 
 impl InstalledTheme {
@@ -37,7 +43,12 @@ impl InstalledTheme {
             settings,
             bases: Vec::new(),
             replaced: Vec::new(),
+            modes: None,
         })
+    }
+
+    pub(crate) fn lineage(&self) -> impl Iterator<Item = &Theme> {
+        std::iter::once(&self.theme).chain(&self.bases)
     }
 
     /// Gives every token that `pack` does not set the value of `base`.
@@ -52,25 +63,99 @@ impl InstalledTheme {
         }
         let (manifest, mut settings) = pack.into_parts();
         settings.fill_from(&base.settings);
-        let nearest = std::iter::once(&base.theme);
-        let bases: Vec<Theme> = nearest.chain(&base.bases).cloned().collect();
-        let theme = Theme::resolve(manifest.mode, &settings)?;
-        let (theme, replaced) = fallback::guard(&mut settings, theme, &bases)?;
+        let bases: Vec<Theme> = base.lineage().cloned().collect();
+        let Resolved { theme, replaced } =
+            Resolved::checked(manifest.mode, &mut settings, base, None)?;
         Ok(Self {
             manifest,
             settings,
             theme,
             bases,
             replaced,
+            modes: None,
         })
     }
 
-    /// Whether the safety controls and safety states can be seen, read and told apart, which holds for
-    /// every theme that is offered.
+    pub(crate) fn personal(
+        default: &Self,
+        bundled: &[Self],
+        base: &Self,
+        pack: Pack,
+    ) -> Result<Self, ThemeError> {
+        let (modes, settings) = pack.common.resolve(default, bundled)?;
+        if pack.extended {
+            let mut installed = Self::based_on(base, pack)?;
+            installed.modes = Some(Box::new(modes));
+            return Ok(installed);
+        }
+        let (manifest, _) = pack.into_parts();
+        let dark = modes.get(ProfileMode::Dark);
+        Ok(Self {
+            manifest,
+            settings,
+            theme: dark.theme.clone(),
+            bases: vec![default.theme.clone()],
+            replaced: dark.replaced.clone(),
+            modes: Some(Box::new(modes)),
+        })
+    }
+
+    /// Whether a new base would refer back to the profile being replaced.
+    pub(crate) fn inherits(&self, id: &str, users: &[Self]) -> bool {
+        let mut next = self.manifest.base.as_deref();
+        for _ in &self.bases {
+            let Some(parent) = next else {
+                return false;
+            };
+            if parent == id {
+                return true;
+            }
+            next = users
+                .iter()
+                .find(|user| user.id() == parent)
+                .and_then(|user| user.manifest.base.as_deref());
+        }
+        false
+    }
+
+    /// Whether this is one of the themes supplied by Spurwerk.
+    #[must_use]
+    pub const fn is_bundled(&self) -> bool {
+        self.modes.is_none()
+    }
+
+    fn selected(&self, mode: Option<ProfileMode>) -> Option<&Resolved> {
+        Some(self.modes.as_ref()?.get(mode?))
+    }
+
+    /// The chosen common mode or the profile default for no selection and built-in themes.
+    #[must_use]
+    pub fn theme_for(&self, mode: Option<ProfileMode>) -> &Theme {
+        self.selected(mode)
+            .map_or(&self.theme, |variant| &variant.theme)
+    }
+
+    /// Safety substitutions in the selected mode or profile default.
+    #[must_use]
+    pub fn replaced_for(&self, mode: Option<ProfileMode>) -> &[GuardedToken] {
+        self.selected(mode)
+            .map_or(&self.replaced, |variant| &variant.replaced)
+    }
+
+    /// Contrast warnings in the selected mode or profile default.
+    #[must_use]
+    pub fn contrast_problems_for(&self, mode: Option<ProfileMode>) -> Vec<ContrastProblem> {
+        contrast::check_contrast(self.theme_for(mode))
+    }
+
+    /// Whether the safety controls and safety states can be seen, read and told apart in every mode,
+    /// which holds for every theme that is offered.
     #[must_use]
     pub fn is_safe(&self) -> bool {
         let default = self.bases.last().unwrap_or(&self.theme);
-        fallback::is_guarded(&self.theme, default)
+        let modes = ProfileMode::ALL.into_iter().map(Some);
+        let mut modes = std::iter::once(None).chain(modes);
+        modes.all(|mode| fallback::is_guarded(self.theme_for(mode), default))
     }
 
     /// The tokens whose value a base theme gives, because with that of the theme a safety control or a
@@ -83,7 +168,13 @@ impl InstalledTheme {
     /// The pairs of colours whose contrast is too low.
     #[must_use]
     pub fn contrast_problems(&self) -> Vec<ContrastProblem> {
-        contrast::check_contrast(&self.theme)
+        self.contrast_problems_for(None)
+    }
+
+    /// The metadata of the validated profile.
+    #[must_use]
+    pub const fn manifest(&self) -> &Manifest {
+        &self.manifest
     }
 
     /// The theme's ID.
@@ -95,11 +186,15 @@ impl InstalledTheme {
     /// The theme's name in the language `tag`, or in another one where it has none there.
     #[must_use]
     pub fn name(&self, tag: &str) -> &str {
-        let names = &self.manifest.name;
-        names
+        self.manifest
+            .names
             .get(tag)
-            .or_else(|| names.values().next())
-            .map_or(self.id(), String::as_str)
+            .map_or(&self.manifest.name, String::as_str)
+    }
+
+    /// What the theme and its base themes set.
+    pub(crate) const fn settings(&self) -> &TokenSettings {
+        &self.settings
     }
 
     /// The values of every token.
@@ -127,13 +222,15 @@ pub struct RefusedTheme {
     pub error: ThemeError,
 }
 
-/// Completes the theme packs of the user from their base themes, which end at `default`, and
-/// returns those that can be chosen, in the order of their IDs, and those that cannot.
+/// Completes the theme packs of the user from their base themes, which end at `default` and may be
+/// among the other `bundled` ones, and returns those that can be chosen, in the order of their IDs,
+/// and those that cannot.
 ///
 /// A pack without a base theme is based on `default`.
 #[must_use]
 pub fn install(
     default: &InstalledTheme,
+    bundled: &[InstalledTheme],
     packs: Vec<Pack>,
 ) -> (Vec<InstalledTheme>, Vec<RefusedTheme>) {
     let mut installed: Vec<InstalledTheme> = Vec::new();
@@ -144,8 +241,8 @@ pub fn install(
         let mut later = Vec::new();
         for pack in waiting {
             let id = &pack.manifest().id;
-            let mut known = std::iter::once(default).chain(&installed);
-            if known.clone().any(|one| one.id() == id) {
+            let mut known = std::iter::once(default).chain(bundled).chain(&installed);
+            if bundled::reserved(id) || known.clone().any(|one| one.id().eq_ignore_ascii_case(id)) {
                 refused.push(RefusedTheme {
                     id: id.clone(),
                     error: ThemeError::Taken(id.clone()),
@@ -158,7 +255,7 @@ pub fn install(
                 continue;
             };
             let id = id.clone();
-            match InstalledTheme::based_on(base, pack) {
+            match InstalledTheme::personal(default, bundled, base, pack) {
                 Ok(theme) => installed.push(theme),
                 Err(error) => refused.push(RefusedTheme { id, error }),
             }
@@ -180,166 +277,4 @@ pub fn install(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::colour::Colour;
-    use crate::test_pack::pack;
-    use crate::token::ColourToken;
-
-    const RED: Colour = Colour::opaque(0xda, 0x1a, 0x32);
-
-    fn install_all(packs: Vec<Pack>) -> (Vec<InstalledTheme>, Vec<RefusedTheme>) {
-        install(&default_theme().unwrap(), packs)
-    }
-
-    fn only(packs: Vec<Pack>) -> InstalledTheme {
-        let (mut themes, refused) = install_all(packs);
-        assert_eq!(refused, []);
-        themes.pop().unwrap()
-    }
-
-    #[test]
-    fn a_theme_with_one_token_inherits_the_rest() {
-        let dark = default_theme().unwrap();
-        let theme = only(vec![pack(
-            "own",
-            "dark",
-            "[surface]\nwindow = \"#010203\"\n",
-        )]);
-        let changed: Vec<_> = ColourToken::ALL
-            .iter()
-            .filter(|token| theme.theme().colour(**token) != dark.theme().colour(**token))
-            .collect();
-        // The header of a panel refers to the surface of the window.
-        let expected = [&ColourToken::SurfaceWindow, &ColourToken::PanelHeaderFill];
-        assert_eq!(changed, expected);
-        assert_eq!(theme.replaced(), []);
-    }
-
-    #[test]
-    fn tokens_of_a_base_theme_follow_the_one_they_refer_to() {
-        let theme = only(vec![pack("own", "dark", "[status]\nerror = \"#FF9090\"\n")]);
-        let border = theme.theme().colour(ColourToken::FieldBorderError);
-        assert_eq!(border, Colour::opaque(0xff, 0x90, 0x90));
-    }
-
-    #[test]
-    fn themes_build_on_one_another_in_any_order() {
-        let (themes, refused) = install_all(vec![
-            pack("a", "b", "[text]\nlink = \"#FFFFFF\"\n"),
-            pack("b", "dark", "[surface]\nwindow = \"#010203\"\n"),
-        ]);
-        assert_eq!(refused, []);
-        let ids: Vec<_> = themes.iter().map(InstalledTheme::id).collect();
-        assert_eq!(ids, ["a", "b"]);
-        let window = |theme: &InstalledTheme| theme.theme().colour(ColourToken::SurfaceWindow);
-        assert!(
-            themes
-                .iter()
-                .all(|theme| window(theme) == Colour::opaque(1, 2, 3))
-        );
-    }
-
-    #[test]
-    fn a_safety_colour_that_cannot_be_read_comes_from_the_base() {
-        for colour in ["#1A1B1E", "#FFFFFF00"] {
-            let tokens = format!("[safety]\nstop-fill = \"{colour}\"\n");
-            let theme = only(vec![pack("own", "dark", &tokens)]);
-            assert_eq!(theme.theme().colour(ColourToken::SafetyStopFill), RED);
-            assert_eq!(
-                theme.replaced(),
-                [GuardedToken::Colour(ColourToken::SafetyStopFill)]
-            );
-        }
-    }
-
-    #[test]
-    fn a_safety_colour_comes_from_the_first_base_where_it_can_be_read() {
-        let light = "[canvas]\nbackground = \"#FFFFFF\"\n[control-panel]\noccupied = \"#000000\"\n\
-                     short-circuit = \"#B00000\"\nsignal-stop = \"#B00000\"\n";
-        let theme = only(vec![
-            pack("light", "dark", light),
-            pack("own", "light", "[control-panel]\noccupied = \"#FEFEFE\"\n"),
-        ]);
-        let occupied = theme.theme().colour(ColourToken::ControlPanelOccupied);
-        assert_eq!(occupied, Colour::opaque(0, 0, 0));
-    }
-
-    #[test]
-    fn a_theme_whose_surfaces_hide_a_safety_colour_is_refused() {
-        for tokens in [
-            "[canvas]\nbackground = \"#FFFFFF\"\n",
-            "[surface]\npanel = \"safety.stop-fill\"\n",
-            "[surface]\npanel = \"#00000080\"\n",
-        ] {
-            let (themes, refused) = install_all(vec![pack("own", "dark", tokens)]);
-            assert!(themes.is_empty(), "{tokens}");
-            let error = &refused.first().unwrap().error;
-            assert!(matches!(error, ThemeError::Unreadable(_)), "{error}");
-        }
-    }
-
-    #[test]
-    fn a_low_contrast_elsewhere_is_only_a_warning() {
-        let theme = only(vec![pack("own", "dark", "[text]\nlink = \"#303030\"\n")]);
-        assert_eq!(theme.replaced(), []);
-        let problems = theme.contrast_problems();
-        assert_ne!(problems, []);
-        let is_link = |problem: &ContrastProblem| problem.foreground == [ColourToken::TextLink];
-        assert!(problems.iter().all(is_link));
-    }
-
-    #[test]
-    fn a_theme_that_does_not_end_at_the_default_is_refused() {
-        let (themes, mut refused) = install_all(vec![
-            pack("a", "b", ""),
-            pack("b", "a", ""),
-            pack("c", "missing", ""),
-            pack("dark", "dark", ""),
-            pack(
-                "e",
-                "dark",
-                "[text]\nlink = \"text.primary\"\nprimary = \"text.link\"\n",
-            ),
-            pack("f", "e", ""),
-        ]);
-        assert_eq!(themes, []);
-        refused.sort_by(|first, second| first.id.cmp(&second.id));
-        let errors: Vec<_> = refused.into_iter().map(|one| one.error).collect();
-        let no_base = |id: &str| ThemeError::NoBase(id.to_owned());
-        let expected = [
-            no_base("b"),
-            no_base("a"),
-            no_base("missing"),
-            ThemeError::Taken("dark".to_owned()),
-            ThemeError::ReferenceDepth {
-                token: "text.primary",
-            },
-            no_base("e"),
-        ];
-        assert_eq!(errors, expected);
-    }
-
-    #[test]
-    fn a_chain_of_themes_has_a_largest_length() {
-        let chain = (0..=MAX_BASES).map(|index| {
-            let base = index
-                .checked_sub(1)
-                .map_or("dark".to_owned(), |one| format!("t{one}"));
-            pack(&format!("t{index}"), &base, "")
-        });
-        let (themes, refused) = install_all(chain.collect());
-        assert_eq!(themes.len(), MAX_BASES);
-        assert_eq!(refused.first().unwrap().error, ThemeError::TooManyBases);
-    }
-
-    #[test]
-    fn the_default_theme_has_a_name_in_each_language() {
-        let theme = default_theme().unwrap();
-        assert!(theme.is_safe());
-        assert_eq!(theme.id(), "dark");
-        assert_eq!(theme.name("en-GB"), "Dark");
-        assert_eq!(theme.name("de-DE"), "Dunkel");
-        assert_ne!(theme.name("fr-FR"), "");
-    }
-}
+mod tests;

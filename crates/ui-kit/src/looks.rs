@@ -47,9 +47,9 @@ use crate::text_field::FieldAccess;
 use crate::text_field::TextField;
 use crate::toast::Toast;
 
-fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
+fn item(label: &'static str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
     MenuItem {
-        command: CommandId::new("test"),
+        command: CommandId::new(label),
         label: label.to_owned(),
         shortcut: shortcut.map(|text| ItemShortcut {
             keys: "F5".parse().unwrap(),
@@ -57,6 +57,7 @@ fn item(label: &str, shortcut: Option<&str>, mark: ItemMark) -> MenuItem {
         }),
         mark,
         availability: Availability::Available,
+        obstacle: None,
     }
 }
 
@@ -85,6 +86,7 @@ fn controls() {
             CheckBox::new("grid", "Show grid").show(ui, kit, Marked::Yes);
         });
     });
+    harness.fit_contents();
     for _ in 0..2 {
         harness.key_press(Key::Tab);
         harness.run();
@@ -115,7 +117,7 @@ fn menu() {
         },
     ];
     let mut harness = harness(Platform::Windows, (), move |ui, kit, ()| {
-        MenuBar::new("menu", "Menu bar", &menus).show(ui, kit);
+        MenuBar::new("menu", "Menu bar", &menus, "Explain", "Close").show(ui, kit);
     });
     for key in [Key::F10, Key::ArrowRight, Key::ArrowDown, Key::ArrowDown] {
         harness.key_press(key);
@@ -136,6 +138,7 @@ fn dialog() {
                 DropDown::new("format", "Format", &["PDF", "SVG"]).show(ui, kit, 0);
             });
     });
+    harness.set_size(eframe::egui::vec2(480.0, 480.0));
     harness.key_press(Key::Tab);
     harness.run();
     harness
@@ -147,10 +150,14 @@ fn dialog() {
 
 #[test]
 fn toast() {
-    let mut harness = harness(Platform::Windows, (), |ui, kit, ()| {
-        let text = "Parts list of the harbour branch.csv is exported.";
-        let _shown = Toast::new("toast", text, "Close").show(ui, kit);
-    });
+    let text = "Parts list of the harbour branch.csv is exported.";
+    let mut harness = harness(
+        Platform::Windows,
+        Toast::new(text.to_owned()),
+        |ui, kit, toast| {
+            let _shown = toast.show(ui, kit, "Close");
+        },
+    );
     draw_alone(|| harness.snapshot("toast"));
 }
 
@@ -237,5 +244,19 @@ fn form() {
     harness.run();
     harness.key_press(Key::Tab);
     harness.run();
+    let left = harness
+        .get_by_role_and_label(Role::ComboBox, "Layer")
+        .rect()
+        .left();
+    for label in ["Right", "Up", "Radius"] {
+        let start = harness
+            .get_by_role_and_label(Role::SpinButton, label)
+            .rect()
+            .left();
+        assert!(
+            (start - left).abs() < 1.0,
+            "{label}: {start}, Layer: {left}"
+        );
+    }
     draw_alone(|| harness.snapshot("form"));
 }

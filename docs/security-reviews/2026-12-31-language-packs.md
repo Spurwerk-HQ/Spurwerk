@@ -120,3 +120,12 @@ The checklist is [`../runbook/security-review.md`](../runbook/security-review.md
 
 passed after fixes in `fbd23c4e`, `f4cc512f`, `d8125498`, `90284af6` and `89db967a`. @greluc closed
 the review on 2027-01-02.
+
+## Scope note, 2027-01-02
+
+The fallback for cyclic and oversized patterns above describes the reviewed
+revision. [ADR-0089](../adr/0089-flieder-catalogue-import.md) requires Flieder
+0.12.0 to reject those packs at import. Missing references still fall back.
+Flieder now measures the patterns alone, so `l10n/src/expansion.rs` and its tests, named under
+L10, are gone; `l10n/src/bundled/flieder.rs` tests what is rejected.
+This note does not extend the review to the new revision.

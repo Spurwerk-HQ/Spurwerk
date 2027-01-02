@@ -13,12 +13,16 @@ use spwk_ports_platform::api::FileChooser;
 use spwk_ports_platform::api::NativeMenuBar;
 use spwk_theme::api::InstalledTheme;
 
+use crate::backup_desk::BackupDesk;
 use crate::browser::Browser;
 use crate::exporters::Exporters;
+use crate::look::PlatformLooks;
+use crate::pack_desk::PackDesk;
 use crate::path_dialog::Places;
 use crate::preferences::PreferenceStore;
 use crate::preferences::Preferences;
 use crate::project_desk::ProjectDesk;
+use crate::removal_desk::RemovalDesk;
 use crate::workspace::Workspace;
 
 /// What the main window is given at the start.
@@ -38,6 +42,12 @@ pub struct Setup {
     pub store: Box<dyn PreferenceStore>,
     /// Holds the open Project.
     pub desk: Box<dyn ProjectDesk>,
+    /// Keeps the themes and languages of the user.
+    pub packs: Box<dyn PackDesk>,
+    /// Backs up and restores the data of the user.
+    pub backups: Box<dyn BackupDesk>,
+    /// Finds and deletes the data of other pre-releases.
+    pub removal: Box<dyn RemovalDesk>,
     /// Asks the user for files.
     pub chooser: Box<dyn FileChooser>,
     /// Tells what is on the disk, for the dialog that takes the place of the platform's.
@@ -56,6 +66,8 @@ pub struct Setup {
     pub today: fn() -> Option<Date>,
     /// Opens the user guide and pages of the web.
     pub browser: Box<dyn Browser>,
+    /// Tells how the platform wants programs to look.
+    pub looks: Box<dyn PlatformLooks>,
     /// The menu bar of the platform, where it takes the place of the one in the window.
     pub menu_bar: Option<Box<dyn NativeMenuBar>>,
     /// Whether the program can be an X11 client; asked only on Linux, where the user wants it.

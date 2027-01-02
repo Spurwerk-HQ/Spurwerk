@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_document::api::Date;
+use spwk_document::api::Edition;
 use spwk_geometry::api::Curve;
 use spwk_geometry::api::Pose;
 use spwk_ports_component::api::ComponentDescriptor;
@@ -166,7 +167,7 @@ fn with_title(project: &ProjectState, title: &str) -> ProjectState {
 }
 
 /// A Project with one straight of `length` millimetres.
-fn long_track(length: f64) -> ProjectState {
+pub(super) fn long_track(length: f64) -> ProjectState {
     straights(&[(0.0, 0.0), (length, 0.0)])
 }
 
@@ -206,7 +207,7 @@ impl Window {
     }
 
     /// The names in the open list of the field with this message.
-    fn options(&mut self, field: &'static str) -> Vec<String> {
+    pub(super) fn options(&mut self, field: &'static str) -> Vec<String> {
         let label = self.text(field);
         let field = self.harness.get_by_role_and_label(Role::ComboBox, &label);
         field.focus();
@@ -234,9 +235,9 @@ impl Window {
             let [question] = content.questions.as_slice() else {
                 panic!("{:?}", content.questions);
             };
-            assert_eq!(question.kind.extensions, [extension]);
-            assert!(matches!(question.purpose, FilePurpose::Save { .. }));
-            content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
+            assert!(
+                matches!(&question.purpose, FilePurpose::Save { kind, .. } if kind.extensions == [extension])
+            );            content.answer = FileAnswer::Chosen(FileLocation::new(path.into()));
         });
         self.harness.run_steps(3);
     }
@@ -258,7 +259,7 @@ fn open(language: &str) -> Window {
     open_with(titled(&ProjectState::default()), language, smallest(1.0))
 }
 
-fn open_with(project: ProjectState, language: &str, size: Vec2) -> Window {
+pub(super) fn open_with(project: ProjectState, language: &str, size: Vec2) -> Window {
     let mut window = Start {
         project,
         preferences: in_language(language),
@@ -283,6 +284,32 @@ fn the_chosen_exporter_writes_the_chosen_file() {
     let expected = ["parts-json into Parts.json in de-DE"];
     assert_eq!(window.files.requests(), expected);
     assert!(!window.has_dialog());
+}
+
+#[test]
+fn a_pdf_uses_the_edition_selected_for_the_preview() {
+    for language in LANGUAGES {
+        let mut window = open(language);
+        let label = window.text("export-edition");
+        let choices = [
+            "export-edition-dark",
+            "export-edition-light",
+            "export-edition-dark-contrast",
+            "export-edition-light-contrast",
+        ];
+        let names = choices.map(|id| window.text(id));
+        assert_eq!(window.value(Role::ComboBox, &label).as_ref(), names.first());
+        assert_eq!(window.options("export-edition"), names);
+        for id in choices.into_iter().skip(1) {
+            window.pick("export-edition", id);
+            assert_eq!(window.value(Role::ComboBox, &label), Some(window.text(id)));
+        }
+        window.choose_file();
+        window.answer_with("pdf", "/plans/Harbour.pdf");
+        window
+            .files
+            .change(|content| assert_eq!(content.edition, Some(Edition::LightContrast)));
+    }
 }
 
 #[test]
@@ -501,12 +528,16 @@ fn only_a_format_with_several_pages_has_the_notes() {
 fn every_page_of_a_long_list_can_be_seen() {
     let mut window = open_with(titled(&parts::many_articles(80)), "en-GB", smallest(1.0));
     window.pick("export-what", "export-parts-list");
-    assert_eq!(window.preview().0, "Preview of page 1 of 2");
+    assert_eq!(window.preview().0, "Preview of page 1 of 4");
     let field = window.text("export-shown-page");
-    window.pick_text(&field, "2 of 2");
-    assert_eq!(window.preview().0, "Preview of page 2 of 2");
+    window.pick_text(&field, "2 of 4");
+    assert_eq!(window.preview().0, "Preview of page 2 of 4");
     window.pick("export-orientation", "export-landscape");
-    assert_eq!(window.preview().0, "Preview of page 2 of 3");
+    assert_eq!(window.preview().0, "Preview of page 2 of 7");
+    window.pick_text(&field, "7 of 7");
+    assert_eq!(window.preview().0, "Preview of page 7 of 7");
+    window.pick("export-orientation", "export-portrait");
+    assert_eq!(window.preview().0, "Preview of page 4 of 4");
 }
 
 #[test]
@@ -517,7 +548,13 @@ fn the_dialog_fits_the_smallest_window_at_every_scale() {
             let mut window = open_with(ProjectState::default(), language, size);
             let case = format!("{language} at {} %", scale.percent());
             for _ in 0..9 {
-                assert_fits(&window, &case);
+                let surface = window.harness.ctx.content_rect();
+                let dialog = window.harness.get_by_role(Role::Dialog).rect();
+                assert!(
+                    surface.expand(1.0).contains_rect(dialog),
+                    "{case}: {dialog:?} in {surface:?}"
+                );
+                window.dialog_fits(&case);
                 window.press(Modifiers::NONE, Key::Tab);
             }
         }

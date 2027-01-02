@@ -1,6 +1,6 @@
 # Components: actions
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-23.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-30.
 
 Buttons, toggle buttons, toolbars, menus and context menus, each in the table of
 [08](08-component-format.md) §1. **Standard tests** for every component here: an
@@ -9,6 +9,13 @@ state in every bundled theme; the smallest-window test ([05](05-layout-and-densi
 Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in the M0 spike
 (O-37). Sources: the [synthesis](../research/05-synthesis.md) §2.8 and parts 02 §7 and §8 and 03
 §3.3 and §3.4 of the research.
+
+Corrected 2026-12-30: The [shared components](../shared-components.md)
+cover live actions and toggles, including shortcut announcements.
+Measure and draw ordinary dialog actions with the same profile.
+Preserve the host variant for `DefaultButton` semantics, protected
+actions, custom system colours and passive examples. Keep “Löschen”
+on one line when it fits on the next row of the vehicle list.
 
 ## 1. Button
 
@@ -27,7 +34,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | Place in a dialog's button row |
 | Text | A verb or verb phrase ([07](07-writing-style.md)); never wraps or truncates, the button grows, and a row of buttons wraps at the smallest width |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` with standard, primary and destructive as variants, because egui's style sets neither a border per button nor the two-colour focus ring (O-34) |
+| egui | Flieder `Action::new`, `Action::primary` and `Action::destructive` for live commands. Preserve command routing in `ui-kit` and use the returned response for focus. |
 | Tests | Standard |
 | Sources | Part 02 §7 (default button, dialog order); part 03 §3.4; [01](01-principles.md) §6 |
 
@@ -48,7 +55,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | As the button; the name does not change with the state |
 | Motion | None |
-| egui | A widget of our own in `ui-kit` |
+| egui | Flieder `Action::toggle` for live toggles. The active state has a line along its lower edge as well as a changed fill. |
 | Tests | Standard |
 | Sources | [03](03-colour-and-themes.md) §5 (the accent marks the active tool); part 03 §3.2 |
 
@@ -69,7 +76,7 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | Icon-only buttons with name and shortcut in the tooltip (decided by @greluc on 2026-12-09) |
 | Motion | None |
-| egui | A layout of our own in `ui-kit` |
+| egui | A Flieder UI toolbar composed in `ui-kit` |
 | Tests | Standard, plus overflow at the smallest width |
 | Sources | Part 02 §7; [05](05-layout-and-density.md) §5 |
 
@@ -80,18 +87,20 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Purpose | Every command of the app, findable in one place (part 02 §8 item 2) |
 | Anatomy | Menu bar with menu titles; menus with items, separators, check and radio items, submenu items; each item has a label, an optional shortcut and an optional access key |
 | Variants | In-window menu bar on Windows and Linux; the global menu bar on macOS |
-| Sizes | Items `size.control` high; icons `size.icon-small`, only where the register gives one |
-| States | Item rest, hover, focused, disabled (kept visible), checked |
+| Sizes | Use the toolbar target for titles and the row target for menu items, with small icons only where the register gives one. A menu higher than its window scrolls with the focused item. Wrap only if this leaves room for workspace tabs, a panel header and one whole control. With less height, scroll one row horizontally and keep the active title in view on keyboard navigation and after resizing. |
+| States | Item rest, hover, focused, disabled (kept visible; its tooltip and its description say why, [13](13-patterns.md) §22), checked |
 | Component tokens | `component.menu.fill` → `surface.raised`; `component.menu.border` → `border.control`; `component.menu.item-fill-hover` → `surface.hover`; `component.menu.shortcut` → `text.secondary`; with `stroke.contrast-border` in the high-contrast and System contrast themes |
-| Keyboard | F10 or Alt focuses the menu bar on Windows and Linux; arrows move; Enter activates; Escape closes one level; an access key jumps to its item |
-| Pointer and touch | An item acts on release |
-| Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. On macOS AppKit exposes the native menu bar itself |
+| Keyboard | On Windows and Linux, the bar has one Tab stop. F10 or left Alt alone focuses it. Arrows move between titles and through items, including unavailable commands. Enter on an unavailable command keeps the menu open and runs nothing. When a reason is available, show it in a tooltip on hover or keyboard focus and keep it as the accessible description. If the tooltip does not fit, F1 or the help button opens an independently scrollable explanation. Escape or Close returns to the same entry. Keep the menu open. An access key jumps to its item. Escape closes one level and restores the previous focus on leaving the menu. |
+| Tab order | The in-window bar has one Tab stop in both directions. Keep the focus return point for keyboard, access-key and pointer entry. The native macOS menu follows ADR-0056. |
+| Alt handling | Ignore right Alt, AltGr, repeats and modified Alt. Cancel a pending left Alt on any other key, pointer button, text input, wheel input or loss of focus. Releasing Alt afterwards must leave the bar alone. |
+| Pointer and touch | Opening the menu bar or a context menu by mouse or touch selects no command. Enter cannot activate a command until the user selects an item. Clicking or tapping an available item activates it on release. |
+| Accessibility | Roles `MenuBar`, `Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuItemRadio`; the shortcut as keyboard-shortcut property. Standard AccessKit activation toggles the title and updates its expanded state. On macOS AppKit exposes the native menu bar itself |
 | Announcements | None |
 | Platform profile | Place of the menu bar, access keys, the label and shortcut of Settings and Quit ([13](13-patterns.md) §2). On macOS sizes, tokens and motion are AppKit's, a radio item shows a check mark, a shortcut shown in the menu acts through the menu alone, no item carries a key of the emergency stop, and the App menu has no Services for now (ADR-0056). The App menu holds Settings, Hide, Hide Others, Show All and Quit. While a dialog is open, only Quit and the user guide can be chosen, and no item has a shortcut, so the dialog gets every key. While the user types text, the items lose the shortcuts for editing text, such as ⌘C |
 | Text | Labels with the ellipsis rule of [07](07-writing-style.md); shortcuts right-aligned in the platform's notation |
 | Motion | `motion.fast` to open; none under reduced motion |
-| egui | A widget of our own in `ui-kit` on Windows and Linux, on egui's popup layer, so that the arrows, F10, Alt and the roles are as above; submenus and access keys follow with the first menu that needs them; on macOS the native menu bar through `muda` in `platform-native`, from the same description (ADR-0056, chosen by @greluc on 2026-12-23); egui 0.38.0 exposes its menu bar as a `Menu` and each entry as a `Button` ([emilk/egui#9084](https://github.com/emilk/egui/issues/9084)) (O-37) |
-| Tests | Standard, plus a test that every command of the key map is in a menu |
+| egui | Flieder UI `Bar::responsive_menu_bar` on Windows and Linux. The native macOS menu uses the same description through `muda` in `platform-native` (ADR-0056). |
+| Tests | Standard, plus a test that every command of the key map is in a menu. Test wrapping, keyboard scrolling and resizing at the last title |
 | Sources | Part 02 §7 and §8 items 1 and 2 |
 
 ## 5. Context menu
@@ -99,9 +108,9 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Field | Content |
 |---|---|
 | Purpose | The actions for the object under the pointer or in focus. Never the only way to an action |
-| Anatomy | As a menu, without a menu bar |
-| Variants | One; its items depend on the object and the active tool |
-| Sizes | As a menu |
+| Anatomy | As a menu, without a menu bar; at most 15 items |
+| Variants | One; its items depend on the object and the active tool ([14](14-plan-canvas.md) §3) |
+| Sizes | Keep the menu target height and use a 4 dip gap between entries only ([ADR-0079](../../adr/0079-flieder-context-menu.md)). |
 | States | As a menu |
 | Component tokens | The `component.menu.*` tokens |
 | Keyboard | Shift+F10 or the Menu key opens it at the focused element; otherwise as a menu |
@@ -111,6 +120,6 @@ Roles are those of AccessKit 0.25.2; what each adapter passes on is checked in t
 | Platform profile | None |
 | Text | No shortcuts are shown in it, as the platforms advise (part 02 §7) |
 | Motion | As a menu |
-| egui | egui's context menu in `ui-kit` |
+| egui | Use Flieder UI `Bar::context_menu_for` with the original owner, input source and stable command keys. Expose the entire visible menu rectangle and keep the target when reading an explanation. |
 | Tests | Standard, plus a test that every item exists in the menu bar or the inspector |
 | Sources | Part 02 §7 and §8 item 14 |

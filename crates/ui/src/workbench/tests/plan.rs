@@ -19,7 +19,7 @@ use crate::project_desk::OpenedProject;
 use crate::project_desk::ProjectAccess;
 
 /// A Project with two straights.
-fn two_straights() -> ProjectState {
+pub(super) fn two_straights() -> ProjectState {
     let mut editor = Editor::new(Project::default());
     let layer = editor.project().track().layers()[0].id;
     let straight = |y: f64| Curve::between((0.0, y).into(), (100.0, y).into()).unwrap();
@@ -31,7 +31,7 @@ fn two_straights() -> ProjectState {
     }
 }
 
-fn open(project: ProjectState) -> Window {
+pub(super) fn open(project: ProjectState) -> Window {
     Start {
         project,
         ..Start::default()

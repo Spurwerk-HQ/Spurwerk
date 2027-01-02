@@ -17,6 +17,7 @@ mod layout_importer_contract;
 mod list_importer_contract;
 mod published_set;
 mod sample_drawings;
+mod sample_font;
 mod sample_images;
 mod sample_jpeg;
 mod sample_layers;

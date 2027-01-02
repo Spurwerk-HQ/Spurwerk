@@ -1,6 +1,6 @@
 # Control panel and throttle
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-22.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 How the control panel draws and operates the layout, how a throttle drives one locomotive or
 train, and how the camera panel and a throttle show camera pictures. Colours and line styles of
@@ -106,7 +106,7 @@ has a shape, which a theme cannot change:
 | Platform profile | None |
 | Text | Element names come from the Project; kinds, states and aspects from Fluent messages |
 | Motion | None; a turnout changes leg at once when its feedback arrives |
-| egui | A canvas widget of our own in `ui-kit` with an AccessKit subtree |
+| egui | A Flieder UI canvas with an AccessKit subtree. Spurwerk supplies layout objects, labels and states. |
 | Tests | Accessibility-tree test over a synthetic panel with every element and state; gallery entry per element and state in every theme; keyboard navigation test |
 | Sources | R-CTL-1, R-CTL-5 to R-CTL-8, R-CTL-22, R-UI-6, R-UI-25; part 04 §4 and §6; part 03 §3.4 |
 
@@ -119,7 +119,7 @@ has a shape, which a theme cannot change:
 | Variants | Speed control as a vertical slider (default) or a rotary knob, picked in the settings; both have one value and the same keys |
 | Sizes | Speed readout `type.speed`; function buttons `size.control` with a pointer, `size.touch-target` with touch; the slider's thumb and the knob at least `size.touch-target` |
 | States | Manual: operable. Automatic: read-only, labelled "Driven by automation" (R-AUT-3). No vehicle: empty state with "Choose a locomotive". Lost connection: read-only with the error symbol and text |
-| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions and direction use the toggle button ([10](10-components-actions.md) §2) |
+| Component tokens | `component.throttle.track-rest` → `surface.sunken`; `component.throttle.value-rest` → `accent.edge`; `component.throttle.thumb-rest` → `text.primary`; `component.throttle.readout` → `text.primary`; functions and direction use the toggle button ([10](10-components-actions.md) §2). They come with the throttle; until then the gallery shows its elements in the tokens of the slider and the buttons |
 | Keyboard | Up and Down one speed step; Page Up and Page Down a tenth of the range; Home sets the speed to 0 with the locomotive's momentum; End is not bound, so that full speed is never one key away. Left and Right pick reverse and forward. Space stops this locomotive at once. The digit keys of the main row switch F0 to F9 by physical key, so the keyboard layout does not matter; a momentary function acts while its key is held. Tab order: speed, direction, stop, functions |
 | Pointer and touch | Drag the thumb or the knob; a click on the slider's track moves one tenth towards it, never jumps. The mouse wheel changes speed only while the throttle has focus and the pointer is over the speed control; elsewhere it scrolls. Functions toggle on release; momentary functions act while pressed |
 | Accessibility | The throttle is a `Group` named after its vehicle. Speed: role `Slider` in both forms, value text "62 km/h, step 56 of 126", actions `Increment`, `Decrement`, `SetValue`. Direction: a `RadioGroup` of two `RadioButton`s. Stop: `Button`. Functions: `Button`s with the toggled state, named by the decoder definition ("F0 Light") |
@@ -127,7 +127,7 @@ has a shape, which a theme cannot change:
 | Platform profile | None |
 | Text | The readout shows km/h when the vehicle has a speed profile, otherwise per cent, and the speed step beside it in `type.number-caption`; function names come from the decoder definition or the user |
 | Motion | None; the value follows the input at once. Momentum is the locomotive's (R-CTL-23), not an animation |
-| egui | Widgets of our own in `ui-kit` for both speed forms; styled egui buttons for the rest |
+| egui | Flieder UI controls for both speed forms and Flieder UI buttons for the other actions |
 | Tests | Accessibility-tree test of both forms and of the open train-camera section; key-map test; gallery entries for every state; smallest-window test at 320 dip with the section open |
 | Sources | R-CTL-2, R-CTL-20, R-CTL-23, R-AUT-2, R-AUT-3, R-UI-6; part 03 §3.1; part 04 §2.5 and §6 item 8 |
 
@@ -163,7 +163,7 @@ has a shape, which a theme cannot change:
 | Platform profile | "Full screen" on a chosen monitor as the window of [12](12-components-containers.md) §1 designs it (R-UI-30, ADR-0040) |
 | Text | Recording: "Recording 0:12", and while there is no picture "Recording 0:16, 0:04 without picture". A snapshot: "Snapshot 3 of Station east saved." The end of a recording at a limit: "Recording of Station east ended after 60 minutes." or "Recording of Station east ended: less than 2 GiB free." The notice about people: "Camera pictures can show people. Snapshots and recordings stay on this computer." |
 | Motion | None; a stalled picture is dimmed at once, not faded |
-| egui | A widget of our own in `ui-kit` for the picture, painted from the decoder's frames as a texture; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1, so docking is the accessible way (O-92, ADR-0049) |
+| egui | A Flieder UI image widget with a texture supplied by Spurwerk from the decoder's frames; the panel is a docked panel ([12](12-components-containers.md) §1). A camera panel in its own window inherits the gap of that section: floating windows expose no accessibility tree in eframe 0.38.1, so docking is the accessible way (O-92, ADR-0049) |
 | Tests | Accessibility-tree test of every state and of "All cameras"; announcement test with several changes in one frame; gallery entries for every state; smallest-window test at 320 dip |
 | Sources | R-HW-26 to R-HW-28, R-SAFE-12, R-UI-2, R-UI-5, R-UI-30; ADR-0044, ADR-0047, ADR-0048 |
 

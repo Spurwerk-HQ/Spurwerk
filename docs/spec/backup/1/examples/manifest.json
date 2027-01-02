@@ -1,0 +1,36 @@
+{
+  "applicationVersion": "0.1.0",
+  "created": 1798200000,
+  "format": "org.spurwerk.backup",
+  "parts": [
+    {
+      "files": [
+        {
+          "content": {
+            "sha256": "da93db77ebb07776dbd095f79fe28cbf4d42340c27bc33547ed7eeb2d3c93ea1",
+            "size": 11
+          },
+          "path": "settings.toml"
+        }
+      ],
+      "id": "settings",
+      "schemaVersion": 1
+    },
+    {
+      "files": [],
+      "id": "themes",
+      "schemaVersion": 1
+    }
+  ],
+  "projects": [
+    {
+      "content": {
+        "sha256": "73300871f44c168e7c949de2c750e60c2c9bb8ff530017c5a267234e9cb4db8e",
+        "size": 10
+      },
+      "folder": "C:\\Users\\someone\\Documents",
+      "name": "Layout.spwk"
+    }
+  ],
+  "schemaVersion": 1
+}

@@ -35,11 +35,11 @@ use self::lost_files::without_files;
 use self::open_collection::OpenCollection;
 use self::open_project::OpenProject;
 use crate::catalogue_keeper::CatalogueChange;
+use crate::file_job::FileJob;
+use crate::file_job::FileResult;
+use crate::file_job::NotePlace;
+use crate::file_job::VersionNote;
 use crate::price_keeper::PriceChange;
-use crate::project_files::FileJob;
-use crate::project_files::FileResult;
-use crate::project_files::NotePlace;
-use crate::project_files::VersionNote;
 use crate::version_keeper::KeptVersions;
 
 /// What the model thread is told.
@@ -256,6 +256,7 @@ impl Model {
                 self.autosave = autosave;
                 Some(FileJob::Note(VersionNote::Autosave(autosave)))
             }
+            ProjectRequest::Languages(languages) => Some(FileJob::Languages(languages)),
             ProjectRequest::OpenVersion(key) => {
                 let mut versions = self.versions.iter();
                 let version = versions.find(|version| version.key == key);

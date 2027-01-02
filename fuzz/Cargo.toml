@@ -15,13 +15,16 @@ cargo-fuzz = true
 [package.metadata.spwk.parsers]
 anyrail = ["crates/import-anyrail/", "crates/layout-import/"]
 attachment = ["crates/attachment/"]
+backup = ["crates/backup/", "crates/ports-storage/", "crates/zip-reader/"]
 catalogue = ["crates/catalogue/", "crates/format-article/", "crates/geometry/", "crates/store-catalogue/"]
 collection = ["crates/collection/", "crates/format-container/", "crates/rolling-stock/", "crates/store-collection/"]
 csv = ["crates/import-csv/", "crates/list-import/", "crates/prices/"]
 data-root = ["crates/data-root/", "crates/shared-kernel/"]
+font = ["crates/user-packs/"]
 image = ["crates/attachment/", "crates/image-decoder/"]
 language = ["crates/l10n/", "crates/shared-kernel/"]
 omrif = ["crates/interchange-omrif/", "crates/layout-import/"]
+pack = ["crates/l10n/", "crates/ports-storage/", "crates/theme/", "crates/user-packs/", "crates/zip-reader/"]
 prices = ["crates/prices/", "crates/store-prices/"]
 project = ["crates/attachment/", "crates/catalogue/", "crates/document-builder/", "crates/format-article/", "crates/format-container/", "crates/format-project/", "crates/geometry/", "crates/plan-check/", "crates/ports-storage/", "crates/project/", "crates/track/"]
 rocrail-plan = ["crates/import-rocrail/"]
@@ -34,6 +37,7 @@ xtrackcad-layout = ["crates/import-xtrackcad/", "crates/layout-import/", "crates
 [dependencies]
 libfuzzer-sys = "0.4.13"
 spwk-attachment = { path = "../crates/attachment" }
+spwk-backup = { path = "../crates/backup", features = ["fuzzing"] }
 spwk-catalogue = { path = "../crates/catalogue" }
 spwk-data-root = { path = "../crates/data-root" }
 spwk-document = { path = "../crates/document" }
@@ -62,6 +66,7 @@ spwk-store-prices = { path = "../crates/store-prices", features = ["fuzzing"] }
 spwk-store-settings = { path = "../crates/store-settings" }
 spwk-testkit = { path = "../crates/testkit" }
 spwk-theme = { path = "../crates/theme" }
+spwk-user-packs = { path = "../crates/user-packs" }
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -79,6 +84,13 @@ bench = false
 [[bin]]
 name = "attachment"
 path = "fuzz_targets/attachment.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup"
+path = "fuzz_targets/backup.rs"
 test = false
 doc = false
 bench = false
@@ -112,6 +124,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "font"
+path = "fuzz_targets/font.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "image"
 path = "fuzz_targets/image.rs"
 test = false
@@ -128,6 +147,13 @@ bench = false
 [[bin]]
 name = "omrif"
 path = "fuzz_targets/omrif.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack"
+path = "fuzz_targets/pack.rs"
 test = false
 doc = false
 bench = false

@@ -5,6 +5,8 @@
 
 # Shown in the panel "Parts" while the plan holds no track.
 parts-empty = The plan has no track that needs parts.
+# Button below that text; it goes to the workspace "Plan", where track is laid.
+parts-show-plan = Go to the plan
 # Label of the field above the list that says for which track it counts. Keep it short.
 parts-of = Parts for
 # In that field: the track of all layers. The other choices are the names of the layers.

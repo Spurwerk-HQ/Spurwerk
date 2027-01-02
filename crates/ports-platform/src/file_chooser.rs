@@ -15,40 +15,42 @@ const FORBIDDEN: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
 /// What the user is asked for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileQuestion {
-    /// Whether a file is read or written.
+    /// Whether something is read or written.
     pub purpose: FilePurpose,
     /// The title of the dialog.
     pub title: String,
-    /// The only kind of file that fits.
-    pub kind: FileKind,
 }
 
 impl FileQuestion {
-    /// The name that a dialog offers for a file to write: one that every platform takes, with the
-    /// usual extension.
+    /// The name that a dialog offers for something new: one that every platform takes, and with the
+    /// usual extension for a file.
     #[must_use]
     pub fn offered_name(&self) -> Option<String> {
-        let FilePurpose::Save { suggested_name } = &self.purpose else {
+        let (FilePurpose::Save { suggested_name, .. } | FilePurpose::NewFolder { suggested_name }) =
+            &self.purpose
+        else {
             return None;
         };
         let name = suggested_name.replace(FORBIDDEN, "-");
-        Some(match self.kind.extensions.first() {
+        Some(match self.purpose.usual_extension() {
             Some(usual) => format!("{name}.{usual}"),
             None => name,
         })
     }
 
-    /// The path of the file that the user means with `path`: one that is written gets the usual
-    /// extension if it has another or none.
+    /// The path that the user means with `path`: a file that is written gets the usual extension if
+    /// it has another or none.
     #[must_use]
     pub fn completed(&self, path: &Path) -> PathBuf {
-        let Some(usual) = self.kind.extensions.first() else {
+        let (FilePurpose::Save { .. }, Some(usual)) =
+            (&self.purpose, self.purpose.usual_extension())
+        else {
             return path.to_owned();
         };
         let has_usual = path
             .extension()
             .is_some_and(|own| own.eq_ignore_ascii_case(usual));
-        if self.purpose == FilePurpose::Open || has_usual {
+        if has_usual {
             return path.to_owned();
         }
         let mut whole = path.as_os_str().to_owned();
@@ -57,17 +59,40 @@ impl FileQuestion {
         PathBuf::from(whole)
     }
 }
-
-/// What happens with the file that the user chooses.
+/// What happens at the place that the user chooses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FilePurpose {
-    /// It is read, so it has to exist.
-    Open,
-    /// It is written; the user agrees in the dialog to replacing a file.
+    /// A file of this kind is read, so it has to exist.
+    Open(FileKind),
+    /// A file is written; the user agrees in the dialog to replacing one.
     Save {
+        /// The kind of the file.
+        kind: FileKind,
         /// The name offered first, without the extension.
         suggested_name: String,
     },
+    /// A folder is made, so nothing may be at its place.
+    NewFolder {
+        /// The name offered first.
+        suggested_name: String,
+    },
+    /// Files are read or written in a folder, so it has to exist.
+    Folder,
+}
+
+impl FilePurpose {
+    /// The only kind of file that fits, or `None` for a folder.
+    #[must_use]
+    pub const fn kind(&self) -> Option<&FileKind> {
+        match self {
+            Self::Open(kind) | Self::Save { kind, .. } => Some(kind),
+            Self::NewFolder { .. } | Self::Folder => None,
+        }
+    }
+
+    fn usual_extension(&self) -> Option<&'static str> {
+        self.kind()?.extensions.first().copied()
+    }
 }
 
 /// A kind of file.
@@ -86,8 +111,8 @@ pub enum FileAnswer {
     Waiting,
     /// The user chose no file.
     Cancelled,
-    /// The user chose this file, which has the usual extension of the question, if that names one, when
-    /// it is written.
+    /// The user chose this place, which has the usual extension of the question, if that names one, when
+    /// a file is written.
     Chosen(FileLocation),
     /// The platform shows no dialog.
     Failed,
@@ -106,30 +131,44 @@ pub trait FileChooser: Debug {
 mod tests {
     use super::*;
 
-    fn question(purpose: FilePurpose, extensions: Vec<&'static str>) -> FileQuestion {
+    fn question(purpose: FilePurpose) -> FileQuestion {
         FileQuestion {
             purpose,
             title: "Title".to_owned(),
-            kind: FileKind {
-                name: "Projects".to_owned(),
-                extensions,
-            },
+        }
+    }
+
+    fn kind(extensions: Vec<&'static str>) -> FileKind {
+        FileKind {
+            name: "Projects".to_owned(),
+            extensions,
         }
     }
 
     fn save(extensions: Vec<&'static str>) -> FileQuestion {
-        let suggested_name = "Harbour: 1/87?".to_owned();
-        question(FilePurpose::Save { suggested_name }, extensions)
+        question(FilePurpose::Save {
+            kind: kind(extensions),
+            suggested_name: "Harbour: 1/87?".to_owned(),
+        })
+    }
+
+    fn new_folder() -> FileQuestion {
+        let suggested_name = "a/b".to_owned();
+        question(FilePurpose::NewFolder { suggested_name })
     }
 
     #[test]
     fn a_name_that_no_platform_refuses_is_offered() {
-        let offered = |question: FileQuestion| question.offered_name();
-        let whole = Some("Harbour- 1-87-.spwk".to_owned());
-        assert_eq!(offered(save(vec!["spwk", "zip"])), whole);
-        let bare = Some("Harbour- 1-87-".to_owned());
-        assert_eq!(offered(save(Vec::new())), bare);
-        assert_eq!(offered(question(FilePurpose::Open, vec!["spwk"])), None);
+        let open = question(FilePurpose::Open(kind(vec!["spwk"])));
+        for (question, expected) in [
+            (save(vec!["spwk", "zip"]), Some("Harbour- 1-87-.spwk")),
+            (save(Vec::new()), Some("Harbour- 1-87-")),
+            (new_folder(), Some("a-b")),
+            (open, None),
+            (question(FilePurpose::Folder), None),
+        ] {
+            assert_eq!(question.offered_name().as_deref(), expected);
+        }
     }
 
     #[test]
@@ -143,8 +182,8 @@ mod tests {
         ] {
             assert_eq!(written.completed(Path::new(path)), PathBuf::from(expected));
         }
-        let read = question(FilePurpose::Open, vec!["spwk"]);
-        for question in [save(Vec::new()), read] {
+        let read = question(FilePurpose::Open(kind(vec!["spwk"])));
+        for question in [save(Vec::new()), read, new_folder()] {
             assert_eq!(
                 question.completed(Path::new("a.zip")),
                 PathBuf::from("a.zip")

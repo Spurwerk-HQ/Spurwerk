@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+schema = 2
+id = "light"
+name = "Light"
+accent = "#58279C"
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+required = false
+
+[extensions."org.spurwerk.spurwerk".data]
+version = "1.0.0"
+base = "dark"
+mode = "light"
+author = "The Spurwerk contributors"
+licence = "GPL-3.0-or-later"
+
+[extensions."org.spurwerk.spurwerk".data.names]
+de-DE = "Hell"
+
+# The comments of the theme Dark say what each token is for.
+
+[extensions."org.spurwerk.spurwerk".data.tokens.surface]
+window = "#F4F6F7"
+panel = "#FFFFFF"
+raised = "#FFFFFF"
+sunken = "#FFFFFF"
+hover = "#EDE6F9"
+pressed = "#E9EDF0"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.border]
+hairline = "#CED5DE"
+control = "#78848F"
+hover = "#6720B0"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.text]
+primary = "#19222D"
+secondary = "#4E5E6D"
+disabled = "#4E5E6D"
+link = "#6720B0"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.accent]
+fill = "#40216D"
+on-fill = "#FFFFFF"
+edge = "#40216D"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.selection]
+fill = "#EDE6F9"
+on-fill = "#19222D"
+indicator = "#6720B0"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.focus]
+ring = "#6720B0"
+inner = "#FFFFFF"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.status]
+error = "#B60018"
+error-text = "#B60018"
+warning = "#945405"
+warning-text = "#945405"
+success = "#086A4A"
+success-text = "#086A4A"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.safety]
+stop-fill = "#DA1A32"
+stop-on-fill = "#FFFFFF"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.canvas]
+background = "#F9FAFB"
+grid-minor = "#DDE2E8"
+grid-major = "#CED5DE"
+polarity-a = "#B4560F"
+polarity-b = "#0B7A84"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.control-panel]
+track-free = "#8C9198"
+route = "#53585F"
+occupied = "#000000"
+unknown = "#B7791F"
+short-circuit = "#C9302C"
+signal-stop = "#C9302C"
+signal-proceed = "#2F855A"
+signal-caution = "#B7791F"
+
+[extensions."org.spurwerk.spurwerk".data.tokens.scene]
+background = "#FAFAFB"
+ground = "#E4E6E9"
+grid = "#C4C8CD"

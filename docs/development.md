@@ -85,6 +85,29 @@ build checks when the workspace and CI are introduced.
   and display scale. Inspect every changed reference image before accepting it. The example
   tool is subject to the normal dependency review.
 
+## Shared UI and repository checks
+
+The [integration rules](design/shared-components.md) implement
+[ADR-0071](adr/0071-flieder-ui.md). Review every UI change against the Flieder UI API,
+including a fix or variant for Spurwerk alone. Record the component or helper, its public
+contract, tests and documentation, and the reviewed release used by Spurwerk. A missing
+capability must be implemented and tested in Flieder UI first. Until a compatible release
+passes review, identify the gap and limit the local change to preparation.
+
+Reject local widget implementations, copies and overrides that bypass Flieder UI. Check
+the composition with product data, translations and system adapters in Spurwerk. Keep the
+existing approval requirements for dependencies, releases, privacy and safety.
+
+| Area | Shared practice | Spurwerk evidence |
+|---|---|---|
+| Agent instructions | Start at [AGENTS.md](../AGENTS.md). Read the applicable design and decision records before editing. | [CLAUDE.md](../CLAUDE.md) imports the same rules. Real hardware, external writes and privacy have their own approval boundaries. |
+| Documentation | Keep the component contract, tests and usage together. | The [documentation map](README.md), [glossary](../GLOSSARY.md), [decisions](adr/README.md) and [open points](open-points.md) remain local. Record new interactions in the design system first. |
+| Rust | Follow the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html) with the exclusions in AGENTS.md. Use a pinned stable toolchain and a locked dependency graph. | Edition 2024, the workspace lints and the scoped exception of [04 §12](plan/04-architecture.md) apply. Check the minimum version separately when the pin is newer. |
+| UI | Verify all four common modes, keyboard operation, names and focus. | Also verify Dimmed, platform colours, pack inheritance, the canvas alternative and the reserved controls. Retain the local screen-reader checks under ADR-0012. |
+| Languages | Load the product's own FTL files through the shared Fluent runtime. Check shared labels, selectors and per-message fallback. | Keep `l10n` usable without egui. Exercise custom number conventions and pack limits in the host. |
+| Verification workflows | Use minimal permissions and pin Actions by full commit SHA. Keep privileged jobs separate. | [M0b](plan/05-roadmap.md) provides for `cargo xtask check`, separate `full`, `minimal` and `headless` builds and DCO and CLA checks with SHA-256 Git objects. |
+| Adoption | Record the tested version, checks run, gaps and changes for callers. | Follow [Contributing](../CONTRIBUTING.md) and the [review of new practices](#reviewing-best-practices). Keep the current implementation until the replacement passes local checks. |
+
 ## Commits and pull requests
 
 Commit small, complete changes regularly, as soon as a coherent unit passes its checks.

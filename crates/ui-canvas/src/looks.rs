@@ -77,7 +77,7 @@ fn draw_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
     let mut harness = Harness::builder()
         .with_size(SIZE)
         .renderer(WgpuTestRenderer::from_render_state(state))
-        .with_context_setup(move |context| installed.install(context))
+        .with_context_setup(move |context| installed.install(context, &[]))
         .build_ui(move |ui| {
             let view = PlanView {
                 preview: &[],
@@ -108,6 +108,51 @@ fn draw_after(project: Arc<Project>, name: &str, tool: Tool, clicks: &[Pos2]) {
         }
     }
     harness.snapshot(name);
+}
+
+/// Two plans in one window, each with its own part of it.
+#[test]
+fn two_plans() {
+    draw_alone(draw_two_plans);
+}
+
+fn draw_two_plans() {
+    let state = create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE);
+    install(&state);
+    let kit = Kit::new(spwk_theme::api::dark().unwrap(), Platform::Windows);
+    let installed = kit.clone();
+    let translator = Translator::new(&Languages::bundled().unwrap(), "en-GB").unwrap();
+    let mut plans = [oval(), short_bend()].map(|project| (PlanCanvas::default(), project));
+    let mut harness = Harness::builder()
+        .with_size(SIZE)
+        .renderer(WgpuTestRenderer::from_render_state(state))
+        .with_context_setup(move |context| installed.install(context, &[]))
+        .build_ui(move |ui| {
+            ui.columns(plans.len(), |columns| {
+                for (place, (ui, (canvas, project))) in
+                    columns.iter_mut().zip(&mut plans).enumerate()
+                {
+                    let view = PlanView {
+                        preview: &[],
+                        kit: &kit,
+                        translator: &translator,
+                        project,
+                        wheel: Wheel::Scrolls,
+                        access: PlanAccess::ReadOnly,
+                        lengths: LengthUnit::Millimetres,
+                        layer: None,
+                        grid: GridView::default(),
+                        heights: None,
+                        findings: &[],
+                    };
+                    let request =
+                        ui.push_id(place, |ui| canvas.show(ui, view, &mut Selection::default()));
+                    assert!(request.inner.is_none());
+                }
+            });
+        });
+    harness.run();
+    harness.snapshot("two-plans");
 }
 
 #[test]

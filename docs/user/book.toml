@@ -59,4 +59,6 @@ copy-js = false
 "help-export.html" = "export.html"
 "help-collection.html" = "collection.html"
 "help-settings.html" = "languages.html#choose"
+"help-packs.html" = "languages.html#install"
 "help-data.html" = "data.html#where"
+"help-backups.html" = "data.html#backup"

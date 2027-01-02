@@ -62,6 +62,7 @@ enum Trouble {
     NoFile,
     NoFolder,
     IsFolder,
+    IsTaken,
     Denied,
     Unreachable,
 }
@@ -132,12 +133,19 @@ impl PathDialog {
         question: &FileQuestion,
     ) -> DialogOutcome<()> {
         let cancel = translator.text(MessageId::new("dialog-cancel"));
-        let label = translator.text(MessageId::new("path-dialog-path"));
+        let label = translator.text(match question.purpose {
+            FilePurpose::Open(_) | FilePurpose::Save { .. } => MessageId::new("path-dialog-path"),
+            FilePurpose::NewFolder { .. } => MessageId::new("path-dialog-folder"),
+            FilePurpose::Folder => MessageId::new("path-dialog-existing-folder"),
+        });
         let hint = translator.text(MessageId::new("path-dialog-hint"));
         let trouble = self.trouble.map(|trouble| translator.text(trouble.text()));
         let action = translator.text(match question.purpose {
-            FilePurpose::Open => MessageId::new("path-dialog-open"),
-            FilePurpose::Save { .. } => MessageId::new("path-dialog-save"),
+            FilePurpose::Open(_) => MessageId::new("path-dialog-open"),
+            FilePurpose::Folder => MessageId::new("path-dialog-choose"),
+            FilePurpose::Save { .. } | FilePurpose::NewFolder { .. } => {
+                MessageId::new("path-dialog-save")
+            }
         });
         let dialog = Dialog::new("path-dialog", &question.title, &cancel);
         let dialog = dialog.action(ActionKind::Default, &action, ());
@@ -160,6 +168,7 @@ impl Trouble {
             Self::NoFile => MessageId::new("path-dialog-no-file"),
             Self::NoFolder => MessageId::new("path-dialog-no-folder"),
             Self::IsFolder => MessageId::new("path-dialog-is-folder"),
+            Self::IsTaken => MessageId::new("path-dialog-is-taken"),
             Self::Denied => MessageId::new("path-dialog-denied"),
             Self::Unreachable => MessageId::new("path-dialog-unreachable"),
         }
@@ -176,12 +185,19 @@ enum Verdict {
 
 fn judge(found: Result<Place, FileError>, purpose: &FilePurpose) -> Result<Verdict, Trouble> {
     match (found, purpose) {
-        (Ok(Place::File), FilePurpose::Open) | (Ok(Place::Free), FilePurpose::Save { .. }) => {
+        (Ok(Place::File), FilePurpose::Open(_))
+        | (Ok(Place::Folder), FilePurpose::Folder)
+        | (Ok(Place::Free), FilePurpose::Save { .. } | FilePurpose::NewFolder { .. }) => {
             Ok(Verdict::Fits)
         }
         (Ok(Place::File), FilePurpose::Save { .. }) => Ok(Verdict::Replaces),
-        (Ok(Place::Free) | Err(FileError::NotFound), FilePurpose::Open) => Err(Trouble::NoFile),
-        (Err(FileError::NotFound), FilePurpose::Save { .. }) => Err(Trouble::NoFolder),
+        (Ok(Place::File | Place::Folder), FilePurpose::NewFolder { .. }) => Err(Trouble::IsTaken),
+        (Ok(Place::Free) | Err(FileError::NotFound), FilePurpose::Open(_)) => Err(Trouble::NoFile),
+        (Ok(Place::File | Place::Free), FilePurpose::Folder)
+        | (
+            Err(FileError::NotFound),
+            FilePurpose::Save { .. } | FilePurpose::NewFolder { .. } | FilePurpose::Folder,
+        ) => Err(Trouble::NoFolder),
         (Ok(Place::Folder), _) => Err(Trouble::IsFolder),
         (Err(FileError::Denied), _) => Err(Trouble::Denied),
         (Err(_), _) => Err(Trouble::Unreachable),
@@ -245,17 +261,38 @@ mod tests {
         FileQuestion {
             purpose,
             title: "Title".to_owned(),
-            kind: FileKind {
-                name: "Projects".to_owned(),
-                extensions: vec!["spwk"],
-            },
+        }
+    }
+
+    fn projects() -> FileKind {
+        FileKind {
+            name: "Projects".to_owned(),
+            extensions: vec!["spwk"],
         }
     }
 
     fn save(name: &str) -> FileQuestion {
         question(FilePurpose::Save {
+            kind: projects(),
             suggested_name: name.to_owned(),
         })
+    }
+
+    #[test]
+    fn a_new_folder_takes_the_place_of_nothing() {
+        let purpose = FilePurpose::NewFolder {
+            suggested_name: "a/b".to_owned(),
+        };
+        for (found, expected) in [
+            (Ok(Place::Free), Ok(Verdict::Fits)),
+            (Ok(Place::File), Err(Trouble::IsTaken)),
+            (Ok(Place::Folder), Err(Trouble::IsTaken)),
+            (Err(FileError::NotFound), Err(Trouble::NoFolder)),
+        ] {
+            assert_eq!(judge(found, &purpose), expected);
+        }
+        let dialog = PathDialog::new(&question(purpose), None);
+        assert_eq!(dialog.path, "a-b");
     }
 
     #[test]
@@ -263,7 +300,7 @@ mod tests {
         let dialog = PathDialog::new(&save("Harbour: 1/87?"), Some(PathBuf::from(FOLDER)));
         let expected = format!("{FOLDER}{MAIN_SEPARATOR_STR}Harbour- 1-87-.spwk");
         assert_eq!(dialog.path, expected);
-        let dialog = PathDialog::new(&question(FilePurpose::Open), None);
+        let dialog = PathDialog::new(&question(FilePurpose::Open(projects())), None);
         assert_eq!(dialog.path, "");
     }
 
@@ -280,12 +317,17 @@ mod tests {
             named(format!(" \"{}\" ", whole("Plan.spwk")), &save),
             expected
         );
-        let mut any = save.clone();
-        any.kind.extensions.clear();
+        let any = question(FilePurpose::Save {
+            kind: FileKind {
+                extensions: Vec::new(),
+                ..projects()
+            },
+            suggested_name: "Plan".to_owned(),
+        });
         assert_eq!(named(whole("Plan"), &any), Some(whole("Plan")));
         assert_eq!(named(whole("Plan.v2"), &save), Some(whole("Plan.v2.spwk")));
         assert_eq!(named(whole(""), &save), Some(whole("")));
-        let open = question(FilePurpose::Open);
+        let open = question(FilePurpose::Open(projects()));
         assert_eq!(named(whole("Plan"), &open), Some(whole("Plan")));
         for path in ["", "Plan.spwk", "\""] {
             assert_eq!(named(path.to_owned(), &open), None, "{path}");

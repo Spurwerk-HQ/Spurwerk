@@ -3,6 +3,7 @@
 
 //! Why a language cannot be used.
 
+use spwk_shared_kernel::api::LineStarts;
 use spwk_shared_kernel::api::MAX_TOML_DEPTH;
 use spwk_shared_kernel::api::quoted;
 
@@ -41,6 +42,17 @@ pub enum LanguageError {
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum LanguageProblem {
+    /// A named pattern refers back to itself.
+    #[error("cyclic Fluent reference in {0}")]
+    ReferenceCycle(String),
+    /// The expanded source exceeds the catalogue limit.
+    #[error("expanded Fluent pattern {id} uses {bytes} bytes")]
+    ExpansionLimit {
+        /// The identifier of the pattern.
+        id: String,
+        /// Expanded UTF-8 bytes.
+        bytes: usize,
+    },
     /// The file is larger than allowed.
     #[error("the file is larger than {MAX_FILE_BYTES} bytes")]
     FileTooLarge,
@@ -50,6 +62,9 @@ pub enum LanguageProblem {
     /// The message is longer than allowed.
     #[error("the message is longer than {MAX_MESSAGE_BYTES} bytes")]
     MessageTooLong,
+    /// The pack has two messages or terms with this ID.
+    #[error("`{0}` stands in the pack twice")]
+    Duplicate(String),
     /// Placeables and calls lie deeper in each other than allowed.
     #[error("placeables are nested deeper than {MAX_DEPTH} levels")]
     TooDeep,
@@ -72,15 +87,26 @@ pub enum LanguageProblem {
     Value(&'static str),
 }
 
+/// A line of a file with messages.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MessagePlace {
+    /// Name of the file in the pack.
+    pub file: String,
+    /// Line number, starting at 1.
+    pub line: usize,
+}
+
 /// The refusal of a pack for a problem at `offset`, in bytes, of `file`.
 pub(crate) fn at(
     file: &CatalogueFile<'_>,
     offset: usize,
     problem: LanguageProblem,
 ) -> LanguageError {
-    let before = file.text.bytes().take(offset);
-    let line = 1 + before.filter(|byte| *byte == b'\n').count();
-    at_line(file.name, line, problem)
+    at_line(
+        file.name,
+        LineStarts::of(file.text).line_at(offset),
+        problem,
+    )
 }
 
 /// The refusal of a pack for a problem in the line `line` of `file`.

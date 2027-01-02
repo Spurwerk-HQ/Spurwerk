@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: The Spurwerk contributors
+
+# Give the folder the same name as this stable ID.
+schema = 2
+id = "my-theme"
+name = "My theme"
+accent = "#58279C"
+
+# Each common mode inherits missing colours from the accent.
+[dark]
+[light]
+[dark-contrast]
+[light-contrast]
+
+[extensions."org.spurwerk.spurwerk"]
+version = 1
+required = false
+
+[extensions."org.spurwerk.spurwerk".data]
+# Raise this version when sharing a change.
+version = "1.0.0"
+# The profile that supplies missing tokens.
+base = "dark"
+# The intended contrast of the profile default, "light", "dark" or "high-contrast".
+mode = "dark"
+author = "Your name"
+licence = "MIT OR Apache-2.0"
+
+[extensions."org.spurwerk.spurwerk".data.names]
+#en-GB = "My theme"
+
+# To set a token, uncomment it and supply its value. Leave other lines unchanged.
+# A colour uses "#RRGGBB" or "#RRGGBBAA", a length uses logical pixels and a duration
+# uses milliseconds. Use [0.42, 0, 0.58, 1] for a curve, [9, 6] for a line pattern
+# or { face = "sans", weight = 400, size = 14, line-height = 20 } for text.
+# A token can refer to another token of the same kind or to a named palette colour.
+
+[extensions."org.spurwerk.spurwerk".data.tokens.palette]
+#night = "#14121B"

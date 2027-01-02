@@ -1,4 +1,4 @@
-# Plan your first layout
+# Plan your first layout {#plan-your-first-layout}
 
 This tutorial takes you from an empty Project to a printed plan and a list of parts. You lay an oval with
 a siding. The first way uses the mouse, the [second](#keyboard) the keyboard alone.

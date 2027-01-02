@@ -24,6 +24,7 @@ use spwk_shared_kernel::api::ObjectId;
 use spwk_theme::api::ColourToken;
 use spwk_track::api::Heights;
 use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::MenuPlace;
 use spwk_ui_kit::api::hold_keys;
 
 use crate::camera::Camera;
@@ -33,6 +34,7 @@ use crate::figure::Figure;
 use crate::finding_text::marker_name;
 use crate::gesture::Gesture;
 use crate::glide::Glide;
+use crate::gpu::CanvasKey;
 use crate::grid::Grid;
 use crate::grid_view::GridDots;
 use crate::grid_view::GridView;
@@ -110,6 +112,8 @@ pub enum PlanRequest {
     Inspect,
     /// Opens the finding at this place in the list.
     OpenFinding(usize),
+    /// Opens the context menu for the selection or for what the user holds.
+    Menu(MenuPlace),
     /// Asks for the text of a new drawing object of this kind at this place.
     Annotate(Figure, DVec2),
     /// Asks whether to cut this article at this place.
@@ -136,6 +140,7 @@ const REST: f64 = 0.2;
 /// The plan of the layout as the user sees it, kept from frame to frame.
 #[derive(Debug, Default)]
 pub struct PlanCanvas {
+    key: CanvasKey,
     plan: DrawnPlan,
     /// `None` until the first frame, which shows the whole layout.
     camera: Option<Camera>,
@@ -238,6 +243,7 @@ impl PlanCanvas {
             camera = after;
             request = request.or(asked);
         }
+        request = request.or(self.ask_menu(ui, view, &response, camera, selection));
         self.paint(ui, view, rect, camera);
         let markers = markers::in_view(view.findings, view.kit, camera, rect);
         self.paint_marks(ui, view, &response, camera, selection);
@@ -358,12 +364,12 @@ impl PlanCanvas {
             pixels_per_point: ui.pixels_per_point(),
         };
         let painter = ui.painter_at(rect);
-        painter.add(painting::ground(ground, grid, view));
+        painter.add(painting::ground(&self.key, ground, grid, view));
         for annotation in self.plan.annotations_in(camera.seen(rect.size())) {
             for (area, colour) in &annotation.areas {
                 painter.add(area.shape(*colour, |point| camera.to_screen(point, rect)));
             }
         }
-        painter.add(painting::track(&self.plan, view));
+        painter.add(painting::track(&self.key, &self.plan, view));
     }
 }

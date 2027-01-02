@@ -9,9 +9,9 @@ use spwk_l10n::api::Number;
 use spwk_l10n::api::Translator;
 use spwk_ports_platform::api::Marked;
 use spwk_shared_kernel::api::MessageId;
-use spwk_ui_kit::api::CheckBox;
 use spwk_ui_kit::api::DropDown;
 use spwk_ui_kit::api::Kit;
+use spwk_ui_kit::api::Switch;
 
 use crate::autosave::Autosave;
 use crate::autosave::AutosaveInterval;
@@ -31,7 +31,7 @@ pub(crate) fn show(
     };
     let label = translator.text(MessageId::new("settings-autosave"));
     let hint = translator.text(hint);
-    let switch = CheckBox::new("autosave", &label)
+    let switch = Switch::new("autosave", &label)
         .hint(&hint)
         .show(ui, kit, marked);
     let switch = switch.map(|marked| match marked {
@@ -39,7 +39,7 @@ pub(crate) fn show(
         Marked::No => AutosaveSwitch::Off,
     });
     if autosave.switch == AutosaveSwitch::Off {
-        return switch.map(|switch| Autosave { switch, ..autosave });
+        ui.disable();
     }
 
     let label = translator.text(MessageId::new("settings-autosave-interval"));

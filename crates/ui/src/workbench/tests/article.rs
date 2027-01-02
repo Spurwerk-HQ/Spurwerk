@@ -61,7 +61,8 @@ impl Window {
         self.search(text);
         self.press(Modifiers::NONE, Key::ArrowDown);
         let button = self.text("article-details");
-        self.press(Modifiers::SHIFT, Key::Tab);
+        self.harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+        self.settle_catalogue_focus();
         assert_eq!(self.focused(), Some(button));
         self.press(Modifiers::NONE, Key::Enter);
         assert!(self.has_dialog());

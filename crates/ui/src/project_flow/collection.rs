@@ -22,6 +22,7 @@ use super::messages::Done;
 use super::step::AddedVehicles;
 use super::step::Answer;
 use super::step::Step;
+use crate::api::Ending;
 use crate::collection_desk::CollectionRequest;
 use crate::project_desk::Changes;
 use crate::project_desk::ProjectRequest;
@@ -38,12 +39,20 @@ impl ProjectFlow {
         self.desk.ask(ProjectRequest::Collection(request));
     }
 
+    /// Replaces the damaged file of the Collection, which takes the window until it is done.
+    pub(crate) fn recover_collection(&mut self, context: &Context) {
+        self.ask_collection(CollectionRequest::Recover);
+        self.step = Step::Opening;
+        context.request_repaint();
+    }
+
     /// Asks what happens with the changes of the Collection that the end of the program would lose.
     pub(super) fn unsaved_collection_dialog(
         &mut self,
         ui: &Ui,
         kit: &Kit,
         translator: &Translator,
+        ending: Ending,
     ) -> Step {
         let title = translator.text(MessageId::new("project-unsaved-title"));
         let description = translator.text(MessageId::new("collection-unsaved"));
@@ -57,12 +66,12 @@ impl ProjectFlow {
             .action(ActionKind::Destructive, &discard, Answer::Discard)
             .show(ui, kit, |_| ());
         match outcome {
-            DialogOutcome::Open => Step::AskingCollection,
+            DialogOutcome::Open => Step::AskingCollection(ending),
             DialogOutcome::Cancelled => Step::Idle,
-            DialogOutcome::Chosen(Answer::Discard) => self.quit(ui),
+            DialogOutcome::Chosen(Answer::Discard) => self.quit(ui, ending),
             DialogOutcome::Chosen(Answer::Save) => {
                 self.ask_collection(CollectionRequest::Save);
-                Step::SavingCollection
+                Step::SavingCollection(ending)
             }
         }
     }

@@ -190,8 +190,11 @@ fn the_keyboard_alone_imports_after_a_preview() {
     window.enter_on("data-sets-import");
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        assert_eq!(question.purpose, FilePurpose::Open);
-        assert_eq!(question.kind.extensions, ["xtp", "cus", "any"]);
+        let is_open = matches!(
+            &question.purpose,
+            FilePurpose::Open(kind) if kind.extensions == ["xtp", "cus", "any"]
+        );
+        assert!(is_open, "{question:?}");
     });
     window.harness.run();
     let read = "read articles in example.xtp";

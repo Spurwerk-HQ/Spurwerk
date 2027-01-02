@@ -93,6 +93,8 @@ mod tests {
     use spwk_document_layout::api::PlacedPicture;
     use spwk_testkit::api::sample_jpeg;
     use spwk_testkit::api::sample_photo;
+    use spwk_theme::api::PrintMode;
+    use spwk_theme::api::PrintPalette;
 
     use super::*;
 
@@ -104,6 +106,7 @@ mod tests {
             let picture = Picture::fitting(attachment, DVec2::ONE).unwrap();
             let at = DVec2::ZERO;
             Page {
+                palette: PrintPalette::new(PrintMode::Light),
                 items: vec![Item {
                     owner: Owner::Artifact(Artifact::Layout),
                     mark: Mark::Picture(PlacedPicture { at, picture }),

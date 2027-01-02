@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Names of files that mean the same on every platform.
+//! Portable file and folder names for packs and archives.
 
 use crate::archive_rule::is_entry_name;
 
@@ -75,12 +75,12 @@ mod tests {
         ] {
             assert!(!is_portable(name), "{name}");
         }
-        assert!(is_portable_path("night/theme.toml"));
+        assert!(is_portable_path("night/profile.theme.toml"));
         for path in [
-            "night/../theme.toml",
-            "/theme.toml",
+            "night/../profile.theme.toml",
+            "/profile.theme.toml",
             "night/",
-            "aux/theme.toml",
+            "aux/profile.theme.toml",
         ] {
             assert!(!is_portable_path(path), "{path}");
         }

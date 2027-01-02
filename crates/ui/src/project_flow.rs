@@ -39,6 +39,7 @@ use self::step::Goal;
 use self::step::Next;
 use self::step::Notice;
 use self::step::Step;
+use crate::api::Ending;
 use crate::attachment_dialog::AttachmentDialog;
 use crate::collection_desk::CollectionRequest;
 use crate::data_set_dialog::DataSetDialog;
@@ -89,6 +90,8 @@ pub(crate) enum FileCommand {
     Projects,
     /// Puts the shown Project away.
     Close,
+    /// Ends the program to delete its data.
+    RemoveData,
 }
 
 /// How articles keep a command from being carried out.
@@ -129,6 +132,7 @@ pub(crate) struct ProjectFlow {
     done: Vec<Done>,
     /// Whether the window may close without another question.
     is_leaving: bool,
+    ending: Ending,
     /// Whose changes from before this start the user has been offered.
     offered: Vec<VersionSubject>,
 }
@@ -151,8 +155,14 @@ impl ProjectFlow {
             is_list_new: false,
             done: Vec::new(),
             is_leaving: false,
+            ending: Ending::Closed,
             offered: Vec::new(),
         }
+    }
+
+    /// Asks the user for files, one at a time.
+    pub(crate) const fn files(&mut self) -> &mut FileRequest {
+        &mut self.files
     }
 
     /// The newest state of the Project.
@@ -194,6 +204,11 @@ impl ProjectFlow {
         context.request_repaint();
     }
 
+    /// What the user wants once the window is closed.
+    pub(crate) const fn ending(&self) -> Ending {
+        self.ending
+    }
+
     /// Whether the window has to wait for the user or a file.
     pub(crate) fn is_modal(&self) -> bool {
         !self.is_idle() || self.notice.is_some()
@@ -212,6 +227,9 @@ impl ProjectFlow {
             }
             FileCommand::Open => self.step = self.choose(Goal::Open, translator),
             FileCommand::Close => self.step = Step::Settling(Next::Close),
+            FileCommand::RemoveData => {
+                self.step = Step::Settling(Next::Quit(Ending::RemoveData));
+            }
             FileCommand::Projects => {
                 self.step = Step::Switching(ProjectListDialog::default());
             }
@@ -261,7 +279,7 @@ impl ProjectFlow {
         }
         context.send_viewport_cmd(ViewportCommand::CancelClose);
         if self.is_idle() {
-            self.step = Step::Settling(Next::Quit);
+            self.step = Step::Settling(Next::Quit(Ending::Closed));
         }
         context.request_repaint();
     }
@@ -280,7 +298,9 @@ impl ProjectFlow {
         }
         self.step = match self.advance(ui) {
             Step::Asking(next) => self.unsaved_dialog(ui, kit, translator, next),
-            Step::AskingCollection => self.unsaved_collection_dialog(ui, kit, translator),
+            Step::AskingCollection(ending) => {
+                self.unsaved_collection_dialog(ui, kit, translator, ending)
+            }
             Step::Choosing(goal) => self.follow_choice(ui, kit, translator, goal),
             Step::Listing(dialog) => self.version_dialog(ui, kit, translator, dialog),
             Step::Switching(dialog) => self.project_list(ui, kit, translator, dialog),
@@ -307,7 +327,7 @@ impl ProjectFlow {
             | Step::Opening
             | Step::Saving(_)
             | Step::AddingVehicles(_)
-            | Step::SavingCollection) => step,
+            | Step::SavingCollection(_)) => step,
         };
         if let Some(notice) = self.notice.take() {
             self.notice = self.notice_dialog(ui, kit, translator, notice);
@@ -320,7 +340,7 @@ impl ProjectFlow {
                 | Step::Opening
                 | Step::Saving(_)
                 | Step::AddingVehicles(_)
-                | Step::SavingCollection
+                | Step::SavingCollection(_)
         );
         let state = self.desk.state();
         if is_waiting || [state.work, state.checks].contains(&Work::Busy) {
@@ -337,13 +357,13 @@ impl ProjectFlow {
             Step::Settling(next) if !is_busy => self.go_on(context, next),
             Step::Saving(_) if !is_busy && is_unsaved => Step::Idle,
             // Saving a Project saves the Collection too, so its changes are left only by a failure.
-            Step::Saving(Next::Quit) | Step::SavingCollection
+            Step::Saving(Next::Quit(_)) | Step::SavingCollection(_)
                 if !is_busy && is_collection_unsaved =>
             {
                 Step::Idle
             }
             Step::Saving(next) if !is_busy => self.go_on(context, next),
-            Step::SavingCollection if !is_busy => self.go_on(context, Next::Quit),
+            Step::SavingCollection(ending) if !is_busy => self.go_on(context, Next::Quit(ending)),
             Step::Opening if !is_busy => Step::Idle,
             Step::AddingVehicles(added) if !is_busy => self.vehicles_added(context, added),
             Step::Attaching(note) if !is_busy && self.notice.is_none() => {
@@ -352,7 +372,7 @@ impl ProjectFlow {
             step @ (Step::Idle
             | Step::Settling(_)
             | Step::Asking(_)
-            | Step::AskingCollection
+            | Step::AskingCollection(_)
             | Step::Choosing(_)
             | Step::Listing(_)
             | Step::Switching(_)
@@ -371,7 +391,7 @@ impl ProjectFlow {
             | Step::Attaching(_)
             | Step::Opening
             | Step::Saving(_)
-            | Step::SavingCollection) => step,
+            | Step::SavingCollection(_)) => step,
         }
     }
 
@@ -383,24 +403,25 @@ impl ProjectFlow {
                 self.desk.ask(ProjectRequest::Close);
                 Step::Opening
             }
-            Next::Quit => {
+            Next::Quit(ending) => {
                 if let Some(other) = self.desk.state().other_unsaved() {
                     self.desk.ask(ProjectRequest::Show(other));
                     return Step::Settling(next);
                 }
                 if self.is_collection_unsaved() {
-                    return Step::AskingCollection;
+                    return Step::AskingCollection(ending);
                 }
-                self.quit(context)
+                self.quit(context, ending)
             }
         }
     }
 
     /// Closes the window with everything saved or not wanted.
-    fn quit(&mut self, context: &Context) -> Step {
+    fn quit(&mut self, context: &Context, ending: Ending) -> Step {
         // Tells an end that the user wanted from a crash.
         self.desk.ask(ProjectRequest::CloseAll);
         self.is_leaving = true;
+        self.ending = ending;
         context.send_viewport_cmd(ViewportCommand::Close);
         Step::Idle
     }
@@ -411,7 +432,7 @@ impl ProjectFlow {
         self.desk.ask(ProjectRequest::Close);
         match next {
             Next::Close => Step::Opening,
-            Next::Quit => Step::Settling(next),
+            Next::Quit(_) => Step::Settling(next),
         }
     }
 }

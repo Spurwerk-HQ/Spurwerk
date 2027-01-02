@@ -18,7 +18,7 @@ use super::*;
 const GAP: &str = "Gap of 2\u{a0}mm";
 
 /// The window with two straights 2 mm apart and what the checks find in them.
-fn open_with_gap(language: &str) -> Window {
+pub(super) fn open_with_gap(preferences: Preferences) -> Window {
     let mut editor = Editor::new(Project::default());
     let layer = editor.project().track().layers()[0].id;
     let straight = |from: f64| Curve::between((from, 0.0).into(), (from + 98.0, 0.0).into());
@@ -33,7 +33,7 @@ fn open_with_gap(language: &str) -> Window {
     };
     Start {
         project,
-        preferences: in_language(language),
+        preferences,
         size: Vec2::new(1200.0, 800.0),
         ..Start::default()
     }
@@ -42,6 +42,10 @@ fn open_with_gap(language: &str) -> Window {
 
 impl Window {
     pub(super) fn click_on(&mut self, role: Role, label: &str) {
+        self.harness
+            .get_by_role_and_label(role, label)
+            .scroll_to_me();
+        self.harness.run();
         self.harness.get_by_role_and_label(role, label).click();
         self.harness.run();
     }
@@ -53,7 +57,7 @@ impl Window {
 
 #[test]
 fn a_finding_in_the_list_selects_its_pieces_and_leads_to_the_plan() {
-    let mut window = open_with_gap("en-GB");
+    let mut window = open_with_gap(in_language("en-GB"));
     window.click_on(Role::Tab, "Findings");
     window
         .harness
@@ -63,13 +67,14 @@ fn a_finding_in_the_list_selects_its_pieces_and_leads_to_the_plan() {
         .get_by_role_and_label(Role::GridCell, "Straight 2 and Straight 3");
     window.click_on(Role::GridCell, GAP);
     assert_eq!(window.selected(), 2);
+    assert_eq!(window.focused().as_deref(), Some(GAP));
     window.press(Modifiers::NONE, Key::Enter);
     assert_eq!(window.focused().as_deref(), Some("Track plan"));
 }
 
 #[test]
 fn a_marker_on_the_plan_leads_to_the_list() {
-    let mut window = open_with_gap("de-DE");
+    let mut window = open_with_gap(in_language("de-DE"));
     let marker = "Warnung: Lücke von 2\u{a0}mm, Gerade 2 und Gerade 3";
     window
         .harness
@@ -91,7 +96,7 @@ fn a_plan_without_faults_says_so() {
 #[cfg(windows)]
 #[test]
 fn findings_look() {
-    let mut window = open_with_gap("en-GB");
+    let mut window = open_with_gap(in_language("en-GB"));
     window.click_on(Role::Tab, "Findings");
     window.click_on(Role::GridCell, GAP);
     draw_alone(|| window.harness.snapshot("findings"));

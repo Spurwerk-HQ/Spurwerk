@@ -20,6 +20,7 @@ use spwk_theme::api::LengthToken;
 use spwk_theme::api::TextToken;
 
 use crate::focus;
+use crate::hover;
 use crate::kit::Kit;
 use crate::text_field::FieldAccess;
 use crate::text_line;
@@ -84,7 +85,10 @@ impl TextArea<'_> {
         {
             buffer.replace_with(&plain);
         }
-        if shown.inner.has_focus() {
+        if self.access == FieldAccess::Editable && kit.shows_hover(&shown.inner) {
+            hover::paint_outline(ui, kit, shown.response.rect);
+        }
+        if shown.inner.has_focus() || kit.shows_focus(ui, &shown.inner) {
             focus::paint_ring(ui, kit, shown.response.rect);
         }
         shown.inner

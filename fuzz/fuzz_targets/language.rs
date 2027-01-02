@@ -52,9 +52,16 @@ fn read(text: &str) {
         manifest: manifest.unwrap_or(MANIFEST),
         catalogue: &catalogue,
     };
+    let languages = Languages::bundled().expect("the bundled languages are valid");
+    let check = spwk_l10n::api::check(&source, &languages);
+    let check = check.expect("the bundled languages are valid");
     match Pack::parse(&source) {
-        Ok(pack) => show(pack),
+        Ok(pack) => {
+            assert!(check.pack.is_some(), "the check disagrees");
+            show(pack);
+        }
         Err(error) => {
+            assert!(check.pack.is_none(), "the check disagrees");
             hint::black_box(error.to_string());
         }
     }
@@ -81,4 +88,6 @@ fn show(pack: Pack) {
     let shown = conventions.format_number(count);
     let digits: String = shown.chars().filter(char::is_ascii_digit).collect();
     assert_eq!(digits, "12345", "a number changed its digits");
+    let read = conventions.read_number(&shown);
+    assert_eq!(read, Some(count.value), "a number is read as another one");
 }

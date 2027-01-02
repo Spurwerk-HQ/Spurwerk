@@ -17,3 +17,4 @@ pub use crate::opened::PartReport;
 pub use crate::portable_name::is_portable;
 pub use crate::portable_name::is_portable_path;
 pub use crate::storage::Storage;
+pub use crate::stored_part::StoredPart;

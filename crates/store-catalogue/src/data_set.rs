@@ -19,7 +19,8 @@ use spwk_format_article::api::Uuid;
 use spwk_format_article::deserialize_tagged;
 
 const FORMAT: &str = "org.spurwerk.catalogue";
-const SCHEMA_VERSION: u32 = 1;
+/// The version of what the file of a data set holds.
+pub const SCHEMA_VERSION: u32 = 1;
 
 /// Articles of one origin.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

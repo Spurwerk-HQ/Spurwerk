@@ -5,6 +5,7 @@
 
 use eframe::egui::Ui;
 use eframe::egui::Vec2;
+use spwk_document_layout::api::LayoutError;
 use spwk_l10n::api::Arguments;
 use spwk_l10n::api::Number;
 use spwk_shared_kernel::api::MessageId;
@@ -25,17 +26,23 @@ impl ExportDialog {
     pub(super) fn preview(&mut self, ui: &mut Ui, context: ExportContext<'_>, width: f32) {
         let (kit, translator) = context.look();
         let size = Vec2::new(width, ui.content_rect().height() * PREVIEW_HEIGHT);
-        let is_document = matches!(self.format(context.exporters), Some(Format::Document(_)));
         self.print(context);
-        let layout = self.printed.as_ref().and_then(|one| one.layout.as_ref());
-        let layout = layout.filter(|_| is_document);
-        let Some((layout, page)) =
-            layout.and_then(|one| Some((one, one.pages.get(self.shown_page)?)))
+        let result = self.printed.as_ref().map(|one| one.layout.as_ref());
+        let Some((layout, page)) = result
+            .and_then(Result::ok)
+            .and_then(|one| Some((one, one.pages.get(self.shown_page)?)))
         else {
-            let (text, kind) = if is_document {
-                (MessageId::new("export-no-fit"), ParagraphKind::Error)
-            } else {
-                (MessageId::new("export-no-preview"), ParagraphKind::Hint)
+            let (text, kind) = match result {
+                None => (MessageId::new("export-no-preview"), ParagraphKind::Hint),
+                Some(Err(LayoutError::SheetTitleRequired)) => {
+                    (MessageId::new("export-sheet-preview"), ParagraphKind::Error)
+                }
+                Some(Err(LayoutError::FigureTooLarge)) => {
+                    (MessageId::new("export-no-fit"), ParagraphKind::Error)
+                }
+                Some(Ok(_) | Err(_)) => {
+                    (MessageId::new("export-layout-failed"), ParagraphKind::Error)
+                }
             };
             Paragraph::new("no-preview", &translator.text(text))
                 .kind(kind)

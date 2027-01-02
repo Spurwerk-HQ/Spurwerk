@@ -44,6 +44,17 @@ impl Situation<'_> {
     }
 }
 
+/// What the commands depend on besides the Project and its views.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Surroundings<'a> {
+    /// The current workspace.
+    pub(crate) shown: Workspace,
+    /// The state of the main window.
+    pub(crate) screen: ScreenState,
+    pub(crate) clipboard: &'a Clipboard,
+    pub(crate) abilities: Abilities,
+}
+
 /// Whether the user is about to place a piece of track.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum HandState {

@@ -14,6 +14,7 @@ use spwk_catalogue::api::CatalogueHistory;
 use spwk_catalogue::api::ImportedSet;
 use spwk_document::api::Document;
 use spwk_image_decoder::api::Thumbnail;
+use spwk_l10n::api::Languages;
 use spwk_layout_import::api::Suggestions;
 use spwk_plan_check::api::Finding;
 use spwk_ports_component::api::ComponentId;
@@ -88,6 +89,8 @@ pub enum ProjectRequest {
     Redo,
     /// Changes how the program keeps earlier versions.
     Autosave(Autosave),
+    /// Sets documents in one of these languages from now on.
+    Languages(Languages),
     /// Opens an earlier version as a Project without a file and shows it.
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.
@@ -335,6 +338,8 @@ pub enum ProjectMessage {
     Refused(CommandError),
     /// These articles are in the Catalogue now.
     Imported(Arc<ImportedSet>),
+    /// This version of the Collection took the place of its damaged file, or an empty one did.
+    CollectionRecovered(Option<KeptVersion>),
     /// Something that the user has to read.
     Notice(ProjectNotice),
 }

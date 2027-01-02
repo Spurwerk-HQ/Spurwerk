@@ -5,27 +5,12 @@
 
 use eframe::egui::AsIdSalt;
 use eframe::egui::IdSalt;
-use eframe::egui::Rect;
-use eframe::egui::Sense;
-use eframe::egui::StrokeKind;
 use eframe::egui::Ui;
-use eframe::egui::Vec2;
-use eframe::egui::WidgetInfo;
-use eframe::egui::accesskit::Role;
 use eframe::egui::accesskit::Toggled;
-use eframe::egui::vec2;
+use flieder_egui::inputs::Setting;
 use spwk_ports_platform::api::Marked;
-use spwk_theme::api::ColourToken;
-use spwk_theme::api::LengthToken;
-use spwk_theme::api::TextToken;
 
-use crate::field;
-use crate::focus;
-use crate::keys;
 use crate::kit::Kit;
-use crate::mark;
-use crate::mark::Mark;
-use crate::text;
 
 /// An option that is on or off.
 #[derive(Clone, Copy, Debug)]
@@ -76,81 +61,31 @@ impl<'a> CheckBox<'a> {
     /// it. A mixed box becomes checked.
     pub fn show(self, ui: &mut Ui, kit: &Kit, state: impl Into<CheckState>) -> Option<Marked> {
         let state = state.into();
-        let id = ui.make_persistent_id(self.key);
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = kit.length(LengthToken::Space1);
-            let side = kit.length(LengthToken::SizeIconSmall);
-            let gap = kit.length(LengthToken::Space2);
-            let widest = ui.available_width() - side - gap;
-            let label = text::line(ui, self.label, kit.font(TextToken::Body), widest);
-            let height = kit.length(LengthToken::SizeTargetMin);
-            let (_, rect) = ui.allocate_space(vec2(side + gap + label.size().x, height));
-            let response = ui.interact(rect, id, Sense::click());
-            if response.clicked() {
-                response.request_focus();
-                keys::take_activation(ui);
+        let toggled = match state {
+            CheckState::Checked => Toggled::True,
+            CheckState::Unchecked => Toggled::False,
+            CheckState::Mixed => Toggled::Mixed,
+        };
+        kit.input(ui, |ui| {
+            let id = ui.make_persistent_id(self.key);
+            let change = Setting::new(id, self.label)
+                .with_hint(self.hint)
+                .check_response(ui, toggled);
+            if change.inner.is_some() {
+                crate::focus::leave_other_field(ui, &change.response);
             }
-            response
-                .widget_info(|| WidgetInfo::labeled(Role::CheckBox, ui.is_enabled(), self.label));
-            let toggled = match state {
-                CheckState::Checked => Toggled::True,
-                CheckState::Unchecked => Toggled::False,
-                CheckState::Mixed => Toggled::Mixed,
-            };
-            ui.accesskit_node_builder(id, |node| node.set_toggled(toggled));
-
-            let (border, content) = if !response.enabled() {
-                (ColourToken::BorderHairline, ColourToken::TextDisabled)
-            } else if response.hovered() {
-                (ColourToken::FieldBorderHover, ColourToken::TextPrimary)
-            } else {
-                (ColourToken::CheckBoxRest, ColourToken::TextPrimary)
-            };
-            let corner = rect.left_center() - vec2(0.0, side / 2.0);
-            let place = Rect::from_min_size(corner, Vec2::splat(side));
-            let radius = kit.radius(LengthToken::RadiusControl);
-            if state == CheckState::Checked && response.enabled() {
-                let fill = kit.colour(ColourToken::CheckFillChecked);
-                ui.painter().rect_filled(place, radius, fill);
-            }
-            let outline = kit.stroke(LengthToken::StrokeControl, border);
-            ui.painter()
-                .rect_stroke(place, radius, outline, StrokeKind::Inside);
-            match state {
-                CheckState::Checked => {
-                    let colour = if response.enabled() {
-                        ColourToken::CheckMark
-                    } else {
-                        content
-                    };
-                    mark::paint(ui.painter(), kit, place, Mark::Check, kit.colour(colour));
-                }
-                CheckState::Mixed => {
-                    let bar = kit.stroke(LengthToken::StrokeSelectionIndicator, content);
-                    let inset = kit.length(LengthToken::Space1);
-                    let across = place.x_range().shrink(inset);
-                    ui.painter().hline(across, place.center().y, bar);
-                }
-                CheckState::Unchecked => {}
-            }
-            let beside = rect.with_min_x(place.right() + gap);
-            text::paint_line(ui, beside, label, kit.colour(content));
-            if response.has_focus() && focus::is_visible(ui) {
-                focus::paint_ring(ui, kit, rect);
-            }
-            field::explain(ui, kit, id, None, self.hint);
-            response.clicked().then_some(match state {
-                CheckState::Checked => Marked::No,
-                CheckState::Unchecked | CheckState::Mixed => Marked::Yes,
-            })
+            crate::focus::reveal_input(ui, &change.response);
+            change
+                .inner
+                .map(|enabled| if enabled { Marked::Yes } else { Marked::No })
         })
-        .inner
     }
 }
 
 #[cfg(test)]
 mod tests {
     use eframe::egui::Key;
+    use eframe::egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::NodeT;
     use egui_kittest::kittest::Queryable;

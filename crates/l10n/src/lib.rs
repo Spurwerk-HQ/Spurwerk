@@ -5,10 +5,10 @@
 
 pub mod api;
 mod bundled;
+mod check;
 mod convention;
 mod direction;
 mod error;
-mod expansion;
 mod languages;
 mod limit;
 mod manifest;
@@ -16,6 +16,7 @@ mod measure;
 mod number_mark;
 mod outline;
 mod pack;
+mod template;
 #[cfg(test)]
 mod test_pack;
 mod translator;

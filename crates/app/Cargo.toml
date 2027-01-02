@@ -41,6 +41,7 @@ minimal = ["desktop"]
 # One feature per optional component.
 desktop = [
     "dep:spwk-attachment",
+    "dep:spwk-backup",
     "dep:spwk-catalogue",
     "dep:spwk-collection",
     "dep:spwk-document",
@@ -77,6 +78,7 @@ workspace-operate = ["desktop"]
 [dependencies]
 anyhow.workspace = true
 spwk-attachment = { workspace = true, optional = true }
+spwk-backup = { workspace = true, optional = true }
 spwk-catalogue = { workspace = true, optional = true }
 spwk-collection = { workspace = true, optional = true }
 spwk-data-root.workspace = true
@@ -111,6 +113,7 @@ spwk-store-settings.workspace = true
 spwk-theme = { workspace = true, optional = true }
 thiserror.workspace = true
 spwk-ui = { workspace = true, optional = true }
+spwk-user-packs.workspace = true
 
 [dev-dependencies]
 spwk-list-import.workspace = true
@@ -119,3 +122,4 @@ spwk-geometry.workspace = true
 spwk-rolling-stock.workspace = true
 spwk-testkit.workspace = true
 spwk-track.workspace = true
+zip.workspace = true

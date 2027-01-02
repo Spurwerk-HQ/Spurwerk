@@ -1,18 +1,67 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* SPDX-FileCopyrightText: The Spurwerk contributors */
 
+.logo-link {
+  background: var(--flieder-on-field);
+  margin-inline-end: auto;
+  padding: var(--flieder-space-16);
+}
+
 .logo {
   display: block;
-  height: var(--size-control);
-  width: auto;
+  block-size: var(--flieder-space-32);
+  inline-size: auto;
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+
+.logo-link span {
+  display: none;
 }
 
 .site-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--gap) var(--flieder-space-24);
+}
+
+.site-links a[aria-current] {
+  font-weight: var(--flieder-type-semibold);
+  text-decoration-thickness: var(--stroke-selection-indicator);
 }
 
 .site-footer {
-  padding: var(--space-4) var(--space-6);
+  border-block-start: var(--edge);
+  color: var(--flieder-secondary);
+  padding: var(--flieder-space-16) var(--gutter);
+}
+
+@media (width < 37.5rem) {
+  .site-links {
+    display: grid;
+    grid-template-columns: auto auto;
+    inline-size: 100%;
+    justify-content: start;
+  }
+}
+
+@media (width < 20rem) {
+  .site-links {
+    grid-template-columns: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .logo-link {
+    background: Canvas;
+  }
+
+  .logo {
+    display: none;
+  }
+
+  .logo-link span {
+    display: inline;
+    font-weight: var(--flieder-type-semibold);
+  }
 }

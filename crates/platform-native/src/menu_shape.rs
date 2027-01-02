@@ -43,6 +43,7 @@ mod tests {
             shortcut: None,
             mark: ItemMark::Radio(Marked::No),
             availability: Availability::Available,
+            obstacle: None,
         }
     }
 

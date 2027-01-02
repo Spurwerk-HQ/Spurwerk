@@ -5,6 +5,36 @@
   </picture>
 </h1>
 
+Spurwerk by greluc uses the [Flieder design system](docs/design/shared-components.md).
+The primary button is lime in Dark and violet in Light and both high contrast themes.
+Moving focus keeps the button width steady. Dimmed and personal themes keep their own colours.
+An active toggle button has a line along its lower edge.
+With system contrast enabled, the pointer highlights the whole check box including its label.
+In a long context menu, scroll with the wheel or press End to reach the last command.
+On Windows and Linux, press F1 on an unavailable menu command to read
+a long explanation when its tooltip does not fit. Escape returns to the command.
+The desktop follows system colours by default. Choose a fixed theme, including Dimmed,
+to keep your colours when the system changes. [Print and export](docs/user/src/export.md)
+offers four independent document colours for screen and paper.
+Give a track plan a short sheet title when the full name would take
+more than one line. The scale and the Project name stay the same.
+
+Settings show any safety colour replacements alongside other contrast warnings
+for personal themes.
+
+Tables report the current row position and total row count to assistive technology,
+including when you sort the rows.
+
+Flieder 0.12.0 distinguishes workspaces from local views. Hover over a shortened
+workspace or panel title to read it in full. Choose the control size
+in Settings. Automatic starts at Comfortable and uses Touch on confirmed touch
+devices. On mixed devices you can also choose Compact or Comfortable.
+
+The offline guide and website keep a margin on narrow screens and wrap the
+header controls. Choose screen and print colours separately and print in A4
+portrait or landscape. The language link opens the same chapter even
+when scripts are off. With scripts enabled, it also keeps the current section.
+
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's
@@ -46,6 +76,13 @@ data and settings, with restore, protect the user's work. A later server variant
 control without a window on Linux, for example on a single-board computer at the layout, and is
 used from a browser; it will ship as a DEB package and an OCI container image for Docker and
 Podman.
+
+Standard drop-down lists wrap at both ends. An outside click closes the list on release.
+
+Personal themes use [Flieder schema 2](docs/adr/0074-portable-theme-profiles.md).
+Each `profile.theme.toml` supplies one ID, four common palettes and a profile
+default. Select a variant in the appearance settings. Native panel windows retain
+their own layouts with the shared Flieder tiles adapter.
 
 ## Status
 

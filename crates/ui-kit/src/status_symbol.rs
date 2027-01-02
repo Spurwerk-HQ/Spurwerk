@@ -35,7 +35,10 @@ pub fn paint_status(painter: &Painter, kit: &Kit, centre: Pos2, status: Status) 
     };
     let size = kit.length(LengthToken::SizeIconSmall);
     let radius = size / 2.0 + kit.length(LengthToken::StrokeIcon);
-    painter.circle_filled(centre, radius, kit.colour(ColourToken::SurfacePanel));
+    let ground = kit
+        .safety_surface(colour)
+        .unwrap_or_else(|| kit.colour(ColourToken::SurfacePanel));
+    painter.circle_filled(centre, radius, ground);
     let place = Rect::from_center_size(centre, Vec2::splat(size));
     mark::paint(painter, kit, place, mark, kit.colour(colour));
 }

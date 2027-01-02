@@ -11,6 +11,16 @@ export-what = What to export
 export-format = Format
 # Label of the choice of the size of the paper, such as A4.
 export-paper = Paper
+# Choice of colours for the document and its preview, independent of the window theme.
+export-edition = Document colours
+# Default edition for reading on screen.
+export-edition-dark = Dark (screen)
+# White page for routine printing.
+export-edition-light = Light (paper)
+# White text on a black page.
+export-edition-dark-contrast = Dark with high contrast
+# Black text on a white page.
+export-edition-light-contrast = Light with high contrast
 # Label of the choice how the paper is held.
 export-orientation = Orientation
 # The longer side of the paper is upright.
@@ -37,6 +47,16 @@ export-document-title = Title
 export-title-needed = Enter a title. This format is written only with one.
 # Hint below the field where the format is also written without a title.
 export-title-advised = Screen readers read the title first. The Project keeps it.
+# Label of the single line above a calibrated track plan.
+export-sheet-title = Short sheet title
+# Hint under the sheet title field. This choice is local to the current export.
+export-sheet-hint = This title appears above the drawing. The file keeps the full Project name.
+# Error under the field when the translated sheet title needs more than one line.
+export-sheet-needed = Enter a shorter title that fits on one line.
+# Explanation in place of a preview when the sheet title wraps.
+export-sheet-preview = The title needs more than one line. Shorten it to keep the drawing at its chosen scale.
+# Preview error for a document that cannot be laid out.
+export-layout-failed = The document could not be laid out. Check the language and fonts.
 # Label of the choice of the language in which the exported file is written. The options are the names of languages.
 export-language = Language of the file
 # Label of the choice of the data that a PDF holds as a file inside it, beside its pages. The options are export-data-none and formats such as export-csv-name.

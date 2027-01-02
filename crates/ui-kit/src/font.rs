@@ -10,6 +10,7 @@ use eframe::egui::FontData;
 use eframe::egui::FontDefinitions;
 use eframe::egui::FontFamily;
 use eframe::egui::FontId;
+use eframe::egui::FontTweak;
 use spwk_theme::api::PrintText;
 use spwk_theme::api::TextStyle;
 use spwk_theme::api::Typeface;
@@ -19,16 +20,46 @@ use spwk_theme::api::font_file;
 const SANS_SEMI_BOLD: &str = "sans-semi-bold";
 const MONO_SEMI_BOLD: &str = "mono-semi-bold";
 
-/// Lets `context` draw text, with the bundled fonts only.
-pub(crate) fn install_fonts(context: &Context) {
+/// A font for characters that the bundled ones lack.
+#[derive(Clone, Debug)]
+pub struct FallbackFont(Arc<FontData>);
+
+impl FallbackFont {
+    /// The font number `index` in the file `content`.
+    ///
+    /// egui panics when it cannot read a font or an outline is too large, so whoever hands one over
+    /// has checked its outlines. The programs that change outlines for small sizes do not run.
+    #[must_use]
+    pub fn new(content: Vec<u8>, index: u32) -> Self {
+        let tweak = FontTweak {
+            hinting: Some(false),
+            ..FontTweak::default()
+        };
+        Self(Arc::new(FontData {
+            index,
+            ..FontData::from_owned(content).tweak(tweak)
+        }))
+    }
+}
+
+/// Lets `context` draw text with the bundled fonts and, for what they lack, with the first of
+/// `fallbacks` that has the character.
+pub(crate) fn install_fonts(context: &Context, fallbacks: &[FallbackFont]) {
     let mut definitions = FontDefinitions::empty();
+    let mut names = Vec::new();
+    for (number, FallbackFont(font)) in fallbacks.iter().enumerate() {
+        let name = format!("fallback-{number}");
+        definitions.font_data.insert(name.clone(), Arc::clone(font));
+        names.push(name);
+    }
     for face in Typeface::ALL {
         for weight in Weight::ALL {
             let family = family(face, weight);
             let name = family.to_string();
             let file = FontData::from_static(font_file(face, weight));
             definitions.font_data.insert(name.clone(), Arc::new(file));
-            definitions.families.insert(family, vec![name]);
+            let fonts = std::iter::once(name).chain(names.iter().cloned());
+            definitions.families.insert(family, fonts.collect());
         }
     }
     context.set_fonts(definitions);
@@ -61,6 +92,8 @@ mod tests {
     use std::collections::BTreeSet;
 
     use eframe::egui::Color32;
+    use spwk_testkit::api::GROWING_LETTER;
+    use spwk_testkit::api::growing_font;
 
     use super::*;
 
@@ -68,7 +101,7 @@ mod tests {
 
     fn context() -> Context {
         let context = Context::default();
-        install_fonts(&context);
+        install_fonts(&context, &[]);
         context
     }
 
@@ -100,6 +133,34 @@ mod tests {
                 assert!(drawn, "{face:?} {weight:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_fallback_draws_only_what_the_bundled_fonts_lack() {
+        let mono = include_bytes!("../../theme/fonts/NotoSansMono-Regular.ttf");
+        let bundled = context();
+        let with_fallback = Context::default();
+        install_fonts(&with_fallback, &[FallbackFont::new(mono.to_vec(), 0)]);
+        // Box drawings are in the monospaced font only.
+        let letter = '┼';
+        let sans = FontId::new(SIZE, FontFamily::Proportional);
+        let has_letter =
+            |context: &Context| context.fonts_mut(|fonts| fonts.has_glyph(&sans, letter));
+        assert!(!has_letter(&bundled));
+        assert!(has_letter(&with_fallback));
+        let look = |context| drawing(context, FontFamily::Proportional, 'a');
+        assert_eq!(look(&bundled), look(&with_fallback));
+    }
+
+    /// A program for small sizes can move the points of a glyph as far as it likes.
+    #[test]
+    fn a_fallback_runs_no_program_of_its_glyphs() {
+        let context = Context::default();
+        install_fonts(&context, &[FallbackFont::new(growing_font(), 0)]);
+        let (width, height, _) = drawing(&context, FontFamily::Proportional, GROWING_LETTER);
+        // The square is half as large as the font.
+        let drawn = 1..32;
+        assert!(drawn.contains(&width) && drawn.contains(&height));
     }
 
     #[test]

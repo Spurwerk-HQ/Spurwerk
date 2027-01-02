@@ -16,7 +16,8 @@ use spwk_prices::api::PriceEntry;
 use spwk_prices::api::PriceList;
 
 const FORMAT: &str = "org.spurwerk.prices";
-const SCHEMA_VERSION: u32 = 1;
+/// The version of what the file holds.
+pub const SCHEMA_VERSION: u32 = 1;
 /// Room for the largest list, in which JSON writes each quotation mark as two characters.
 pub(crate) const SIZE_LIMIT: u64 = 64 << 20;
 

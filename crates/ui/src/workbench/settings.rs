@@ -13,7 +13,6 @@ use spwk_project::api::Project;
 use spwk_shared_kernel::api::MessageId;
 use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::FieldAccess;
-use spwk_ui_kit::api::Kit;
 
 use super::OpenDialog;
 use super::Workbench;
@@ -99,6 +98,7 @@ impl Workbench {
                     self.dialog.take()
                 }
             },
+            OpenDialog::Gallery(gallery) => self.gallery(ui, gallery).map(OpenDialog::Gallery),
             OpenDialog::Vehicle(form) => self.vehicle_form(ui, form).map(OpenDialog::Vehicle),
             OpenDialog::Easement(mut dialog) => {
                 let (project, access) = self.open_project();
@@ -207,16 +207,23 @@ impl Workbench {
 
     /// Shows the settings and puts a change into effect at once; `None` once they are closed.
     fn settings_dialog(&mut self, ui: &Ui, mut dialog: SettingsDialog) -> Option<SettingsDialog> {
+        let replaced = match self.themes.as_slice() {
+            [default, others @ ..] => self.look.replaced(default, others, &self.preferences.look),
+            [] => Vec::new(),
+        };
         let view = SettingsView {
             kit: &self.kit,
             translator: &self.translator,
             languages: &self.languages,
             themes: &self.themes,
-            theme: self.preferences.theme.as_deref(),
+            look: &self.preferences.look,
+            platform_look: self.look.platform(),
+            replaced,
             scale: self.preferences.scale,
             display: self.preferences.display,
             wheel: self.preferences.wheel,
             lengths: self.preferences.lengths,
+            pre_release_question: self.preferences.pre_release_question,
             autosave: self.preferences.autosave,
             key_map: &self.key_map,
             save: self.store.state(),
@@ -236,21 +243,20 @@ impl Workbench {
                 };
                 self.translator = translator;
                 self.preferences.language = Some(tag);
+                self.apply_look(ui);
             }
-            Change::Theme(id) => {
-                self.preferences.theme = Some(id);
-                if let Some(theme) = self.chosen_theme() {
-                    self.kit = Kit::new(theme.clone(), self.kit.platform());
-                    self.kit.install(ui);
-                }
+            Change::Look(look) => {
+                self.preferences.look = look;
+                self.apply_look(ui);
             }
             Change::Scale(scale) => {
                 self.preferences.scale = scale;
-                ui.set_zoom_factor(scale.factor());
+                ui.set_zoom_factor(self.zoom());
             }
             Change::Display(path) => self.preferences.display = path,
             Change::Wheel(wheel) => self.preferences.wheel = wheel,
             Change::Lengths(unit) => self.preferences.lengths = unit,
+            Change::PreReleases(question) => self.preferences.pre_release_question = question,
             Change::Autosave(autosave) => {
                 self.preferences.autosave = autosave;
                 self.project.ask(ui, ProjectRequest::Autosave(autosave));

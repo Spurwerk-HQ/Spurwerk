@@ -1,10 +1,19 @@
-# The workbench
+# The workbench {#the-workbench}
 
 The main window has a menu bar at the top, a tab for each workspace below it, and the panels of the
 current workspace in the rest of the window. On macOS the menus are in the menu bar of the screen.
 
-## Workspaces {#workspaces}
+On Windows and Linux, press Tab, F10 or left Alt to reach the menu bar. Open a context
+menu with a secondary click or Shift+F10. Scroll with the wheel or press End to reach the
+last command. To find out why a command is grey, use the arrow keys to reach it or rest
+the pointer on it. If the explanation does not fit in the tooltip, press F1 or use the help
+button. Scroll through the explanation and press Escape to return to the same command.
 
+In standard drop-down lists, press Down on the last option to reach the first. Press Up on the
+first option to reach the last. To dismiss the list without choosing an option, press Escape or
+click and release outside it.
+
+## Workspaces {#workspaces}
 A workspace holds the panels for one kind of work.
 
 | Workspace | What it is for | Keys on Windows and Linux |
@@ -21,6 +30,7 @@ Ctrl.
 ## Arrange the panels {#panels}
 
 Every panel has a header with its title and a button for its menu.
+If a workspace or panel tab shows a short title or just its icon, rest the pointer on it to read the full title.
 
 - **Move a panel with the mouse:** drag its title to another place. Spurwerk marks where it will go.
 - **Move a panel with the keyboard:** open the menu of the panel and choose *Move to…*. Then choose
@@ -53,8 +63,9 @@ dialog asks which one to use. The same command ends full screen.
 ## Change the shortcuts {#shortcuts}
 
 1. Open the settings with *File > Settings*. On Linux, they are called *Preferences*.
-2. Choose the tab *Shortcuts*.
-3. Choose a command and press its new keys. Delete removes a shortcut, Esc keeps it.
+2. Choose the page *Shortcuts*. The commands stand there as in the menus.
+3. Search for a command by its name, or for keys to see what they do.
+4. Choose the command and press its new keys. Delete removes a shortcut, Esc keeps it.
 
 Spurwerk refuses keys that another command, the system or the emergency stop needs. *Restore all
 shortcuts* brings the original ones back.

@@ -273,7 +273,7 @@ fn the_keyboard_alone_opens_a_layout_after_a_preview() {
     window.press(Modifiers::NONE, Key::Enter);
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        assert_eq!(question.kind.extensions, ["xtc", "xtce"]);
+        assert_eq!(question.purpose.kind().unwrap().extensions, ["xtc", "xtce"]);
     });
     window.harness.run();
     let read = "read layout Harbour.xtce";

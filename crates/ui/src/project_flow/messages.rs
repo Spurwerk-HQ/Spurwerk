@@ -11,9 +11,11 @@ use spwk_l10n::api::Translator;
 use spwk_project::api::CommandError;
 
 use crate::catalogue_text;
+use crate::collection_text;
 use crate::import_dialog::ImportDialog;
 use crate::layout_dialog::LayoutDialog;
 use crate::list_desk::ListPurpose;
+use crate::project_desk::KeptVersion;
 use crate::project_desk::ProjectMessage;
 use crate::project_flow::ProjectFlow;
 use crate::project_flow::step::Notice;
@@ -31,6 +33,8 @@ pub(super) enum Done {
     Import(Arc<ImportedSet>),
     /// So many vehicles are in the Collection now.
     Vehicles(usize),
+    /// This version, or an empty Collection, took the place of the damaged file.
+    Recovery(Option<KeptVersion>),
     /// An edit that the Project did not take.
     Refused(CommandError),
 }
@@ -43,6 +47,7 @@ impl ProjectFlow {
             Done::Export(file) => project_text::exported(&file, translator),
             Done::Import(set) => catalogue_text::imported(&set, translator),
             Done::Vehicles(count) => vehicle_import_text::added(count, translator),
+            Done::Recovery(version) => collection_text::recovered(version.as_ref(), translator),
             Done::Refused(reason) => refusal_text::refused(reason, translator),
         })
         .collect()
@@ -73,6 +78,9 @@ impl ProjectFlow {
                     ListPurpose::Prices => self.receive_prices(preview),
                     ListPurpose::Parts => self.receive_parts(preview),
                 },
+                ProjectMessage::CollectionRecovered(version) => {
+                    self.done.push(Done::Recovery(version));
+                }
                 ProjectMessage::Notice(notice) => return Some(Notice::Project(notice)),
             }
         }

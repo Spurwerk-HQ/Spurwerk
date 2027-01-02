@@ -36,7 +36,6 @@ use spwk_ports_interchange::api::PageCount;
 use spwk_shared_kernel::api::Angle;
 use spwk_shared_kernel::api::MessageId;
 use spwk_theme::api::Colour;
-use spwk_theme::api::PrintColour;
 use spwk_theme::api::Typeface;
 use spwk_theme::api::Weight;
 
@@ -121,7 +120,7 @@ fn write(out: &mut String, layout: &Layout, page: &Page, language: Option<&str>)
         write!(out, r#" xml:lang="{}""#, escaped(language))?;
     }
     writeln!(out, ">\n<title>{}</title>", escaped(&layout.title))?;
-    let paper = hex(PrintColour::Paper.colour());
+    let paper = hex(page.palette.paper);
     writeln!(
         out,
         r#"<rect width="{width}" height="{height}" fill="{paper}"/>"#

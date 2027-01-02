@@ -17,6 +17,9 @@ use spwk_ui_kit::api::DialogOutcome;
 use spwk_ui_kit::api::Kit;
 use spwk_ui_kit::api::Paragraph;
 
+use crate::collection_desk::CollectionFault;
+use crate::collection_desk::CollectionNotice;
+use crate::collection_text;
 use crate::export_dialog::ExportContext;
 use crate::export_dialog::ExportDialog;
 use crate::project_desk::KeptVersion;
@@ -34,6 +37,14 @@ use crate::version_dialog;
 use crate::version_dialog::Recovery;
 use crate::version_dialog::VersionDialog;
 use crate::version_dialog::VersionSubject;
+
+/// What the user can do at once about a notice.
+enum Remedy {
+    /// Choosing a file.
+    Choose(Goal),
+    /// Replacing the damaged file of the Collection.
+    RecoverCollection,
+}
 
 impl ProjectFlow {
     pub(super) fn export_dialog(
@@ -210,8 +221,10 @@ impl ProjectFlow {
             DialogOutcome::Open => Some(notice),
             DialogOutcome::Cancelled => None,
             DialogOutcome::Chosen(()) => {
-                if let Some((_, goal)) = remedy {
-                    self.step = self.choose(goal, translator);
+                match remedy {
+                    Some((_, Remedy::Choose(goal))) => self.step = self.choose(goal, translator),
+                    Some((_, Remedy::RecoverCollection)) => self.recover_collection(ui),
+                    None => {}
                 }
                 None
             }
@@ -219,19 +232,27 @@ impl ProjectFlow {
     }
 
     /// What the user can do at once about `notice`, with the label of its button.
-    fn remedy(&mut self, notice: &Notice) -> Option<(MessageId, Goal)> {
+    fn remedy(&mut self, notice: &Notice) -> Option<(MessageId, Remedy)> {
         let Notice::Project(notice) = notice else {
             return None;
         };
         match notice {
             ProjectNotice::OpenedReadOnly => {
                 let is_copy_offered = self.desk.state().access.allows_copy();
-                let save_copy = (MessageId::new("project-save-copy"), Goal::Save(None));
-                is_copy_offered.then_some(save_copy)
+                let save_copy = Remedy::Choose(Goal::Save(None));
+                is_copy_offered.then_some((MessageId::new("project-save-copy"), save_copy))
             }
             ProjectNotice::MissingArticles(_) => {
                 let goal = self.import_goal()?;
-                Some((MessageId::new("data-sets-import"), goal))
+                Some((MessageId::new("data-sets-import"), Remedy::Choose(goal)))
+            }
+            ProjectNotice::Collection(
+                CollectionNotice::ReadOnly(CollectionFault::Damaged)
+                | CollectionNotice::NotRecovered(_),
+            ) => {
+                let versions = &self.desk.state().collection.versions;
+                let label = collection_text::recover_label(versions);
+                Some((label, Remedy::RecoverCollection))
             }
             ProjectNotice::NotOpened(..)
             | ProjectNotice::NotSaved(..)

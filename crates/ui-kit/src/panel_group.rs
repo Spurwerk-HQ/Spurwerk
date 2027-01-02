@@ -7,9 +7,11 @@ use eframe::egui::AsIdSalt;
 use eframe::egui::Context;
 use eframe::egui::Id;
 use eframe::egui::Rect;
+use eframe::egui::ScrollArea;
 use eframe::egui::Ui;
 use eframe::egui::UiBuilder;
 use eframe::egui::accesskit::Role;
+use flieder_egui::navigation::{Bar, Event, Item};
 use spwk_ports_platform::api::CommandId;
 use spwk_ports_platform::api::Menu;
 use spwk_theme::api::ColourToken;
@@ -114,20 +116,44 @@ impl<'a> PanelGroup<'a> {
             return input;
         };
         let rect = ui.max_rect();
-        let mut header = rect;
-        header.set_height(kit.length(LengthToken::SizeControl));
         let fill = kit.colour(ColourToken::PanelFill);
         ui.painter().rect_filled(rect, 0.0, fill);
+
+        if kit.theme().brand_mode().is_some() && kit.pose().is_none() {
+            self.shared_panel(ui, kit, active, &mut input, content);
+            input.entered = is_entered(ui, active.id, rect);
+            return input;
+        }
+        let mut header = rect;
+        header.set_height(kit.length(LengthToken::SizeControl));
         let fill = kit.colour(ColourToken::PanelHeaderFill);
         ui.painter().rect_filled(header, 0.0, fill);
-
         let group = Container {
             id: active.id,
             role: Role::Group,
             name: active.title,
         };
         group.show(ui, |ui| {
-            self.header(ui, kit, (active.id, header), &mut input);
+            let first = self.panels.first().unwrap_or(active);
+            let area = UiBuilder::new()
+                .scope_id(first.id.with("header"))
+                .max_rect(header);
+            ui.scope_builder(area, |ui| {
+                let gap = kit.length(LengthToken::Space2);
+                let target = kit.length(LengthToken::SizeTargetMin);
+                let least = self
+                    .panels
+                    .iter()
+                    .fold(header.height(), |width, _| width + target + gap);
+                ScrollArea::horizontal()
+                    .min_scrolled_width(target)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        let mut row = ui.available_rect_before_wrap();
+                        row.set_width(header.width().max(least));
+                        self.header(ui, kit, (active.id, row), &mut input);
+                    });
+            });
             let mut below = rect;
             below.min.y = header.max.y;
             let inside = UiBuilder::new()
@@ -144,7 +170,116 @@ impl<'a> PanelGroup<'a> {
         input
     }
 
+    fn shared_panel(
+        &self,
+        ui: &mut Ui,
+        kit: &Kit,
+        active: &PanelTab<'_>,
+        input: &mut PanelInput,
+        content: impl FnOnce(&mut Ui),
+    ) {
+        let first = self.panels.first().unwrap_or(active);
+        let area = ui.make_persistent_id(first.id.with("viewport"));
+        flieder_egui::workspace::panel_viewport(ui, area, active.title, |ui| {
+            let items: Vec<_> = self
+                .panels
+                .iter()
+                .map(|panel| Item::tab(panel.id, panel.title))
+                .collect();
+            let bar = Bar::new(first.id.with("titles"), self.label, &items);
+            if let Some(key) = focus::focused(ui)
+                && self.panels.iter().any(|panel| panel.id == key)
+            {
+                bar.focus_item(ui, key);
+            }
+            let menu = MenuButton {
+                id: active.id.with("menu"),
+                menu: self.menu,
+            };
+            let (event, command) = bar.panel_tabs_with(
+                ui,
+                active.id,
+                kit.length(LengthToken::SizeTargetMin),
+                |ui| menu.show(ui, kit),
+            );
+            input.command = command;
+            let index = |key| self.panels.iter().position(|panel| panel.id == key);
+            match event {
+                Some(Event::Select(key)) if key != active.id => input.selected = index(key),
+                Some(Event::Drag(key)) => input.dragged = index(key),
+                _ => {}
+            }
+
+            flieder_egui::navigation::tab_panel(
+                ui,
+                active.id.with("content"),
+                active.title,
+                |ui| {
+                    let inset = kit.length(LengthToken::Space3);
+                    let mut body = ui.available_rect_before_wrap();
+                    body.min.y += (inset - ui.spacing().item_spacing.y).max(0.0);
+                    body.max.y = (body.max.y - inset)
+                        .max(body.min.y + kit.length(LengthToken::SizeTargetMin) + inset);
+                    body.min.x += inset;
+                    body.max.x -= inset;
+                    ui.scope_builder(UiBuilder::new().max_rect(body), content);
+                },
+            );
+        });
+    }
+
     fn header(&self, ui: &mut Ui, kit: &Kit, (id, place): (Id, Rect), input: &mut PanelInput) {
+        let (mut titles, button) = place.split_left_right_at_x(place.max.x - place.height());
+        titles.max.x -= kit.length(LengthToken::Space2);
+        ui.scope_builder(UiBuilder::new().max_rect(titles), |ui| {
+            self.titles(ui, kit, id, input);
+        });
+
+        let menu = MenuButton {
+            id: id.with("menu"),
+            menu: self.menu,
+        };
+        let on_menu = ui.scope_builder(UiBuilder::new().max_rect(button), |ui| menu.show(ui, kit));
+        input.command = on_menu.inner;
+    }
+
+    fn titles(&self, ui: &mut Ui, kit: &Kit, id: Id, input: &mut PanelInput) {
+        let items: Vec<_> = self
+            .panels
+            .iter()
+            .map(|p| Item::tab(p.id, p.title))
+            .collect();
+        let group = self.panels.first().map_or(id, |panel| panel.id);
+        let bar = Bar::new(group.with("titles"), self.label, &items);
+        let remembered = group.with("shared-title-focus");
+        if kit.pose().is_none()
+            && kit.theme().brand_mode().is_some()
+            && bar.tabs_width(ui, id) <= ui.available_width().min(ui.clip_rect().width())
+        {
+            if let Some(key) = focus::focused(ui)
+                && self.panels.iter().any(|panel| panel.id == key)
+            {
+                bar.focus_item(ui, key);
+            }
+            let index = |key| self.panels.iter().position(|panel| panel.id == key);
+            match bar.panel_tabs(ui, id) {
+                Some(Event::Select(key)) if key != id => input.selected = index(key),
+                Some(Event::Drag(key)) => input.dragged = index(key),
+                _ => {}
+            }
+            if let Some(control) = focused_control(ui)
+                && control.layer_id == ui.layer_id()
+                && ui.min_rect().contains(control.rect.center())
+            {
+                state::keep(ui, remembered, control.id);
+            }
+            return;
+        }
+        if let Some(key) = state::take::<Id>(ui, remembered)
+            && focus::focused(ui) == Some(key)
+        {
+            focus::move_to(ui, id);
+        }
         let tabs: Vec<_> = self
             .panels
             .iter()
@@ -163,22 +298,19 @@ impl<'a> PanelGroup<'a> {
             },
             pointer: TabPointer::ClickAndDrag,
         };
-        let (titles, button) = place.split_left_right_at_x(place.max.x - place.height());
-        let on_strip = ui.scope_builder(UiBuilder::new().max_rect(titles), |ui| {
-            strip.show(ui, kit, self.active)
-        });
-        let on_strip = on_strip.inner;
+        let on_strip = strip.show(ui, kit, self.active);
         let selection = on_strip.clicked.unwrap_or(on_strip.current);
         input.selected = (selection != self.active).then_some(selection);
         input.dragged = on_strip.dragged;
-
-        let menu = MenuButton {
-            id: id.with("menu"),
-            menu: self.menu,
-        };
-        let on_menu = ui.scope_builder(UiBuilder::new().max_rect(button), |ui| menu.show(ui, kit));
-        input.command = on_menu.inner;
     }
+}
+
+// egui can surrender composite focus when reading a response during a click on its child.
+fn focused_control(ui: &Ui) -> Option<eframe::egui::Response> {
+    if ui.input(|input| input.pointer.any_click()) {
+        return None;
+    }
+    ui.read_response(focus::focused(ui)?)
 }
 
 /// Whether the pointer was pressed in `rect` or the focus moved into it in this pass.
@@ -188,9 +320,9 @@ fn is_entered(ui: &Ui, id: Id, rect: Rect) -> bool {
     let focused = focus::focused(ui);
     let before: Option<Option<Id>> = state::take(ui, id);
     state::keep(ui, id, focused);
-    let response = focused.and_then(|focused| ui.read_response(focused));
     let focus_came = before != Some(focused)
-        && response.is_some_and(|one| one.layer_id == ui.layer_id() && is_here(one.rect));
+        && focused_control(ui)
+            .is_some_and(|one| one.layer_id == ui.layer_id() && is_here(one.rect));
     let pressed_at = ui.input(|input| {
         let pointer = &input.pointer;
         pointer

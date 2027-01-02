@@ -131,7 +131,7 @@ fn the_radius_is_limited_with_a_box() {
     assert!(window.harness.query_by_label(field).is_none());
     window
         .harness
-        .get_by_role_and_label(Role::CheckBox, "Limit the radius of curves")
+        .get_by_role_and_label(Role::Switch, "Limit the radius of curves")
         .click_accesskit();
     window.harness.run();
     assert!(window.edit().contains("minimum_radius: Some"));
@@ -155,7 +155,7 @@ fn a_project_that_can_only_be_looked_at_keeps_its_settings() {
     for (role, label) in [
         (Role::ComboBox, "Size"),
         (Role::ComboBox, "Line"),
-        (Role::CheckBox, "Limit the radius of curves"),
+        (Role::Switch, "Limit the radius of curves"),
     ] {
         let node = window.harness.get_by_role_and_label(role, label);
         assert!(node.accesskit_node().is_disabled(), "{label}");

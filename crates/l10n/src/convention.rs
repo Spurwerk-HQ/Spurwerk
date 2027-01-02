@@ -25,6 +25,7 @@ const GROUP_SEPARATORS: [&str; 9] = [
 
 /// What stands for year, month and day in a date.
 const DATE_PARTS: [&str; 3] = ["yyyy", "MM", "dd"];
+
 /// How a language writes numbers and dates, as its manifest says.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]

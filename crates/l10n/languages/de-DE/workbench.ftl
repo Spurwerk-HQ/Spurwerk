@@ -17,6 +17,8 @@ workspace-operate = Betreiben
 workspace-operate-description = Züge, Weichen, Fahrstraßen und Signale steuern
 
 menu-bar = Menüleiste
+menu-explain = Erklärung anzeigen
+menu-dismiss-explanation = Erklärung schließen
 
 menu-file = Datei
 
@@ -43,6 +45,7 @@ command-full-screen = { $state ->
    *[normal] Vollbild …
 }
 menu-help = Hilfe
+context-menu = Befehle für diese Stelle
 command-guide = Handbuch
 guide-missing = Das Handbuch fehlt in dieser Installation. Installiere Spurwerk neu, um es zurückzubekommen.
 guide-not-opened = Kein Programm hat das Handbuch geöffnet. Öffne diese Datei in einem Webbrowser: { $file }

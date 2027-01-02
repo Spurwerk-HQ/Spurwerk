@@ -30,6 +30,9 @@ pub enum CollectionRequest {
     OpenVersion(VersionKey),
     /// Notes that the unsaved changes of an earlier version are not wanted.
     GiveUp(VersionKey),
+    /// Puts the newest version that can be read in the place of a damaged file, or an empty
+    /// Collection if there is none.
+    Recover,
 }
 
 /// The Collection at one moment.
@@ -85,4 +88,6 @@ pub enum CollectionNotice {
     Refused(CollectionCommandError),
     /// An earlier version cannot be read.
     VersionNotOpened,
+    /// The damaged file is still in its place.
+    NotRecovered(SaveProblem),
 }

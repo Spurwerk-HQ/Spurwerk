@@ -22,6 +22,7 @@ use spwk_ports_interchange::api::VehicleProblem;
 use spwk_ports_interchange::api::VehicleProblemKind;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
+use spwk_ports_platform::api::FilePurpose;
 use spwk_shared_kernel::api::Length;
 
 use super::vehicles::double;
@@ -116,7 +117,9 @@ fn the_keyboard_alone_adds_vehicles_of_a_file() {
     window.press(Modifiers::NONE, Key::Enter);
     window.files.change(|content| {
         let question = content.questions.last().unwrap();
-        assert_eq!(question.kind.extensions, ["xml"]);
+        let is_open =
+            matches!(&question.purpose, FilePurpose::Open(kind) if kind.extensions == ["xml"]);
+        assert!(is_open, "{question:?}");
     });
     window.harness.run();
     let asked = "read vehicles in Harbour.xml";
@@ -335,5 +338,11 @@ fn the_choice_looks_as_designed() {
 #[test]
 fn the_choice_looks_as_designed_at_the_largest_scale() {
     let mut window = chooses("de-DE", three(), double());
+    let select = window
+        .harness
+        .get_by_role_and_label(Role::Button, "Alle auswählen");
+    let submit = window.harness.get_by_label("2 Fahrzeuge hinzufügen");
+    assert!(select.is_focused());
+    assert!(select.rect().bottom() <= submit.rect().top());
     draw_alone(|| window.harness.snapshot("vehicle-import-double"));
 }

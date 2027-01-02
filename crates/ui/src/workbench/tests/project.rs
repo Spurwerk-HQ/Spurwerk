@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use spwk_catalogue::api::CatalogueCommand;
+use spwk_document::api::Edition;
 use spwk_geometry::api::GeometryError;
 use spwk_layout_import::api::Suggestions;
 use spwk_ports_platform::api::FileAnswer;
@@ -56,6 +57,7 @@ pub(super) struct Content {
     pub(super) state: ProjectState,
     pub(super) messages: VecDeque<ProjectMessage>,
     requests: Vec<String>,
+    pub(super) edition: Option<Edition>,
     pub(super) questions: Vec<FileQuestion>,
     pub(super) answer: FileAnswer,
     /// What there is at every place on the disk.
@@ -79,6 +81,7 @@ impl Files {
             state,
             messages: VecDeque::new(),
             requests: Vec::new(),
+            edition: None,
             questions: Vec::new(),
             answer: FileAnswer::Waiting,
             found: None,
@@ -165,8 +168,13 @@ impl ProjectDesk for FakeDesk {
                     ..
                 },
             ) => {
+                self.files
+                    .change(|content| content.edition = Some(document.edition));
                 let (exporter, title) = (exporter.as_str(), &document.title);
                 let mut text = format!("{exporter} into {} with the title '{title}'", file.name());
+                if let Some(short) = &document.sheet_title {
+                    text = format!("{text} on sheet '{short}'");
+                }
                 if exporter == "png" {
                     let [width, _] = document.density.size(document.page);
                     text = format!("{text}, {width} pixels wide");
@@ -205,6 +213,9 @@ impl ProjectDesk for FakeDesk {
             ProjectRequest::OpenVersion(key) => format!("open version {}", key.number),
             ProjectRequest::GiveUp(key) => format!("give up version {}", key.number),
             ProjectRequest::PreviewImport(file) => format!("read articles in {}", file.name()),
+            ProjectRequest::Languages(languages) => {
+                format!("{} languages", languages.iter().count())
+            }
             ProjectRequest::ReadLayout(file) => format!("read layout {}", file.name()),
             ProjectRequest::ReadVehicles(file) => format!("read vehicles in {}", file.name()),
             ProjectRequest::OpenLayout(layout, Suggestions::Unconfirmed) => {
@@ -489,13 +500,18 @@ fn an_untitled_project_is_saved_where_the_user_says() {
     });
     window.press(Modifiers::COMMAND, Key::S);
     assert_eq!(window.files.requests(), ["save as Harbour.spwk"]);
-    let purpose = FilePurpose::Save {
-        suggested_name: "Untitled".to_owned(),
-    };
+
     let questions = window.files.0.borrow().questions.clone();
     assert_eq!(questions.len(), 1);
-    assert_eq!(questions[0].purpose, purpose);
-    assert_eq!(questions[0].kind.extensions, ["spwk"]);
+    let FilePurpose::Save {
+        kind,
+        suggested_name,
+    } = &questions[0].purpose
+    else {
+        panic!("{questions:?}");
+    };
+    assert_eq!(suggested_name, "Untitled");
+    assert_eq!(kind.extensions, ["spwk"]);
 }
 
 #[test]

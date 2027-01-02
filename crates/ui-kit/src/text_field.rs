@@ -12,6 +12,8 @@ use eframe::egui::TextBuffer;
 use eframe::egui::Ui;
 use spwk_theme::api::TextToken;
 
+use flieder_egui::inputs::Edit;
+
 use crate::field;
 use crate::field::FieldLabel;
 use crate::field::LabelPlace;
@@ -108,6 +110,28 @@ impl<'a> TextField<'a> {
     /// Escape goes back to `value`.
     pub fn show(self, ui: &mut Ui, kit: &Kit, value: &str) -> Option<String> {
         let id = ui.make_persistent_id(self.key);
+        if self.label.place == LabelPlace::Above
+            && self.extent == TextExtent::Line
+            && (self.access == FieldAccess::ReadOnly || kit.pose().is_some())
+        {
+            let mut field = Edit::new(id, self.label.text).error(self.error);
+            if let Some(hint) = self.hint {
+                field = field.hint(hint);
+            }
+            return kit.input(ui, |ui| {
+                match self.access {
+                    FieldAccess::ReadOnly => {
+                        let response = field.read_only(ui, value);
+                        crate::focus::reveal_input(ui, &response);
+                    }
+                    FieldAccess::Editable => {
+                        let event = field.show(ui, &mut value.to_owned(), value);
+                        debug_assert!(event.is_none());
+                    }
+                }
+                None
+            });
+        }
         self.label.show(ui, kit, id, |ui, label_id| {
             let committed = self.edit(ui, kit, id, value);
             ui.accesskit_node_builder(id, |node| {
@@ -172,8 +196,6 @@ impl<'a> TextField<'a> {
             font: TextToken::Body,
             unit: None,
             placeholder: "",
-            mark: None,
-            space_at_end: 0.0,
         };
         line.show(ui, kit, id, buffer)
     }

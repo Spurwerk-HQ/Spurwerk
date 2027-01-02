@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use serde::Serialize;
-use spwk_catalogue::api::EndpointIndex;
 use spwk_format_article::api::CurveValue;
 use spwk_format_article::api::Invalid;
 use spwk_format_article::api::List;
@@ -19,11 +18,8 @@ use spwk_format_article::api::point;
 use spwk_format_article::api::vector;
 use spwk_format_article::deserialize_tagged;
 use spwk_geometry::api::Curve;
-use spwk_shared_kernel::api::ContentHash;
 use spwk_shared_kernel::api::WebAddress;
-use spwk_track::api::Alternative;
 use spwk_track::api::Anchor;
-use spwk_track::api::AnchorPlace;
 use spwk_track::api::Dimension;
 use spwk_track::api::DrawingObject;
 use spwk_track::api::DrawingPath;
@@ -36,9 +32,11 @@ use spwk_track::api::NewDrawing;
 use spwk_track::api::Note;
 use spwk_track::api::NoteFile;
 
+use crate::parts::anchor::AnchorValue;
 use crate::parts::drawing_look::LookValue;
 use crate::parts::id::Id;
 use crate::parts::imported::ImportedValue;
+use crate::parts::note_file::FileValue;
 use crate::parts::purpose::PurposeValue;
 
 /// A drawing object, which explains the plan and is no track.
@@ -189,78 +187,6 @@ deserialize_tagged! {
     Note { at_mm, text; link; files }
     Marker { at_mm, imported_as }
     Group { figures; imported_as }
-}
-
-/// A place on a piece, which moves with it.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(
-    tag = "kind",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase",
-    deny_unknown_fields
-)]
-enum AnchorValue {
-    /// An endpoint.
-    End {
-        /// The piece.
-        piece: Id,
-        /// The place of the endpoint in the list of its geometry, from 0.
-        endpoint: u32,
-    },
-    /// Another point on the track.
-    Within {
-        /// The piece.
-        piece: Id,
-        /// The point about the origin of the piece, before its placement.
-        at_mm: Point,
-    },
-}
-
-deserialize_tagged! {
-    AnchorValue by kind {
-        piece: Id,
-        endpoint: u32,
-        at_mm: Point,
-    }
-    End { piece, endpoint }
-    Within { piece, at_mm }
-}
-
-/// A file that belongs to a note.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct FileValue {
-    /// The SHA-256 of the attachment in lower-case hexadecimal digits.
-    sha256: String,
-    /// What the user calls it, at most 200 characters; it may be empty.
-    title: Text,
-    /// What stands for an image where it cannot be seen. Without it nobody has said yet.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    alternative: Option<AlternativeValue>,
-}
-
-/// What stands for an image where it cannot be seen.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(test, derive(schemars::JsonSchema))]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
-enum AlternativeValue {
-    /// Nothing, because the image says nothing that the text does not.
-    Decorative,
-    /// A text, which is not blank.
-    Text {
-        /// The text.
-        text: Text,
-    },
-}
-
-deserialize_tagged! {
-    AlternativeValue by kind {
-        text: Text,
-    }
-    Decorative {}
-    Text { text }
 }
 
 impl From<&DrawingObject> for DrawingValue {
@@ -442,73 +368,6 @@ const fn follows_nothing(anchors: &[Option<AnchorValue>; 2]) -> bool {
     matches!(anchors, [None, None])
 }
 
-impl From<Anchor> for AnchorValue {
-    fn from(anchor: Anchor) -> Self {
-        let piece = anchor.piece.into();
-        match anchor.place {
-            // No article has so many endpoints that the number would not fit.
-            AnchorPlace::End(index) => Self::End {
-                piece,
-                endpoint: u32::try_from(index.0).unwrap_or(u32::MAX),
-            },
-            AnchorPlace::Within(at) => Self::Within {
-                piece,
-                at_mm: point(at),
-            },
-        }
-    }
-}
-
-impl TryFrom<AnchorValue> for Anchor {
-    type Error = Invalid;
-
-    fn try_from(anchor: AnchorValue) -> Result<Self, Invalid> {
-        let (piece, place) = match anchor {
-            AnchorValue::End { piece, endpoint } => {
-                let index = usize::try_from(endpoint).or(Err(Invalid))?;
-                (piece, AnchorPlace::End(EndpointIndex(index)))
-            }
-            AnchorValue::Within { piece, at_mm } => (piece, AnchorPlace::Within(vector(at_mm))),
-        };
-        Ok(Self {
-            piece: piece.try_into()?,
-            place,
-        })
-    }
-}
-
-impl From<&NoteFile> for FileValue {
-    fn from(file: &NoteFile) -> Self {
-        Self {
-            sha256: file.content.to_string(),
-            title: file.title.as_str().into(),
-            alternative: match &file.alternative {
-                Alternative::Missing => None,
-                Alternative::Decorative => Some(AlternativeValue::Decorative),
-                Alternative::Text(text) => Some(AlternativeValue::Text {
-                    text: text.as_str().into(),
-                }),
-            },
-        }
-    }
-}
-
-impl TryFrom<FileValue> for NoteFile {
-    type Error = Invalid;
-
-    fn try_from(file: FileValue) -> Result<Self, Invalid> {
-        Ok(Self {
-            content: ContentHash::parse(&file.sha256).ok_or(Invalid)?,
-            title: file.title.0,
-            alternative: match file.alternative {
-                None => Alternative::Missing,
-                Some(AlternativeValue::Decorative) => Alternative::Decorative,
-                Some(AlternativeValue::Text { text }) => Alternative::Text(text.0),
-            },
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use serde::de::DeserializeOwned;
@@ -528,7 +387,6 @@ mod tests {
         for error in [
             error_of::<ShapeValue>(JSON),
             error_of::<AnchorValue>(JSON),
-            error_of::<AlternativeValue>(JSON),
             error_of::<PurposeValue>(JSON),
             error_of::<WidthValue>(JSON),
             error_of::<UseValue>(JSON),

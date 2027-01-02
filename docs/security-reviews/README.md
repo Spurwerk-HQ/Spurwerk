@@ -24,3 +24,6 @@ vulnerability is not described in a record while it is open.
 | [2026-12-31-wintrack.md](2026-12-31-wintrack.md) | WinTrack plans | Agent part done, review open |
 | [2026-12-31-xtrackcad-layouts.md](2026-12-31-xtrackcad-layouts.md) | XTrackCAD layouts | Agent part done, review open |
 | [2026-12-31-xtrackcad-parameters.md](2026-12-31-xtrackcad-parameters.md) | XTrackCAD parameter files | Agent part done, review open |
+| [2027-01-01-installed-packs.md](2027-01-01-installed-packs.md) | Installed packs and the fonts of languages | Agent part done, review open |
+| [2027-01-01-theme-profiles.md](2027-01-01-theme-profiles.md) | Theme profiles and the readers of Flieder UI | Agent part done, review open |
+| [2027-01-01-backups.md](2027-01-01-backups.md) | Backups, their restore and the removal of data | Agent part done, review open |

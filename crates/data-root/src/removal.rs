@@ -4,6 +4,7 @@
 //! Deleting a data root (ADR-0015 rules 6 and 10).
 
 use std::fs;
+use std::fs::DirEntry;
 use std::io;
 
 use spwk_ports_platform::api::FileLocation;
@@ -14,6 +15,7 @@ use crate::layout;
 use crate::layout::Content;
 use crate::layout::LOCK_FILE;
 use crate::layout::PRE_RELEASES;
+use crate::layout::VERSION_FILE;
 use crate::lock::Lock;
 use crate::program_version::ProgramVersion;
 
@@ -23,58 +25,92 @@ use crate::program_version::ProgramVersion;
 /// # Errors
 ///
 /// Returns [`DataRootError`] and deletes nothing when another program uses one of the folders, which
-/// the error names, or when the folder is no data root. A file that cannot be deleted ends the
-/// removal at that file.
-pub fn remove(root: &FileLocation, version: ProgramVersion) -> Result<(), DataRootError> {
+/// the error names, or when the folder is no data root. When a file cannot be deleted, the folder that
+/// holds it stays a data root, and a later call deletes the rest.
+pub(crate) fn remove(root: &FileLocation, version: ProgramVersion) -> Result<(), DataRootError> {
     let folder = layout::folder_of(root, version);
     match layout::inspect(&folder)? {
         Content::Missing => return Ok(()),
         Content::Empty | Content::DataRoot => {}
         Content::Foreign => return Err(DataRootError::new(&folder, Problem::Foreign)),
     }
-    let mut folders = layout::pre_releases(&folder)?;
-    folders.push(folder);
-    let mut locked = Vec::with_capacity(folders.len());
-    for folder in folders {
-        let lock = Lock::acquire(&folder)?;
-        locked.push((folder, lock));
+    let lock = Lock::acquire(&folder)?;
+    let mut locked = Vec::new();
+    for pre_release in layout::pre_releases(&folder)? {
+        // A link and a file go with the folder around them.
+        if pre_release.as_path().is_dir() && !pre_release.as_path().is_symlink() {
+            let lock = Lock::acquire(&pre_release)?;
+            locked.push((pre_release, lock));
+        }
     }
     // The data root comes last, so that its pre-releases are gone before it.
+    locked.push((folder, lock));
     for (folder, lock) in locked {
-        remove_locked(&folder, lock)?;
+        empty_and_remove(&folder, lock)?;
     }
     if version.is_before_first_release() {
-        remove_if_empty(&root.join(PRE_RELEASES))?;
+        remove_emptied(root)?;
     }
     Ok(())
 }
 
-/// Deletes everything in `folder`, then the lock file and at last the folder.
-fn remove_locked(folder: &FileLocation, lock: Lock) -> Result<(), DataRootError> {
+/// Deletes `folder`, in which a pre-release keeps its data below `root`.
+pub(crate) fn remove_pre_release(
+    root: &FileLocation,
+    folder: &FileLocation,
+) -> Result<(), DataRootError> {
+    if layout::inspect_pre_release(folder)? == Content::Foreign {
+        return Err(DataRootError::new(folder, Problem::Foreign));
+    }
+    let lock = Lock::acquire(folder)?;
+    empty_and_remove(folder, lock)?;
+    remove_emptied(root)
+}
+
+/// Deletes everything in `folder`, then what marks it as a data root and at last the folder.
+///
+/// What cannot be deleted holds up nothing else. The folder then stays a data root, so that the
+/// removal can be repeated.
+fn empty_and_remove(folder: &FileLocation, lock: Lock) -> Result<(), DataRootError> {
     let fail = |error: io::Error| DataRootError::new(folder, error);
+    let mut result = Ok(());
     for entry in fs::read_dir(folder.as_path()).map_err(fail)? {
         let entry = entry.map_err(fail)?;
-        if entry.file_name() == LOCK_FILE {
-            continue;
+        if entry.file_name() != LOCK_FILE && entry.file_name() != VERSION_FILE {
+            result = result.and(delete(&entry));
         }
-        // A link is deleted itself; what it points to is not the program's.
-        let deleted = if entry.file_type().map_err(fail)?.is_dir() {
-            fs::remove_dir_all(entry.path())
-        } else {
-            fs::remove_file(entry.path())
-        };
-        deleted.map_err(fail)?;
     }
+    result.map_err(fail)?;
+    layout::remove_version_file(folder)?;
     lock.remove(folder)?;
     fs::remove_dir(folder.as_path()).map_err(fail)
 }
 
-fn remove_if_empty(folder: &FileLocation) -> Result<(), DataRootError> {
-    match fs::remove_dir(folder.as_path()) {
-        Err(error) if error.kind() != io::ErrorKind::DirectoryNotEmpty => {
-            Err(DataRootError::new(folder, error))
+/// Deletes a file, or a folder with all it holds. A link is deleted itself; what it points to is
+/// not the program's.
+fn delete(entry: &DirEntry) -> io::Result<()> {
+    let kind = entry.file_type()?;
+    if kind.is_dir() {
+        fs::remove_dir_all(entry.path())
+    } else if kind.is_symlink() {
+        // On Windows, a link to a folder is deleted like a folder.
+        fs::remove_file(entry.path()).or_else(|_| fs::remove_dir(entry.path()))
+    } else {
+        fs::remove_file(entry.path())
+    }
+}
+
+/// Deletes the folder around the pre-releases, and then `root`, as far as they are empty.
+fn remove_emptied(root: &FileLocation) -> Result<(), DataRootError> {
+    let around = root.join(PRE_RELEASES);
+    match fs::remove_dir(around.as_path()) {
+        Ok(()) => {
+            // It holds data of a release, or it is empty and has to stay, such as a mount point.
+            let _kept = fs::remove_dir(root.as_path());
+            Ok(())
         }
-        _ => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::DirectoryNotEmpty => Ok(()),
+        Err(error) => Err(DataRootError::new(&around, error)),
     }
 }
 
@@ -129,6 +165,20 @@ mod tests {
     }
 
     #[test]
+    fn the_last_pre_release_leaves_no_empty_folder() {
+        let folder = TestFolder::new();
+        let root = folder.location("Spurwerk");
+        for version in [PRE_RELEASE, NEXT_PRE_RELEASE] {
+            drop(open(&root, version));
+        }
+        remove(&root, PRE_RELEASE).unwrap();
+        assert_eq!(folder.names().unwrap(), ["Spurwerk"]);
+        let last = layout::folder_of(&root, NEXT_PRE_RELEASE);
+        remove_pre_release(&root, &last).unwrap();
+        assert_eq!(folder.names().unwrap(), Vec::<String>::new());
+    }
+
+    #[test]
     fn a_folder_in_use_stays_untouched_and_is_named() {
         let folder = TestFolder::new();
         let root = folder.location("Spurwerk");
@@ -143,6 +193,50 @@ mod tests {
         }
         drop(running);
         remove(&root, RELEASE).unwrap();
+    }
+
+    /// A program that holds a file open, such as a virus scanner, keeps it from being deleted.
+    #[cfg(windows)]
+    #[test]
+    fn a_removal_that_was_stopped_can_be_repeated() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let folder = TestFolder::new();
+        let root = folder.location("Spurwerk");
+        drop(open(&root, RELEASE));
+        for section in ["autosave", "settings", "themes"] {
+            fs::create_dir(root.join(section).as_path()).unwrap();
+            fs::write(root.join(section).join("file").as_path(), "data").unwrap();
+        }
+        let file = root.join("settings").join("file");
+        let mut options = fs::File::options();
+        let held = options.read(true).share_mode(0).open(file.as_path());
+        let error = remove(&root, RELEASE).unwrap_err();
+        assert!(matches!(error.problem, Problem::File(_)), "{error}");
+        assert!(!root.join("themes").as_path().exists(), "the others go");
+        drop(held.unwrap());
+        remove(&root, RELEASE).unwrap();
+        assert_eq!(folder.names().unwrap(), Vec::<String>::new());
+    }
+
+    /// A junction is what Windows lets every user make in the place of a folder.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_behind_a_junction_stays() {
+        let folder = TestFolder::new();
+        let root = folder.location("Spurwerk");
+        drop(open(&root, RELEASE));
+        let elsewhere = folder.location("elsewhere");
+        fs::create_dir(elsewhere.as_path()).unwrap();
+        fs::write(elsewhere.join("letter.txt").as_path(), "Dear …").unwrap();
+        let mut shell = std::process::Command::new("cmd");
+        shell.args(["/d", "/c", "mklink", "/J"]);
+        shell.arg(root.join("languages").as_path());
+        let made = shell.arg(elsewhere.as_path()).output().unwrap();
+        assert!(made.status.success());
+        remove(&root, RELEASE).unwrap();
+        assert_eq!(folder.names().unwrap(), ["elsewhere"]);
+        assert!(elsewhere.join("letter.txt").as_path().exists());
     }
 
     #[test]

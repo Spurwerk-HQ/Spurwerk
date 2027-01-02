@@ -7,16 +7,33 @@ of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, 
 R-BLD-5, R-BLD-12, ADR-0013, the [synthesis](../research/05-synthesis.md) §2.3 item 7, and part 01
 §3.3 of the research.
 
+For browser publications offer both A4 orientations via keyboard. Use portrait by
+default with 20 mm margins. For landscape keep 20 mm on each side and 15 mm at the
+top and bottom. Preserve the format and scale of existing drawings, templates and
+labels (ADR-0073).
+
 ## 1. Decision
 
-Black and grey on white, readable on any printer; states keep their line styles and labels.
-Polarity and layer colours are added in colour, and the print dialog can switch the colour off. No
-violet on paper: the accent marks interaction, and paper has none (decided by @greluc on
-2026-12-09).
+Apply ADR-0072 to fixed documents. Offer Dark, Light, Dark high contrast and Light high
+contrast independently of the application theme. Default to Dark on screen and Light on
+paper. Use Flieder's document palette, Noto Sans and a single column for prose. Start new
+prose documents at A4 portrait with 20 mm margins. Keep the orientation, physical scale, dimension
+marks and reference length of existing drawings. Never shrink a full-size template to fit.
+
+Keep line styles and labels when colour is unavailable. The technical plate on white below
+also defines the separate monochrome proof. Layer and polarity colours are optional.
+
+The export dialog offers **Document colours** after orientation. PDF, SVG and PNG
+use the same edition as the preview. File export starts in Dark. Choose Light for
+printing. For a monochrome proof choose Light with high contrast, switch off
+layer colours and omit the images attached to notes in a PDF. A technical drawing
+occupies a white plate within the page in all four editions,
+so polarity, dimensions and calibrated ink retain their meaning. The desktop currently
+exports files. It does not send print jobs to a printer.
 
 ## 2. Tokens
 
-The print group has one value per token, outside every theme; a theme pack cannot change it.
+The following technical inks are independent of personal theme packs.
 
 | Token | Value | Used for | Contrast on `print.paper` |
 |---|---|---|---|
@@ -40,10 +57,19 @@ lines and symbols only and meet 3:1.
   the line widths of states keep their order from the screen ([03](03-colour-and-themes.md) §8).
 - Patterns are those of the drawing objects ([14](14-plan-canvas.md) §2); on paper as on the screen,
   dash and gap keep their proportion to the line width.
-- Text is Noto Sans, numbers Noto Sans Mono ([04](04-typography.md)): body 10 pt, captions and
-  labels on plans 8 pt at least, headings of sections 12 pt, titles 14 pt; titles, headings and
-  header rows of tables in SemiBold; the distance between baselines is 1.4 times the size. On 1:1
-  templates the geometry is at true scale and only the labels follow these sizes.
+- Set Noto Sans body text at 12 pt with 18 pt leading. Use Noto Sans Mono for numbers.
+  Use SemiBold for table headings, section headings (16 pt) and titles (20 pt). Allow at
+  least 8 pt for fitted technical labels. Preserve geometry at 1:1.
+
+Use Flieder's document headings and table palette for the chosen edition.
+Give each cell 8 pt of horizontal and 6 pt of vertical padding. Use a 0.75 pt
+rule between rows (about 0.265 mm). Keep a section heading, column headings
+and first row together. Repeat the column headings on subsequent pages.
+
+A calibrated drawing reserves 14 mm above the drawing field for one line
+of 20 pt SemiBold on 30 pt and a 3 mm gap. The line and gap occupy 13.5833 mm.
+Keep the drawing origin and the remaining tolerance. A legend included in
+the drawing budget follows immediately. Use ordinary title spacing for lists.
 
 ## 4. Without colour
 
@@ -81,6 +107,15 @@ action that a finding prevents leaves the dialog open and puts the focus on the 
 which says what is missing. What is entered goes into the Project by commands that can be undone, so
 that no later export asks again.
 
+A translated title that would wrap above a calibrated plan requires a separate
+“Short sheet title”. Offer the Flieder editor and a localised correction before
+the choices. Measure its text in the document font for the chosen paper.
+Show a preview as soon as the line fits. Enter submits through the default
+action, Escape first restores the last committed text. Leave the file chooser
+closed while the title does not fit. Use the short title only for the sheet in
+this export. Keep the full name in the file metadata. Do not edit the Project
+or reuse the sheet title for a parts list.
+
 ## 5. Page furniture
 
 - A title block on every page: Project name, document kind, scale or "1:1", page number of the
@@ -103,7 +138,7 @@ that no later export asks again.
 - Hidden track prints dashed, and a bridge as a thin line 1 mm to either side of the track; the legend
   explains both.
 - A legend on every page that uses a pattern, symbol or colour addition.
-- The free edge is 15 mm on every side.
+- Keep the 15 mm free edge on every side of existing technical plans.
 - On a track plan a joint is a thin mark across the track, and an insulated one adds a thick mark
   beside it over each rail that is interrupted. The grid is the Project's, in steps of 2, 5, 10 and
   so on where its lines would stand closer than 5 mm.

@@ -61,6 +61,7 @@ pub(crate) fn describe(
             shortcut: None,
             mark: ItemMark::None,
             availability,
+            obstacle: None,
         })
     };
     let to_other_place = translator.text(MessageId::new("panel-move")).into_owned();

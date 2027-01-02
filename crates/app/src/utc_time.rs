@@ -40,7 +40,8 @@ pub(crate) fn date(time: SystemTime) -> Option<Date> {
     })
 }
 
-/// Year, month and day of the Gregorian calendar.///
+/// Year, month and day of the Gregorian calendar.
+///
 /// Counts in years that begin on 1 March, so that the leap day is the last day of its year.
 fn civil_date(days_since_epoch: u64) -> (u64, u64, u64) {
     let days = days_since_epoch.saturating_add(DAYS_BEFORE_EPOCH);
