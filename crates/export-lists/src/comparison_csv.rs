@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 //! What a layout needs beside a list from a file as CSV.
+use std::collections::BTreeSet;
+
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
@@ -18,6 +20,7 @@ use spwk_project::api::PartComparison;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::csv;
+use crate::csv::CsvFile;
 
 const HEADER: [&str; 6] = ["brand", "number", "name", "needed", "in file", "difference"];
 
@@ -38,27 +41,32 @@ impl Exporter for ComparisonCsv {
             content: ExportedContent::PartsComparison,
             file: csv::FILE_TYPE,
             losses: &[],
+            formulas: Some(formulas),
         }
     }
 
     fn export(&self, source: ExportSource<'_>) -> Result<Vec<u8>, ExportError> {
-        let needed = source.project.parts(source.catalogue, |_| true);
-        let comparison = PartComparison::new(&needed, source.listed);
-        let mut file = String::new();
-        csv::add_record(&mut file, HEADER);
-        for part in &comparison.parts {
-            let (brand, number) = part.article();
-            let name = name(part, source).unwrap_or_default();
-            let needed = csv::quantity(part.needed);
-            let held = csv::quantity(part.held);
-            let difference = difference(part.balance());
-            csv::add_record(
-                &mut file,
-                [brand, number, name, &needed, &held, &difference],
-            );
-        }
-        Ok(file.into_bytes())
+        Ok(table(source).into_bytes())
     }
+}
+
+fn formulas(source: ExportSource<'_>) -> BTreeSet<String> {
+    table(source).into_formulas()
+}
+
+fn table(source: ExportSource<'_>) -> CsvFile {
+    let needed = source.project.parts(source.catalogue, |_| true);
+    let comparison = PartComparison::new(&needed, source.listed);
+    let mut file = CsvFile::new(HEADER);
+    for part in &comparison.parts {
+        let (brand, number) = part.article();
+        let name = name(part, source).unwrap_or_default();
+        let needed = csv::quantity(part.needed);
+        let held = csv::quantity(part.held);
+        let difference = difference(part.balance());
+        file.add([brand, number, name, &needed, &held, &difference]);
+    }
+    file
 }
 
 /// What the Project calls the part, or else what the file or the Catalogue does.

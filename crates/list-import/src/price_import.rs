@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 
 use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_interchange::api::ImportedRecord;
+use spwk_ports_interchange::api::is_formula;
 use spwk_prices::api::Price;
 use spwk_prices::api::PriceCommand;
 use spwk_prices::api::PriceEntry;
@@ -16,7 +17,6 @@ use spwk_shared_kernel::api::ArticleKey;
 
 use crate::column;
 use crate::column::is_long_name;
-use crate::formula::is_formula;
 use crate::known_articles::KnownArticle;
 use crate::known_articles::KnownArticles;
 use crate::price_reading::PriceReading;

@@ -1,6 +1,6 @@
 # Print style
 
-> **Doc type:** Living spec — version 1e. Last reviewed: 2027-01-01.
+> **Doc type:** Living spec — version 1e. Last reviewed: 2027-01-02.
 
 How printed plans, lists, templates and every exported PDF and image look. They use a print style
 of their own, not the screen theme (ADR-0010 rule 11). Sources: R-UI-7, R-IO-5, R-IO-12, R-IO-13,
@@ -68,7 +68,10 @@ in place of the page. A format of pixels has a
 choice of its size, "3,508 × 2,480 pixels", with 300 pixels per inch first. A format without pages, such as
 CSV, has a hint there. Below it, a format for the track plan that keeps less than the Project holds lists
 what this Project loses in it, each kind on a line of its own with its number, before the file is chosen
-(R-IO-3); what the Project does not have is not named. An image of the user's shows its frame until it is
+(R-IO-3); what the Project does not have is not named. Under the choice of the format, and of the data
+inside a PDF, a file for spreadsheets with texts that such a program could execute as formulas names the
+first three of them, the number of the others and the advice to import their columns as text. It is a
+warning only: the file holds these texts unchanged. An image of the user's shows its frame until it is
 decoded.
 
 The first fields of the dialog mend what the export check finds: the title that the Project lacks, and

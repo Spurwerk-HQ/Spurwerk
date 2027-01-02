@@ -47,6 +47,7 @@ impl Exporter for OmrifExporter {
             content: ExportedContent::TrackPlan,
             file: FILE,
             losses: LOSSES,
+            formulas: None,
         }
     }
 

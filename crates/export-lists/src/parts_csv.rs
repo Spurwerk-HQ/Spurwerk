@@ -3,6 +3,8 @@
 
 //! The parts list as CSV.
 
+use std::collections::BTreeSet;
+
 use spwk_ports_component::api::ComponentDescriptor;
 use spwk_ports_component::api::ComponentId;
 use spwk_ports_component::api::ExtensionPoint;
@@ -15,6 +17,7 @@ use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_shared_kernel::api::MessageId;
 
 use crate::csv;
+use crate::csv::CsvFile;
 use crate::row;
 
 const HEADER: [&str; 12] = [
@@ -49,41 +52,49 @@ impl Exporter for PartsCsv {
             content: ExportedContent::PartsList,
             file: csv::FILE_TYPE,
             losses: &[],
+            formulas: Some(formulas),
         }
     }
 
     fn export(&self, source: ExportSource<'_>) -> Result<Vec<u8>, ExportError> {
-        let mut file = String::new();
-        csv::add_record(&mut file, HEADER);
-        for row in row::rows(source) {
-            let quantity = row.quantity.map(|quantity| quantity.to_string());
-            let length = row.track_laid_mm.map(|length| length.to_string());
-            let (tool, collection) = row
-                .source
-                .map(|source| (source.tool, source.collection))
-                .unzip();
-            let (unit, total, currency) = match row.price {
-                Some(price) => (Some(price.unit), price.total, Some(price.currency)),
-                None => (None, None, None),
-            };
-            let texts = [
-                quantity,
-                row.brand,
-                row.number,
-                row.name,
-                row.track_system,
-                length,
-                tool,
-                collection,
-                unit,
-                total,
-                currency,
-            ];
-            let texts = texts.iter().map(|text| text.as_deref().unwrap_or_default());
-            csv::add_record(&mut file, [row.kind.as_str()].into_iter().chain(texts));
-        }
-        Ok(file.into_bytes())
+        Ok(table(source).into_bytes())
     }
+}
+
+fn formulas(source: ExportSource<'_>) -> BTreeSet<String> {
+    table(source).into_formulas()
+}
+
+fn table(source: ExportSource<'_>) -> CsvFile {
+    let mut file = CsvFile::new(HEADER);
+    for row in row::rows(source) {
+        let quantity = row.quantity.map(|quantity| quantity.to_string());
+        let length = row.track_laid_mm.map(|length| length.to_string());
+        let (tool, collection) = row
+            .source
+            .map(|source| (source.tool, source.collection))
+            .unzip();
+        let (unit, total, currency) = match row.price {
+            Some(price) => (Some(price.unit), price.total, Some(price.currency)),
+            None => (None, None, None),
+        };
+        let texts = [
+            quantity,
+            row.brand,
+            row.number,
+            row.name,
+            row.track_system,
+            length,
+            tool,
+            collection,
+            unit,
+            total,
+            currency,
+        ];
+        let texts = texts.iter().map(|text| text.as_deref().unwrap_or_default());
+        file.add([row.kind.as_str()].into_iter().chain(texts));
+    }
+    file
 }
 
 #[cfg(test)]

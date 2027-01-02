@@ -2480,6 +2480,10 @@ msgid "**LibreOffice Calc:** Open the file. In the dialog _Text Import_, choose 
 msgstr "**LibreOffice Calc:** Öffne die Datei. Wähle im Dialog _Textimport_ den Zeichensatz _Unicode (UTF-8)_, die Sprache _Englisch (GB)_ und den Trenner _Komma_. Klicke auf die Spalte _number_ und setze ihren Typ auf _Text_."
 
 #: src/export.md
+msgid "If an entry looks like a formula, such as a name that begins with =, the dialog names it before you choose the file. Spurwerk writes the entry unchanged, but a spreadsheet program could execute it. Import its column as text too, as shown for the column _number_, and do not open the file with a double click."
+msgstr "Sieht ein Eintrag wie eine Formel aus, etwa ein Name, der mit = beginnt, nennt ihn der Dialog, bevor du die Datei wählst. Spurwerk schreibt den Eintrag unverändert, ein Tabellenprogramm könnte ihn aber ausführen. Importiere auch seine Spalte als Text, wie für die Spalte _number_ gezeigt, und öffne die Datei nicht mit einem Doppelklick."
+
+#: src/export.md
 msgid "The list for programs is a JSON file. Its [description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the source code of Spurwerk."
 msgstr "Die Liste für Programme ist eine JSON-Datei. Ihre [Beschreibung](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) auf Englisch gehört zum Quelltext von Spurwerk."
 

@@ -3,6 +3,7 @@
 
 //! The dialog that asks what is exported and how (design system 12 §3, 17 §4).
 
+mod formulas;
 mod losses;
 mod page_fields;
 mod pictures;
@@ -51,6 +52,7 @@ use spwk_ui_kit::api::TextField;
 use crate::choice::Choice;
 use crate::dialog_columns;
 use crate::dialog_columns::DialogSide;
+use crate::export_dialog::formulas::Formulas;
 use crate::export_dialog::losses::Losses;
 use crate::export_dialog::pictures::Descriptions;
 use crate::export_dialog::printed::PrintJob;
@@ -114,6 +116,8 @@ pub(crate) struct ExportDialog {
     printed: Option<Printed>,
     /// What the chosen format loses; kept, since every frame shows it.
     losses: Option<Losses>,
+    /// What of the file a spreadsheet program could compute; kept for the same reason.
+    formulas: Option<Formulas>,
 }
 
 impl ExportDialog {
@@ -135,6 +139,7 @@ impl ExportDialog {
             shown_page: 0,
             printed: None,
             losses: None,
+            formulas: None,
         }
     }
 
@@ -195,6 +200,7 @@ impl ExportDialog {
         }
         self.language_field(ui, context);
         self.data_field(ui, context);
+        self.formulas(ui, context);
 
         if let Some(Format::Document(_)) = self.format(context.exporters) {
             self.paper(ui, context);
@@ -387,6 +393,7 @@ impl ExportDialog {
         self.images.receive(hash, image);
     }
 }
+
 const fn content_name(content: ExportedContent) -> MessageId {
     match content {
         ExportedContent::TrackPlan => MessageId::new("export-track-plan"),
