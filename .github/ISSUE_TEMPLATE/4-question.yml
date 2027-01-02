@@ -15,7 +15,7 @@ body:
     validations:
       required: true
   - type: textarea
-    id: context
+    id: question
     attributes:
       label: Context
       description: What you want to do, and what you have read so far.

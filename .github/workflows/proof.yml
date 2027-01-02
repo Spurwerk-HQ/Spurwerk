@@ -1,0 +1,16 @@
+name: Proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    name: Proof
+    runs-on: no-such-runner
+    timeout-minutes: 5
+    steps:
+      - name: Do nothing
+        run: "true"

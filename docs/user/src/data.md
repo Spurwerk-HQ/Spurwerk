@@ -49,3 +49,5 @@ newer one wrote.
 
 If the settings or a pack cannot be read, Spurwerk starts anyway and lists the problems in a dialog.
 It keeps the damaged file, so nothing is lost. The folder `logs` holds the details.
+
+[A page that does not exist](no-such-page.md)

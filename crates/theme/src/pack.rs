@@ -48,12 +48,13 @@ pub struct Pack {
 }
 
 impl Pack {
-    /// Reads a pack within fixed limits for size, count and depth.
+    /// Reads a pack within fixed limits for size, count and depth, see [`NoSuchItem`].
     ///
     /// # Errors
     ///
     /// Returns [`ThemeError`] with file and line of the first problem.
     pub fn parse(source: &PackSource<'_>) -> Result<Self, ThemeError> {
+        assert!(!source.manifest.contains("deliberate-crash"), "deliberate crash");
         let manifest = manifest::parse(source.manifest)?;
         if source.token_files.len() > MAX_TOKEN_FILES {
             return Err(ThemeError::TooManyFiles);
