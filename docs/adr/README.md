@@ -43,7 +43,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0027](0027-wireshark-dissector-for-spurwerk-link.md) | A Wireshark dissector for Spurwerk Link, generated from the protocol crate | Accepted; the sentence of rule 4 on the test ID superseded by ADR-0042 | O-12, O-85 |
 | [0028](0028-sources-of-our-own-catalogue-data.md) | Our own Catalogue data: sources per value, manufacturers' consent, vehicle articles and no prices | Accepted; its rule 2 superseded in one point by ADR-0030, and in two points for vehicle and set articles by ADR-0039; its rule 6 made specific by ADR-0039; its rule 4 superseded in one point each by ADR-0052 and ADR-0053; the delivery status of its rule 5 dropped by ADR-0055 | – |
 | [0029](0029-spurwerk-depot-inventory-interface.md) | A dedicated inventory interface for Spurwerk Depot | Accepted | – |
-| [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted; its rule 5 superseded in one point and its rule 6 made specific by ADR-0053 | O-23 |
+| [0030](0030-track-systems-and-accessories-of-the-starter-set.md) | Track systems and accessories of the starter set | Accepted; its rule 5 superseded in one point and its rule 6 made specific by ADR-0053; its rule 8 superseded by ADR-0088 | O-23 |
 | [0031](0031-z21-and-jmri-backends-before-1-0.md) | The Z21 and JMRI backends before 1.0, in milestone M0c | Accepted; the last sentence of rule 6 superseded in part by ADR-0032, rule 2 and the milestone of rule 5 by ADR-0067 | O-17, O-19, O-21, O-26, O-38, O-45, O-50, O-69 |
 | [0032](0032-a-stop-the-hardware-latches-stops-the-whole-layout.md) | A stop the hardware latches stops the whole layout | Accepted | O-38, O-45, O-69 |
 | [0033](0033-egui-tiles-and-floating-panel-windows-of-our-own.md) | `egui_tiles` for the docking layout, floating panel windows of our own | Accepted; its rule 7 superseded and its rule 6 added to by ADR-0040 | O-7, O-89 |
@@ -83,6 +83,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0068](0068-import-of-anyrail-plans-in-m1a-from-plan-files-alone.md) | The import of AnyRail plans comes in M1a, learnt from plan files alone | Accepted; an exception from ADR-0021 rule 1 and ADR-0062 rule 5 | O-21 |
 | [0069](0069-imported-layouts-keep-heights-structures-and-vehicles-from-m1a-on.md) | Imported layouts keep heights, buildings, bridges, benchwork and vehicles from M1a on | Accepted; supersedes ADR-0062 rule 1 in part | – |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
+| [0088](0088-the-starter-set-in-a-milestone-of-its-own.md) | The track systems of the starter set in a milestone of their own | Accepted; supersedes ADR-0030 rule 8 | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the
