@@ -81,6 +81,13 @@ export-no-fit = The plan is too large for this paper. Choose a larger one.
 export-no-preview = This format has no pages to preview.
 # Below that, for a format that has no place for some of what this Project holds. Each kind follows as a text of its own, export-loss-….
 export-losses = This file cannot hold everything. It lacks:
+# Warning below the format, for a CSV file. The texts follow, each as a text of its own. They come from a list that the user opened or from articles, and a spreadsheet program could take them for formulas and execute them. $count is the number of different texts.
+export-formulas = { $count ->
+    [one] { $count } entry looks like a formula. A spreadsheet program could execute it, so import its column as text:
+   *[other] { $count } entries look like formulas. A spreadsheet program could execute them, so import their columns as text:
+}
+# Below the first of these texts. $count is the number of the others, at least one.
+export-formulas-more = and { $count } more
 # Pieces of track whose shape is unknown because their article is not on this computer. $count is their number.
 export-loss-shapes = { $count ->
     [one] { $count } piece whose article is missing on this computer

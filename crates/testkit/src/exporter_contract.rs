@@ -102,6 +102,7 @@ mod tests {
             let is_exporter = self.fault != Fault::IsOfAnotherKind;
             ExporterDescriptor {
                 losses: &[],
+                formulas: None,
                 component: ComponentDescriptor {
                     id: ComponentId::new("faulty"),
                     name: id,

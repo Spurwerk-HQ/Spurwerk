@@ -7,7 +7,8 @@
 ///
 /// Behind a plus or minus sign, a number, an article number and plain words are no danger: without
 /// brackets, quotation marks and other operators they call no function and name no other file.
-pub(crate) fn is_formula(text: &str) -> bool {
+#[must_use]
+pub fn is_formula(text: &str) -> bool {
     let text = text.trim_start();
     if let Some(rest) = text.strip_prefix(['+', '-']) {
         return !rest.chars().all(is_plain);

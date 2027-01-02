@@ -3,6 +3,7 @@
 
 //! The port of an exporter.
 
+use std::collections::BTreeSet;
 use std::fmt::Debug;
 
 use spwk_catalogue::api::Catalogue;
@@ -59,7 +60,7 @@ impl ExportedContent {
 }
 
 /// What an exporter says about itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub struct ExporterDescriptor {
     /// What every component says; its name tells the format and what it is for.
     pub component: ComponentDescriptor,
@@ -70,6 +71,9 @@ pub struct ExporterDescriptor {
     /// What the format has no place for, in the order in which the user sees it. A list names
     /// what it is about and leaves the rest of the Project aside without a word.
     pub losses: &'static [ExportLoss],
+    /// The texts of the file that a spreadsheet program could compute, each once, where such
+    /// programs open the format.
+    pub formulas: Option<fn(ExportSource<'_>) -> BTreeSet<String>>,
 }
 
 /// What is exported.

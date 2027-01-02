@@ -3,6 +3,7 @@
 
 //! Writing the Project for other programs.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use spwk_document::api::Date;
@@ -16,12 +17,14 @@ use spwk_ports_component::api::Origin;
 use spwk_ports_interchange::api::DataPolicy;
 use spwk_ports_interchange::api::DocumentExporterDescriptor;
 use spwk_ports_interchange::api::ExportLoss;
+use spwk_ports_interchange::api::ExportSource;
 use spwk_ports_interchange::api::ExportedContent;
 use spwk_ports_interchange::api::ExporterDescriptor;
 use spwk_ports_interchange::api::FileType;
 use spwk_ports_interchange::api::FindingPolicy;
 use spwk_ports_interchange::api::Graphics;
 use spwk_ports_interchange::api::PageCount;
+use spwk_ports_interchange::api::is_formula;
 use spwk_ports_platform::api::FileAnswer;
 use spwk_ports_platform::api::FileLocation;
 use spwk_ports_platform::api::FilePurpose;
@@ -63,6 +66,13 @@ const fn file(name: &'static str, extension: &'static str) -> FileType {
     }
 }
 
+/// The words in the title of the Project that are formulas.
+fn formulas_of_title(source: ExportSource<'_>) -> BTreeSet<String> {
+    let title = source.project.settings().title();
+    let formulas = title.split(' ').filter(|text| is_formula(text));
+    formulas.map(str::to_owned).collect()
+}
+
 /// Three exporters for documents, two for parts lists and one for the track.
 pub(super) fn exporters() -> Exporters {
     let list = |component, file| ExporterDescriptor {
@@ -70,6 +80,7 @@ pub(super) fn exporters() -> Exporters {
         content: ExportedContent::PartsList,
         file,
         losses: &[],
+        formulas: None,
     };
     Exporters {
         documents: vec![
@@ -99,10 +110,13 @@ pub(super) fn exporters() -> Exporters {
             },
         ],
         projects: vec![
-            list(
-                component("parts-csv", "export-csv-name", "export-csv-description"),
-                file("file-type-csv", "csv"),
-            ),
+            ExporterDescriptor {
+                formulas: Some(formulas_of_title),
+                ..list(
+                    component("parts-csv", "export-csv-name", "export-csv-description"),
+                    file("file-type-csv", "csv"),
+                )
+            },
             list(
                 component("parts-json", "export-json-name", "export-json-description"),
                 file("file-type-json", "json"),
@@ -117,6 +131,7 @@ pub(super) fn exporters() -> Exporters {
                     ExportLoss::Drawings,
                     ExportLoss::Layers,
                 ],
+                formulas: None,
             },
         ],
     }
@@ -137,9 +152,13 @@ pub(super) const fn today() -> Option<Date> {
 
 /// `project` with a title.
 fn titled(project: &ProjectState) -> ProjectState {
+    with_title(project, "Harbour")
+}
+
+fn with_title(project: &ProjectState, title: &str) -> ProjectState {
     let mut editor = Editor::new((*project.project).clone());
     let settings = editor.project().settings().clone();
-    let settings = settings.with_title("Harbour".to_owned()).unwrap();
+    let settings = settings.with_title(title.to_owned()).unwrap();
     editor.execute(Edit::ChangeSettings(settings)).unwrap();
     ProjectState {
         project: Arc::new(editor.project().clone()),
@@ -312,6 +331,34 @@ fn a_list_as_pdf_can_hold_its_data() {
     window.answer_with("pdf", "/lists/Parts.pdf");
     let expected = ["pdf into Parts.pdf with the title 'Harbour' and the data of parts-json"];
     assert_eq!(window.files.requests(), expected);
+}
+
+#[test]
+fn formulas_are_named_before_the_file_is_chosen() {
+    let project = with_title(&ProjectState::default(), "=1+1 @A1 Harbour =2+2 =3+3 =4+4");
+    let mut window = open_with(project, "en-GB", smallest(1.0));
+    let warning = "5 entries look like formulas. A spreadsheet program could execute them, \
+        so import their columns as text:";
+    let shown = |window: &Window| {
+        let texts = [warning, "=1+1", "=2+2", "=3+3", "=4+4", "and 2 more"];
+        texts.map(|text| window.harness.query_by_value(text).is_some())
+    };
+    let (none, named) = ([false; 6], [true, true, true, true, false, true]);
+    window.pick("export-what", "export-parts-list");
+    assert_eq!(shown(&window), none, "a PDF without data");
+    window.pick("export-data", "export-csv-name");
+    assert_eq!(shown(&window), named, "a PDF with a list for spreadsheets");
+    window.pick("export-format", "export-csv-name");
+    assert_eq!(shown(&window), named, "a list for spreadsheets");
+    window.choose_file();
+    window.answer_with("csv", "/lists/Parts.csv");
+    let expected = ["parts-csv into Parts.csv in en-GB"];
+    assert_eq!(window.files.requests(), expected);
+
+    let mut window = open("en-GB");
+    window.pick("export-what", "export-parts-list");
+    window.pick("export-format", "export-csv-name");
+    assert_eq!(shown(&window), none, "a list without formulas");
 }
 
 #[test]
@@ -648,4 +695,14 @@ fn the_dialog_looks_as_designed() {
     window.pick("export-what", "export-track-plan");
     window.pick("export-format", "export-omrif-name");
     draw_alone(|| window.harness.snapshot("export-dialog-losses"));
+}
+
+#[cfg(windows)]
+#[test]
+fn the_warning_of_formulas_looks_as_designed() {
+    let project = with_title(&ProjectState::default(), "=1+1 =HYPERLINK(1)");
+    let mut window = open_with(project, "de-DE", smallest(1.0));
+    window.pick("export-what", "export-parts-list");
+    window.pick("export-format", "export-csv-name");
+    draw_alone(|| window.harness.snapshot("export-dialog-formulas"));
 }

@@ -7,13 +7,13 @@ use std::collections::BTreeMap;
 
 use spwk_ports_interchange::api::ImportedList;
 use spwk_ports_interchange::api::ImportedRecord;
+use spwk_ports_interchange::api::is_formula;
 use spwk_project::api::ListedPart;
 use spwk_shared_kernel::api::ArticleKey;
 use spwk_shared_kernel::api::is_storable_text;
 
 use crate::column;
 use crate::column::is_long_name;
-use crate::formula::is_formula;
 use crate::known_articles::KnownArticles;
 use crate::parts_reading::PartsReading;
 use crate::parts_reading::read_quantity;

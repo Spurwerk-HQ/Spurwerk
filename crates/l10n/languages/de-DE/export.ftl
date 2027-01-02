@@ -42,6 +42,11 @@ export-picture-decorative = Nur Schmuck: { $picture }
 export-no-fit = Der Plan ist zu groß für dieses Papier. Wähle ein größeres.
 export-no-preview = Dieses Format hat keine Seiten für eine Vorschau.
 export-losses = Diese Datei kann nicht alles aufnehmen. Es fehlen:
+export-formulas = { $count ->
+    [one] { $count } Eintrag sieht wie eine Formel aus. Ein Tabellenprogramm könnte ihn ausführen. Importiere seine Spalte deshalb als Text:
+   *[other] { $count } Einträge sehen wie Formeln aus. Ein Tabellenprogramm könnte sie ausführen. Importiere ihre Spalten deshalb als Text:
+}
+export-formulas-more = und { $count } weitere
 export-loss-shapes = { $count ->
     [one] { $count } Stück, dessen Artikel auf diesem Computer fehlt
    *[other] { $count } Stücke, deren Artikel auf diesem Computer fehlen

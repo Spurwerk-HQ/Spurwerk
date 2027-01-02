@@ -105,6 +105,10 @@ article numbers keep their zeros and decimal points stay what they are:
   (UTF-8)*, the language *English (UK)* and the separator *Comma*. Click the column *number* and set its
   type to *Text*.
 
+If an entry looks like a formula, such as a name that begins with =, the dialog names it before you choose
+the file. Spurwerk writes the entry unchanged, but a spreadsheet program could execute it. Import its column
+as text too, as shown for the column *number*, and do not open the file with a double click.
+
 The list for programs is a JSON file. Its
 [description](https://github.com/Spurwerk-HQ/Spurwerk/tree/main/docs/spec/parts-list/1) is part of the
 source code of Spurwerk.

@@ -1,8 +1,8 @@
 # ADR-0063 — The help command opens the guide through pages that lead on
 
-> **Doc type:** Decision record — Proposed. Last reviewed: 2026-12-25.
+> **Doc type:** Decision record — Accepted. Last reviewed: 2027-01-02.
 
-- **Status:** Proposed. Completes ADR-0019 rule 4, which leaves the route to a new ADR where the
+- **Status:** Accepted on 2027-01-02. Completes ADR-0019 rule 4, which leaves the route to a new ADR where the
   system browser does not open a page at its anchor
 - **Date:** 2026-12-23
 - **Deciders:** @greluc
