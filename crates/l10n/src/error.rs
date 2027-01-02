@@ -42,6 +42,17 @@ pub enum LanguageError {
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum LanguageProblem {
+    /// A named pattern refers back to itself.
+    #[error("cyclic Fluent reference in {0}")]
+    ReferenceCycle(String),
+    /// The expanded source exceeds the catalogue limit.
+    #[error("expanded Fluent pattern {id} uses {bytes} bytes")]
+    ExpansionLimit {
+        /// The identifier of the pattern.
+        id: String,
+        /// Expanded UTF-8 bytes.
+        bytes: usize,
+    },
     /// The file is larger than allowed.
     #[error("the file is larger than {MAX_FILE_BYTES} bytes")]
     FileTooLarge,

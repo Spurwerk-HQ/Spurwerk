@@ -8,9 +8,13 @@ use flieder_i18n::Message;
 use spwk_shared_kernel::api::MessageId;
 
 use super::SOURCES;
+use crate::error::LanguageError;
+use crate::error::LanguageProblem;
 use crate::languages::Languages;
 use crate::number_mark;
+use crate::pack::CatalogueFile;
 use crate::pack::Pack;
+use crate::pack::PackSource;
 use crate::test_pack;
 use crate::translator::Translator;
 use crate::value::Arguments;
@@ -110,5 +114,55 @@ fn the_next_pack_supplies_blank_or_excessive_output() {
     for value in ["  ", long.as_str()] {
         let args = Arguments::new().text("value", value);
         assert_eq!(host.text_with(ID, &args), "Stop");
+    }
+}
+
+#[test]
+fn rejected_patterns_keep_the_active_translation_and_identify_the_source() {
+    const ID: MessageId = MessageId::new("a");
+    let languages = Languages::new([
+        test_pack::pack("en-GB", &[], "a = Stop\n"),
+        test_pack::pack("de-DE", &[], "a = Halt\n"),
+    ]);
+    let active = Translator::new(&languages, "de-DE").unwrap();
+    let term = format!("-t = {}\n", "x".repeat(4096));
+    let grown = format!("{term}a = {}\n", "{ -t }".repeat(4));
+    let in_call = format!(
+        "{term}-s = x\na = {{ -s({}) }}\n",
+        vec!["-t"; 2000].join(",")
+    );
+    for text in ["a = { a }\n", "a = { b }\nb = { a }\n", &grown, &in_call] {
+        let input = format!("# Translation\n{text}");
+        let source = PackSource {
+            manifest: &test_pack::manifest("de-DE", &[]),
+            catalogue: &[CatalogueFile {
+                name: "commands.ftl",
+                text: &input,
+            }],
+        };
+        let LanguageError::At {
+            file,
+            line,
+            problem,
+        } = Pack::parse(&source).unwrap_err()
+        else {
+            panic!("missing source location");
+        };
+        assert_eq!(file, "commands.ftl");
+        if text.starts_with("-t") {
+            let LanguageProblem::ExpansionLimit { id, bytes } = problem else {
+                panic!("unexpected failure: {problem}");
+            };
+            assert_eq!(id, "a");
+            assert!(bytes > flieder_i18n::sources::EXPANDED_BYTES);
+            assert_eq!(line, input.lines().count());
+        } else {
+            let LanguageProblem::ReferenceCycle(id) = problem else {
+                panic!("unexpected failure: {problem}");
+            };
+            assert!(matches!(id.as_str(), "a" | "b"));
+            assert_eq!(line, if id == "a" { 2 } else { 3 });
+        }
+        assert_eq!(active.text(ID), "Halt");
     }
 }

@@ -104,8 +104,8 @@ pack-right-to-left = This text runs from right to left. Spurwerk cannot show it 
 pack-unknown-variable = The message { $message } uses { $variable }, which Spurwerk does not give it.
 # Finding about a language. $message is the ID of a message, $variable the name of a variable without the dollar sign.
 pack-missing-variable = The message { $message } leaves out { $variable }.
-# Finding about a language. $message is the ID of a message. It refers to other messages or terms, which count each time.
-pack-too-large-message = The message { $message } is too large together with the texts it refers to. Spurwerk shows it in another language.
+# Language pack import error. $message is the pattern ID and $bytes its expanded UTF-8 size.
+pack-expansion-limit = The pattern { $message } expands to { $bytes } bytes. The language pack cannot be imported.
 # Finding about a language. $message is the ID of a message.
 pack-obsolete-message = Spurwerk has no message { $message } any more.
 # Finding about a language. $message is the ID of a message. The place is that in the English files.

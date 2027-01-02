@@ -99,8 +99,9 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0084](0084-flieder-panel-titles.md) | Adopt Flieder 0.11.0 and fit panel titles | Partly superseded by ADR-0085 | – |
 | [0085](0085-flieder-workspace-tabs.md) | Adopt Flieder 0.11.1 for workspace tabs and reading order | Partly superseded by ADR-0086 | – |
 | [0086](0086-flieder-document-paper.md) | Adopt Flieder 0.11.2 for document tables | Partly superseded by ADR-0087 | – |
-| [0087](0087-flieder-details-focus.md) | Adopt Flieder 0.11.3 for focus after closing details | Accepted | – |
+| [0087](0087-flieder-details-focus.md) | Adopt Flieder 0.11.3 for focus after closing details | Partly superseded by ADR-0089 | – |
 | [0088](0088-the-starter-set-in-a-milestone-of-its-own.md) | The track systems of the starter set in a milestone of their own | Accepted; supersedes ADR-0030 rule 8 | – |
+| [0089](0089-flieder-catalogue-import.md) | Validate language packs with Flieder 0.12.0 | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

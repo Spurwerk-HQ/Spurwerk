@@ -9,6 +9,7 @@ use spwk_shared_kernel::api::BoundedList;
 
 use crate::bundled;
 use crate::error::LanguageError;
+use crate::error::LanguageProblem;
 use crate::error::MessagePlace;
 use crate::languages::Languages;
 use crate::limit::MAX_PROBLEMS;
@@ -53,9 +54,10 @@ pub enum LanguageFinding {
         /// Where the message begins.
         place: MessagePlace,
     },
-    /// A message is too large together with everything it refers to, so that the program shows the
-    /// text of another language.
+    /// A pattern exceeds the expanded source limit and prevents import.
     TooLarge {
+        /// The number of bytes after expanding references.
+        bytes: usize,
         /// The ID of the message.
         message: String,
         /// Where the message begins.
@@ -108,12 +110,6 @@ pub fn check(
     let mut findings = BoundedList::new(MAX_PROBLEMS);
     let right_to_left = reading.right_to_left.clone();
     findings.extend(right_to_left.map(LanguageFinding::RightToLeft));
-    let too_large = reading.messages.iter();
-    let too_large = too_large.filter(|message| reading.is_overgrown(&message.id));
-    findings.extend(too_large.map(|message| LanguageFinding::TooLarge {
-        message: message.id.clone(),
-        place: message.place.clone(),
-    }));
     let mut obsolete = Vec::new();
     for message in &reading.messages {
         match english.get(message.id.as_str()) {
@@ -130,6 +126,20 @@ pub fn check(
     findings.extend(more);
     let pack = match reading.into_pack(source) {
         Ok(pack) => pack,
+        Err(LanguageError::At {
+            file,
+            line,
+            problem: LanguageProblem::ExpansionLimit { id, bytes },
+        }) => {
+            return Ok(LanguageCheck {
+                findings: vec![LanguageFinding::TooLarge {
+                    bytes,
+                    message: id,
+                    place: MessagePlace { file, line },
+                }],
+                pack: None,
+            });
+        }
         Err(problem) => {
             return Ok(LanguageCheck {
                 findings: vec![LanguageFinding::Refused(problem)],
@@ -264,6 +274,7 @@ mod tests {
         let term = format!("-t = {}\n", "x".repeat(5000));
         let text = format!("{term}\ndialog-close = {}\n", "{ -t }".repeat(4));
         let expected = [LanguageFinding::TooLarge {
+            bytes: 20_068,
             message: "dialog-close".to_owned(),
             place: place(3),
         }];
