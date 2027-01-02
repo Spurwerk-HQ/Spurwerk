@@ -1715,6 +1715,12 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   (ADR-0034). It also checks, without the network, the links and anchors in Markdown and the issue
   forms against GitHub's form schema (read on 2026-12-23); no YAML crate is in the stack, so `xtask`
   reads the part of YAML that the forms use and refuses the rest.
+- A ruleset of the repository protects `main` (set 2027-01-02 with @greluc's approval). Nothing
+  reaches it until these checks of GitHub Actions have passed: `Check on …` for the five runners,
+  `Linux programs on …` for the two Linux runners, `User guide`, `Secrets and workflows`,
+  `Sign-off and licence agreement` and `Fuzzing of changed parsers`. Nobody may bypass it, force a
+  push or delete the branch. GitHub knows a check only by its name: a job or a runner that is
+  renamed needs the ruleset changed with it, or no pull request can be merged.
 - The workflow `.github/workflows/check.yml` runs on every pull request and on `main`:
   `cargo xtask check` on the five runners of O-68, the release builds and tests of the Linux
   programs in the Rocky Linux 10 container pinned by digest, and gitleaks, actionlint and zizmor in
@@ -1809,7 +1815,8 @@ regression tests alongside the accessibility checks if egui and wgpu are chosen.
   part with the guide, specifications and schemas of the version. `site.yml` checks the signature of
   every release's part, puts them together with `cargo xtask site build` and publishes the result. A
   file that a stable release published under a version stays as it is, and a changed schema fails the
-  build. Every pull request builds the site with an invented publisher and checks it like the guide.- Benchmarks for every performance target measured on the reference hardware, each from the
+  build. Every pull request builds the site with an invented publisher and checks it like the guide.
+- Benchmarks for every performance target measured on the reference hardware, each from the
   milestone that builds its function: cold and warm start (R-NF-3) from M0b, the plan canvas
   (R-NF-1) from M1a, the electrical analysis (R-NF-10) from M3, the runtime reaction (R-NF-20) from
   M4 and the 3D view (R-NF-21) from M8a, on large synthetic layouts (A3), and the camera view
