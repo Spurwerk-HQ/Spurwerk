@@ -1,6 +1,6 @@
 # Development and review
 
-> **Doc type:** Living reference — binding. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — binding. Last reviewed: 2027-01-02.
 
 [Documentation](README.md) · [Contributing](../CONTRIBUTING.md) · [Agent instructions](../AGENTS.md)
 
@@ -36,8 +36,8 @@ Check the tree and plan to distinguish tools in use from candidates.
 
 ## Development environments and CI
 
-The owner approved these practices on 17 December 2026. The linked upstream guidance was
-checked on that date. Apply build checks when the workspace and CI are introduced.
+The owner approved these practices on 17 December 2026, the day on which the linked upstream
+guidance was checked, and the SHA setting and coverage on 2 January 2027. Apply build checks when the workspace and CI are introduced.
 
 - **Rust and Cargo.** When the pinned compiler is newer than the declared
   [minimum Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html),
@@ -53,6 +53,12 @@ checked on that date. Apply build checks when the workspace and CI are introduce
   in verification jobs. Keep privileged jobs separate from untrusted builds. Never execute
   unreviewed PR code, scripts or artefacts in a privileged context, including
   [pull_request_target and workflow_run](https://docs.github.com/en/actions/reference/security/secure-use).
+  The repository's settings refuse an Action without a full commit SHA, also one that another
+  Action calls.
+- **Coverage.** `cargo llvm-cov -p <crate>` shows which lines of a crate of layers 0 to 2 its
+  own tests do not reach, as the [security review](runbook/security-review.md) asks for parsers. It is run by hand
+  (`cargo install --locked cargo-llvm-cov` and `rustup component add llvm-tools`). There is no
+  threshold, and no report goes to a service.
 - **PowerShell 7.** In multi-step checks and release scripts inspect
   [`$LASTEXITCODE`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_error_handling?view=powershell-7.6)
   immediately after each native process. Handle expected non-zero results explicitly.
