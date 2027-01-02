@@ -39,6 +39,8 @@ mod article_tests;
 #[cfg(test)]
 mod limit_tests;
 #[cfg(test)]
+mod number_tests;
+#[cfg(test)]
 mod part_tests;
 #[cfg(test)]
 mod real_plans;
