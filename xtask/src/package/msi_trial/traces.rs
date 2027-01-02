@@ -19,8 +19,20 @@ const BUSY_FOLDERS: [&str; 5] = [
     "Packages",
     "Temp",
 ];
-/// The key that the same task of Firefox writes, with those below it.
-const BUSY_KEY: &str = r"HKEY_CURRENT_USER\Software\Mozilla";
+/// Keys that others write at any time, with those below them: the same task of Firefox, and Windows
+/// when it installs or updates a Store app.
+const BUSY_KEYS: [&str; 4] = [
+    r"HKEY_CURRENT_USER\Software\Mozilla",
+    r"HKEY_CURRENT_USER\Software\Classes\Extensions",
+    r"HKEY_CURRENT_USER\Software\Classes\Local Settings",
+    r"HKEY_CURRENT_USER\Software\Classes\PackagedCom",
+];
+/// How the keys begin that Windows names after a Store app: its file types, and the URI schemes of
+/// Microsoft's own apps.
+const STORE_APP_KEYS: [&str; 2] = [
+    r"HKEY_CURRENT_USER\Software\Classes\AppX",
+    r"HKEY_CURRENT_USER\Software\Classes\ms-",
+];
 /// What the `PATH` helper keeps on purpose (ADR-0043 rule 4) ends like this.
 const JOURNAL: &str = "-Installer";
 /// How `reg` begins the line of a key.
@@ -75,8 +87,12 @@ fn entries(folder: &Path) -> io::Result<Vec<(PathBuf, bool)>> {
 pub(super) fn keys(output: &str) -> BTreeSet<String> {
     let lines = output.lines().map(str::trim_end);
     let is_busy = |line: &str| {
-        let below = line.strip_prefix(BUSY_KEY);
-        below.is_some_and(|below| below.is_empty() || below.starts_with('\\'))
+        let is_below = |key: &str| {
+            let below = line.strip_prefix(key);
+            below.is_some_and(|below| below.is_empty() || below.starts_with('\\'))
+        };
+        BUSY_KEYS.iter().any(|key| is_below(key))
+            || STORE_APP_KEYS.iter().any(|start| line.starts_with(start))
     };
     let keys = lines.filter(|line| line.starts_with(KEY_PREFIX) && !line.ends_with(JOURNAL));
     let keys = keys.filter(|line| !is_busy(line));
@@ -128,6 +144,25 @@ mod tests {
             keys(output),
             ["HKEY_CURRENT_USER\\Software\\MozillaLike".to_owned()].into()
         );
+    }
+
+    #[test]
+    fn what_windows_registers_for_a_store_app_does_not_count() {
+        let classes = r"HKEY_CURRENT_USER\Software\Classes";
+        let of_store_apps = [
+            r"AppX0123abcd\Shell\open",
+            r"Extensions\ContractId\Windows.BackgroundTasks\PackageId\Some.App_1.0",
+            r"Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel",
+            r"PackagedCom\Package\Some.App_1.0",
+            "ms-someapp",
+        ];
+        for key in of_store_apps {
+            assert_eq!(keys(&format!("{classes}\\{key}")), [].into(), "{key}");
+        }
+        for key in [".spwk", r"Spurwerk.Project\shell", "PackagedComLike"] {
+            let line = format!("{classes}\\{key}");
+            assert_eq!(keys(&line), [line.clone()].into(), "{key}");
+        }
     }
 
     #[test]
