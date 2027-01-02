@@ -1358,3 +1358,7 @@ msgstr "Wenn sich etwas nicht lesen lässt"
 #: src/data.md
 msgid "If the settings or a pack cannot be read, Spurwerk starts anyway and lists the problems in a dialog. It keeps the damaged file, so nothing is lost. The folder `logs` holds the details."
 msgstr "Lassen sich die Einstellungen oder ein Paket nicht lesen, startet Spurwerk trotzdem und nennt die Probleme in einem Dialog. Die beschädigte Datei bleibt erhalten, es geht also nichts verloren. Die Einzelheiten stehen im Ordner `logs`."
+
+#: src/languages.md
+msgid "Spurwerk rejects a language pack if a text refers back to itself or grows beyond 16 KiB when its references are expanded. Check the file and line in the error report. Your current language stays available."
+msgstr "Spurwerk lehnt ein Sprachpaket ab, wenn ein Text auf sich selbst verweist oder nach dem Auflösen der Verweise größer als 16 KiB ist. Prüfe die Datei und die Zeile in der Fehlermeldung. Deine aktuelle Sprache bleibt verfügbar."

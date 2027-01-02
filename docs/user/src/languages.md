@@ -66,6 +66,8 @@ Context menus keep the target height for your chosen size. The gap between entri
 A language pack is a folder with text files. Put it into the folder `languages` of your
 [data folder](data.md#content) and start Spurwerk again. The language is then in the list.
 
+Spurwerk rejects a language pack if a text refers back to itself or grows beyond 16 KiB when its references are expanded. Check the file and line in the error report. Your current language stays available.
+
 If a pack has an error, Spurwerk names it at the start and runs without it. Languages that are
 written from right to left are not shown in the right order yet.
 

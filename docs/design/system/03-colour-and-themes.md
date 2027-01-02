@@ -1,6 +1,6 @@
 # Colour and themes
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-31.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2027-01-02.
 
 The themes of Spurwerk and the colour role tokens of version 1, with every value and every
 measured contrast. Token names follow [02](02-design-tokens.md) §2. Sources: the
@@ -70,7 +70,7 @@ keeps its own palette.
 
 ## 4. Surfaces, borders and text
 
-The [Flieder roles](https://github.com/greluc/flieder/blob/v0.11.3/docs/design/README.md)
+The [Flieder roles](https://github.com/greluc/flieder/blob/v0.12.0/docs/design/README.md)
 supply the four standard appearances. The window uses the canvas role, panels the panel role
 and inputs and raised surfaces the control role. Outline controls, give hover an edge and
 distinguish a pressed item from the persistent selection. Separate large groups with space.

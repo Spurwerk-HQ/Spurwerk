@@ -140,24 +140,27 @@ fn catalogue(source: &PackSource<'_>, tag: &str) -> Result<Catalogue, LanguageEr
         .builtins(Builtins::None)
         .shared_labels(SharedLabels::Separate);
     for file in source.catalogue {
-        loader = loader.source(file.name, file.text).map_err(|problem| {
-            let (line, cause) = if let Error::Source { line, cause, .. } = problem {
-                (line, *cause)
-            } else {
-                (1, problem)
-            };
-            LanguageError::At {
-                file: file.name.to_owned(),
-                line,
-                problem: LanguageProblem::Syntax(cause.to_string()),
-            }
-        })?;
+        loader = loader
+            .source(file.name, file.text)
+            .map_err(|problem| catalogue_error(file.name, problem))?;
     }
-    loader.finish().map_err(|problem| LanguageError::At {
-        file: manifest::MANIFEST_NAME.to_owned(),
-        line: 1,
-        problem: LanguageProblem::Syntax(problem.to_string()),
-    })
+    loader
+        .finish()
+        .map_err(|problem| catalogue_error(manifest::MANIFEST_NAME, problem))
+}
+
+fn catalogue_error(default_file: &str, problem: Error) -> LanguageError {
+    let Error::Source { path, line, cause } = problem else {
+        return error::at_line(default_file, 1, error::syntax(&problem.to_string()));
+    };
+    let problem = if let Error::ExpansionLimit { id, bytes } = *cause {
+        LanguageProblem::ExpansionLimit { id, bytes }
+    } else if let Error::ReferenceCycle { id } = *cause {
+        LanguageProblem::ReferenceCycle(id)
+    } else {
+        error::syntax(&cause.to_string())
+    };
+    error::at_line(&path.to_string_lossy(), line, problem)
 }
 
 impl Debug for Pack {

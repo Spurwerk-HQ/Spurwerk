@@ -216,25 +216,15 @@ mod tests {
     /// A pack cannot take away the text of a control.
     #[test]
     fn a_message_without_a_usable_text_falls_back() {
-        let term = format!("-t = {}\n", "x".repeat(4096));
-        let grown = format!("{term}a = {}\n", "{ -t }".repeat(4));
-        let in_call = format!(
-            "{term}-s = x\na = {{ -s({}) }}\n",
-            vec!["-t"; 2000].join(",")
-        );
         for text in [
             "a = { \"  \" }\n",
             "a = { missing }\n",
             "a = { $unknown }\n",
             "a = { NUMBER(1) }\n",
-            "a = { a }\n",
             "a = \u{200b}\u{2060}\n",
             "a = \u{2800}\n",
             "a = \u{e000}{ \"  \" }\n",
             "a = { \"\\u3164\" }\n",
-            "a = { b }\nb = { a }\n",
-            grown.as_str(),
-            in_call.as_str(),
         ] {
             let packs = [pack("en-GB", &[], "a = Stop\n"), pack("fr-FR", &[], text)];
             let french = Translator::new(&Languages::new(packs), "fr-FR").unwrap();

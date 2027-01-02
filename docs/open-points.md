@@ -7,7 +7,7 @@ This is the single register of open owner decisions and open verifications ([`AG
 here by ID.
 
 - **IDs** (`O-<n>`) are stable and never reused. A new point takes the next free number; the highest
-  number in use is O-122. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
+  number in use is O-123. Corrected 2026-12-28: the count omitted O-96. O-97 to O-101 are
   in the open changes [#394](https://github.com/Spurwerk-HQ/Spurwerk/pull/394) and
   [#397](https://github.com/Spurwerk-HQ/Spurwerk/pull/397) as of that date.
 - **Decision map:** the issue [Spurwerk-HQ/Spurwerk#4](https://github.com/Spurwerk-HQ/Spurwerk/issues/4)
@@ -139,6 +139,7 @@ here by ID.
 | O-120 | Which Flieder release covers workspace tab edges and reading order? | decided 2026-12-31 (@greluc) | [ADR-0085](adr/0085-flieder-workspace-tabs.md) limits OFL-1.1 to Noto Sans Regular and SemiBold in flieder-egui =0.11.1. Review on upgrade and by 31 March 2027. |
 | O-121 | Which Flieder release supplies the document paper colour? | decided 2026-12-31 (@greluc) | [ADR-0086](adr/0086-flieder-document-paper.md) limits OFL-1.1 to Noto Sans Regular and SemiBold in flieder-egui =0.11.2. Review on upgrade and by 31 March 2027. |
 | O-122 | Which Flieder release restores collection focus after closing details? | decided 2026-12-31 (@greluc) | [ADR-0087](adr/0087-flieder-details-focus.md) limits OFL-1.1 to Noto Sans Regular and SemiBold in flieder-egui =0.11.3. Review on upgrade and by 31 March 2027. |
+| O-123 | How should catalogue errors be handled on import? | decided 2027-01-02 (@greluc) | [ADR-0089](adr/0089-flieder-catalogue-import.md) rejects cycles and excessive expansion at the source. OFL-1.1 covers only Noto Sans Regular and SemiBold in flieder-egui =0.12.0. Review on upgrade and by 31 March 2027. |
 
 ## Operational safety
 
