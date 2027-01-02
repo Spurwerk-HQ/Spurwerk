@@ -1,6 +1,6 @@
 # Safety controls
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-26.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2027-01-02.
 
 The reserved controls that act on the whole layout: the emergency stop, track power, the notice
 band that reports a stop, and the label that says whether a view drives real hardware. ADR-0011
@@ -9,6 +9,11 @@ tables follow [08](08-component-format.md) §1. Sources: R-SAFE-2 to R-SAFE-4, R
 R-SAFE-10 and R-SAFE-13, ADR-0011 rules 4 to 6 and 11, O-80, the
 [synthesis](../research/05-synthesis.md) §2.10, and parts 01 §8, 02 §7 and §8 and 04 §2.6 and §6
 of the research.
+
+In System contrast, follow the [local background rule](03-colour-and-themes.md) §3. Test
+custom mid-grey as well as the four Windows presets. On `#7F7F7F` both available stop reds
+fall below 3:1. Protect just the affected safety drawing. Keep its position, target, focus,
+accessible name and activation on press unchanged.
 
 ## 1. Decisions
 
@@ -39,6 +44,15 @@ of the research.
   tools overflow first; below the width both need, track power shows its symbol and the state word
   only, and the emergency stop keeps its full size.
 
+At the largest text settings, if a full row or two full rows would hide a safety
+control, show translated short labels at the requested text size. Keep the complete
+names and state for assistive technology. Measure the longest state before layout so
+a change of state never moves a target. Wrap only at a deliberate break where the
+short labels still do not fit. Allow the height to grow with the text. The minimum
+stop width is three times the 48 dip target floor, with room for its reserved symbol,
+label and padding. Keep the safety gap and the independent activation on press.
+Exercise both languages at 400 × 300 dip with 225 % and 300 % text (O-103).
+
 ## 3. Emergency-stop control
 
 | Field | Content |
@@ -56,7 +70,7 @@ of the research.
 | Platform profile | Only the notation of the shortcut: ⇧⎋ on macOS, Shift+Esc elsewhere |
 | Text | Fluent messages for the two labels and the announcements; the label never wraps or truncates, the control grows instead, and the language-pack check flags a label wider than the toolbar allows |
 | Motion | None; the triggered state appears at once and never blinks |
-| egui | A widget of our own in `ui-kit` in the top layer; its input goes to the latch's own channel (ADR-0011 rule 6), never through the command queue |
+| egui | A Flieder UI variant that activates on press, composed in the top layer by `ui-kit`. Spurwerk routes input directly to the latch's own channel (ADR-0011 rule 6), never through the command queue. |
 | Tests | Accessibility-tree test; gallery entries for idle, hover, focused and triggered in every theme; smallest-window test; the fault-injection suite of ADR-0011 for the on-screen input |
 | Sources | O-80; ADR-0011 rules 5 and 6; R-SAFE-8, R-SAFE-10; part 01 §8; part 04 §2.6 |
 
@@ -81,7 +95,7 @@ its middle, drawn on the 24-unit grid of [09](09-iconography.md) §2.
 | Platform profile | None |
 | Text | Fluent messages for every state label; the control shows the reported state, never the requested one |
 | Motion | None |
-| egui | A widget of our own in `ui-kit`, in the same top layer as the emergency stop |
+| egui | A Flieder UI toggle that activates on release inside the control. `ui-kit` places it in the same top layer as the emergency stop. |
 | Tests | Accessibility-tree test; gallery entries for every state in every theme; smallest-window test |
 | Sources | R-SAFE-2, R-SAFE-4, R-SAFE-10; ADR-0011 rule 5; synthesis §2.3 |
 
@@ -130,6 +144,13 @@ count as such inputs
   Shift+Escape (R-CTL-13).
 
 ## 6. Notice band and release
+
+Updated 2026-12-29 (O-103). Where the full band would extend beyond the window,
+keep a translated short status with the outcome symbol and an explicit release or
+dismiss button fixed below the two safety controls. The complete cause, outcome,
+warning and per-station reports share a separate scroll area. Announce them in full.
+Support Page Up and Page Down with focus on the reports. The other tools can scroll
+below the safety area. No short label can change what an action does.
 
 When the emergency stop is triggered, every window shows the notice band directly below its
 toolbar, across the full width, above all content and dialogs but below the two controls:

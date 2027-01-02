@@ -23,7 +23,7 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0007](0007-components-behind-extension-points.md) | Components behind extension points, composed explicitly in the binary | Accepted | – |
 | [0008](0008-packages-and-sandboxed-extensions.md) | Packages for data, sandboxed extensions for code | Accepted; its rules 3, 6, 7 and 8 refined by ADR-0059 | – |
 | [0009](0009-integration-api-for-companion-programs.md) | A local integration API for companion programs | Proposed | O-33 (design decided after 1.0) |
-| [0010](0010-themes-as-token-based-theme-packs.md) | Themes as token-based theme packs, bundled and installable by users | Accepted | O-34, O-55 |
+| [0010](0010-themes-as-token-based-theme-packs.md) | Themes as token-based theme packs, bundled and installable by users | Accepted, in part superseded by ADR-0072 and ADR-0074 | O-34, O-55 |
 | [0011](0011-emergency-stop-on-an-independent-path.md) | Emergency stop on an independent path that nothing can impede | Accepted; on macOS its rules 1 and 6 superseded while a menu of the menu bar is open, and the question of its rule 11 for a quit from the Dock, by ADR-0056 | O-38, O-45, O-52, O-69 |
 | [0012](0012-ui-from-researched-standards-and-one-design-system.md) | UI built on researched standards and one design system | Accepted | O-34, O-37 |
 | [0013](0013-written-formats-follow-their-standards-pdf-2-0.md) | Written formats follow their standards; PDF 2.0 with PDF/A-4, PDF/UA-2 and WTPDF | Accepted | – |
@@ -80,6 +80,24 @@ depends on it ([`AGENTS.md`](../../AGENTS.md), "Requirements, decisions and open
 | [0065](0065-the-appstream-file-under-mit.md) | The AppStream file of the Linux packages is licensed under MIT | Accepted; supersedes ADR-0004 rule 12 in part | O-41 (a screenshot for Flathub) |
 | [0067](0067-z21-and-jmri-backends-in-m5-the-foundation-of-operation-in-m4.md) | The Z21 and JMRI backends in M5, the foundation of operation in M4 | Accepted; supersedes ADR-0031 rule 2 and the milestone of its rule 5 | O-45, O-69 |
 | [0070](0070-the-macos-app-with-an-ad-hoc-signature-over-the-whole-bundle.md) | The app for macOS carries an ad hoc signature over the whole bundle | Accepted; supersedes one point of ADR-0035 rule 3 | O-74 (check on a Mac) |
+| [0071](0071-flieder-ui.md) | Use Flieder UI with the Spurwerk design system | Accepted, in part superseded by ADR-0072 | – |
+| [0072](0072-flieder-brand-and-media.md) | Flieder across Spurwerk and its publications | Accepted, in part superseded by ADR-0073 and ADR-0080 | – |
+| [0073](0073-flieder-host-integration.md) | Integrate Flieder UI 0.3.0 with the Spurwerk host | Accepted, in part superseded by ADR-0074 and ADR-0079 | – |
+| [0074](0074-portable-theme-profiles.md) | Use one portable theme profile per identity | Accepted, in part superseded by ADR-0075 | – |
+| [0075](0075-flieder-menu-release.md) | Pin Flieder UI 0.4.1 for accessible menu integration | Accepted, in part superseded by ADR-0076 | – |
+| [0076](0076-flieder-controls.md) | Use Flieder UI 0.5.0 for shared controls and print | Superseded by ADR-0077 | – |
+| [0077](0077-flieder-menu-explanations.md) | Read long menu explanations with Flieder UI 0.5.1 | Partly superseded by ADR-0078 and ADR-0079 | – |
+| [0078](0078-flieder-menu-accessibility.md) | Keep the full context menu accessible | Partly superseded by ADR-0079 | – |
+| [0079](0079-flieder-context-menu.md) | Adopt Flieder UI 0.6.0 and the accessible context menu | Partly superseded by ADR-0080 | – |
+| [0080](0080-flieder-lime.md) | Adopt Flieder UI 0.7.0 and lime actions | Partly superseded by ADR-0081 | – |
+| [0081](0081-flieder-controls.md) | Adopt Flieder UI 0.8.0 for shared controls | Superseded by ADR-0082 | – |
+| [0082](0082-flieder-workspaces.md) | Adopt Flieder UI 0.9.0 and Design D | Rule 1 superseded by ADR-0083 | – |
+| [0083](0083-flieder-docks-and-publications.md) | Adopt Flieder 0.10.0 for docking and publications | Partly superseded by ADR-0084 | – |
+| [0084](0084-flieder-panel-titles.md) | Adopt Flieder 0.11.0 and fit panel titles | Partly superseded by ADR-0085 | – |
+| [0085](0085-flieder-workspace-tabs.md) | Adopt Flieder 0.11.1 for workspace tabs and reading order | Partly superseded by ADR-0086 | – |
+| [0086](0086-flieder-document-paper.md) | Adopt Flieder 0.11.2 for document tables | Partly superseded by ADR-0087 | – |
+| [0087](0087-flieder-details-focus.md) | Adopt Flieder 0.11.3 for focus after closing details | Partly superseded by ADR-0089 | – |
+| [0089](0089-flieder-catalogue-import.md) | Validate language packs with Flieder 0.12.0 | Accepted | – |
 
 Decisions already scheduled for an ADR: how extensions run in the browser version (after 1.0,
 ADR-0057 rule 11), web interface technology (O-48, after 1.0, before the web control panel or the

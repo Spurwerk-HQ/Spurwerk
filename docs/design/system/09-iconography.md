@@ -1,6 +1,6 @@
 # Iconography
 
-> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-21.
+> **Doc type:** Living spec — version 1b. Last reviewed: 2026-12-29.
 
 The icon set, how icons are sized, coloured and named, the register of meanings, and the railway
 symbols of our own. Sources: R-UI-5, R-UI-14, R-UI-20, ADR-0022 rule 2, ADR-0010, the
@@ -9,28 +9,28 @@ Tabler Icons in [06](../../plan/06-licence-analysis.md) §7.
 
 ## 1. The icon set
 
-- **Tabler Icons** at tag `v3.56.0`, under the MIT licence, cleared in
+- **Tabler Icons** at tag `v3.63.0`, under the MIT licence, cleared in
   [06](../../plan/06-licence-analysis.md) §7 under rule 2 of ADR-0022 (decided by @greluc on
   2026-12-09 in the review of version 1a).
 - Only the outline style is used; the filled variants are not, so that every icon has the same
   weight.
-- The icons ship as SVG files in the `theme` crate, in the restricted subset of R-UI-20, and are
-  named by symbol tokens ([02](02-design-tokens.md) §3), never by file name in view code.
+- Distribute icons as SVG files in the `theme` crate, in the restricted subset of R-UI-20, and
+  name them by symbol tokens ([02](02-design-tokens.md) §3), never by file name in view code.
 
 ## 2. Grid, sizes and stroke
 
 Tabler draws on a grid of 24 units with a stroke of 2 units and round caps and joins, in the
-current text colour (checked in the SVG sources at the tag on 2026-12-09).
+current text colour (checked in the SVG sources at the tag on 2026-12-29).
 
 | Token | dip | Used for |
 |---|---|---|
 | `size.icon-small` | 16 | Menus, dense rows, inline marks, findings on the canvas |
 | `size.icon` | 20 | Toolbars, buttons, tabs, the inspector |
 | `size.icon-large` | 24 | The safety controls, empty states, touch use of the control panel |
-| `stroke.icon` | 1.5 | The stroke of every icon at every size |
+| `stroke.icon` | 2 | Outline stroke on the 24-unit grid |
 
-- The stroke does not scale with the icon: every icon draws its lines at `stroke.icon`, so icons
-  of different sizes look alike.
+- Multiply `stroke.icon` by the displayed size divided by 24. Preserve the approved artwork
+  of reserved railway and safety symbols.
 - An icon sits centred in a target of at least `size.target-min`; in a toolbar the button is
   `size.control` square.
 
@@ -99,13 +99,15 @@ current text colour (checked in the SVG sources at the tag on 2026-12-09).
 | Command station, booster | The device outline | Own |
 | Straight, curved and flexible track | The track figure | Own |
 
-Every Tabler name above exists at tag `v3.56.0` (checked on 2026-12-09; the camera rows on 2026-12-21). The register grows with
+Checked the outline filenames at `v3.63.0` on 2026-12-29. The register grows with
 the UI; a new meaning gets its row here before it is used.
 
 ## 6. Symbols of our own
 
-- They are drawn on Tabler's grid of 24 units with a stroke of 2 units and round caps and joins,
-  so that they sit beside Tabler icons without a seam, and they are outlines like them.
+- Corrected 2026-12-29. Draw ordinary controls on Tabler's grid of 24 units with
+  round caps and joins, using the proportional stroke of §2. Keep the approved
+  geometry and 1.5 dip stroke of reserved railway and safety marks. A personal
+  icon stroke cannot alter them.
 - They belong to the project under `GPL-3.0-or-later` and carry its SPDX lines in an XML comment
   (ADR-0022 rule 2); they are not brand assets, which live in `branding/` (O-77).
 - The emergency-stop and track-power symbols, and the marks that carry a control-panel state

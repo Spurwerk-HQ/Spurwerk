@@ -1,7 +1,7 @@
 # System architecture
 
 > **Doc type:** Living spec — binding (ADR-0001, ADR-0002, ADR-0003, ADR-0007 and ADR-0011,
-> accepted on 2026-12-20). Last reviewed: 2027-01-01.
+> accepted on 2026-12-20). Last reviewed: 2027-01-02.
 
 This document replaces §2–§3 of the initial plan ([00](00-initial-plan.de.md)); the reasons are
 in the [review](01-review.md). Requirement IDs refer to [03](03-requirements.md), open points to
@@ -269,7 +269,7 @@ Corrected 2026-12-17: M5 uses `store-secrets` for the computer's Spurwerk Link p
 
 | Crate | Responsibility |
 |---|---|
-| `ui-kit` | The components of the design system (§7.8, R-UI-23) with their accessibility nodes; maps the resolved theme onto egui's style and visuals; widgets, icons; renders the declared views and contributions of `ports-component`; draws the menu bar in the window on Windows and Linux from the same description that `platform-native` turns into the macOS menu bar (ADR-0056), and holds the table and the tree as widgets of its own (§10). |
+| `ui-kit` | Maps the resolved theme to egui's style and visuals in M0. The integration target is Flieder UI (§7.8, R-UI-23). Keep existing controls, including table and tree, until their Flieder variants cover the contracts (§10). Supplies the resolved theme, icons, object identities and accessible names. Renders the declared views and contributions of `ports-component`. Draws the menu bar in the window on Windows and Linux from the same description that `platform-native` turns into the macOS menu bar (ADR-0056). |
 | `ui-translator-tools` | The language selector with each language's completeness, template export, pack check and reload (R-L10N-6 to R-L10N-8), on top of `l10n`. |
 | `ui-theme-tools` | The theme selector, gallery, theme check and theme editor (R-UI-17, R-UI-18), on top of `theme`. |
 | `ui-canvas` | The 2D plan viewport (§7.2): wgpu paint callback, retained tessellation, level of detail, spatial index, tools and overlays. |
@@ -800,7 +800,7 @@ writes (ADR-0024) are listed as well.
 | glTF | Khronos glTF 2.0; ISO/IEC 12113 | The current Khronos specification; ISO/IEC 12113:2022 is the approved subset | Verified when built | 3D export of the layout (R-SCN-8) and vehicle models (R-SCN-4) |
 | 3MF | 3MF Core Specification; ISO/IEC 25422 | Core 1.4.0 (2025-02); ISO/IEC 25422:2025 builds on Core 1.3.0 | Verified when built | 3D printing (R-BLD-11) |
 | STL | No specification by a standards body found | Verified when built; an ADR if none exists (rule 2 of ADR-0013) | – | 3D printing (R-BLD-11) |
-| TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, theme token files, manifests (ADR-0006, ADR-0010) |
+| TOML | TOML specification (toml.io) | 1.1.0 (2025-12) | – | Settings (§2), theme and language templates, M0 theme token files, Flieder theme profiles, manifests (ADR-0006, ADR-0010) |
 | Fluent | Project Fluent syntax | Fluent Syntax 1.0 (2019-04-17), the current edition | The pack check (R-L10N-7) | Translation template (ADR-0006) |
 | OMRIF, JMRI and Rocrail panel files, FPLedit | Their owners' published specifications | Verified when built | Verified when built | R-IO-3, R-IO-9, R-IO-10 |
 
@@ -942,6 +942,11 @@ theme packs (§7.7), keyboard operation for every command, scalable UI, print pr
 
 ### 7.6 Languages
 
+**Flieder integration target.** Reject the pack if a pattern exceeds 16 KiB after expansion (count each reference)
+or refers back to itself. Report the original file, line and cause and retain the
+active catalogue. Missing references and unusable run-time results still fall back
+([ADR-0089](../adr/0089-flieder-catalogue-import.md)).
+
 Every UI language is a language pack (ADR-0006): a folder named by its BCP 47 tag with Fluent files
 and a manifest `language.toml` (names, fallback chain, licence, formatting conventions, optional
 font and credits). `en-GB` is the complete source catalogue with a translator comment per message;
@@ -975,8 +980,9 @@ languages/
   that ends within a character, `l10n` looks through a file before that parser reads it. A message
   takes at most 16 KiB together with everything it refers to, which counts at every reference,
   because `fluent-bundle` 0.16.0 does not limit references in the arguments of a call and the program
-  formats a text whenever it shows it. A message that is larger, leads back to itself, shows nothing,
-  has a text that is too long or cannot be formatted falls back like a missing one. A text
+  formats a text whenever it shows it. In M0 a message with an oversized or circular
+  source falls back like a missing one. ADR-0089 moves these two failures to import.
+  A blank, unformattable or overlong run-time result still falls back. A text
   shows nothing when it holds only blanks, control characters, characters with the Unicode property
   `Default_Ignorable_Code_Point` (UAX #44, 18.0.0, checked 2026-12-26) and U+2800.
 - **Manifest:** `schema` is the version of the format, 1 when it is missing; another version is
@@ -1004,14 +1010,36 @@ languages/
 
 ### 7.7 Themes
 
-The whole UI takes its look from design tokens, and every theme is a theme pack (ADR-0010): a
-folder with a manifest `theme.toml` (ID, names, version, base theme, mode, author, licence,
-optional fonts and icon set) and token files in TOML that set only what differs from the base.
+Corrected 2026-12-29: the initial preference is System (ADR-0072). Dark is the base
+for token resolution. An explicit theme remains selected across changes in system
+colours. [ADR-0074](../adr/0074-portable-theme-profiles.md) and the
+[profile contract](../design/shared-components.md#personal-theme-profiles)
+define the profile default and the four selectable common palettes.
+
+Control size is independent of the theme, text scale, zoom and available width
+(ADR-0073, [layout and density](../design/system/05-layout-and-density.md#choosing-the-control-size)).
+The desktop keeps the saved choice separate from the simultaneous input capabilities
+in the platform report. The UI kit resolves both again on every change. Without confirmed
+touch the default is Comfortable and Compact is opt-in. Touch alone requires
+Touch. On hybrid devices Automatic chooses Touch and explicit desktop sizes apply.
+The hardware capability
+is local to the session and is never part of a theme or a Project.
+
+The M0 host reads `theme.toml` and token files. For the Flieder target,
+the UI takes its look from design tokens. A theme folder holds one
+`profile.theme.toml` in Flieder schema 2 with an ID, a name, an accent and
+four common palettes. The optional `org.spurwerk.spurwerk` extension carries
+versioned product metadata, a default mode, the base and token overrides.
+Its colours may produce warnings. The common palettes must pass the shared
+contrast checks. Use the same profile when transporting the folder by ZIP.
+Keep the identifier and its spelling. Reject collisions and names that are
+not portable before writing. A profile holds at most 512 KiB, including
+extension data. Never make a copy on startup.
 
 ```text
 themes/
-├── dark/                bundled; the default theme: every token with a comment, end of every
-│                        chain, and the theme the app starts with
+├── dark/                bundled, every token with a comment, end of every base chain
+│                        and fallback when System receives no colour preference
 ├── light/               bundled
 ├── high-contrast-light/ bundled, WCAG level AAA for text
 ├── high-contrast-dark/  bundled, WCAG level AAA for text
@@ -1070,17 +1098,34 @@ spikes.
   canvas and its overlays, control-panel and throttle patterns, the reserved safety controls, the
   print style, writing style, motion and the brand (logo and app icon, O-77), and the register of
   the deviations that egui forces.
-  `ui-kit` implements its components; the gallery (R-UI-17) shows them; a UI change that needs
-  something new changes the design system first.
+  `ui-kit` implements its components by composition. The gallery (R-UI-17) shows them.
+  A UI change that needs something new changes the design system first.
+- **[Flieder UI](../design/shared-components.md)** (ADR-0071, ADR-0072, ADR-0073, ADR-0082, ADR-0083, ADR-0084, ADR-0089). The
+  `theme`, `l10n` and `ui-kit` boundaries take `flieder-design`, `flieder-i18n` and
+  `flieder-egui` respectively at the same reviewed version. Build one strict catalogue per
+  pack without implicit functions or injected labels. Keep the product fallback chain,
+  diagnostic lines and formatting conventions (§7.6). System resolves to a standard
+  appearance or platform colours. A fixed choice can also be Dimmed or a user pack.
+  Use the shared component API first. The current controls retain their keyboard,
+  accessibility and safety contracts until the corresponding shared variants pass review.
 - **Accessibility layer:** AccessKit (R-UI-4) exposes every `ui-kit` component with name, role,
   state and value. The plan canvas and the control panel expose their objects as accessibility
   nodes, with focusable objects, an object list and the inspector as the accessible alternative
   (R-UI-25); occupancy, signal aspects, findings and the emergency stop are announced (R-UI-24).
   The M0 spike verified that it reaches the screen readers, with NVDA and Narrator on Windows and
-  with Orca on Linux, with gaps in egui's own widgets that `ui-kit` fills; on Linux, AccessKit's
-  AT-SPI adapter does not yet pass a drop-down list's choice and expanded state or a value text,
-  and until it does, `ui-kit` gives Orca the choice as a selected child of the field (O-37). macOS
-  follows once a Mac is available (O-74).
+  with Orca on Linux, with gaps in egui's own widgets that `ui-kit` fills through
+  Flieder UI. On Linux, AccessKit's AT-SPI adapter does not yet pass a drop-down list's
+  choice and expanded state or a value text. Until it does, `ui-kit` must give
+  Orca the choice as a selected child of the field (O-37). macOS follows once a Mac is
+  available (O-74).
+- **Input devices:** Resolve the saved control size against all detected pointer kinds.
+  The Windows appearance worker reads the [WinRT pointer list](https://learn.microsoft.com/en-us/windows/apps/develop/input/identify-input-devices)
+  on its normal reads, including focus changes and the periodic refresh. Mouse and pen
+  are precise. Any touch device makes a precise set hybrid. An absent, partial or
+  unrecognised report is Unknown. The [Linux settings portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html)
+  has no complete pointer inventory. Keep Unknown where no reliable adapter is
+  available. Store only the preference, never a device list or an identifier.
+  These bindings were checked on 2026-12-29 (ADR-0073).
 - **Operating-system settings:** high contrast, reduced motion and text scaling are followed where
   the platform reports them (R-UI-26, O-34, O-37); text follows the platform's text scaling between
   the design system's text floor and the platform's maximum, a factor below 1.0 included (O-78,
@@ -1269,6 +1314,19 @@ spikes.
   the components that Cargo does not know (ADR-0014 rule 8).
 
 ### 8.1 Data root and the installation lifecycle
+
+The settings file in the data root uses schema 3 (ADR-0074).
+The `theme-mode` key chooses a personal profile variant.
+Use `light-theme-mode` and `dark-theme-mode` for the two system choices.
+Omit a mode for the profile default. The other values are `dark`, `light`,
+`dark-contrast` and `light-contrast`. Keep the theme ID separate from its mode.
+The `control-size` key stores
+`automatic`, `compact`, `comfortable` or `touch`. A missing value means `automatic`.
+When upgrading from schema 1, keep a valid `control-size` value. If the key is
+missing or invalid, use `automatic`. Report an invalid value separately. Migrate
+in memory and preserve the other settings, including unknown keys. Only saving
+the settings writes the new schema. A newer schema stays protected from writes.
+The settings file keeps its existing backup and removal scope.
 
 Everything the app writes for a user lives under one **data root** (R-NF-14, ADR-0015). The
 `platform` port resolves it once at start; no other code builds a path to user data.
@@ -1505,7 +1563,8 @@ workspace with the features this table names and no others.
 | Dialogs for files on Linux | `zbus`, `futures-core` | 5.19.3, 0.3.34 | Only on Linux, in `platform-native`: the `FileChooser` portal in version 4 ([specification](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html), read on 2026-12-25), also for the settings portal of O-83. Both are in the tree through AccessKit, so they add no crate. Read on 2026-12-25: MIT and MIT OR Apache-2.0, no `build.rs`. The connection has no thread of its own; `async-io` keeps the one that AccessKit already starts. Under Wayland the dialog does not name its window, which would need the `xdg-foreign` protocol |
 | Handles of a window | `raw-window-handle` | 0.6.2 | In `platform-native`, so that a dialog for files belongs to the main window; in the tree through `winit`. Read on 2026-12-25: MIT OR Apache-2.0 OR Zlib, no `build.rs` |
 | macOS menu bar | `muda` | 0.22.3 | Only on macOS, without default features, in `platform-native` (ADR-0056); chosen by @greluc on 2026-12-23. Read on 2026-12-23: Apache-2.0 OR MIT, `rust-version` 1.92, no compiled native code, no threads or connections of its own on macOS, about 48 `unsafe` on the macOS path, on the `objc2` 0.6 that `eframe` brings, covered by the system-bindings row of §11; new in the tree are `keyboard-types` and `crossbeam-channel`. It cannot remove a shortcut from an item, so the menus are rebuilt; they change in place where only labels and states differ (corrected 2026-12-25); the checks on a Mac are in O-74 ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/macos-menu-bar.md)) |
-| Table and list | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
+| Table and list in M0 | A widget of our own in `ui-kit` on `egui` | – | Chosen by @greluc on 2026-12-23: no table crate for egui 0.38 creates table nodes for AccessKit, handles the keyboard, holds a selection or identifies rows by object; shares rows, selection and keyboard code with the tree (design system 12 §5, §6). Fallback, if frozen columns or grouped headers become requirements: `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
+| Table and list target | Flieder UI collections composed in `ui-kit` (§7.8) | – | The custom table chosen by @greluc on 2026-12-23 shares rows, selection and keyboard code with the tree (design system 12 §5, §6). The crates reviewed for egui 0.38 lacked table nodes for AccessKit, keyboard handling, selection or object-based row identities. Under ADR-0071, assess the fallback in Flieder UI if frozen columns or grouped headers become requirements. The candidate is `egui_table` 0.12.0 (MIT OR Apache-2.0, requires `egui` ^0.38.0). `egui_extras` is not used for tables ([research](https://github.com/Spurwerk-HQ/Spurwerk/blob/research/menu-bar-table-223/docs/research/table-widget.md)) |
 | GPU | `wgpu` (through `egui-wgpu`) | 30.0.2 | Version follows egui: `eframe` and `egui-wgpu` 0.38.0 require `wgpu` ^30.0. Checked 2026-12-21: 0.38.1 still requires ^30.0 (31.0.1 exists); the default backends include GLES (glow, libEGL loaded at run time, `glutin_wgl_sys` on Windows), which @greluc kept on 2026-12-21 as the fallback for machines without Vulkan, DX12 or Metal |
 | Windowing | `winit` (through `eframe`) | 0.30.13 | Version follows egui (`eframe` 0.38.0 requires ^0.30.13); its Wayland and X11 requirements bound the Linux minimum versions (O-40) |
 | Tessellation | `lyon` | 1.0.19 | |
@@ -1547,8 +1606,12 @@ workspace with the features this table names and no others.
 | 3D assets | `gltf` | 1.4.1 | MIT OR Apache-2.0; no `unsafe` and no native code; without its default `import` feature, decided by @greluc on 2026-12-21, as it reads `file:` paths that an asset names; no release since 2024-05-10, with unreleased fixes on its main branch (read 2026-12-21) |
 | Linear algebra | `faer` | 0.24.4 | Quantitative electrical analysis; MIT; sparse LU, Cholesky and QR with AMD and COLAMD ordering; chosen by @greluc on 2026-12-21, with its own row in §11. Read on 2026-12-21: it emits assembler through `pulp`'s `build.rs` (`global_asm!`) and `private-gemm-x86`, which its `std` feature enables, and has about 1,200 `unsafe` in its own sources. `nalgebra` 0.35.0 (Apache-2.0) was rejected: `nalgebra-sparse` 0.12.0 offers only a Cholesky factorisation without fill-in reduction, which its documentation does not recommend for serious use, and no sparse LU |
 | i18n | `fluent-bundle` | 0.16.0 | Apache-2.0 OR MIT; CLDR plural rules through its dependency `intl_pluralrules` (ADR-0006) |
-| TOML | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
+| Theme documents | `flieder-design` with `theme-file` | 0.12.0 | MIT OR Apache-2.0. Renderer-independent validation of [portable profiles](../adr/0074-portable-theme-profiles.md). |
+| Product catalogues | `flieder-i18n`, `unic-langid` | 0.12.0, 0.9.6 | MIT OR Apache-2.0. Canonical language tags and strict [per-pack formatting](../design/shared-components.md#shared-fluent-runtime) without egui. |
+| TOML in M0 | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `theme.toml` and theme token files |
+| TOML for Flieder profiles | `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0; settings, `language.toml`, `profile.theme.toml` |
 | SVG icons | `resvg` / `usvg` | 0.51.0 | Apache-2.0 OR MIT; for theme icon sets in a restricted subset (ADR-0010 rule 10), and in `xtask` for the app icon of the packages (O-77); without default features, so no `fontdb`, text or `svgz`; forbid `unsafe`, nesting limit 1024 (checked 2026-12-21) |
+| Shared UI and hosted tiles | `flieder-egui` with `icons` and `tiles` | 0.12.0 | [Verified sources](../design/shared-components.md#flieder-0120-source-review). Only the packaged Tabler outlines use egui_extras 0.38.1 with resvg and usvg 0.50.0. Keep the 0.51.0 packaging dependency separate. |
 | Tests | `proptest`, `insta`, `egui_kittest`, `criterion` | 1.12.0, 1.49.0, 0.38.1, 0.8.2 | `criterion` without default features, with `cargo_bench_support`; it always depends on `alloca` 0.4.0, whose `build.rs` compiles C (§11, approved 2026-12-21) |
 
 Corrected 2026-12-08: the GPU row named `wgpu` 31.0.1, the newest release on crates.io, but

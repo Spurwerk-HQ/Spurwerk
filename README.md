@@ -7,6 +7,8 @@
 
 > Early development: the first code exists, but there is no release yet. Short form: SPWK.
 
+Spurwerk by greluc follows the [Flieder design system](docs/design/shared-components.md).
+
 Spurwerk is a planned open-source desktop application for model railways that covers a layout's
 whole life in one tool:
 
@@ -46,6 +48,11 @@ data and settings, with restore, protect the user's work. A later server variant
 control without a window on Linux, for example on a single-board computer at the layout, and is
 used from a browser; it will ship as a DEB package and an OCI container image for Docker and
 Podman.
+
+The planned personal themes use [Flieder schema 2](docs/adr/0074-portable-theme-profiles.md).
+Each `profile.theme.toml` supplies one ID, four common palettes and a profile
+default. Select a variant in the appearance settings. Native panel windows retain
+their own layouts with the shared Flieder tiles adapter.
 
 ## Status
 
