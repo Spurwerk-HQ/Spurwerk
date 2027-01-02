@@ -276,3 +276,11 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn a_part_whose_ends_lie_too_far_apart_is_left_out() {
+    const FAR_ENDS: &[u8] = include_bytes!("../../../fuzz/corpus/omrif/far-ends.omrif");
+    let layout = OmrifImporter.read(FAR_ENDS).unwrap();
+    let import = LayoutImport::new(&layout, &Catalogue::default(), Suggestions::Unconfirmed);
+    assert_eq!(import.unwrap().unshaped(), [1]);
+}

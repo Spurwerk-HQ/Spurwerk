@@ -58,9 +58,10 @@ mod tests {
     use super::*;
 
     const IMPORTED: &[u8] = include_bytes!("../../../fuzz/corpus/catalogue/imported.json");
-    const PUBLISHED: [&[u8]; 2] = [
+    const PUBLISHED: [&[u8]; 3] = [
         include_bytes!("../../../fuzz/corpus/catalogue/published.json"),
         include_bytes!("../../../fuzz/corpus/catalogue/turntables.json"),
+        include_bytes!("../../../fuzz/corpus/catalogue/sources-in-another-order.json"),
     ];
     const WITHOUT_LENGTH: &[u8] =
         include_bytes!("../../../fuzz/corpus/catalogue/bezier-without-length.json");

@@ -4178,6 +4178,7 @@ name = "spwk-layout-import"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "proptest",
  "spwk-catalogue",
  "spwk-geometry",
  "spwk-ports-interchange",

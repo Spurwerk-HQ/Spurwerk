@@ -11,10 +11,13 @@ mod derived_ways;
 mod layout_import;
 mod matcher;
 mod piece_group;
+mod piece_place;
 mod storable;
 
 #[cfg(test)]
 mod limit_tests;
+#[cfg(test)]
+mod reach_tests;
 #[cfg(test)]
 mod storable_tests;
 #[cfg(test)]
